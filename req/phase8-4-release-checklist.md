@@ -5,15 +5,14 @@ and final-receipt revalidation before and after its minimum-host window. The cur
 candidate is `jmlx-phase8.4-rc.3` at `33fd8d36aa7468a51f3e6ecc57bb581bf83731d6`.
 See the [RC3 review](phase8-4-rc3-final-review.md). The owner approved the signed candidate,
 delivery terms, license-finding disposition and jinja human sign-off on 2026-11-23.
-Portal capacity passes against the owner-supplied 2026-12-05 snapshot. Publication consent
-is recorded on 2026-12-05; packet review/merge and final acceptance-digest authorization
-remain required before upload.
-RC2 remains historical and blocked by its lost candidate checkout/producer inputs.
-Publication has not been performed; final acceptance remains gated.
+Published and verified from Central on 2026-12-05; see the
+[publication report](phase8-4-publication-report.md) and completion evidence below.
+The accepted RC3 packet and its earlier dated statuses remain historical. RC2 remains
+historical and blocked by its lost inputs; it was not published.
 Plan: [phase8-4-plan.md](plans/phase8-4-plan.md).
 Local verification: [implementation report](phase8-4-implementation-report.md).
 
-## Proposed tuple after artifact audit
+## Published tuple after artifact audit
 
 Baseline: `9bc85042df50ed3f979cb8d3e7c8767917c71483` (published 8.1 recovery).
 Implementation starts from PR #94 merge `679d525b43d33eba552af3e6c4f46d80ee6ec673`.
@@ -147,12 +146,27 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 - [x] Review concrete verified-bundle receipt, then explicitly authorize Central publication.
   The [publication decision][publication-decision] records the owner's 2026-12-05 consent
   for the unchanged saved RC3 ZIP and receipt. Read-only receipt revalidation passed.
-- [ ] Review and merge the eligible publication packet, create final acceptance bound to
+- [x] Review and merge the eligible publication packet, create final acceptance bound to
   its full commit and manifest digest, and obtain owner authorization of the exact
-  acceptance-file SHA-256 before upload. Refresh Portal usage/limits and revalidate first.
-- [ ] Verify all nine exact Central coordinates and selected Java 21 subset on both platforms.
-- [ ] Merge development-bump PR only after Central verification.
-  In that PR, update AGENTS.md's version paragraph and remove the Phase 8.4 release-window note.
+  acceptance-file SHA-256 before upload. PR #125 merged as `23fef2f`; the owner separately
+  authorized the exact acceptance digest and reconfirmed zero usage. Receipt/acceptance
+  validation passed again before the saved ZIP was uploaded.
+- [x] Verify all nine exact Central coordinates and selected Java 21 subset on both platforms.
+  All 90 downloaded artifact/signature digests match RC3; full macOS and pure-Java macOS
+  and Ubuntu ARM64 fresh-cache consumers passed. See the completion report below.
+- [x] Prepare development-version updates only after Central verification and submit them
+  through the PR adding this completion section. That PR updates AGENTS.md's version
+  paragraph and removes the Phase 8.4 release-window note.
+
+## Central publication (2026-12-05)
+
+The [publication report](phase8-4-publication-report.md) records completed acceptance,
+one Central deployment, 90 exact downloaded artifact/signature comparisons, all three
+fresh-cache consumer runs, nine module tags and archived/deleted transport draft assets.
+The publication manifest SHA-256 is `d087d786c45829f30c9c1d3f0fe4729687eb44df20534fb96d991e4d24efae4b`.
+Root `check` verifies its complete retained inventory, report and this digest reference.
+The PR adding this completion section carries the development-version updates and release
+evidence together; merging that PR lands both.
 
 ## RC3 exact-candidate review (2026-11-23)
 
@@ -165,9 +179,10 @@ dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-
 Portal capacity passes against the owner-supplied 2026-12-05 snapshot. The separate
 [publication decision][publication-decision] records owner consent, while the November
 owner-review file retains its historical pending entries. All six required decisions in
-this manifest are `recorded` and its eligibility is true. Review and merge this packet
-before binding final acceptance to its commit and digest. The exact acceptance-file digest
-still needs separate owner authorization. No upload has been attempted.
+this manifest are `recorded` and its eligibility is true. PR #125 merged as `23fef2f`;
+the owner separately authorized the acceptance digest and publication completed as recorded
+above. This accepted manifest remains unchanged; its immutable commit identifies the
+pre-publication review evidence.
 
 ## Historical RC3 pre-tag verification (2026-11-23)
 

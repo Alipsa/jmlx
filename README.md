@@ -138,4 +138,5 @@ Java 25 applications can use the [Spring AI adapter](jmlx-spring-ai/README.md)
 or [LangChain4j adapter](jmlx-langchain4j/README.md) for local chat, streaming
 and BERT sentence embeddings. Both borrow one shared scheduler client so
 virtual-thread callers never perform native work themselves. These modules
-have release versions set for their planned first Central publication in Phase 8.4.
+are available on Maven Central at version `0.1.0`. See the
+[Phase 8.4 publication report](req/phase8-4-publication-report.md) for all nine coordinates.

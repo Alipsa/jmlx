@@ -1,0 +1,26 @@
+{
+  "schema": "jmlx-publication-acceptance-1",
+  "reviewer": "Per Nyfelt",
+  "acceptedAt": "2026-12-05T20:12:03Z",
+  "approvalStatement": "I authorize publication of the unchanged RC3 ZIP with SHA-256 139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c and verified receipt with SHA-256 db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6 to Maven Central as one combined deployment, under the delivery terms and license decisions approved on 2026-11-23. Final upload remains subject to review and merge of the publication packet, my separate authorization of the exact acceptance-file digest, and the required capacity refresh and receipt revalidation.",
+  "candidate": {
+    "name": "jmlx-phase8.4-rc.3",
+    "object": "146f7cf1b8b4557f20d732436dcdba6c45d20a55",
+    "sha": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6"
+  },
+  "bundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+  "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
+  "reviewPacket": {
+    "commit": "23fef2f304a95d44d35e07f84cea7168ff8e57c5",
+    "path": "req/plans/evidence/rc3-final-review-2026-11-23/publication-review.json",
+    "sha256": "a7b6b646e13d198f8512a92776005da8991d2f672f81c90b9fa27c72f03c4f05"
+  },
+  "decisions": {
+    "signedCandidateAndDifferences": true,
+    "deliveryTerms": true,
+    "licenseFindingDisposition": true,
+    "jinjaHumanSignOff": true,
+    "portalCapacityConfirmed": true,
+    "publicationAuthorized": true
+  }
+}

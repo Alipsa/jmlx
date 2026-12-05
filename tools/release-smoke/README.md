@@ -32,7 +32,8 @@ then publishes **only local entries**, resolving reused entries exclusively from
 Exact-version exclusive repository filters are identical for POM and module-metadata consumers;
 unknown jmlx coordinates cannot fall back to a generic repository. `central` publishes nothing
 and resolves every selected coordinate from Central, preserving the manifest after development
-bumps. The 8.4 tuple remains provisional until the release-readiness audit closes.
+bumps. The 8.4 tuple was published and verified on 2026-12-05; see
+[the publication report](../../req/phase8-4-publication-report.md).
 
 `--release 8.1` is historical Central verification of `released-8.1.properties`, accepted only
 with `central --profile pure-java`. A missing/malformed entry or disagreeing override fails;

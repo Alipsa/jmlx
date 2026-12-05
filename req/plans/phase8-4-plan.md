@@ -1,7 +1,8 @@
 # Phase 8.4 — First native release
 
-Date: 2026-11-14. Status: accepted; tooling implementation in progress; publication not started.
-Current evidence and open prerequisites: [readiness checklist](../phase8-4-release-checklist.md).
+Date: 2026-11-14. Status: delivered; nine-module Central publication verified 2026-12-05.
+Completion evidence: [publication report](../phase8-4-publication-report.md).
+The preparation-time requirements and statuses below remain historical.
 
 Parent: [Full roadmap, Phase 8](../full-roadmap.md#phase-8--first-releases-and-framework-adapters).
 Phase 8.3 merged in [PR #94](https://github.com/Alipsa/jmlx/pull/94), merge commit

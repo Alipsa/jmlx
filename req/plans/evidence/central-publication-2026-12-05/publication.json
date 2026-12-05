@@ -1,0 +1,181 @@
+{
+  "schema": "jmlx-central-publication-1",
+  "recordedAt": "2026-12-05T20:32:25.137292+00:00",
+  "status": "published and independently verified from Central",
+  "deploymentId": "6097c4ce-6995-4764-8cdf-59470e13addc",
+  "deploymentState": "AVAILABLE",
+  "acceptedPacketCommit": "23fef2f304a95d44d35e07f84cea7168ff8e57c5",
+  "acceptanceSha256": "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7",
+  "bundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+  "downloadedArtifactsAndSignatures": 90,
+  "allDownloadedHashesMatch": true,
+  "consumerRuns": [
+    {
+      "platform": "macOS ARM64",
+      "profile": "all",
+      "command": "bash tools/release-smoke/run.sh central --profile all",
+      "exitCode": 0,
+      "freshGradleHome": true,
+      "log": "req/plans/evidence/central-publication-2026-12-05/central-macos-full.log",
+      "runtime": {
+        "java.vendor": "BellSoft",
+        "java.version": "25.0.5",
+        "java.runtime.version": "25.0.5+11-LTS",
+        "java.vm.name": "OpenJDK 64-Bit Server VM",
+        "java.feature": "25",
+        "java.home": "<OWNER_HOME>/.sdkman/candidates/java/25.0.5.0+11-librca"
+      },
+      "runtimeEvidence": "req/plans/evidence/central-publication-2026-12-05/central-macos-full.runtime.xml"
+    },
+    {
+      "platform": "macOS ARM64",
+      "profile": "pure-java",
+      "command": "bash tools/release-smoke/run.sh central --profile pure-java",
+      "exitCode": 0,
+      "freshGradleHome": true,
+      "log": "req/plans/evidence/central-publication-2026-12-05/central-macos-pure.log",
+      "runtime": {
+        "java.vendor": "Eclipse Adoptium",
+        "java.version": "21.0.13",
+        "java.runtime.version": "21.0.13+9-LTS",
+        "java.vm.name": "OpenJDK 64-Bit Server VM",
+        "java.feature": "21",
+        "java.home": "/Library/Java/JavaVirtualMachines/Temurin-21.jdk/Contents/Home"
+      },
+      "runtimeEvidence": "req/plans/evidence/central-publication-2026-12-05/central-macos-pure.runtime.xml"
+    },
+    {
+      "platform": "Ubuntu ARM64",
+      "profile": "pure-java",
+      "command": "bash tools/release-smoke/run.sh central --profile pure-java",
+      "exitCode": 0,
+      "freshGradleHome": true,
+      "log": "req/plans/evidence/central-publication-2026-12-05/central-linux-pure.log",
+      "runtime": {
+        "java.vendor": "BellSoft",
+        "java.version": "21.0.12.1",
+        "java.runtime.version": "21.0.12.1+1-LTS",
+        "java.vm.name": "OpenJDK 64-Bit Server VM",
+        "java.feature": "21",
+        "java.home": "<LINUX_HOME>/.sdkman/candidates/java/21.0.12+1.1-librca"
+      },
+      "runtimeEvidence": "req/plans/evidence/central-publication-2026-12-05/central-linux-pure.runtime.xml"
+    }
+  ],
+  "reviewDocument": {
+    "path": "req/phase8-4-publication-report.md",
+    "bytes": 5220,
+    "sha256": "08a9bb52d06da772113e37c5a537f280d97d73c848f82132a85cbc9492c4048a"
+  },
+  "retainedFiles": [
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-bundle-comparison.json",
+      "bytes": 29046,
+      "sha256": "d46a4af12edc2d442cb75a5d165f0149422bc493112428820afaea26a29a559f"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-linux-pure.log",
+      "bytes": 2090,
+      "sha256": "e760fcb20f73889b3fdefc1f050923887333662d817d164d0ff459cdc15b167e"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-linux-pure.runtime.xml",
+      "bytes": 516,
+      "sha256": "341f1b1dac2bf2ef8bd801f34677750048a95aa7b26e92bfbf2011cb362fa1be"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-full.log",
+      "bytes": 2946,
+      "sha256": "6c55115a2ae7b8b1d9e4bff94441bf16152e2da1843cb622ffd08bc0843e8056"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-full.runtime.xml",
+      "bytes": 511,
+      "sha256": "b0d0826d1e438eef685335daf0ee25a62dd476eabf3971ad668362ddb91d22d0"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-pure.log",
+      "bytes": 2090,
+      "sha256": "6aadda23414cff65b1d3a0269cdf8f821ee3a1583d3cc318007d489f179a7ece"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-pure.runtime.xml",
+      "bytes": 521,
+      "sha256": "0714fdf283a643745a41a64af9ad6388b2370b45b4133256d485a72efe7397ba"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/compare-central.py",
+      "bytes": 2406,
+      "sha256": "258776b42106c111492ac38c4133632484d274e2de6d66606fa996cd6f8bd87d"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/deployment.json",
+      "bytes": 28739,
+      "sha256": "2215e7a5597da19e70b1880efb308daf44dc12b32375a849a9af36935a25cd8a"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/digest-authorization-2026-12-05.json",
+      "bytes": 1005,
+      "sha256": "a73381031712c1f597ed2982c0ca5a23bd50e89fbb677d1bdd827788662547fd"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/evidence-provenance.json",
+      "bytes": 8044,
+      "sha256": "3b7ead95522b5e4b92ea365ef72137f3e27af5e82030ef268e46411909a66749"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/module-tags.json",
+      "bytes": 2026,
+      "sha256": "b95a9fce69e17dffd19770bf5a0291ed979b87b9b05d8b75af6856530ccf8075"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/owner-acceptance-2026-12-05.json",
+      "bytes": 1515,
+      "sha256": "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/publish-2026-12-05.log",
+      "bytes": 977,
+      "sha256": "4043855971a7af8f661a3fa1ef21043e916b7f182763ef35f8558bcc83846379"
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/transport-cleanup.json",
+      "bytes": 1045,
+      "sha256": "59cdb6f073f8144c616d0c9619ba92a7a9d3b78b1208c0b1893917d0f5498f8d"
+    }
+  ],
+  "uploadCommand": {
+    "recordedAt": "2026-12-05T20:44:14Z",
+    "workingDirectory": "<CANDIDATE>",
+    "argv": [
+      "./releaseAll.sh",
+      "--publish-verified",
+      "build/releaseAll/verified.json",
+      "--acceptance",
+      "<PUBLICATION>/owner-acceptance-2026-12-05.json",
+      "--acceptance-sha256",
+      "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7"
+    ],
+    "environment": {
+      "JMLX_RELEASE_JAVA_HOME": "<OWNER_HOME>/.sdkman/candidates/java/25.0.5.0+11-librca",
+      "JMLX_RELEASE_JAVA21_HOME": "/Library/Java/JavaVirtualMachines/Temurin-21.jdk/Contents/Home"
+    },
+    "shellOptions": [
+      "pipefail"
+    ],
+    "outputCapture": {
+      "stderrMergedIntoStdout": true,
+      "tee": "<PUBLICATION>/publish-2026-12-05.log"
+    },
+    "retainedLog": "req/plans/evidence/central-publication-2026-12-05/publish-2026-12-05.log",
+    "representation": "Actual invocation recorded from operator execution history with local roots normalized; not a transcript line from the Gradle log. The owner-approved acceptance digest is a literal argument, not recomputed at upload time.",
+    "timestampMeaning": "recordedAt is when this invocation was added to the completion record, not an asserted upload timestamp. The upload occurred earlier and is documented by the deployment journal and log."
+  },
+  "deploymentStateBasis": {
+    "plugin": "se.alipsa.gradle:nexus-release-plugin:2.6.0",
+    "jarSha256": "379e4b2266728deee1d347fbc6b04df9828a1e4ec23bf6ab53a6eb3a9ac6c5e7",
+    "method": "CombinedDeployment.resume",
+    "interpretation": "AVAILABLE is the local journal state after Portal PUBLISHED and successful repository availability checks.",
+    "verification": "Inspected the pinned 2.6.0 cached JAR with javap -c -p; this is an operator verification, not a separately signed Portal response."
+  }
+}

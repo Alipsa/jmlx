@@ -1,0 +1,130 @@
+{
+  "schema": "jmlx-central-publication-provenance-1",
+  "recordedAt": "2026-12-05T20:32:25.131479+00:00",
+  "normalization": "Local checkout/candidate/publication roots and owner/Linux home directories are placeholders in log, journal, runtime and recipe copies. Exact acceptance/digest authorization bytes are preserved. originalBytes/originalSha256 pin durable originals. These are operator records, not independently signed remote provenance.",
+  "files": [
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/owner-acceptance-2026-12-05.json",
+      "bytes": 1515,
+      "sha256": "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7",
+      "source": "<PUBLICATION>/owner-acceptance-2026-12-05.json",
+      "originalBytes": 1515,
+      "originalSha256": "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7",
+      "representation": "Exact original bytes; no normalization."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/digest-authorization-2026-12-05.json",
+      "bytes": 1005,
+      "sha256": "a73381031712c1f597ed2982c0ca5a23bd50e89fbb677d1bdd827788662547fd",
+      "source": "<PUBLICATION>/digest-authorization-2026-12-05.json",
+      "originalBytes": 1005,
+      "originalSha256": "a73381031712c1f597ed2982c0ca5a23bd50e89fbb677d1bdd827788662547fd",
+      "representation": "Exact original bytes; no normalization."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/deployment.json",
+      "bytes": 28739,
+      "sha256": "2215e7a5597da19e70b1880efb308daf44dc12b32375a849a9af36935a25cd8a",
+      "source": "<PUBLICATION>/deployment.json",
+      "originalBytes": 29454,
+      "originalSha256": "143a9a8863b1641da2ef1dbe0034dd142071c36ccc0b67dad105f526e024072c",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/publish-2026-12-05.log",
+      "bytes": 977,
+      "sha256": "4043855971a7af8f661a3fa1ef21043e916b7f182763ef35f8558bcc83846379",
+      "source": "<PUBLICATION>/publish-2026-12-05.log",
+      "originalBytes": 1014,
+      "originalSha256": "6e327cd406089a3073662d7a8ff315a9b42fe4438b024621a76b98f5f4dd669d",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-bundle-comparison.json",
+      "bytes": 29046,
+      "sha256": "d46a4af12edc2d442cb75a5d165f0149422bc493112428820afaea26a29a559f",
+      "source": "<PUBLICATION>/central-bundle-comparison.json",
+      "originalBytes": 29046,
+      "originalSha256": "d46a4af12edc2d442cb75a5d165f0149422bc493112428820afaea26a29a559f",
+      "representation": "Exact original bytes; no normalization."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-full.log",
+      "bytes": 2946,
+      "sha256": "6c55115a2ae7b8b1d9e4bff94441bf16152e2da1843cb622ffd08bc0843e8056",
+      "source": "<PUBLICATION>/central-macos-full.log",
+      "originalBytes": 2958,
+      "originalSha256": "e2f1f4cd9261d731005ffb6e150a597ec29439393aa5c2e14eeddef21a80749d",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-pure.log",
+      "bytes": 2090,
+      "sha256": "6aadda23414cff65b1d3a0269cdf8f821ee3a1583d3cc318007d489f179a7ece",
+      "source": "<PUBLICATION>/central-macos-pure.log",
+      "originalBytes": 2137,
+      "originalSha256": "ceafb8849f3fca8bdad2833e812a23c4b5034a251e716fb90f78641961c6e5e1",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-linux-pure.log",
+      "bytes": 2090,
+      "sha256": "e760fcb20f73889b3fdefc1f050923887333662d817d164d0ff459cdc15b167e",
+      "source": "<PUBLICATION>/central-linux-pure.log",
+      "originalBytes": 2128,
+      "originalSha256": "83754b81bd095ca85865aeda0f4a86ff86b028cb228246b58ca851d1486346a0",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-full.runtime.xml",
+      "bytes": 511,
+      "sha256": "b0d0826d1e438eef685335daf0ee25a62dd476eabf3971ad668362ddb91d22d0",
+      "source": "<PUBLICATION>/central-macos-full.runtime.xml",
+      "originalBytes": 503,
+      "originalSha256": "e8b147f2b912c98a03c6e33564c007e2b47549dd9c7d8c300093217a3d519d2b",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-macos-pure.runtime.xml",
+      "bytes": 521,
+      "sha256": "0714fdf283a643745a41a64af9ad6388b2370b45b4133256d485a72efe7397ba",
+      "source": "<PUBLICATION>/central-macos-pure.runtime.xml",
+      "originalBytes": 521,
+      "originalSha256": "0714fdf283a643745a41a64af9ad6388b2370b45b4133256d485a72efe7397ba",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/central-linux-pure.runtime.xml",
+      "bytes": 516,
+      "sha256": "341f1b1dac2bf2ef8bd801f34677750048a95aa7b26e92bfbf2011cb362fa1be",
+      "source": "<PUBLICATION>/central-linux-pure.runtime.xml",
+      "originalBytes": 503,
+      "originalSha256": "aa2f8b922ca7df6e31ecbd43ad6aeeccf20b6029de1d1bce70a9b7531ea28365",
+      "representation": "UTF-8 copy with local roots/home directories replaced by documented placeholders and trailing line whitespace normalized; measured JVM feature/vendor/version fields preserved."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/transport-cleanup.json",
+      "bytes": 1045,
+      "sha256": "59cdb6f073f8144c616d0c9619ba92a7a9d3b78b1208c0b1893917d0f5498f8d",
+      "source": "<PUBLICATION>/transport-cleanup.json",
+      "originalBytes": 1045,
+      "originalSha256": "59cdb6f073f8144c616d0c9619ba92a7a9d3b78b1208c0b1893917d0f5498f8d",
+      "representation": "Exact original bytes; no normalization."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/module-tags.json",
+      "bytes": 2026,
+      "sha256": "b95a9fce69e17dffd19770bf5a0291ed979b87b9b05d8b75af6856530ccf8075",
+      "representation": "Operator-generated inventory from annotated Git objects and remote tag references after push; no normalization needed."
+    },
+    {
+      "path": "req/plans/evidence/central-publication-2026-12-05/compare-central.py",
+      "bytes": 2406,
+      "sha256": "258776b42106c111492ac38c4133632484d274e2de6d66606fa996cd6f8bd87d",
+      "originalBytes": 2490,
+      "originalSha256": "9f245d9c6038bb099e9e7f65d7cc74e42b9cac40b8f72241774bb03dfad46a3f",
+      "representation": "Executed verification recipe with candidate/publication root constants normalized. Replace <CANDIDATE> and <PUBLICATION> before replay. The recorded run downloaded all artifacts and signatures, excluding checksum sidecars.",
+      "source": "<PUBLICATION>/compare-central-original.py"
+    }
+  ]
+}

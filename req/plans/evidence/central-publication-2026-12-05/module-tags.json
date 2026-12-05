@@ -1,0 +1,59 @@
+{
+  "tags": [
+    {
+      "tag": "jmlx-jinja-v0.6.2",
+      "tagObject": "5887a022c6fc06fcb44ab4ddea54a51381db860a",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-tokenizer-v0.1.2",
+      "tagObject": "16b7c59119687ca7e6ab8478b4069bf12dce28e3",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-vision-v0.1.2",
+      "tagObject": "cc186ed4ed51ba3146245dc043cac16d29951a1b",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-native-macos-arm64-v0.1.0",
+      "tagObject": "16e548e00491c369f6674c28d817ee328293c83f",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-ffi-v0.5.0",
+      "tagObject": "9bf2afc27536913e05b1ec016b2a4805f48c9956",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-core-v0.5.0",
+      "tagObject": "8916afcc155d3e6ddbf08cb3edba7f9f7945b599",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-models-v0.1.0",
+      "tagObject": "18778b8ca4f964659452dcf7a7f9aab3cbdc51ec",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-spring-ai-v0.1.0",
+      "tagObject": "57656320aef9fefd733658f5c576174e0404b192",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    },
+    {
+      "tag": "jmlx-langchain4j-v0.1.0",
+      "tagObject": "95068836228197384f5076fba40ffbbfafbe3c90",
+      "sourceCommit": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6",
+      "remoteVerified": true
+    }
+  ],
+  "source": "Annotated local tags compared with git ls-remote --tags origin after push; all point to the immutable RC3 source commit."
+}

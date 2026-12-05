@@ -92,25 +92,43 @@ expect "pure preflight rejects a whitespace tuple value" 2 body \
 expect "pure preflight rejects a CRLF tuple file" 2 body \
   "printf 'jmlxJinjaVersion=0.6.0\r\njmlxTokenizerVersion=0.1.0\r\njmlxVisionVersion=0.1.0\r\n' > '$tmp/crlf-tuple.properties'; export JMLX_SMOKE_TUPLE_FILE='$tmp/crlf-tuple.properties' JMLX_SMOKE_PRODUCER_VERSIONS='$producers_release'; MODE=candidate PROFILE=pure-java RECORD=false; preflight_candidate"
 
-# --- preflight_candidate: all profile (consumer defaults are read from the real gradle.properties) ---
+# --- preflight_candidate: legacy all-profile function, with isolated released defaults ---
 all_producers="$tmp/all-producers"
-printf 'jmlx-spring-ai=0.1.0\njmlx-langchain4j=0.1.0\njmlx-models=0.1.0\njmlx-native-macos-arm64=0.1.0\njmlx-core=0.5.0\njmlx-ffi=0.5.0\njmlx-tokenizer=0.1.2\njmlx-jinja=0.6.2\njmlx-vision=0.1.2\n' > "$all_producers"
+# Isolate this legacy function's consumer defaults from the next development versions.
+# Real 8.4 candidate mode uses release_inputs.py and the frozen manifest directly.
+all_smoke="$tmp/all-smoke"
+PYTHONDONTWRITEBYTECODE=1 python3 - "$here/released-8.4.json" "$all_smoke" "$all_producers" <<'PYTHON'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]).parent.parent / "release-all"))
+from release_inputs import MODULE_KEYS, manifest
+entries = manifest(Path(sys.argv[1]))
+fixture = Path(sys.argv[2])
+fixture.mkdir()
+(fixture / "gradle.properties").write_text("".join(
+    f"{MODULE_KEYS[name]}={entry['version']}\n" for name, entry in entries.items()))
+Path(sys.argv[3]).write_text("".join(
+    f"{name}={entry['version']}\n" for name, entry in entries.items()))
+PYTHON
+all_core="$(sed -n 's/^jmlxCoreVersion=//p' "$all_smoke/gradle.properties")"
+all_spring="$(sed -n 's/^jmlxSpringAiVersion=//p' "$all_smoke/gradle.properties")"
+all_langchain="$(sed -n 's/^jmlxLangchain4jVersion=//p' "$all_smoke/gradle.properties")"
 
-expect "all preflight passes (release producers match stripped defaults)" 0 body \
-  "export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers'; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+expect "all preflight passes (release producers match isolated released defaults)" 0 body \
+  "SMOKE_DIR='$all_smoke'; export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers'; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 expect "all preflight passes with a matching override" 0 body \
-  "export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_CORE_VERSION=0.5.0; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+  "SMOKE_DIR='$all_smoke'; export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_CORE_VERSION=$all_core; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 expect "all preflight rejects a snapshot producer" 2 body \
-  "printf 'jmlx-spring-ai=0.1.0\njmlx-langchain4j=0.1.0\njmlx-models=0.1.0\njmlx-native-macos-arm64=0.1.0\njmlx-core=0.5.0\njmlx-ffi=0.5.0\njmlx-tokenizer=0.1.2\njmlx-jinja=0.6.2-SNAPSHOT\njmlx-vision=0.1.2\n' > '$tmp/all-snapshot.properties'; export JMLX_SMOKE_PRODUCER_VERSIONS='$tmp/all-snapshot.properties'; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+  "SMOKE_DIR='$all_smoke'; sed 's/^jmlx-jinja=.*/jmlx-jinja=0.0.0-SNAPSHOT/' '$all_producers' > '$tmp/all-snapshot.properties'; export JMLX_SMOKE_PRODUCER_VERSIONS='$tmp/all-snapshot.properties'; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 expect "all preflight rejects an override that moves the expectation" 2 body \
-  "export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_CORE_VERSION=0.4.0; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+  "SMOKE_DIR='$all_smoke'; export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_CORE_VERSION=0.4.0; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 
 expect "all preflight accepts matching adapter overrides" 0 body \
-  "export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_SPRING_AI_VERSION=0.1.0 JMLX_LANGCHAIN4J_VERSION=0.1.0; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+  "SMOKE_DIR='$all_smoke'; export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_SPRING_AI_VERSION=$all_spring JMLX_LANGCHAIN4J_VERSION=$all_langchain; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 expect "all preflight rejects an adapter override that moves the expectation" 2 body \
-  "export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_SPRING_AI_VERSION=0.2.0; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+  "SMOKE_DIR='$all_smoke'; export JMLX_SMOKE_PRODUCER_VERSIONS='$all_producers' JMLX_SPRING_AI_VERSION=0.2.0; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 expect "all preflight rejects a missing adapter producer" 2 body \
-  "sed '/^jmlx-langchain4j=/d' '$all_producers' > '$tmp/no-adapter.properties'; export JMLX_SMOKE_PRODUCER_VERSIONS='$tmp/no-adapter.properties'; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
+  "SMOKE_DIR='$all_smoke'; sed '/^jmlx-langchain4j=/d' '$all_producers' > '$tmp/no-adapter.properties'; export JMLX_SMOKE_PRODUCER_VERSIONS='$tmp/no-adapter.properties'; MODE=candidate PROFILE=all RECORD=false; preflight_candidate"
 
 # --- a failing preflight is side-effect-free: main runs the preflight immediately after argument
 # parsing, so a failing candidate run must exit 2 before the smoke repository or the consumer's

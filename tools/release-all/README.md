@@ -2,8 +2,9 @@
 
 Phase 8.4 uses one combined deployment for the new coordinates selected by
 [`released-8.4.json`](../release-smoke/released-8.4.json). Entries marked `central` are reused
-and must never enter staging. The provisional tuple currently selects all nine modules;
-see [the readiness audit](../../req/phase8-4-release-checklist.md).
+and must never enter staging. The nine-module tuple was published on 2026-12-05;
+see [the publication report](../../req/phase8-4-publication-report.md).
+Do not resubmit those immutable coordinates. This runbook retains the preparation procedure.
 
 Publication is a manual, explicitly authorized action after review of the exact signed ZIP
 and final receipt. CI verifies; it never publishes. Do not run any per-module `release.sh`
@@ -197,7 +198,8 @@ The native publication's unconditional unstaged guard also applies to combined s
 The Portal upload documentation states a 1 GB archive limit; account-level publishing limits
 must be checked against current Usage Center data rather than assuming a universal deployment
 quota. Follow the [capacity procedure](../../req/phase8-4-portal-capacity.md) to retain the
-account snapshot and measure the exact signed bundle. Account verification remains pending.
+account snapshot and measure the exact signed bundle. The completed 8.4 account, acceptance
+and publication records are linked from the publication report.
 
 Workflow run IDs and container image IDs are operator attestations, not authenticated remote
 provenance. Review actual workflow runs and the declared host before publication. Both macOS

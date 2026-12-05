@@ -65,3 +65,6 @@ req/plans/evidence/rc3-final-review-2026-11-23/producer/manifest.json whitespace
 
 # Owner-pasted Usage Center text retains its trailing tab separator.
 req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.txt whitespace=-blank-at-eol
+
+# Preserve completed Central publication evidence and the exact owner-accepted bytes.
+req/plans/evidence/central-publication-2026-12-05/** -text

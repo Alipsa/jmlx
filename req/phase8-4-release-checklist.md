@@ -158,7 +158,7 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 
 The [final review](phase8-4-rc3-final-review.md) pins the technically verified candidate,
 all exact-tag verification reports and the saved signed ZIP. Its publication manifest
-SHA-256 is `5fce3495526dc963311df678156450dfca43e0a20f667a5aae3b20ec1fd92c9d`.
+SHA-256 is `a7b6b646e13d198f8512a92776005da8991d2f672f81c90b9fa27c72f03c4f05`.
 Root `check` verifies its recursive evidence inventory, sizes, digests and review document.
 Jinja human sign-off, signed-candidate/delivery acceptance and both license-finding
 dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json).

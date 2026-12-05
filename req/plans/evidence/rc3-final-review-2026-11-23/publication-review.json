@@ -11,8 +11,8 @@
   "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
   "reviewDocument": {
     "path": "req/phase8-4-rc3-final-review.md",
-    "bytes": 18997,
-    "sha256": "0c643cafc0f7733438e86230c0804d8755c932be26173a0e99a6ea1c38d5bf66"
+    "bytes": 19500,
+    "sha256": "e117ef9d49c65bfbaf420a2e7f87d825557ab21bd1169a27526b640845e5bee0"
   },
   "technicalVerification": {
     "rootCheck": "passed",
@@ -163,8 +163,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json",
-      "bytes": 59769,
-      "sha256": "410a9d717823b73472fc3c7f14eb83e06b9742f18d1e310234083ee90c583513"
+      "bytes": 60156,
+      "sha256": "28b4f9872eb728ad5d909f5f06c09726f57b8c2959a199787bdccdc54139daed"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/historical-native-approval.json",
@@ -298,8 +298,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/pre-publication-revalidation-2026-12-05.json",
-      "bytes": 1274,
-      "sha256": "a646e665ef67b6dbd627bfc453f0c4d9c200cb296cb4451039a13a639e555f0f"
+      "bytes": 1372,
+      "sha256": "496789301545aa38b142d5ab9d3a1e453fb2db83e3e44cd92fba1fd00b6ed0a0"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/preliminary.json",
@@ -333,8 +333,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json",
-      "bytes": 2878,
-      "sha256": "bb534982afcffdfbaab78ef7b76010f4697d93bdb32222b724e7511e417566b8"
+      "bytes": 4240,
+      "sha256": "a70c334872db0cfb27da5feea8534f48d70b2cdd163e1d2a219dd75aaedcee2f"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",

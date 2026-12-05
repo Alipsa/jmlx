@@ -1010,15 +1010,18 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json",
-      "bytes": 2878,
-      "sha256": "bb534982afcffdfbaab78ef7b76010f4697d93bdb32222b724e7511e417566b8",
-      "representation": "Owner publication consent recorded from conversation with the exact response and an explicitly summarized proposal; recording time is not an independently timestamped message. Bound to unchanged RC3 identity. Does not authorize an acceptance digest or merge of an unseen PR."
+      "bytes": 4240,
+      "sha256": "a70c334872db0cfb27da5feea8534f48d70b2cdd163e1d2a219dd75aaedcee2f",
+      "representation": "Owner-approved first-person publication statement retained verbatim with the exact approval response; earlier summarized proposal and short reply retained as historical context. Recording time is not an independently timestamped message. Capacity reference pins immutable merged PR #124 evidence. No acceptance digest or unseen PR merge approval is asserted."
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/pre-publication-revalidation-2026-12-05.json",
-      "bytes": 1274,
-      "sha256": "a646e665ef67b6dbd627bfc453f0c4d9c200cb296cb4451039a13a639e555f0f",
-      "representation": "Operator record of the read-only final receipt verification command, verifier commit, empty captured output and successful exit on 2026-12-05. No new test execution, artifact rebuild or upload is asserted."
+      "bytes": 1372,
+      "sha256": "496789301545aa38b142d5ab9d3a1e453fb2db83e3e44cd92fba1fd00b6ed0a0",
+      "representation": "Operator record of successful read-only receipt revalidation on 2026-12-05; candidate root normalized to <CANDIDATE> in command and receipt.path. originalBytes/originalSha256 identify the prior unnormalized Git blob at originalCommit. Receipt identity is unchanged. No new test execution, rebuild or upload is asserted.",
+      "originalBytes": 1274,
+      "originalSha256": "a646e665ef67b6dbd627bfc453f0c4d9c200cb296cb4451039a13a639e555f0f",
+      "originalCommit": "49828f4bc2041c4b179e433575983209f749c6bb"
     }
   ]
 }

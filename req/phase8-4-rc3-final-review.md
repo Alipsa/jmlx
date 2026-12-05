@@ -227,12 +227,19 @@ preserving the immutable tag.
 ## Publication authorization (2026-12-05)
 
 After the capacity packet merged in PR #124, the owner replied **"ok go ahead"** to the
-proposal to publish the saved, verified RC3 bundle through the final review and acceptance
-process. The [publication decision][publication-decision] records the response, its context,
-recording time, exact candidate/ZIP/receipt identity and previously approved delivery scope.
-The November `owner-review.json` and preparation record remain historical; their pending
-capacity/publication entries describe that earlier state. Current capacity is supported
-by the December Usage Center evidence, and this separate decision records publication consent.
+publication proposal. During PR #125 review, the owner explicitly approved a first-person
+statement identifying the full RC3 ZIP and receipt digests, one combined Central deployment,
+and the delivery terms/license decisions approved on 2026-11-23. The
+[publication decision][publication-decision] retains that statement **verbatim** and the
+response **"- I approve this statement verbatim"**. This explicit statement is the controlling
+publication-consent evidence; the earlier short reply and summarized context remain historical.
+The statement preserves packet review/merge, separate acceptance-digest authorization,
+capacity refresh and receipt revalidation as remaining upload gates.
+
+The capacity-evidence reference identifies the immutable `portal-capacity-status.json` blob
+at merged PR #124 commit `dd65df6115993b8fc0c63fd62e7459863469402d`, rather than the later
+post-consent status update. The November `owner-review.json` and preparation record also
+remain historical; their pending capacity/publication entries describe that earlier state.
 No merge approval for an unseen PR or authorization of an unspecified acceptance digest
 is inferred.
 

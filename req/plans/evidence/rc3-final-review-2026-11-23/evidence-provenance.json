@@ -986,8 +986,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 8976,
-      "sha256": "57f248856d6a7fef6e320881dfe39610ee0d228c5696130f12c3603516373362",
+      "bytes": 9810,
+      "sha256": "a39a8e42b86b971a0150185dd9f858e0bc770b5c871235f9ca113ecdfdd80ad8",
       "representation": "Structured historical usage assessment plus owner-supplied Sonatype #131533 OSS exemption approval; current-month usage remains unconfirmed."
     },
     {
@@ -995,6 +995,12 @@
       "bytes": 792,
       "sha256": "ff50354585309ee5dd2cddf795fb6ef627f24b3f985d6afb7e634dc38f078a67",
       "representation": "Owner-supplied Usage Center text retained with a terminal newline. Selected organization and increased namespace limits are supplied text, not an authenticated account query or independently captured screenshot."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",
+      "bytes": 982,
+      "sha256": "0be7ade15820759d0c37a5d2db28769ecf9a34b38d66294da87f3d43885715cb",
+      "representation": "Owner-supplied Central Support response text with a two-line prepended Source/Ticket header; not an authenticated query; original message timestamp not supplied."
     }
   ]
 }

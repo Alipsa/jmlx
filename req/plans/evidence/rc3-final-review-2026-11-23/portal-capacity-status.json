@@ -30,7 +30,8 @@
   },
   "requestedFields": [
     "current-month Usage Center observation time, usage and applied limits",
-    "any displayed grant/expiry or grace/enforcement conditions"
+    "any displayed grant/expiry or grace/enforcement conditions",
+    "plan/account classification (not independently established by the OSS exemption response)"
   ],
   "measurement": "portal-bundle-measurement.json",
   "publicationCapacityConfirmed": false,
@@ -42,7 +43,8 @@
     "fileCount": 492,
     "releaseCount": 9,
     "releaseSize": "Displayed current usage of 5.45 MB plus 107,448,758 candidate published-file bytes; no exact total established.",
-    "assumptions": "No intervening namespace releases; this combined deployment adds one namespace release event. Actual Portal accounting and organization-wide headroom still require account confirmation."
+    "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the former 20 and approved 34 monthly release limits; actual accounting remains unverified.",
+    "releaseCountIfPerComponent": 17
   },
   "usageCenterDetailedSnapshot": {
     "source": "Owner-supplied Usage Center text in the release preparation conversation; no authenticated account query or screenshot capture was performed.",
@@ -119,10 +121,11 @@
     "releaseSizeTotal": "107,448,758 candidate bytes plus the displayed current usage of 5.45 MB; exact current bytes and exact total are unknown.",
     "outcome": "The capacity gate cannot pass on the displayed allowance. Candidate bytes alone exceed 100 MB under either conventional unit interpretation; existing usage increases the excess.",
     "enforcementOutcome": "Not established: actual account grace/enforcement state is unknown; no upload was attempted.",
-    "assumptions": "No intervening releases; the planned combined deployment adds one namespace release event.",
-    "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment."
+    "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the former 20 and approved 34 monthly release limits; actual accounting remains unverified.",
+    "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment.",
+    "projectedReleaseCountIfPerComponent": 17
   },
-  "requiredNextStep": "Refresh current-month Usage Center usage and applied limits for se.alipsa, retaining any displayed conditions; compare with the exact signed candidate before final capacity confirmation. Separate publication authorization remains required.",
+  "requiredNextStep": "Refresh current-month Usage Center usage and applied limits for se.alipsa, confirming plan/account classification and retaining any displayed conditions; compare with the exact signed candidate before final capacity confirmation. Separate publication authorization remains required.",
   "supportRequest": {
     "status": "solved; OSS exemption approved and enhanced limits applied",
     "reportedBy": "Per Nyfelt",
@@ -169,10 +172,14 @@
     "candidateFitsApprovedLimits": true,
     "historicalProjectedCounts": {
       "files": 492,
-      "releaseEvents": 9
+      "releaseEvents": 9,
+      "releaseEventsIfPerComponent": 17,
+      "releaseEventBasis": "9 if counted per deployment; 17 if per component, both within 34."
     },
     "sizeComparison": "Candidate plus the historical displayed 5.45 MB is approximately 112.9 MB under decimal units, below 250 MB; it also fits under a binary interpretation.",
     "outcome": "Approved allowance removes the previously identified size blocker and confirms OSS eligibility. November usage is historical and cannot establish December headroom.",
-    "currentMonthUsageConfirmed": false
+    "currentMonthUsageConfirmed": false,
+    "basis": "Owner-supplied support response; applied limits not yet observed in Usage Center.",
+    "planAndAccountClassification": "OSS eligibility for the submitted projects is confirmed by the supplied response; account plan/classification remains independently unconfirmed and is still requested."
   }
 }

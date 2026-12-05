@@ -12,7 +12,7 @@
   "reviewDocument": {
     "path": "req/phase8-4-rc3-final-review.md",
     "bytes": 16934,
-    "sha256": "944402fa0b91b7de781af533eb09ab1197e3e7549855761c62a9395c988a23af"
+    "sha256": "baef36c6f93fee750c530e0aa967c08dfa515e9015d771b938ffec899b5fb7cd"
   },
   "technicalVerification": {
     "rootCheck": "passed",
@@ -163,8 +163,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json",
-      "bytes": 57814,
-      "sha256": "8b6e661264312dcf1fa7ba46b501b93413b631fa965e2a46edfb0fe6af91c7f5"
+      "bytes": 58212,
+      "sha256": "4805075b757d0c43ba3f2b13c09c906a8c83cbf35be69ba06d2eacb162b6690f"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/historical-native-approval.json",
@@ -278,8 +278,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 8976,
-      "sha256": "57f248856d6a7fef6e320881dfe39610ee0d228c5696130f12c3603516373362"
+      "bytes": 9810,
+      "sha256": "a39a8e42b86b971a0150185dd9f858e0bc770b5c871235f9ca113ecdfdd80ad8"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",

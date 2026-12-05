@@ -1,7 +1,8 @@
 # Phase 8.4 Portal capacity check
 
 Reviewed 2026-11-16 at PR #101 merge `102e03ea43e508042ec4d43a61802b448a525267`.
-Revised 2026-11-17 (review rounds 1 and 2).
+Revised 2026-11-17 (review rounds 1 and 2), 2026-11-23 (RC3 usage), and
+2026-12-05 (Sonatype approval and review corrections).
 Status: RC3 signed-bundle measurement and technical receipt revalidation complete.
 The owner's Usage Center text identifies Alipsa and increased limits for se.alipsa.
 On 2026-12-05 the owner supplied Sonatype ticket #131533 approving an OSS exemption and
@@ -138,18 +139,17 @@ namespace row matches the earlier CSV; the zero organization overview does not r
 its usage or its increased allowance. Relative popularity (60.14, last three months) is
 informational and does not affect this assessment.
 
-**Historical assessment against the former 100 MB allowance.** RC3’s 107,448,758
-published-file bytes alone exceed 100,000,000 bytes by 7,448,758 bytes, or even 100 MiB (104,857,600 bytes) by
-2,591,158 bytes, before adding the existing displayed 5.45 MB. File and expected event
-counts would be 492 / 1,000 and 9 / 20, respectively. Exact current byte usage and the
-size display's unit convention remain unknown; neither changes the size conclusion.
-At this snapshot the account-capacity gate remained blocked; no upload was attempted. This is not
-a finding that the Portal has rejected an upload: the actual grace/enforcement state is
-not supplied.
+**Historical assessment against the former 100 MB allowance.** RC3's 107,448,758 published-file
+bytes alone exceed 100,000,000 bytes by 7,448,758 bytes, or even 100 MiB (104,857,600 bytes) by
+2,591,158 bytes, before adding the existing displayed 5.45 MB. File and expected event counts
+would be 492 / 1,000 and 9 / 20, respectively. Exact current byte usage and the size display's
+unit convention remain unknown; neither changes the size conclusion. At this snapshot the
+account-capacity gate remained blocked; no upload was attempted. This is not a finding that the
+Portal has rejected an upload: the actual grace/enforcement state is not supplied.
 
 The November assessment called for sufficient increased release-size allowance or an applicable
 exemption for `se.alipsa`, with retained scope, grant/expiry and enforcement details.
-Sonatype's [publishing-limits procedure](https://central.sonatype.org/publish/maven-central-publishing-limits/)
+Sonatype's [publishing-limits procedure][publishing-limits]
 directs publishers expecting an over-limit release to contact Central Support in advance
 and allows requests for increased limits or exemptions. A request should identify Alipsa,
 `se.alipsa`, jmlx's Apple Silicon native-runtime packaging, the exact 107,448,758-byte
@@ -171,9 +171,13 @@ on this request.
 
 The unchanged RC3 inventory fits the approved allowance. With November's historical
 usage, the projection would be approximately 112.9 MB, 492 files and 9 release events,
-within all three approved limits. Both decimal and binary interpretations fit comfortably.
+within all three approved limits. The 9 events assume one event per combined deployment;
+if counted per component, the projection is 17 events, still within 34 (and the former 20).
+Actual release-event accounting remains unverified. Both size-unit interpretations fit.
 This supersedes the earlier finding that the 100 MB allowance was insufficient and
-confirms OSS eligibility for the submitted projects.
+confirms OSS eligibility for the submitted projects. This assessment rests on the supplied
+support response; the applied limit has not yet been observed in Usage Center. The response
+does not independently establish the account plan/classification, which remains requested.
 
 The November snapshot does not establish December usage. Refresh the current-month
 Usage Center snapshot, applied namespace limits and any displayed conditions immediately
@@ -197,3 +201,5 @@ to the authenticated Usage Center for current organization/scope limits and usag
 account snapshot, plan/classification confirmation and any adjusted limits or enforcement
 conditions remain pending. No account-specific capacity verdict or publication authorization
 has been recorded. Refresh that snapshot immediately before any authorized publication.
+
+[publishing-limits]: https://central.sonatype.org/publish/maven-central-publishing-limits/

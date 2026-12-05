@@ -187,29 +187,27 @@ scope. The adapter-license counterargument and provenance limits remain recorded
 new grant or acceptance of unspecified future artifacts is established. This decision
 is separate from publication authorization, which remains pending.
 
-The ZIP measures 106,730,869 bytes, with 270 files totaling 107,448,758 bytes. Its CRCs,
-unique filenames and conservative upload-size check pass. This is not a Portal account
-capacity verdict. The [capacity status][capacity] requests current Usage Center scope,
-plan/classification, monthly byte/file/release-event usage and limits, adjusted-limit expiry
-and grace/enforcement banners. The owner supplied namespace usage for `se.alipsa`:
-5.45 MB, 222 files and 8 release events. The row is retained in
-`portal-namespace-usage.csv`, with projections in the capacity status. It supplies no
-organization totals or limits. The owner's later `portal-usage-center.txt` identifies
-Alipsa and `se.alipsa`'s Increased allowance: 100 MB, 1,000 files and 20 release events,
-with current-month usage matching the CSV. The zero Alipsa overview is separate from the
-increased namespace allowance. RC3's candidate bytes alone exceed 100 MB under either
-decimal or binary interpretation; with current usage, projected counts are 492 files and
-an expected 9 events. At that November snapshot, the capacity gate was blocked by size,
-and the assessment called for an increased allowance or exemption and further account details. No upload
-rejection or current enforcement state is inferred. The owner reported the Central Support
-increase/exemption request sent on 2026-11-23; the capacity status records that attestation.
-On 2026-12-05 the owner supplied Sonatype's solved-ticket response for #131533,
-confirming OSS eligibility and applied monthly limits for `se.alipsa` of 250 MB,
-1,000 files and 34 releases. This supersedes the historical size-blocked assessment
-above: RC3 fits the approved allowance. The response is retained in
-`sonatype-131533-response.txt`; it states no expiry and requests no further action.
-The November usage snapshot still requires a current-month refresh before final capacity
-confirmation. Separate publication authorization remains pending.
+The ZIP measures 106,730,869 bytes, with 270 files totaling 107,448,758 bytes. Its CRCs, unique
+filenames and conservative upload-size check pass. This is not a Portal account capacity
+verdict. The [capacity status][capacity] requests current Usage Center scope,
+plan/classification, monthly byte/file/release-event usage and limits, adjusted-limit expiry and
+grace/enforcement banners. The owner supplied namespace usage for `se.alipsa`: 5.45 MB, 222
+files and 8 release events. The row is retained in `portal-namespace-usage.csv`, with
+projections in the capacity status. It supplies no organization totals or limits. The owner's
+later `portal-usage-center.txt` identifies Alipsa and `se.alipsa`'s Increased allowance: 100 MB,
+1,000 files and 20 release events, with current-month usage matching the CSV. The zero Alipsa
+overview is separate from the increased namespace allowance. RC3's candidate bytes alone exceed
+100 MB under either decimal or binary interpretation; with current usage, projected counts are
+492 files and an expected 9 events. At that November snapshot, the capacity gate was blocked by
+size, and the assessment called for an increased allowance or exemption and further account
+details. No upload rejection or current enforcement state is inferred. The owner reported the
+Central Support increase/exemption request sent on 2026-11-23; the capacity status records that
+attestation. On 2026-12-05 the owner supplied Sonatype's solved-ticket response for #131533,
+confirming OSS eligibility and applied monthly limits for `se.alipsa` of 250 MB, 1,000 files and
+34 releases. This supersedes the historical size-blocked assessment above: RC3 fits the approved
+allowance. The response is retained in `sonatype-131533-response.txt`; it states no expiry and
+requests no further action. The November usage snapshot still requires a current-month refresh
+before final capacity confirmation. Separate publication authorization remains pending.
 
 Temporary draft Release 455573517 retains only the exact ZIP and preliminary record;
 downloaded asset bytes matched both expected digests. Keep it unpublished. Archive the

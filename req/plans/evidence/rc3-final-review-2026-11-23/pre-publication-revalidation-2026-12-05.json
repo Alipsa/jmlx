@@ -1,0 +1,33 @@
+{
+  "schema": "jmlx-rc3-receipt-revalidation-1",
+  "recordedAt": "2026-12-05T19:33:59Z",
+  "verifierCommit": "dd65df6115993b8fc0c63fd62e7459863469402d",
+  "command": [
+    "python3",
+    "tools/release-all/final_receipt.py",
+    "--root",
+    "<CANDIDATE>",
+    "--verify",
+    "<CANDIDATE>/build/releaseAll/verified.json"
+  ],
+  "environment": {
+    "PYTHONDONTWRITEBYTECODE": "1"
+  },
+  "exitCode": 0,
+  "stdout": "",
+  "stderr": "",
+  "candidate": {
+    "name": "jmlx-phase8.4-rc.3",
+    "object": "146f7cf1b8b4557f20d732436dcdba6c45d20a55",
+    "sha": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6"
+  },
+  "bundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+  "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
+  "receipt": {
+    "path": "<CANDIDATE>/build/releaseAll/verified.json",
+    "bytes": 1523,
+    "sha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6"
+  },
+  "scope": "Read-only final receipt revalidation against preserved candidate inputs; no tests rerun, rebuild, signing or upload performed. Acceptance verification is separate and not claimed here.",
+  "normalization": "The operator record replaces the original candidate root with <CANDIDATE> in command arguments and receipt.path; the receipt digest still identifies the unchanged original receipt bytes."
+}

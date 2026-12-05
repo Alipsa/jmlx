@@ -1,0 +1,60 @@
+{
+  "schema": "jmlx-rc3-publication-authorization-1",
+  "status": "owner publication authorization recorded; packet review/merge and separately authorized final acceptance digest still required before upload",
+  "reviewer": "Per Nyfelt",
+  "recordedAt": "2026-12-05T20:01:58Z",
+  "approvalSource": {
+    "channel": "owner conversation",
+    "proposal": "I authorize publication of the unchanged RC3 ZIP with SHA-256 139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c and verified receipt with SHA-256 db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6 to Maven Central as one combined deployment, under the delivery terms and license decisions approved on 2026-11-23. Final upload remains subject to review and merge of the publication packet, my separate authorization of the exact acceptance-file digest, and the required capacity refresh and receipt revalidation.",
+    "proposalRepresentation": "verbatim",
+    "response": "- I approve this statement verbatim",
+    "timestampMeaning": "Recording time, not an independently timestamped approval message."
+  },
+  "candidate": {
+    "name": "jmlx-phase8.4-rc.3",
+    "object": "146f7cf1b8b4557f20d732436dcdba6c45d20a55",
+    "sha": "33fd8d36aa7468a51f3e6ecc57bb581bf83731d6"
+  },
+  "bundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+  "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
+  "scope": "Publish the unchanged saved, verified RC3 ZIP to Maven Central as one combined deployment under the previously approved delivery terms and license decisions. No rebuild or replacement candidate is authorized by this record.",
+  "decisions": {
+    "publicationAuthorized": "recorded",
+    "portalCapacityConfirmed": "recorded from owner-supplied current-month Usage Center evidence under the merged procedure criteria"
+  },
+  "capacityEvidence": {
+    "commit": "dd65df6115993b8fc0c63fd62e7459863469402d",
+    "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
+    "bytes": 13972,
+    "sha256": "4e381ca0819a9e1b1b5d800c051ae456d37a3dea12d9d346093813203fa76b32"
+  },
+  "priorOwnerReview": {
+    "path": "req/plans/evidence/rc3-final-review-2026-11-23/owner-review.json",
+    "bytes": 4554,
+    "sha256": "54959c9dd8aae093e68d2c738d4eebe66ed52e4f2b38ae0bca944d9d13a8e852"
+  },
+  "reviewedCapacityPacket": {
+    "commit": "dd65df6115993b8fc0c63fd62e7459863469402d",
+    "path": "req/plans/evidence/rc3-final-review-2026-11-23/publication-review.json",
+    "sha256": "9fd9516d6883410a260147bb3864d568092c053a50817aa110a8e8fe0ef6aca9"
+  },
+  "remainingGates": [
+    "Review and merge the eligible publication packet PR; this response does not approve an unseen PR merge.",
+    "Create final acceptance bound to that reviewed and merged packet commit and manifest digest, then obtain owner authorization of its exact SHA-256.",
+    "Refresh usage, limits and displayed conditions and revalidate the final receipt immediately before upload."
+  ],
+  "acceptanceDigestAuthorized": false,
+  "uploadAttempted": false,
+  "capacityEvidenceMeaning": "Immutable capacity evidence in merged PR #124 at the reviewedCapacityPacket commit. The current working-tree capacity file adds post-consent status updates; it is not the version this pin identifies.",
+  "earlierConsent": {
+    "recordedAt": "2026-12-05T19:33:59Z",
+    "approvalSource": {
+      "channel": "owner conversation",
+      "proposal": "Next is your explicit approval to publish the saved, verified RC3 bundle to Maven Central. Record your publication decision in the review packet and merge that final PR. Prepare the acceptance record naming the exact packet, ZIP and receipt; have you authorize its digest. Refresh Portal usage, revalidate the bundle, and publish.",
+      "proposalRepresentation": "Summary of the immediately preceding assistant message; not a verbatim transcript.",
+      "response": "ok go ahead",
+      "timestampMeaning": "Recording time, not an independently timestamped approval message."
+    },
+    "role": "Earlier reply and summarized context retained as history; the verbatim first-person statement in approvalSource is the controlling publication-consent evidence."
+  }
+}

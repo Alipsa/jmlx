@@ -1,7 +1,7 @@
 {
   "schema": "jmlx-publication-review-1",
   "preparedOn": "2026-11-23",
-  "status": "technical verification and owner decisions recorded; capacity passes against owner-supplied current-month snapshot; publication authorization pending",
+  "status": "all six owner decisions recorded; eligible packet awaits PR review/merge and separately digest-authorized final acceptance before upload",
   "candidate": {
     "name": "jmlx-phase8.4-rc.3",
     "object": "146f7cf1b8b4557f20d732436dcdba6c45d20a55",
@@ -11,8 +11,8 @@
   "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
   "reviewDocument": {
     "path": "req/phase8-4-rc3-final-review.md",
-    "bytes": 17499,
-    "sha256": "e33f1e4be6c14bfb728659a854bbc7694124aceba62e501c9d147db308243473"
+    "bytes": 19500,
+    "sha256": "e117ef9d49c65bfbaf420a2e7f87d825557ab21bd1169a27526b640845e5bee0"
   },
   "technicalVerification": {
     "rootCheck": "passed",
@@ -43,15 +43,15 @@
     "deliveryTerms": "recorded",
     "licenseFindingDisposition": "recorded",
     "jinjaHumanSignOff": "recorded",
-    "portalCapacityConfirmed": "confirmed against owner-supplied 2026-12-05 Usage Center snapshot",
-    "publicationAuthorized": "pending"
+    "portalCapacityConfirmed": "recorded",
+    "publicationAuthorized": "recorded"
   },
   "evidenceLimits": [
     "Raw receipts/consumer sidecars retain absolute paths for cross-file pins. Other public text is normalized with original pins in evidence-provenance.json.",
     "Original candidate paths and complete native/build output must survive; the verifier is not relocatable.",
     "Durable backups are on this Mac; minimum-host execution uses the same physical Mac under a separate account.",
     "Historical approved/native cached Javadoc producer JVM is unestablished; exact archive bytes match.",
-    "The owner approved the jinja/signed-candidate/license/delivery review. Capacity is confirmed against owner-supplied Usage Center text; the pending publication record is a placeholder, not approval.",
+    "The owner approved the jinja/signed-candidate/license/delivery review. Capacity is confirmed against owner-supplied Usage Center text; publication consent is recorded separately on 2026-12-05. The November owner-review pending fields remain historical; final acceptance-digest authorization is not yet recorded.",
     "No window-time digest pins the admin helper. The retained original is believed to be the executed helper; its raw digest was recorded at 15:36:06Z, after the 15:34:19Z stop observation. Method records pin only the probe script.",
     "Historical helper snapshots retain assert gates disabled by optimization and the runner-owned-directory staging race. The new review-only admin helper fixes the race and uses explicit checks; it was not executed in the window. See driver-history.json before any reuse."
   ],
@@ -163,8 +163,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json",
-      "bytes": 58796,
-      "sha256": "b1f5e95adad8caa5de626ad55d689da6d3d4116b103e215b44251235a10fc3a2"
+      "bytes": 60156,
+      "sha256": "28b4f9872eb728ad5d909f5f06c09726f57b8c2959a199787bdccdc54139daed"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/historical-native-approval.json",
@@ -278,8 +278,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 13972,
-      "sha256": "4e381ca0819a9e1b1b5d800c051ae456d37a3dea12d9d346093813203fa76b32"
+      "bytes": 14194,
+      "sha256": "28babae60581b02e83a9a393e413ff35f3d1e78035ce616a0e9a33759ccb4aec"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",
@@ -295,6 +295,11 @@
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt",
       "bytes": 792,
       "sha256": "ff50354585309ee5dd2cddf795fb6ef627f24b3f985d6afb7e634dc38f078a67"
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/pre-publication-revalidation-2026-12-05.json",
+      "bytes": 1372,
+      "sha256": "496789301545aa38b142d5ab9d3a1e453fb2db83e3e44cd92fba1fd00b6ed0a0"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/preliminary.json",
@@ -325,6 +330,11 @@
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/producer/task-evidence-966b3ac4-af8f-4365-95a5-4b9949ea1b46.json",
       "bytes": 1815,
       "sha256": "4203eb55223b3495dc7bc144924b75853c9f9a57eed24babebc4f9aeaa3af032"
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json",
+      "bytes": 4240,
+      "sha256": "a70c334872db0cfb27da5feea8534f48d70b2cdd163e1d2a219dd75aaedcee2f"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",
@@ -628,8 +638,8 @@
     }
   ],
   "acceptanceEligibility": {
-    "eligible": false,
-    "reason": "Capacity passes for the exact RC3 bundle against the supplied 2026-12-05 snapshot; final publication authorization remains pending.",
-    "requiredNextStep": "A superseding reviewed and merged packet commit must retain completed records, revise the review document, regenerate its pin and publication manifest, and update the checklist manifest digest. Acceptance must identify that superseding commit and digest, not this incomplete packet."
+    "eligible": true,
+    "reason": "All six decisions have retained evidence, including current Portal capacity and the owner publication authorization dated 2026-12-05.",
+    "requiredNextStep": "Review and merge this packet, create final acceptance bound to its full commit and manifest digest, obtain owner authorization of the exact acceptance-file SHA-256, refresh capacity and revalidate before uploading the unchanged saved ZIP."
   }
 }

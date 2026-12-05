@@ -277,13 +277,15 @@ so `jmlx-ffi:check` and any ffi release build the native jar. Release each chain
 ones it depends on are still checked out at their released version; only after every release in a
 chain should its modules be bumped back to their next `-SNAPSHOT` versions.
 
-**Phase 8.4 release implementation:** use [the 8.4 runbook](tools/release-all/README.md) and
-[readiness checklist](req/phase8-4-release-checklist.md). Both release-smoke profiles default to
-`released-8.4.json`; historical 8.1 Central commands require `--release 8.1`. A signed bundle's
-preliminary identity record precedes remote testing; only the final verified-bundle receipt
-may reach `releaseAll.sh --publish-verified`. The pinned plugin must first gain the separately
-reviewed existing-bundle upload capability. Keep per-module scripts identical but never invoke
-them for the 8.4 tuple. Do not publish the temporary draft GitHub Release used for transport.
+**Phase 8.4 publication is complete:** the nine-module tuple was published and verified on
+2026-12-05; see the [publication report](req/phase8-4-publication-report.md),
+[runbook](tools/release-all/README.md) and [checklist](req/phase8-4-release-checklist.md).
+Both Central smoke profiles read the frozen `released-8.4.json`; historical 8.1 verification
+requires `--release 8.1`. The pinned plugin 2.6.0 supplied the separately reviewed
+existing-bundle upload capability: the final verified receipt and owner-authorized acceptance
+digest gated upload of the unchanged saved ZIP. Keep per-module scripts identical; do not
+use them to resubmit the published 8.4 tuple. The temporary transport draft Release was
+archived and deleted; its immutable candidate tag remains intact.
 
 **The pure-Java modules release through the combined flow, not these scripts.** Since Phase 8.1,
 `jmlx-jinja`, `jmlx-tokenizer` and `jmlx-vision` publish as one `releaseAll` deployment of
@@ -296,13 +298,17 @@ advertises — and submits one Portal deployment for the tuple. Current monthly 
 and release-count limits are organization-specific; verify the Usage Center and the
 [capacity procedure](req/phase8-4-portal-capacity.md) before publication. The auxiliary modes are
 `./releaseAll.sh --dry-run` (plan + report, warning-only signing), `--bundle-only` (through
-bundling, no upload) and `--resume <deployment-id>` (polls an already-submitted deployment,
-journaled in `build/releaseAll/deployment.json`, to `PUBLISHED` without re-uploading). A
-successful `releaseAll` is not proof of availability: the post-publication gate is the
-fresh-cache `./tools/release-smoke/run.sh central --profile pure-java --release 8.1` (in central mode the
-committed `tools/release-smoke/released-8.1.properties` is the sole version source).
+bundling, no upload) and `--resume <deployment-id>` (status-only recovery without rebuilding
+or re-uploading). The deployment journal at `build/releaseAll/deployment.json` records plugin
+state `AVAILABLE` after Portal `PUBLISHED` and successful repository availability checks.
+A successful `releaseAll` does not replace the fresh-cache post-publication consumers:
+`./tools/release-smoke/run.sh central --profile all` and
+`./tools/release-smoke/run.sh central --profile pure-java` both use the frozen 8.4 manifest;
+run the pure profile on macOS and Ubuntu ARM64. Historical 8.1 verification uses
+`./tools/release-smoke/run.sh central --profile pure-java --release 8.1`, which reads only
+`tools/release-smoke/released-8.1.properties`.
 `tools/release-all/README.md` and `req/phase8-1-release-checklist.md` document the full
-procedure; the 8.4 first-native release also rides the combined flow (see the 8.4 amendment in
+procedure; the 8.4 first-native release used the combined flow (see the 8.4 amendment in
 `req/full-roadmap.md`).
 
 Signing and Central credentials come from Gradle properties (`signing.keyId`,
@@ -352,10 +358,13 @@ published shape. It has two named module-set profiles, selected with `--profile`
   an analytic normalize with exact float32 values. The Linux Java CI job runs
   `run.sh ci --profile pure-java` and `selftest.sh` (the runner's parser/preflight regressions).
 
-In release mode (`candidate`/`central`) the full profile strips `-SNAPSHOT` from the consumer
-`gradle.properties` defaults, while the pure profile reads its versions solely from the committed
-`released-8.1.properties` tuple (no snapshot-suffix fallback; an override may only repeat a file
-value exactly). `run.sh` parses all arguments before any side effect, runs a candidate preflight
+In release mode (`candidate`/`central`), both profiles default to the committed
+`released-8.4.json` version/source manifest, selecting their own module subsets. CI defaults
+in `gradle.properties` follow producer versions and are not release-version fallbacks.
+Historical `central --profile pure-java --release 8.1` alone reads the committed
+`released-8.1.properties` tuple. Neither release selection strips snapshot suffixes;
+version overrides may only repeat the selected manifest or tuple value exactly. `run.sh`
+parses all arguments before any side effect, runs a candidate preflight
 against the actual producer versions immediately after argument parsing (a snapshot producer
 fails it in both profiles) and before any cleanup, smoke-repo deletion or publication, clears the
 consumer's project state before any Gradle invocation, and forwards

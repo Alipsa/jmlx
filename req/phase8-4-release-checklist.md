@@ -154,17 +154,19 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 - [x] Verify all nine exact Central coordinates and selected Java 21 subset on both platforms.
   All 90 downloaded artifact/signature digests match RC3; full macOS and pure-Java macOS
   and Ubuntu ARM64 fresh-cache consumers passed. See the completion report below.
-- [ ] Merge development-bump PR only after Central verification.
-  In that PR, update AGENTS.md's version paragraph and remove the Phase 8.4 release-window note.
+- [x] Prepare development-version updates only after Central verification and submit them
+  through the PR adding this completion section. That PR updates AGENTS.md's version
+  paragraph and removes the Phase 8.4 release-window note.
 
 ## Central publication (2026-12-05)
 
 The [publication report](phase8-4-publication-report.md) records completed acceptance,
 one Central deployment, 90 exact downloaded artifact/signature comparisons, all three
 fresh-cache consumer runs, nine module tags and archived/deleted transport draft assets.
-The publication manifest SHA-256 is `dd104208e80e9766d2fe6d96ee19c3df72494a695ae94173895f8a7b0d511728`.
+The publication manifest SHA-256 is `d087d786c45829f30c9c1d3f0fe4729687eb44df20534fb96d991e4d24efae4b`.
 Root `check` verifies its complete retained inventory, report and this digest reference.
-The development-version bump in this PR remains pending human review and merge.
+The PR adding this completion section carries the development-version updates and release
+evidence together; merging that PR lands both.
 
 ## RC3 exact-candidate review (2026-11-23)
 

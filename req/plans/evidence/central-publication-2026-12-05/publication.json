@@ -64,8 +64,8 @@
   ],
   "reviewDocument": {
     "path": "req/phase8-4-publication-report.md",
-    "bytes": 4874,
-    "sha256": "9c4f01dceb1ce4a3b51544b89f0bc629d4037b84b9ba61c0ae19aa8e4c657d7c"
+    "bytes": 5220,
+    "sha256": "08a9bb52d06da772113e37c5a537f280d97d73c848f82132a85cbc9492c4048a"
   },
   "retainedFiles": [
     {
@@ -143,5 +143,39 @@
       "bytes": 1045,
       "sha256": "59cdb6f073f8144c616d0c9619ba92a7a9d3b78b1208c0b1893917d0f5498f8d"
     }
-  ]
+  ],
+  "uploadCommand": {
+    "recordedAt": "2026-12-05T20:44:14Z",
+    "workingDirectory": "<CANDIDATE>",
+    "argv": [
+      "./releaseAll.sh",
+      "--publish-verified",
+      "build/releaseAll/verified.json",
+      "--acceptance",
+      "<PUBLICATION>/owner-acceptance-2026-12-05.json",
+      "--acceptance-sha256",
+      "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7"
+    ],
+    "environment": {
+      "JMLX_RELEASE_JAVA_HOME": "<OWNER_HOME>/.sdkman/candidates/java/25.0.5.0+11-librca",
+      "JMLX_RELEASE_JAVA21_HOME": "/Library/Java/JavaVirtualMachines/Temurin-21.jdk/Contents/Home"
+    },
+    "shellOptions": [
+      "pipefail"
+    ],
+    "outputCapture": {
+      "stderrMergedIntoStdout": true,
+      "tee": "<PUBLICATION>/publish-2026-12-05.log"
+    },
+    "retainedLog": "req/plans/evidence/central-publication-2026-12-05/publish-2026-12-05.log",
+    "representation": "Actual invocation recorded from operator execution history with local roots normalized; not a transcript line from the Gradle log. The owner-approved acceptance digest is a literal argument, not recomputed at upload time.",
+    "timestampMeaning": "recordedAt is when this invocation was added to the completion record, not an asserted upload timestamp. The upload occurred earlier and is documented by the deployment journal and log."
+  },
+  "deploymentStateBasis": {
+    "plugin": "se.alipsa.gradle:nexus-release-plugin:2.6.0",
+    "jarSha256": "379e4b2266728deee1d347fbc6b04df9828a1e4ec23bf6ab53a6eb3a9ac6c5e7",
+    "method": "CombinedDeployment.resume",
+    "interpretation": "AVAILABLE is the local journal state after Portal PUBLISHED and successful repository availability checks.",
+    "verification": "Inspected the pinned 2.6.0 cached JAR with javap -c -p; this is an operator verification, not a separately signed Portal response."
+  }
 }

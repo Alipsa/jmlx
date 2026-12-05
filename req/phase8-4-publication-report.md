@@ -21,8 +21,12 @@ and pure-Java macOS/Ubuntu ARM64 fresh-cache consumers all passed.
   `e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7`.
 
 The owner explicitly approved the first-person publication statement and later authorized
-this exact acceptance digest while reconfirming zero namespace usage. Receipt and acceptance
-validation passed before upload. The saved 106,730,869-byte ZIP contains 270 files totaling
+this exact acceptance digest while reconfirming zero namespace usage. The same "yes"
+answered both parts of the prompt; no separate capacity-only confirmation is asserted.
+Receipt and acceptance validation passed before upload. The completion manifest retains the
+actual upload wrapper arguments, JDK selections and log-capture settings with normalized
+local roots. That invocation is an operator record from execution history; it is not a
+command line printed by Gradle. The saved 106,730,869-byte ZIP contains 270 files totaling
 107,448,758 published-file bytes. No artifacts were rebuilt or resigned during publication.
 The original candidate, receipt inputs, accepted record, logs and downloaded artifacts
 remain in durable local release storage. The native license decisions and provenance

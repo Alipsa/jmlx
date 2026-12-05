@@ -294,11 +294,18 @@
       "gitTagsInCMake": [
         "v0.32.5"
       ],
-      "retainedFile": "mlx-c-main-CMakeLists.txt"
+      "retainedFile": "mlx-c-main-CMakeLists.txt",
+      "refVerification": {
+        "command": "git ls-remote https://github.com/ml-explore/mlx-c.git refs/heads/main",
+        "queryStartedAt": "2026-12-05T21:39:26Z",
+        "queryCompletedAt": "2026-12-05T21:39:26Z",
+        "retainedFile": "mlx-c-main-ref.txt",
+        "representation": "Follow-up verification after review, not the original query output. The original lookup output was not retained; this dated output independently confirms the same main commit."
+      }
     }
   },
   "proposedDecision": "Retain the current released pair for the Phase 9 baseline: the newest wheel has no matching mlx-c tag. The main-branch pairing is unreleased and is not selected by the repository dependency checker. Review this dated no-newer-tagged-pair decision before 9.1 implementation.",
-  "representation": "Operator-generated query summary. All listed tag CMake queries completed successfully. Per-tag CMake files were parsed and hashed but not retained; URLs use peeled commit SHAs. The tag listing, main CMake file and dependency stdout/stderr are retained byte-for-byte. This summary excludes itself from retained-file pins.",
+  "representation": "Operator-generated query summary. All listed tag CMake queries completed successfully. Per-tag CMake files were parsed and hashed but not retained; URLs use peeled commit SHAs. The tag listing, main CMake file and dependency stdout/stderr are retained byte-for-byte. This summary excludes itself from retained-file pins. A subsequent main-ref verification is dated separately; its raw output is retained without claiming it was captured during the original query interval.",
   "retainedFiles": [
     {
       "path": "dependency-report.txt",
@@ -314,6 +321,11 @@
       "path": "mlx-c-main-CMakeLists.txt",
       "bytes": 4380,
       "sha256": "0ddbd4a9f2883e16b31a278610b66ea4a416460e426a83763c462fe50c8a28df"
+    },
+    {
+      "path": "mlx-c-main-ref.txt",
+      "bytes": 57,
+      "sha256": "ae78352b30489d5081bcd0bb0338a221888a97f0d6bcdb7cab9ff591cacc7b60"
     }
   ]
 }

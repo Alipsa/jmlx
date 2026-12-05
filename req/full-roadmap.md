@@ -1113,6 +1113,13 @@ The native pins (`mlx-metal` plus its paired mlx-c commit) are upgraded at fixed
 - **Phase 15:** milestone 15.0 is the last upgrade. The pin is then frozen until 1.0 is
   released. Upgrades resume after 1.0, as minor releases.
 
+**Proposed amendment, 2026-12-05 — Phase 9 refresh gate.** Unlike the immediate-completion
+no-newer-pair rule above, 9.0 remains open until the dependency check is refreshed immediately
+before 9.1's baseline freeze. The dated [9.0 decision][phase9-runtime] records a newer wheel
+with an unreleased matching mlx-c main commit but no matching tag. Review and merge that
+decision before the refresh; correct the checker's catalog parsing in its separate PR first.
+This changes Phase 9's gate timing only. Later phases retain the original milestone-0 rule.
+
 An extra upgrade mid-phase is allowed only for a concrete reason: a model family or checkpoint
 format that needs a newer runtime (for example the mxfp4, nvfp4 and mxfp8 variants), an upstream
 bug fix, or a measured performance gain. It is planned as its own milestone of the current phase.

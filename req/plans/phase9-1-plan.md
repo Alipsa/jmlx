@@ -1,4 +1,4 @@
-# Phase 9.1 — Decode performance against mlx_lm
+# Phase 9.1 — Decode performance parity with mlx_lm
 
 - **Status:** proposed implementation plan, 2026-12-05. Source inspection and the 9.0
   upstream queries are recorded; no 9.1 native probes or performance runs have executed.
@@ -70,10 +70,6 @@ probe behind an implementation change.
 public static void asyncEval(MLXArray... arrays);
 
 // New se.alipsa.jmlx.core.MLXCompile:
-public enum Mode { DISABLED, NO_SIMPLIFY, NO_FUSE, ENABLED }
-public static void enable();
-public static void disable();
-public static void setMode(Mode mode);
 public static Fn compile(Function<MLXArray[], MLXArray[]> body, boolean shapeless);
 public static final class Fn implements AutoCloseable {
   public MLXArray[] apply(MLXScope target, MLXArray... inputs);
@@ -97,18 +93,36 @@ close, use-after-close, original callback exceptions and cleanup ordering as exp
 `MLXGrad.Fn`. Free compiled and source closures before their upcall arena. No global collection
 may retain `Fn`, its callback or model weights indefinitely.
 
-Mode controls map directly to the four native enum values. Their process/thread scope and
-cache interaction are unknown until WP1. Initially configure them only before model work in
-isolated workers; do not implement a scoped restore API because there is no native mode getter.
-Per-request opt-out chooses an ordinary function instead of toggling native compilation mode.
+Compilation enable/disable is **documented as global** in the pinned MLX C++ header
+`native/scratch/wheel/mlx/include/mlx/compile.h`. The header also documents that
+`MLX_DISABLE_COMPILE` disables compilation and that explicit enable overrides it. There is
+no native mode getter. Keep all mode controls and their enum package-private or test-only
+in 9.1; they are not public `MLXCompile` API. Probe their cache interaction and use them
+only before model work in isolated probe workers. Per-request opt-out chooses an ordinary
+function instead of changing global mode.
+
+Every Java and Python benchmark worker records the inherited `MLX_DISABLE_COMPILE` value
+(including absent versus empty) and refuses to run if the variable is present, even empty.
+Check it before native initialization; the launcher checks it before any worker starts.
+Do not silently remove it or call enable to override it. The benchmark process must not
+load code that toggles compilation globally after preflight. A compile-enabled arm also
+requires a qualified compiled-function probe/trace outside headline timing; a requested flag
+alone is not proof of effective compilation. Public raw FFM callers can still change global
+state, so production reporting cannot guarantee effective compilation in their presence;
+document that limitation rather than presenting the requested option as observed behavior.
 
 ### Models API
 
 ```java
 // New se.alipsa.jmlx.models.DecodeExecutionOptions:
-public record DecodeExecutionOptions(boolean asyncDecode, boolean compiledActivations) {
+public final class DecodeExecutionOptions {
+  private DecodeExecutionOptions(boolean asyncDecode, boolean compiledActivations);
   public static DecodeExecutionOptions defaults();
   public static DecodeExecutionOptions synchronous(); // both flags false
+  public boolean asyncDecode();
+  public boolean compiledActivations();
+  public DecodeExecutionOptions withAsyncDecode(boolean enabled);
+  public DecodeExecutionOptions withCompiledActivations(boolean enabled);
 }
 
 // Additive methods in GenerationRequest:
@@ -117,6 +131,9 @@ public DecodeExecutionOptions executionOptions();
 ```
 
 Do not change the existing `GenerationConfig` or `BatchSchedulerConfig` record constructors.
+The options class is immutable with a private constructor; its `with` methods return new
+values. Future options can add accessors and `with` methods while preserving these signatures;
+no public record constructor or deconstruction pattern fixes the number of fields.
 All existing request constructors/factories retain their signatures and use `defaults()`;
 every existing request-copying method must preserve execution options. During implementation,
 defaults keep both flags false. The final default decision is part of WP5's reviewed evidence.
@@ -169,6 +186,10 @@ WP0 rechecks declarations against the runtime chosen by 9.0 and records any delt
    Record stock divergence separately. Freeze warm decode throughput as the primary
    optimization metric, along with the session specs and metric-specific repeatability
    calculation in §7. Capture the full no-optimization baseline before WP3.
+5. Freeze the block order, direct Java-to-Java statistic and finite time limits in §6/§7
+   in the new schema. Pilot the slowest cell to validate the device-hour envelope below,
+   without counting that pilot as a complete acceptance session. If the envelope is too
+   small, amend the budget before full execution; do not shorten the accepted workload.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -191,9 +212,11 @@ Source inspection accompanies execution; passing one small array is not sufficie
 - **Compile specialization:** shaped versus shapeless calls over prefill/decode sizes,
   dtype/rank changes, strided views and constants. Compare outputs and graph behavior; find
   recompilation boundaries without undocumented cache APIs.
-- **Mode/cache scope:** two workers and all four modes; mode changes before/after compile;
-  wrapper close/recreate and model reload. Determine mode scope and retained cache memory,
-  including after worker exit.
+- **Global mode/cache effects:** isolated workers and all four modes through non-public
+  controls; mode changes before/after compile; wrapper close/recreate and model reload.
+  Confirm documented global behavior and retained cache memory, including after worker exit.
+  Test absent, empty and nonempty `MLX_DISABLE_COMPILE`: benchmark preflight rejects the
+  latter two in both runtimes before native initialization.
 - **Pipeline state:** EOS/stop, max-token boundary, cancellation, listener failure, penalties,
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.
@@ -275,8 +298,10 @@ are tagged `full-float32`; add a corresponding ordinary-mode contract test where
 Require new native suites to execute without skips in CI's shared inventory. Keep
 `concurrentStreamProbe` as evidence only, not an ordinary CI test.
 
-Use the pinned public Tier-B artifacts from 8.2 for dense/quantized/MoE qualification and
-both VLMs for regression acceptance. Downloads are an explicit opt-in setup, never ordinary
+Use the checkpoints pinned in the 8.2 workload manifest for dense/quantized/MoE
+qualification; re-pin both VLMs through their Tier-B manifests for regression acceptance.
+The text workload pins do not imply that every text case has a `tools/tier-b` manifest.
+Downloads are an explicit opt-in setup, never ordinary
 `check`; validate revision, file digests and licenses before use. Independent HF goldens
 are not regenerated. Python MLX references are hash-locked with source/runtime provenance;
 test data tier, device and precision must be stated for every comparison.
@@ -307,9 +332,32 @@ retain them as unmatched workloads rather than matched-generation speed ratios.
 
 Use the same dense `qwen3-0.6b`, quantized `qwen3-8b-4bit` and MoE
 `tinymistral-6x248m` inputs at prompt lengths 32/512/2048, float32 KV and 128 emitted tokens.
-Retain 1 first request, 5 warmups, 20 measured requests and 6 complete paired forks per
-cell; keep finite worker/cell/session limits from 8.2. Freeze the complete ordered session
-spec before execution, counterbalance arm order, and run sequential workers on a quiet host.
+Retain 1 first request, 5 warmups, 20 measured requests and 6 complete blocks per cell.
+Each comparison block contains five fresh workers: baseline Java (`B`), async Java (`A`),
+compile Java (`C`), combined Java (`AC`), and the frozen Python reference (`P`). Each Java
+worker is paired with that block's `P` for cross-runtime ratios and with that block's `B`
+for direct optimization comparisons. The same Python worker serves all four comparisons;
+do not treat those four ratios as independent Python samples.
+
+Freeze this order in the schema and session specs. Enumerate cells by the workload manifest's
+text-case order, then prompt lengths 32/512/2048. Within each cell, session 1 uses:
+
+| Block | Worker order |
+| --- | --- |
+| 1 | B, A, C, AC, P |
+| 2 | A, C, AC, P, B |
+| 3 | C, AC, P, B, A |
+| 4 | AC, P, B, A, C |
+| 5 | P, B, A, C, AC |
+| 6 | P, AC, C, A, B |
+
+Session 2 reverses each corresponding block's worker order and reverses the cell order.
+Use the same two schedules separately in each precision mode. Record block, cell, session
+and actual worker order in raw identities; a missing member makes its entire block incomplete.
+WP0's two-worker no-change baseline blocks use the same schedules with A/C/AC omitted.
+Their B worker uses the same adapter and measurement boundaries as the comparison's B arm;
+historical controlled-adapter timings cannot supply a different adapter's repeatability spread.
+Run all workers sequentially on a quiet host and retain the complete ordered session spec.
 Any deviation, timeout or shortened session is retained and cannot silently satisfy this policy.
 
 | Java arm | Async decode | Compiled activations |
@@ -319,10 +367,11 @@ Any deviation, timeout or shortened session is retained and cannot silently sati
 | Compile only | off | on where qualified |
 | Combined | on where qualified | on where qualified |
 
-Pair each Java arm with the frozen Python reference; also compute within-Java comparisons
-to isolate each change and its interaction on the same runtime. Run TF32=1 headline sessions
-and TF32=0 correctness/precision sessions in fresh processes. Headline timers have no tracing,
-binding counter, profiler or per-step diagnostic instrumentation. Diagnostics are separate arms.
+Use direct within-block Java ratios, defined in §7, to isolate each change and its
+interaction on the same runtime; do not derive them by dividing Java/Python aggregates.
+Run TF32=1 headline sessions and TF32=0 correctness/precision sessions in fresh processes.
+Headline timers have no tracing, binding counter, profiler or per-step diagnostic
+instrumentation. Diagnostics are separate arms.
 
 Report first-call compilation/load cost, TTFT/prefill, inter-token latency, decode throughput,
 full generation time, native active/peak/cache bytes and sampled RSS. Join before end-of-request
@@ -339,19 +388,68 @@ Repeat qwen3vl/phi3v first-use and warm regression cases under the applicable op
 same pin; these are Java before/after checks, not invented VLM `mlx_lm` ratios or an isolated
 pin-effect claim. Preserve the unresolved first-use attribution limits from 8.2.
 
+### Device-hour envelope and timeout policy
+
+The 8.2 findings §7 estimated about 4.7 device-hours for one Java/Python session and
+1.83 hours for its slowest 4-bit/2048 cell. These are historical planning inputs, not 9.1
+measurements. A linear five-worker versus two-worker estimate is about 11.75 hours per
+comparison session and 4.58 hours for that cell, before additional variability or trace cost.
+The original four-hour cell limit is therefore not retained for five-worker comparisons.
+
+Freeze these initial limits in WP0; durations are elapsed seconds with sequential workers:
+
+| Run kind | Worker limit | Cell limit | Session limit |
+| --- | --- | --- | --- |
+| WP0 no-change B/P baseline | 1,800 | 14,400 | 43,200 |
+| Five-worker comparison blocks | 3,600 | 28,800 | 86,400 |
+
+Budget four complete baseline sessions (two per precision mode, at most 48 device-hours),
+four complete comparison sessions (two per mode, at most 96 device-hours), and a shared
+16 device-hours for pilots, probes, controlled-adapter checks, diagnostics and VLM
+regressions: **160 device-hours** total ceiling. Linear planning estimates are roughly
+19 baseline + 47 comparison hours,
+plus the additional work, not a promise that the historical speed will recur. A device-hour
+means one hour reserving this host for these sequential measurements, not GPU kernel time.
+
+The launcher enforces worker/cell/session deadlines and tracks the cumulative reservation
+budget across sessions and retries. Stop on the first exhausted applicable limit and retain
+all partial evidence; retries consume the same budget. If pilots or full runs cannot fit,
+review an explicit budget amendment before proceeding. No 9.1 measurements or long-running
+host reservation is being executed by this planning PR.
+
 ## 7. Acceptance, defaults and remaining work
 
 A default-on optimization needs six complete paired forks in every cell it claims, in two
 independent sessions with counterbalanced order. For warm decode throughput, its median
 improvement must exceed the larger of 5% or the no-change baseline repeatability spread
-measured in WP0, in both sessions. Freeze that spread calculation in the versioned schema
-before runs: `(p90 - p10) / median` over baseline per-fork medians, separately for each
-metric and cell. This is a proposed engineering decision threshold, not an inherited
-roadmap parity definition.
+measured in WP0, in both sessions. Freeze these definitions beside the block schedule in
+the versioned schema before measurement:
 
-Within the same qualified scope, a repeatable regression beyond that threshold in TTFT,
-full generation time or memory blocks a broad default; narrow the supported scope or keep
-the option disabled and report why. Always publish absolute and relative memory/latency
+- For each worker and metric, `m` is its type-7 median of the 20 measured requests;
+  first request and warmups are excluded. Peak-only fields use that worker's recorded peak,
+  explicitly identified in the schema rather than relabeled a per-request median.
+- For cell `c`, block `b` and Java arm `X`, compute the direct ratio
+  `r[X,c,b] = m[X,c,b] / m[B,c,b]`. Aggregate only within one session/cell as
+  `R[X,c] = type7Median(r[X,c,1..6])`. Never use a ratio of aggregated Java/Python ratios,
+  pool sessions, or substitute an unpaired baseline from another block.
+- Throughput is higher-is-better: improvement is `R - 1`, regression is `1 - R`.
+  Latency and memory are lower-is-better: improvement is `1 - R`, regression is `R - 1`.
+  Publish signed values, the raw ratios and absolute measurements, even if they are negative.
+- For each metric/cell and each WP0 baseline session, calculate
+  `spread = (type7P90(m[B,1..6]) - type7P10(m[B,1..6])) / type7Median(m[B,1..6])`.
+  Use the larger spread of the two WP0 sessions in that precision mode and
+  `threshold = max(0.05, spread)`. Denominators must be positive and finite; a zero
+  baseline memory field gets absolute reporting only and cannot satisfy this ratio gate.
+- For interaction, publish `R[AC] / (R[A] * R[C])` per metric/cell/session as a descriptive
+  factor, not a substitute for direct combined-versus-baseline acceptance. Also publish
+  within-block AC/A and AC/C ratios aggregated by the same median rule.
+
+These are proposed engineering decision thresholds, not a roadmap parity definition.
+
+Within the same qualified scope, a regression exceeding its metric-specific threshold in
+both comparison sessions in TTFT, full generation time or memory blocks a broad default;
+narrow the supported scope or keep the option disabled and report why. Always publish
+absolute and relative memory/latency
 values, including compile startup cost. Unstable/incomplete cells cannot justify enablement
 for those workloads. Correctness, bounded ownership and failure handling are hard gates
 regardless of speed; no amount of throughput compensates for changed precision assertions.

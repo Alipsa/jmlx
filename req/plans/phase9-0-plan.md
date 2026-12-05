@@ -39,7 +39,7 @@ policy. It changes no pin, generated binding, oracle fixture, release tag or pub
 
 [The query record][query] retains the query interval, repository baseline, PyPI wheel
 metadata, complete mlx-c tag/peeled-commit matrix and each queried CMake file's digest.
-Its `retainedFiles` pins these three byte-for-byte copies:
+Its `retainedFiles` pins these four byte-for-byte copies:
 
 - [Dependency report][dependencies]: combined stdout/stderr of
   `./scripts/checkDependencies.zsh`, exit 0. The execution date is known; its exact
@@ -47,6 +47,11 @@ Its `retainedFiles` pins these three byte-for-byte copies:
 - [Tag refs][tags]: `git ls-remote --tags https://github.com/ml-explore/mlx-c.git`,
   including annotated tag objects and peeled commits.
 - [Main CMake file][main-cmake]: fetched at the immutable main commit named above.
+- [Main ref][main-ref]: raw `git ls-remote` output from a separately dated follow-up query.
+  The original main-ref lookup output was not retained. This follow-up independently
+  confirms the same commit; it is not presented as an original-interval observation.
+
+The query record's SHA-256 is `63082ae4eeeb6a78642b7c7841cb4a626f7515e34936908ed8332c959fbaa201`.
 
 The JSON is an operator-generated extraction of live queries, not a verbatim PyPI response.
 Per-tag CMake files were parsed and hashed but not retained. Their source URLs use immutable
@@ -71,8 +76,18 @@ version. A failed query is unknown, not proof that no matching pairing exists.
 
 ## 3. Gate before 9.1 implementation
 
+**Proposed policy amendment, 2026-12-05 (Phase 9 only).** The roadmap's original no-newer-pair
+rule records a dated result and completes milestone 0 immediately. This plan instead leaves
+9.0 open until a fresh check immediately before 9.1's baseline freeze, even after review of
+this proposal. The newer wheel and unreleased matching source make that short refresh
+useful without selecting an unreleased runtime. The same dated amendment is recorded in
+the roadmap; it takes effect when this planning PR is reviewed and merged.
+
 Review and merge this decision, then rerun the dependency check immediately before freezing
 9.1's runtime and Python environment. Retain the dated result with 9.1's baseline evidence.
+First merge [the separate dependency-checker correction][checker-pr] that reads
+Spotless/Checkstyle from the version catalog; preserve this original warning-bearing report
+as historical evidence.
 
 - If there is still no newer tagged pair, record that result and complete 9.0 on the retained
   pair. This is the roadmap's no-upgrade path, not an exemption from compatibility testing.
@@ -122,3 +137,5 @@ planning PR.
 [dependencies]: evidence/phase9-0-2026-12-05/dependency-report.txt
 [tags]: evidence/phase9-0-2026-12-05/mlx-c-tags.txt
 [main-cmake]: evidence/phase9-0-2026-12-05/mlx-c-main-CMakeLists.txt
+[main-ref]: evidence/phase9-0-2026-12-05/mlx-c-main-ref.txt
+[checker-pr]: https://github.com/Alipsa/jmlx/pull/129

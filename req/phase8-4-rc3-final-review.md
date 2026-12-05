@@ -1,13 +1,16 @@
 # Phase 8.4 RC3 signed-candidate review
 
-Prepared 2026-11-23; updated with the owner's RC3 review approval on the same date.
+Prepared 2026-11-23; updated with current Portal capacity and publication authorization
+on 2026-12-05. The original owner review approval remains dated 2026-11-23.
 RC3 technical verification passed. The owner approved jinja human sign-off, the signed
 candidate and its documented evidence limits, both license-finding dispositions under the
 previously recorded interpretations, and delivery terms. The [owner review][owner-review]
 records the exact approved proposal and the owner's response. Current Portal capacity is
-confirmed against the owner-supplied 2026-12-05 snapshot. Final publication authorization
-remains pending, so this packet is not eligible for publication acceptance. RC2 remains
-historical and blocked by its lost inputs.
+confirmed against the owner-supplied 2026-12-05 snapshot. The owner authorized publication
+on 2026-12-05 in the [publication decision][publication-decision]. All six packet decisions
+are recorded; this packet is eligible for acceptance after its PR is reviewed and merged.
+Upload still requires the separate final acceptance record and owner-authorized digest.
+RC2 remains historical and blocked by its lost inputs.
 
 ## Candidate identity and preservation
 
@@ -186,7 +189,7 @@ evidence limits and these delivery terms, and accepted its validation as satisfy
 The findings are resolved by that owner decision for this exact candidate and delivery
 scope. The adapter-license counterargument and provenance limits remain recorded; no
 new grant or acceptance of unspecified future artifacts is established. This decision
-is separate from publication authorization, which remains pending.
+is separate from the publication authorization recorded on 2026-12-05 below.
 
 The ZIP measures 106,730,869 bytes, with 270 files totaling 107,448,758 bytes. Its CRCs, unique
 filenames and conservative upload-size check pass. This is not a Portal account capacity
@@ -214,25 +217,40 @@ projects to 107,448,758 published-file bytes, 270 files and 1 event per deployme
 component. All fit the supplied limits under either size-unit interpretation. The capacity
 gate passes against this supplied snapshot; actual observation time, badge details and
 enforcement state are not independently established. Refresh immediately before publication.
-Separate publication authorization remains pending.
+Publication authorization is now recorded separately below; final acceptance remains gated.
 
 Temporary draft Release 455573517 retains only the exact ZIP and preliminary record;
 downloaded asset bytes matched both expected digests. Keep it unpublished. Archive the
 evidence and remove the draft/assets within 30 days of publication or abandonment,
 preserving the immutable tag.
 
-The jinja sign-off, both license-finding dispositions and owner delivery/signed-candidate
-decisions are now retained. Acceptance must not name this still-incomplete packet commit.
-Before acceptance, a superseding reviewed packet commit must retain the current Portal
-capacity snapshot and the separately required publication decision. That update must
-revise this review document, regenerate its pin and the publication manifest, and update
-the checklist's manifest digest. Review and merge the superseding packet before issuing
-acceptance. Actual acceptance must name its full commit and new manifest digest, this
-ZIP and final receipt, and all explicit owner decisions under the
-[acceptance contract](../tools/release-all/owner-acceptance.md).
-Fetch the packet commit into the detached candidate repository without changing its
-checkout. No final publication-acceptance record or upload authorization is created here.
-Fresh-cache Central verification and module tags remain post-publication work.
+## Publication authorization (2026-12-05)
+
+After the capacity packet merged in PR #124, the owner replied **"ok go ahead"** to the
+proposal to publish the saved, verified RC3 bundle through the final review and acceptance
+process. The [publication decision][publication-decision] records the response, its context,
+recording time, exact candidate/ZIP/receipt identity and previously approved delivery scope.
+The November `owner-review.json` and preparation record remain historical; their pending
+capacity/publication entries describe that earlier state. Current capacity is supported
+by the December Usage Center evidence, and this separate decision records publication consent.
+No merge approval for an unseen PR or authorization of an unspecified acceptance digest
+is inferred.
+
+The [receipt revalidation][revalidation] passed on 2026-12-05 against the original durable
+candidate inputs using the current verifier. It reran no tests and rebuilt no artifacts.
+The retained receipt and ZIP hashes are unchanged. Revalidate again immediately before upload.
+
+All six required `ownerDecisions` now equal `recorded`, and `acceptanceEligibility.eligible`
+is true. Review and merge this superseding packet PR before final acceptance; this Boolean
+alone does not authorize upload. Create the separate acceptance record naming the full
+reviewed packet commit, its manifest digest, the exact ZIP/receipt and all six decisions
+under the [acceptance contract](../tools/release-all/owner-acceptance.md). Obtain the owner's
+separate authorization of that exact acceptance-file SHA-256. Fetch the packet into the
+preserved candidate repository without changing its tagged checkout. Refresh namespace
+usage/limits and displayed conditions and revalidate before uploading the saved ZIP.
+No final acceptance record or acceptance-digest authorization is created by this packet;
+no upload has been attempted. Fresh-cache Central verification and module tags remain
+post-publication work.
 
 [packet]: plans/evidence/rc3-final-review-2026-11-23/publication-review.json
 [provenance]: plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json
@@ -242,3 +260,5 @@ Fresh-cache Central verification and module tags remain post-publication work.
 [drivers]: plans/evidence/rc3-final-review-2026-11-23/driver-history.json
 [repair]: plans/evidence/rc3-final-review-2026-11-23/preservation-repair.json
 [owner-review]: plans/evidence/rc3-final-review-2026-11-23/owner-review.json
+[publication-decision]: plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json
+[revalidation]: plans/evidence/rc3-final-review-2026-11-23/pre-publication-revalidation-2026-12-05.json

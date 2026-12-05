@@ -986,8 +986,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 13972,
-      "sha256": "4e381ca0819a9e1b1b5d800c051ae456d37a3dea12d9d346093813203fa76b32",
+      "bytes": 14194,
+      "sha256": "28babae60581b02e83a9a393e413ff35f3d1e78035ce616a0e9a33759ccb4aec",
       "representation": "Structured historical and current capacity assessments based on owner-supplied November/December Usage Center text and support #131533; no authenticated agent query. Current snapshot timing and other limits are explicit."
     },
     {
@@ -1007,6 +1007,18 @@
       "bytes": 812,
       "sha256": "0215f9d468dd37a80b7255579f974d29a723b906e10c3dcb5e1ed0255b3af869",
       "representation": "Owner-supplied Usage Center text retained with a terminal newline, including tab separators and the Open source label; no prepended header, screenshot or authenticated agent query. Actual observation time and an explicit calendar-month label were not supplied."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json",
+      "bytes": 2878,
+      "sha256": "bb534982afcffdfbaab78ef7b76010f4697d93bdb32222b724e7511e417566b8",
+      "representation": "Owner publication consent recorded from conversation with the exact response and an explicitly summarized proposal; recording time is not an independently timestamped message. Bound to unchanged RC3 identity. Does not authorize an acceptance digest or merge of an unseen PR."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/pre-publication-revalidation-2026-12-05.json",
+      "bytes": 1274,
+      "sha256": "a646e665ef67b6dbd627bfc453f0c4d9c200cb296cb4451039a13a639e555f0f",
+      "representation": "Operator record of the read-only final receipt verification command, verifier commit, empty captured output and successful exit on 2026-12-05. No new test execution, artifact rebuild or upload is asserted."
     }
   ]
 }

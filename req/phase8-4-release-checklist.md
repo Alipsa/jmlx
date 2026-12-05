@@ -5,10 +5,11 @@ and final-receipt revalidation before and after its minimum-host window. The cur
 candidate is `jmlx-phase8.4-rc.3` at `33fd8d36aa7468a51f3e6ecc57bb581bf83731d6`.
 See the [RC3 review](phase8-4-rc3-final-review.md). The owner approved the signed candidate,
 delivery terms, license-finding disposition and jinja human sign-off on 2026-11-23.
-Portal capacity passes against the owner-supplied 2026-12-05 snapshot; final publication
-authorization remains open.
+Portal capacity passes against the owner-supplied 2026-12-05 snapshot. Publication consent
+is recorded on 2026-12-05; packet review/merge and final acceptance-digest authorization
+remain required before upload.
 RC2 remains historical and blocked by its lost candidate checkout/producer inputs.
-No publication authorized or performed.
+Publication has not been performed; final acceptance remains gated.
 Plan: [phase8-4-plan.md](plans/phase8-4-plan.md).
 Local verification: [implementation report](phase8-4-implementation-report.md).
 
@@ -102,7 +103,7 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   2026-11-22 in PR #115. The separate acceptance record pins the approved review commit and
   document/metadata hashes. RC3 artifact and consumer validation passed; the owner accepted
   the signed candidate and planned delivery on 2026-11-23. Final publication authorization
-  remains pending.
+  is recorded separately on 2026-12-05.
 - [x] Verify current official Portal size limits/accounting against actual signed bundle.
   [Capacity evidence](phase8-4-portal-capacity.md): owner-supplied 2026-12-05 Usage Center
   text identifies `se.alipsa` as Open source / Increased, with 0 B / 250 MB, 0 / 1,000 files
@@ -113,7 +114,7 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   Recording time is retained; actual observation time and badge grant/expiry are unknown.
   No banner appears in supplied text; absence of enforcement is not independently asserted.
   Support #131533 confirms OSS eligibility and states no expiry. Refresh usage, limits
-  and displayed conditions immediately before authorized publication. No upload authorized.
+  and displayed conditions immediately before publication. Upload awaits final acceptance.
 - [x] Integrate released upstream plugin 2.6.0 and verify the clean historical 8.1 fixture.
   [Compatibility evidence](phase8-4-plugin-2.6.0-compatibility.md) records the unpushed scratch
   commit, expected published-tuple refusal, eligible-three dry-run and HTTPS upload fixture.
@@ -143,7 +144,12 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   license-finding dispositions under the recorded interpretations, and delivery terms.
   The [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json) retains
   the proposal and approval; final receipt revalidation and archive checks passed.
-- [ ] Review concrete verified-bundle receipt, then explicitly authorize Central publication.
+- [x] Review concrete verified-bundle receipt, then explicitly authorize Central publication.
+  The [publication decision][publication-decision] records the owner's 2026-12-05 consent
+  for the unchanged saved RC3 ZIP and receipt. Read-only receipt revalidation passed.
+- [ ] Review and merge the eligible publication packet, create final acceptance bound to
+  its full commit and manifest digest, and obtain owner authorization of the exact
+  acceptance-file SHA-256 before upload. Refresh Portal usage/limits and revalidate first.
 - [ ] Verify all nine exact Central coordinates and selected Java 21 subset on both platforms.
 - [ ] Merge development-bump PR only after Central verification.
   In that PR, update AGENTS.md's version paragraph and remove the Phase 8.4 release-window note.
@@ -152,13 +158,16 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 
 The [final review](phase8-4-rc3-final-review.md) pins the technically verified candidate,
 all exact-tag verification reports and the saved signed ZIP. Its publication manifest
-SHA-256 is `9fd9516d6883410a260147bb3864d568092c053a50817aa110a8e8fe0ef6aca9`.
+SHA-256 is `5fce3495526dc963311df678156450dfca43e0a20f667a5aae3b20ec1fd92c9d`.
 Root `check` verifies its recursive evidence inventory, sizes, digests and review document.
 Jinja human sign-off, signed-candidate/delivery acceptance and both license-finding
 dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json).
-Portal capacity passes against the owner-supplied 2026-12-05 snapshot. Final publication
-authorization remains pending. A superseding reviewed and merged packet with that decision
-is required before final acceptance. No publication is authorized.
+Portal capacity passes against the owner-supplied 2026-12-05 snapshot. The separate
+[publication decision][publication-decision] records owner consent, while the November
+owner-review file retains its historical pending entries. All six required decisions in
+this manifest are `recorded` and its eligibility is true. Review and merge this packet
+before binding final acceptance to its commit and digest. The exact acceptance-file digest
+still needs separate owner authorization. No upload has been attempted.
 
 ## Historical RC3 pre-tag verification (2026-11-23)
 
@@ -306,3 +315,5 @@ used as proof of present entitlement or rejected-upload accounting; that gate re
 Addendum (2026-11-16): the [capacity procedure](phase8-4-portal-capacity.md) separates upload
 bytes from monthly published-file usage and records the account information needed to close
 this gate.
+
+[publication-decision]: plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json

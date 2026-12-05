@@ -1,5 +1,5 @@
 {
-  "status": "Current-month owner-supplied Usage Center evidence confirms RC3 capacity; separate publication authorization pending",
+  "status": "Current-month owner-supplied evidence confirms RC3 capacity; owner publication consent recorded separately; final acceptance gates remain",
   "usageCenterSnapshot": {
     "source": "Owner-provided CSV row in the release preparation conversation; no authenticated account query was performed.",
     "recordedAt": "2026-11-23T21:30:20.552026+00:00",
@@ -125,7 +125,7 @@
     "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment.",
     "releaseEventsIfPerComponent": 17
   },
-  "requiredNextStep": "Review and merge the updated packet, then obtain explicit publication authorization against its commit and manifest digest. Refresh namespace usage/limits immediately before authorized publication; no upload is authorized by this snapshot.",
+  "requiredNextStep": "Review and merge the eligible publication packet, create final acceptance bound to its full commit and manifest digest, and obtain owner authorization of the exact acceptance-file SHA-256. Refresh namespace usage/limits and displayed conditions and revalidate the receipt immediately before upload.",
   "supportRequest": {
     "status": "solved; OSS exemption approved and enhanced limits reported applied by Sonatype",
     "reportedBy": "Per Nyfelt",
@@ -253,7 +253,7 @@
       }
     ],
     "withinLimits": true,
-    "outcome": "Capacity confirmed against this supplied snapshot for the exact retained RC3 bundle; publication authorization remains pending.",
+    "outcome": "Capacity confirmed against this supplied snapshot for the exact retained RC3 bundle; owner publication consent is recorded separately in publication-authorization.json. Packet review/merge and separately digest-authorized final acceptance remain required before upload.",
     "assumptions": "No intervening usage or limit changes. Release-event accounting is unverified: 1 if per deployment, 9 if per component, both within 34.",
     "validity": "Snapshot-based capacity finding, not a reservation; refresh immediately before publication and remeasure any replacement bundle.",
     "procedureBasis": "Local capacity procedure accepts dated recording of owner-supplied current-month text with unknown observation time, OSS approval plus displayed Open source classification without a subscription-plan inference, and both event/size interpretations fitting. Missing override/enforcement details remain unknown; pre-publication refresh is mandatory. No owner waiver is asserted."

@@ -8,7 +8,8 @@ The owner's Usage Center text identifies Alipsa and increased limits for se.alip
 On 2026-12-05 the owner supplied Sonatype ticket #131533 approving an OSS exemption and
 monthly limits of 34 releases, 250 MB and 1,000 files for `se.alipsa`. This removes the
 previous size blocker. The owner-supplied current-month Usage Center snapshot below
-confirms capacity for the exact retained RC3 bundle; publication authorization remains pending.
+confirms capacity for the exact retained RC3 bundle. Publication consent is recorded in
+[the separate decision][publication-decision]; upload awaits the final acceptance gates.
 RC2 measurements remain historical. This procedure does not authorize publication.
 
 ## Current official sources
@@ -224,7 +225,8 @@ a billing/subscription plan is not inferred. No warning banner appears in the su
 text. Badge grant/expiry details and actual enforcement state remain unknown; no expiry
 is stated in the support response. Refresh usage, limits and any displayed conditions
 immediately before publication. This snapshot reserves no capacity and authorizes no upload.
-Separate final publication authorization remains pending.
+Publication consent is recorded in [the separate decision][publication-decision]. Packet
+review/merge and separate authorization of the final acceptance digest remain required.
 
 ## RC2 measurement (2026-11-22)
 
@@ -246,3 +248,4 @@ has been recorded. Refresh that snapshot immediately before any authorized publi
 [publishing-limits]: https://central.sonatype.org/publish/maven-central-publishing-limits/
 [usage-center-text]: plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt
 [current-usage]: plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.txt
+[publication-decision]: plans/evidence/rc3-final-review-2026-11-23/publication-authorization.json

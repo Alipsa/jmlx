@@ -977,6 +977,30 @@
       "bytes": 1235,
       "sha256": "e88f513cf7036b5da945b3ccb86748fe0c38b09a7a3a73447eb93b08aea17332",
       "representation": "Owner human sign-off recorded from the approved review proposal; supersedes the earlier generated pending placeholder. Historical verifier reports remain unchanged."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",
+      "bytes": 72,
+      "sha256": "a5e074f67cf3584705bf68c947173aaaadcd4c20fede61bdd387c5efe49582ae",
+      "representation": "Owner-provided CSV header and row retained verbatim with a terminal newline; no separate Portal export or authenticated query is asserted."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
+      "bytes": 9823,
+      "sha256": "9123b183edc9b799791936a010d5a74ad08ac4ec718c462474574d7d77c3c1de",
+      "representation": "Structured historical usage assessment plus owner-supplied Sonatype #131533 OSS exemption approval; current-month usage remains unconfirmed."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt",
+      "bytes": 792,
+      "sha256": "ff50354585309ee5dd2cddf795fb6ef627f24b3f985d6afb7e634dc38f078a67",
+      "representation": "Owner-supplied Usage Center text retained with a terminal newline. Selected organization and increased namespace limits are supplied text, not an authenticated account query or independently captured screenshot."
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",
+      "bytes": 982,
+      "sha256": "0be7ade15820759d0c37a5d2db28769ecf9a34b38d66294da87f3d43885715cb",
+      "representation": "Owner-supplied Central Support response text with a two-line prepended Source/Ticket header; not an authenticated query; original message timestamp not supplied."
     }
   ]
 }

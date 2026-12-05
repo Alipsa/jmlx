@@ -102,9 +102,14 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   document/metadata hashes. RC3 artifact and consumer validation passed; owner acceptance of
   the signed candidate and planned delivery remains open.
 - [ ] Verify current official Portal size limits/accounting against actual signed bundle.
-  [Capacity procedure and current sources](phase8-4-portal-capacity.md), reviewed 2026-11-16;
-  organization Usage Center values remain outstanding. The RC3 ZIP inventory is retained
-  in its review; it passes the conservative upload-size check only.
+  [Capacity procedure and approval](phase8-4-portal-capacity.md): Sonatype ticket #131533,
+  supplied by the owner on 2026-12-05, confirms OSS eligibility and applied monthly limits
+  for `se.alipsa` of 250 MB, 1,000 files and 34 releases. The unchanged RC3 inventory fits;
+  the previous 100 MB size blocker is resolved. November's usage would project to about
+  112.9 MB, 492 files and 9 events, but is historical. Refresh current-month usage and
+  applied limits, retaining any displayed conditions, before final capacity confirmation.
+  The response states no expiry and requests no further action on the exemption request.
+  Separate publication authorization remains pending; no upload has been attempted.
 - [x] Integrate released upstream plugin 2.6.0 and verify the clean historical 8.1 fixture.
   [Compatibility evidence](phase8-4-plugin-2.6.0-compatibility.md) records the unpushed scratch
   commit, expected published-tuple refusal, eligible-three dry-run and HTTPS upload fixture.
@@ -143,7 +148,7 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 
 The [final review](phase8-4-rc3-final-review.md) pins the technically verified candidate,
 all exact-tag verification reports and the saved signed ZIP. Its publication manifest
-SHA-256 is `a85ccb2c45de0dca55af3e93d98c580308271e3ab6ca54129497c05671d2de33`.
+SHA-256 is `0b32de0ccd038c2ff8bf1dd1833b1bf2844894733ebcf05d38fd14aa7f359aa6`.
 Root `check` verifies its recursive evidence inventory, sizes, digests and review document.
 Jinja human sign-off, signed-candidate/delivery acceptance and both license-finding
 dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json).

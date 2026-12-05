@@ -1,7 +1,7 @@
 {
   "schema": "jmlx-publication-review-1",
   "preparedOn": "2026-11-23",
-  "status": "technical verification and four owner review decisions recorded; current Portal capacity and final publication authorization pending",
+  "status": "technical verification and owner decisions recorded; OSS exemption and sufficient namespace allowance approved; current-month usage and publication authorization pending",
   "candidate": {
     "name": "jmlx-phase8.4-rc.3",
     "object": "146f7cf1b8b4557f20d732436dcdba6c45d20a55",
@@ -11,8 +11,8 @@
   "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
   "reviewDocument": {
     "path": "req/phase8-4-rc3-final-review.md",
-    "bytes": 15411,
-    "sha256": "e4acfd4150855d6f19db9742aed1ded1aa0d8433df0bb208f3237c0bf60dd3b0"
+    "bytes": 16934,
+    "sha256": "baef36c6f93fee750c530e0aa967c08dfa515e9015d771b938ffec899b5fb7cd"
   },
   "technicalVerification": {
     "rootCheck": "passed",
@@ -163,8 +163,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json",
-      "bytes": 56622,
-      "sha256": "777c0c598b86f3d9239709b5d8fe86b62328e20ac6b2a777b08280aa57660b32"
+      "bytes": 58212,
+      "sha256": "9389887c51beac8618f0421cf31890737a4c52c556ab15cbefbf25080de66661"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/historical-native-approval.json",
@@ -278,8 +278,18 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 440,
-      "sha256": "a0c00019579ac03b282067a7ebb3be884e7f7cfad0581e5b5244b2e71345c998"
+      "bytes": 9823,
+      "sha256": "9123b183edc9b799791936a010d5a74ad08ac4ec718c462474574d7d77c3c1de"
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",
+      "bytes": 72,
+      "sha256": "a5e074f67cf3584705bf68c947173aaaadcd4c20fede61bdd387c5efe49582ae"
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt",
+      "bytes": 792,
+      "sha256": "ff50354585309ee5dd2cddf795fb6ef627f24b3f985d6afb7e634dc38f078a67"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/preliminary.json",
@@ -310,6 +320,11 @@
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/producer/task-evidence-966b3ac4-af8f-4365-95a5-4b9949ea1b46.json",
       "bytes": 1815,
       "sha256": "4203eb55223b3495dc7bc144924b75853c9f9a57eed24babebc4f9aeaa3af032"
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",
+      "bytes": 982,
+      "sha256": "0be7ade15820759d0c37a5d2db28769ecf9a34b38d66294da87f3d43885715cb"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/verification/buildsrc-check-invocation.json",
@@ -609,7 +624,7 @@
   ],
   "acceptanceEligibility": {
     "eligible": false,
-    "reason": "Current Portal account capacity and final publication authorization remain pending.",
+    "reason": "Sonatype #131533 resolves the former size allowance blocker and confirms OSS eligibility; current-month usage and final publication authorization remain unconfirmed.",
     "requiredNextStep": "A superseding reviewed and merged packet commit must retain completed records, revise the review document, regenerate its pin and publication manifest, and update the checklist manifest digest. Acceptance must identify that superseding commit and digest, not this incomplete packet."
   }
 }

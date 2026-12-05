@@ -1,14 +1,185 @@
 {
-  "status": "pending owner-provided current Usage Center snapshot",
-  "usageCenterSnapshot": null,
+  "status": "Sonatype approved OSS exemption and increased namespace limits; refresh current-month usage before final capacity confirmation",
+  "usageCenterSnapshot": {
+    "source": "Owner-provided CSV row in the release preparation conversation; no authenticated account query was performed.",
+    "recordedAt": "2026-11-23T21:30:20.552026+00:00",
+    "observedAt": null,
+    "billingMonth": null,
+    "organization": null,
+    "scope": "namespace only",
+    "namespace": "se.alipsa",
+    "reportedUsage": {
+      "releaseSizeDisplay": "5.45 MB",
+      "releaseSizeExactBytes": null,
+      "fileCount": 222,
+      "releaseCount": 8
+    },
+    "rawRecord": {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",
+      "bytes": 72,
+      "sha256": "a5e074f67cf3584705bf68c947173aaaadcd4c20fede61bdd387c5efe49582ae"
+    },
+    "organizationTotals": null,
+    "monthlyLimits": null,
+    "planAndAccountClassification": null,
+    "adjustedLimitOrExemption": null,
+    "adjustedLimitExpiry": null,
+    "graceOrEnforcementBanner": null,
+    "limits": "The displayed release size may be rounded; its byte-unit convention and exact underlying value were not supplied. The row supplies neither organization totals nor entitlements or enforcement status. Null values mean unknown, not absent or unlimited.",
+    "snapshotRole": "Earlier namespace-only CSV; supplemented by usageCenterDetailedSnapshot and capacityAssessment below."
+  },
   "requestedFields": [
-    "observation time",
-    "organization/namespace scope",
-    "plan and account classification",
-    "monthly bytes/files/release events used and allowed",
-    "adjusted-limit expiry",
-    "grace/enforcement banner"
+    "current-month Usage Center observation time, usage and applied limits",
+    "any displayed grant/expiry or grace/enforcement conditions",
+    "plan/account classification (not independently established by the OSS exemption response)"
   ],
   "measurement": "portal-bundle-measurement.json",
-  "publicationCapacityConfirmed": false
+  "publicationCapacityConfirmed": false,
+  "projectedNamespaceUsage": {
+    "candidateBundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+    "candidatePublishedFileBytes": 107448758,
+    "candidateFiles": 270,
+    "plannedPublishOperations": 1,
+    "fileCount": 492,
+    "releaseCount": 9,
+    "releaseSize": "Displayed current usage of 5.45 MB plus 107,448,758 candidate published-file bytes; no exact total established.",
+    "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the former 20 and approved 34 monthly release limits; actual accounting remains unverified.",
+    "releaseEventsIfPerComponent": 17
+  },
+  "usageCenterDetailedSnapshot": {
+    "source": "Owner-supplied Usage Center text in the release preparation conversation; no authenticated account query or screenshot capture was performed.",
+    "recordedAt": "2026-11-23T21:35:53.037734+00:00",
+    "observedAt": null,
+    "selectedPeriod": "current month (as displayed; no explicit calendar-month label supplied)",
+    "organization": "Alipsa",
+    "rawRecord": {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt",
+      "bytes": 792,
+      "sha256": "ff50354585309ee5dd2cddf795fb6ef627f24b3f985d6afb7e634dc38f078a67"
+    },
+    "organizationOverview": {
+      "releaseSizeUsedBytes": 0,
+      "releaseSizeLimitDisplay": "80 MB",
+      "fileCount": 0,
+      "fileCountLimit": 1000,
+      "releaseCount": 0,
+      "releaseCountLimit": 7
+    },
+    "namespace": {
+      "name": "se.alipsa",
+      "badge": "Increased",
+      "releaseSizeUsedDisplay": "5.45 MB",
+      "releaseSizeLimitDisplay": "100 MB",
+      "fileCount": 222,
+      "fileCountLimit": 1000,
+      "releaseCount": 8,
+      "releaseCountLimit": 20
+    },
+    "relativePopularity": {
+      "value": 60.14,
+      "period": "Last 3 months",
+      "usedInCapacityDecision": false
+    },
+    "scopeAccounting": {
+      "basis": "Sonatype Usage Center documentation: a namespace with its own increased limit is evaluated against its own usage and limits, outside organization aggregate usage and limits.",
+      "source": "https://central.sonatype.org/publish/publish-portal-usage-center/",
+      "recheckedOn": "2026-11-23",
+      "interpretation": "Use the supplied se.alipsa increased limits; do not apply Alipsa overview limits to this namespace or add its usage to the zero overview. The earlier CSV matches the detailed namespace values."
+    },
+    "planAndAccountClassification": null,
+    "increasedLimitGrantedAt": null,
+    "increasedLimitExpiry": null,
+    "graceOrEnforcementBanner": null,
+    "unknownsMeaning": "Plan, badge grant/expiry details and grace/enforcement state were not included in the supplied text. Null means unknown, not absent."
+  },
+  "capacityAssessment": {
+    "scope": "se.alipsa increased namespace allowance in organization Alipsa",
+    "candidatePublishedFileBytes": 107448758,
+    "candidateFiles": 270,
+    "plannedPublishOperations": 1,
+    "projectedFileCount": 492,
+    "fileCountLimit": 1000,
+    "fileCountWithinDisplayedLimit": true,
+    "projectedReleaseCount": 9,
+    "releaseCountLimit": 20,
+    "releaseCountWithinDisplayedLimit": true,
+    "sizeLimitDisplay": "100 MB",
+    "sizeDisplayUnitConvention": "not established",
+    "candidateAloneExceedsDisplayedSizeLimit": true,
+    "unitInterpretationChecks": [
+      {
+        "interpretation": "decimal MB",
+        "limitBytes": 100000000,
+        "candidateAloneExcessBytes": 7448758
+      },
+      {
+        "interpretation": "binary MiB represented as MB",
+        "limitBytes": 104857600,
+        "candidateAloneExcessBytes": 2591158
+      }
+    ],
+    "releaseSizeTotal": "107,448,758 candidate bytes plus the displayed current usage of 5.45 MB; exact current bytes and exact total are unknown.",
+    "outcome": "The capacity gate cannot pass on the displayed allowance. Candidate bytes alone exceed 100 MB under either conventional unit interpretation; existing usage increases the excess.",
+    "enforcementOutcome": "Not established: actual account grace/enforcement state is unknown; no upload was attempted.",
+    "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the displayed November limit of 20 monthly releases; actual accounting remains unverified.",
+    "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment.",
+    "releaseEventsIfPerComponent": 17
+  },
+  "requiredNextStep": "Refresh current-month Usage Center usage and applied limits for se.alipsa, confirming plan/account classification and retaining any displayed conditions; compare with the exact signed candidate before final capacity confirmation. Separate publication authorization remains required.",
+  "supportRequest": {
+    "status": "solved; OSS exemption approved and enhanced limits reported applied by Sonatype",
+    "reportedBy": "Per Nyfelt",
+    "recordedAt": "2026-11-23T21:49:56.567000+00:00",
+    "sentAt": null,
+    "ownerStatement": "message sent",
+    "proposedRecipient": "central-support@sonatype.com",
+    "proposedSubject": "Increased publishing-size allowance for Alipsa / se.alipsa",
+    "requestScope": "Higher monthly release-size allowance or exemption for Alipsa / se.alipsa sufficient for the unchanged 107,448,758-byte RC3 published-file inventory plus existing usage, and review of an ongoing allowance appropriate for native-runtime releases.",
+    "supportCaseId": "131533",
+    "response": {
+      "recordedOn": "2026-12-05",
+      "source": "Owner-supplied support response; not an authenticated Portal query.",
+      "rawRecord": {
+        "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",
+        "bytes": 982,
+        "sha256": "0be7ade15820759d0c37a5d2db28769ecf9a34b38d66294da87f3d43885715cb"
+      },
+      "namespace": "se.alipsa",
+      "ossExemptionApproved": true,
+      "monthlyLimits": {
+        "releaseCount": 34,
+        "releaseSizeDisplay": "250 MB",
+        "fileCount": 1000
+      },
+      "expiry": "No expiry stated in the supplied response.",
+      "conditions": "Limits accommodate historical normal release patterns; contact support for review if release patterns change.",
+      "actionRequiredBySupport": false
+    },
+    "sourceLimit": "Original send metadata remains unavailable. Owner supplied the solved-ticket response on 2026-12-05; its original response timestamp was not supplied."
+  },
+  "supportApprovalAssessment": {
+    "recordedOn": "2026-12-05",
+    "scope": "se.alipsa",
+    "candidateBundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+    "candidatePublishedFileBytes": 107448758,
+    "candidateFiles": 270,
+    "plannedPublishOperations": 1,
+    "monthlyLimits": {
+      "releaseCount": 34,
+      "releaseSizeDisplay": "250 MB",
+      "fileCount": 1000
+    },
+    "candidateFitsApprovedLimits": true,
+    "historicalProjectedCounts": {
+      "files": 492,
+      "releaseEvents": 9,
+      "releaseEventsIfPerComponent": 17,
+      "releaseEventBasis": "9 if counted per deployment; 17 if per component, both within 34."
+    },
+    "sizeComparison": "Candidate plus the historical displayed 5.45 MB is approximately 112.9 MB under decimal units, below 250 MB; it also fits under a binary interpretation.",
+    "outcome": "Approved allowance removes the previously identified size blocker and confirms OSS eligibility. November usage is historical and cannot establish December headroom.",
+    "currentMonthUsageConfirmed": false,
+    "basis": "Owner-supplied support response; applied limits not yet observed in Usage Center.",
+    "planAndAccountClassification": "OSS eligibility for the submitted projects is confirmed by the supplied response; account plan/classification remains independently unconfirmed and is still requested."
+  }
 }

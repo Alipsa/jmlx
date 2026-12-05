@@ -2,7 +2,7 @@
 
 Reviewed 2026-11-16 at PR #101 merge `102e03ea43e508042ec4d43a61802b448a525267`.
 Revised 2026-11-17 (review rounds 1 and 2), 2026-11-23 (RC3 usage), and
-2026-12-05 (Sonatype approval and review corrections).
+2026-12-05 (Sonatype approval, current snapshot and revised snapshot-evidence gate criteria).
 Status: RC3 signed-bundle measurement and technical receipt revalidation complete.
 The owner's Usage Center text identifies Alipsa and increased limits for se.alipsa.
 On 2026-12-05 the owner supplied Sonatype ticket #131533 approving an OSS exemption and

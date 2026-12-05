@@ -4,8 +4,10 @@ Reviewed 2026-11-16 at PR #101 merge `102e03ea43e508042ec4d43a61802b448a525267`.
 Revised 2026-11-17 (review rounds 1 and 2).
 Status: RC3 signed-bundle measurement and technical receipt revalidation complete.
 The owner's Usage Center text identifies Alipsa and increased limits for se.alipsa.
-RC3 exceeds that namespace's displayed 100 MB size allowance; the capacity gate remains
-blocked. RC2 measurements remain historical. This procedure does not authorize publication.
+On 2026-12-05 the owner supplied Sonatype ticket #131533 approving an OSS exemption and
+monthly limits of 34 releases, 250 MB and 1,000 files for `se.alipsa`. This removes the
+previous size blocker; current-month usage must be refreshed before closing the capacity gate.
+RC2 measurements remain historical. This procedure does not authorize publication.
 
 ## Current official sources
 
@@ -136,33 +138,48 @@ namespace row matches the earlier CSV; the zero organization overview does not r
 its usage or its increased allowance. Relative popularity (60.14, last three months) is
 informational and does not affect this assessment.
 
-**RC3 exceeds the namespace size allowance.** Its 107,448,758 published-file bytes alone
-exceed 100,000,000 bytes by 7,448,758 bytes, or even 100 MiB (104,857,600 bytes) by
+**Historical assessment against the former 100 MB allowance.** RC3’s 107,448,758
+published-file bytes alone exceed 100,000,000 bytes by 7,448,758 bytes, or even 100 MiB (104,857,600 bytes) by
 2,591,158 bytes, before adding the existing displayed 5.45 MB. File and expected event
 counts would be 492 / 1,000 and 9 / 20, respectively. Exact current byte usage and the
 size display's unit convention remain unknown; neither changes the size conclusion.
-The account-capacity gate remains blocked and no upload has been attempted. This is not
+At this snapshot the account-capacity gate remained blocked; no upload was attempted. This is not
 a finding that the Portal has rejected an upload: the actual grace/enforcement state is
 not supplied.
 
-Before publication, obtain sufficient increased release-size allowance or an applicable
-exemption for `se.alipsa` and retain its scope, grant/expiry and enforcement details.
+The November assessment called for sufficient increased release-size allowance or an applicable
+exemption for `se.alipsa`, with retained scope, grant/expiry and enforcement details.
 Sonatype's [publishing-limits procedure](https://central.sonatype.org/publish/maven-central-publishing-limits/)
 directs publishers expecting an over-limit release to contact Central Support in advance
 and allows requests for increased limits or exemptions. A request should identify Alipsa,
 `se.alipsa`, jmlx's Apple Silicon native-runtime packaging, the exact 107,448,758-byte
 nine-module candidate, current displayed usage, and the need to accommodate that inventory.
-The owner's plan/account classification is still unconfirmed. Click the Increased badge
+The November snapshot did not confirm plan/account classification. Click the Increased badge
 for grant/expiry details and retain any grace/enforcement banner. Refresh usage immediately
 before publishing; a replacement bundle must be measured against its own digest.
 
-On 2026-11-23 the owner reported "message sent" after the drafted Central Support
-increase/exemption request for Alipsa / `se.alipsa`. The structured capacity status records
-that owner confirmation and the proposed recipient, subject and requested scope. The
-final sent message, exact send time, delivery receipt and support ticket identifier were
-not supplied. **Awaiting Sonatype's response.** Sending the request does not increase the
-allowance or close the capacity gate. Retain the response and its scope, grant/expiry and
-conditions, then refresh the Usage Center snapshot before reassessing capacity.
+## Sonatype approval (recorded 2026-12-05)
+
+The owner supplied the solved-ticket response for **#131533**. Sonatype confirms the
+submitted projects qualify for an OSS exemption and says it has applied enhanced monthly
+limits for **se.alipsa: 34 releases, 250 MB, 1,000 files**. The
+[retained response](plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt)
+records the supplied wording; the original message timestamp was not supplied. No expiry
+is stated. The limits reflect historical publishing activity and normal release patterns;
+Sonatype invites another review if those patterns change and requires no further action
+on this request.
+
+The unchanged RC3 inventory fits the approved allowance. With November's historical
+usage, the projection would be approximately 112.9 MB, 492 files and 9 release events,
+within all three approved limits. Both decimal and binary interpretations fit comfortably.
+This supersedes the earlier finding that the 100 MB allowance was insufficient and
+confirms OSS eligibility for the submitted projects.
+
+The November snapshot does not establish December usage. Refresh the current-month
+Usage Center snapshot, applied namespace limits and any displayed conditions immediately
+before publication. The structured status preserves the historical assessment separately
+from this support approval. Final capacity confirmation and separate publication
+authorization remain pending.
 
 ## RC2 measurement (2026-11-22)
 

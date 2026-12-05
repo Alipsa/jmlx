@@ -199,12 +199,17 @@ Alipsa and `se.alipsa`'s Increased allowance: 100 MB, 1,000 files and 20 release
 with current-month usage matching the CSV. The zero Alipsa overview is separate from the
 increased namespace allowance. RC3's candidate bytes alone exceed 100 MB under either
 decimal or binary interpretation; with current usage, projected counts are 492 files and
-an expected 9 events. The capacity gate is blocked by size. Sufficient increased size
-allowance or an applicable exemption is needed, with plan/classification, grant/expiry,
-actual observation time and grace/enforcement details still outstanding. No upload
+an expected 9 events. At that November snapshot, the capacity gate was blocked by size,
+and the assessment called for an increased allowance or exemption and further account details. No upload
 rejection or current enforcement state is inferred. The owner reported the Central Support
 increase/exemption request sent on 2026-11-23; the capacity status records that attestation.
-Sonatype's response remains outstanding, and the request alone closes no capacity gate.
+On 2026-12-05 the owner supplied Sonatype's solved-ticket response for #131533,
+confirming OSS eligibility and applied monthly limits for `se.alipsa` of 250 MB,
+1,000 files and 34 releases. This supersedes the historical size-blocked assessment
+above: RC3 fits the approved allowance. The response is retained in
+`sonatype-131533-response.txt`; it states no expiry and requests no further action.
+The November usage snapshot still requires a current-month refresh before final capacity
+confirmation. Separate publication authorization remains pending.
 
 Temporary draft Release 455573517 retains only the exact ZIP and preliminary record;
 downloaded asset bytes matched both expected digests. Keep it unpublished. Archive the

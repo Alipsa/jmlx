@@ -1,0 +1,21 @@
+Source: Owner-supplied Maven Central Support response in conversation, recorded 2026-12-05.
+Ticket: 131533 (marked solved). The original message timestamp was not supplied.
+
+Thanks for submitting your OSS exemption request.
+
+We’ve reviewed the projects included in your request and agree that they qualify for an OSS exemption.
+
+We’ve applied the following enhanced monthly publishing limits:
+
+    se.alipsa: 34 releases, 250 MB, 1000 files
+
+These limits have been set based on the project’s historical publishing activity and are intended to accommodate its normal release patterns. If release patterns change, and you’d like limits to be reviewed, please contact us again.
+
+No further action is required from you at this time.
+
+If we've made a mistake and you still need help on this topic, simply reply to this message to reopen it.
+
+If you have purchased Central Publisher Pro support, you can also visit #131533 to review and update it.
+
+Regards,
+Maven Central Support

@@ -102,16 +102,14 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   document/metadata hashes. RC3 artifact and consumer validation passed; owner acceptance of
   the signed candidate and planned delivery remains open.
 - [ ] Verify current official Portal size limits/accounting against actual signed bundle.
-  [Capacity procedure and current sources](phase8-4-portal-capacity.md), reviewed 2026-11-16;
-  the owner supplied namespace usage of 5.45 MB, 222 files and 8 release events for
-  `se.alipsa`, retained in the RC3 packet. Further supplied Usage Center text identifies
-  Alipsa and increased namespace limits of 100 MB, 1,000 files and 20 releases. RC3 alone
-  exceeds the 100 MB size allowance; projected counts of 492 files and 9 release events
-  fit the displayed count limits. Obtain sufficient increased size allowance or an
-  applicable exemption, confirm plan/classification, and retain grant/expiry and
-  grace/enforcement details before closing this gate. The owner reported the increase/
-  exemption request sent to Central Support on 2026-11-23; its response is pending.
-  No upload has been attempted.
+  [Capacity procedure and approval](phase8-4-portal-capacity.md): Sonatype ticket #131533,
+  supplied by the owner on 2026-12-05, confirms OSS eligibility and applied monthly limits
+  for `se.alipsa` of 250 MB, 1,000 files and 34 releases. The unchanged RC3 inventory fits;
+  the previous 100 MB size blocker is resolved. November's usage would project to about
+  112.9 MB, 492 files and 9 events, but is historical. Refresh current-month usage and
+  applied limits, retaining any displayed conditions, before final capacity confirmation.
+  The response states no expiry and requests no further action on the exemption request.
+  Separate publication authorization remains pending; no upload has been attempted.
 - [x] Integrate released upstream plugin 2.6.0 and verify the clean historical 8.1 fixture.
   [Compatibility evidence](phase8-4-plugin-2.6.0-compatibility.md) records the unpushed scratch
   commit, expected published-tuple refusal, eligible-three dry-run and HTTPS upload fixture.
@@ -150,7 +148,7 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 
 The [final review](phase8-4-rc3-final-review.md) pins the technically verified candidate,
 all exact-tag verification reports and the saved signed ZIP. Its publication manifest
-SHA-256 is `8fee4e670570a15b5541d2585b35805a7cf3a6399c82bfaf09123ec76006bec1`.
+SHA-256 is `9b78bc02dc596a89ec3b311c92b61a83b392cad453ae52719f13814edd043c80`.
 Root `check` verifies its recursive evidence inventory, sizes, digests and review document.
 Jinja human sign-off, signed-candidate/delivery acceptance and both license-finding
 dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json).

@@ -986,9 +986,9 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 7233,
-      "sha256": "bb248b5084d7851a4a84cbb3f3db658be5af91f465f672fe6247749aa4766f5f",
-      "representation": "Structured assessment of owner-supplied Usage Center evidence and owner report that the support request was sent. Namespace size allowance remains insufficient; Sonatype response, plan, badge expiry and enforcement state are unknown."
+      "bytes": 8976,
+      "sha256": "57f248856d6a7fef6e320881dfe39610ee0d228c5696130f12c3603516373362",
+      "representation": "Structured historical usage assessment plus owner-supplied Sonatype #131533 OSS exemption approval; current-month usage remains unconfirmed."
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt",

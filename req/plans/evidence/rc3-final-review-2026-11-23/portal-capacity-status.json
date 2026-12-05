@@ -1,5 +1,5 @@
 {
-  "status": "capacity gate blocked by namespace release-size allowance; owner reports increase/exemption request sent; awaiting Sonatype response",
+  "status": "Sonatype approved OSS exemption and increased namespace limits; refresh current-month usage before final capacity confirmation",
   "usageCenterSnapshot": {
     "source": "Owner-provided CSV row in the release preparation conversation; no authenticated account query was performed.",
     "recordedAt": "2026-11-23T21:30:20.552026+00:00",
@@ -29,11 +29,8 @@
     "snapshotRole": "Earlier namespace-only CSV; supplemented by usageCenterDetailedSnapshot and capacityAssessment below."
   },
   "requestedFields": [
-    "actual observation time",
-    "plan and account classification",
-    "Increased badge grant and expiry details",
-    "grace/enforcement banner",
-    "sufficient increased namespace size allowance or applicable exemption for the exact RC3 inventory"
+    "current-month Usage Center observation time, usage and applied limits",
+    "any displayed grant/expiry or grace/enforcement conditions"
   ],
   "measurement": "portal-bundle-measurement.json",
   "publicationCapacityConfirmed": false,
@@ -122,11 +119,12 @@
     "releaseSizeTotal": "107,448,758 candidate bytes plus the displayed current usage of 5.45 MB; exact current bytes and exact total are unknown.",
     "outcome": "The capacity gate cannot pass on the displayed allowance. Candidate bytes alone exceed 100 MB under either conventional unit interpretation; existing usage increases the excess.",
     "enforcementOutcome": "Not established: actual account grace/enforcement state is unknown; no upload was attempted.",
-    "assumptions": "No intervening releases; the planned combined deployment adds one namespace release event."
+    "assumptions": "No intervening releases; the planned combined deployment adds one namespace release event.",
+    "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment."
   },
-  "requiredNextStep": "Await Sonatype response, retain its scope and grant/expiry or other applicable capacity conditions, confirm plan/account classification, and refresh Usage Center data before final capacity assessment or publication.",
+  "requiredNextStep": "Refresh current-month Usage Center usage and applied limits for se.alipsa, retaining any displayed conditions; compare with the exact signed candidate before final capacity confirmation. Separate publication authorization remains required.",
   "supportRequest": {
-    "status": "owner reports sent; awaiting Sonatype response",
+    "status": "solved; OSS exemption approved and enhanced limits applied",
     "reportedBy": "Per Nyfelt",
     "recordedAt": "2026-11-23T21:49:56.567000+00:00",
     "sentAt": null,
@@ -134,8 +132,47 @@
     "proposedRecipient": "central-support@sonatype.com",
     "proposedSubject": "Increased publishing-size allowance for Alipsa / se.alipsa",
     "requestScope": "Higher monthly release-size allowance or exemption for Alipsa / se.alipsa sufficient for the unchanged 107,448,758-byte RC3 published-file inventory plus existing usage, and review of an ongoing allowance appropriate for native-runtime releases.",
-    "supportCaseId": null,
-    "response": null,
-    "sourceLimit": "Owner confirmation in conversation after the drafted request; final sent headers/body, delivery receipt and ticket identifier have not been supplied. recordedAt is recording time, not an asserted send timestamp."
+    "supportCaseId": "131533",
+    "response": {
+      "recordedOn": "2026-12-05",
+      "source": "Owner-supplied support response; not an authenticated Portal query.",
+      "rawRecord": {
+        "path": "req/plans/evidence/rc3-final-review-2026-11-23/sonatype-131533-response.txt",
+        "bytes": 982,
+        "sha256": "0be7ade15820759d0c37a5d2db28769ecf9a34b38d66294da87f3d43885715cb"
+      },
+      "namespace": "se.alipsa",
+      "ossExemptionApproved": true,
+      "monthlyLimits": {
+        "releaseCount": 34,
+        "releaseSizeDisplay": "250 MB",
+        "fileCount": 1000
+      },
+      "expiry": "No expiry stated in the supplied response.",
+      "conditions": "Limits accommodate historical normal release patterns; contact support for review if release patterns change.",
+      "actionRequiredBySupport": false
+    },
+    "sourceLimit": "Original send metadata remains unavailable. Owner supplied the solved-ticket response on 2026-12-05; its original response timestamp was not supplied."
+  },
+  "supportApprovalAssessment": {
+    "recordedOn": "2026-12-05",
+    "scope": "se.alipsa",
+    "candidateBundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+    "candidatePublishedFileBytes": 107448758,
+    "candidateFiles": 270,
+    "plannedPublishOperations": 1,
+    "monthlyLimits": {
+      "releaseCount": 34,
+      "releaseSizeDisplay": "250 MB",
+      "fileCount": 1000
+    },
+    "candidateFitsApprovedLimits": true,
+    "historicalProjectedCounts": {
+      "files": 492,
+      "releaseEvents": 9
+    },
+    "sizeComparison": "Candidate plus the historical displayed 5.45 MB is approximately 112.9 MB under decimal units, below 250 MB; it also fits under a binary interpretation.",
+    "outcome": "Approved allowance removes the previously identified size blocker and confirms OSS eligibility. November usage is historical and cannot establish December headroom.",
+    "currentMonthUsageConfirmed": false
   }
 }

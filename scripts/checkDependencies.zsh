@@ -154,7 +154,8 @@ find_mlx_c_commit_for_mlx_version() {
 log "Checking Gradle plugins..."
 typeset -i SECTION_NEWS=0
 
-SPOTLESS_CURRENT="$(grep -oE "id 'com\.diffplug\.spotless' version '[^']+'" "$BUILD_GRADLE" | grep -oE "[0-9][^']*" | head -1)"
+# Spotless is an alias in build.gradle; its inline plugin version lives in the catalog.
+SPOTLESS_CURRENT="$(grep -E '^spotless[[:space:]]*=' "$LIBS_TOML" | sed -nE 's/.*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
 SPOTLESS_LATEST="$(latest_from_maven_metadata 'https://plugins.gradle.org/m2/com/diffplug/spotless/com.diffplug.spotless.gradle.plugin/maven-metadata.xml')"
 report "Gradle plugin com.diffplug.spotless" "$SPOTLESS_CURRENT" "$SPOTLESS_LATEST" || SECTION_NEWS=1
 
@@ -184,7 +185,7 @@ if [[ -n "$USE_JUNIT_CURRENT" && -n "$JUNIT_CURRENT" && "$USE_JUNIT_CURRENT" != 
   SECTION_NEWS=1
 fi
 
-CHECKSTYLE_CURRENT="$(grep -oE "toolVersion = '[^']+'" "$BUILD_GRADLE" | grep -oE "[0-9][^']*" | head -1)"
+CHECKSTYLE_CURRENT="$(grep -E '^checkstyle[[:space:]]*=' "$LIBS_TOML" | grep -oE '"[^"]+"' | tr -d '"' | head -1)"
 CHECKSTYLE_LATEST="$(latest_from_maven_metadata 'https://repo1.maven.org/maven2/com/puppycrawl/tools/checkstyle/maven-metadata.xml')"
 report "com.puppycrawl.tools:checkstyle" "$CHECKSTYLE_CURRENT" "$CHECKSTYLE_LATEST" || SECTION_NEWS=1
 

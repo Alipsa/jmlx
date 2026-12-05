@@ -1,14 +1,13 @@
-# Phase 8.4 release notes — draft
+# Phase 8.4 release notes — published 2026-12-05
 
-Not published. RC3 technical verification and final-receipt revalidation passed. The owner
-approved the signed candidate, delivery terms, jinja review and both license-finding
-dispositions on 2026-11-23. Portal capacity and publication consent are recorded as of
-2026-12-05. Packet review/merge and authorization of the exact final acceptance digest
-remain required before upload. The
-[RC3 review](phase8-4-rc3-final-review.md) records the exact tag, SHA, signed ZIP and receipt.
-Module release tags and deployment identity remain for the authorized publication record.
+Published to Maven Central on 2026-12-05 in deployment
+`6097c4ce-6995-4764-8cdf-59470e13addc`. All 45 artifacts and 45 signatures downloaded
+from Central match the authorized RC3 ZIP. Fresh-cache full macOS and Java 21 macOS/Ubuntu
+ARM64 consumers passed. The [publication report](phase8-4-publication-report.md) retains
+acceptance, deployment, tags, comparison and consumer evidence. The owner-approved native
+license scope and provenance limitations remain as recorded in the RC3 review.
 
-The proposed tuple is native/models/adapters 0.1.0, ffi/core 0.5.0, jinja 0.6.2,
+The published tuple is native/models/adapters 0.1.0, ffi/core 0.5.0, jinja 0.6.2,
 tokenizer/vision 0.1.2. See the [readiness checklist](phase8-4-release-checklist.md) and
 [manifest](../tools/release-smoke/released-8.4.json). The
 [post-plugin artifact audit](phase8-4-pure-java-audit.md) supports new pure-Java versions;
@@ -56,4 +55,4 @@ match those approved byte pins, including Javadoc and module metadata. The owner
 2026-11-23 approval accepts the signed candidate and delivery terms and resolves both
 findings for this exact scope under the previously recorded interpretations. The
 [RC3 review](phase8-4-rc3-final-review.md) retains that decision and its evidence limits.
-Current Portal capacity and publication consent are recorded; final acceptance remains gated.
+Final acceptance, publication and Central verification completed; see the publication report.

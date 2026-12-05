@@ -1,0 +1,20 @@
+{
+  "schema": "jmlx-acceptance-digest-authorization-1",
+  "reviewer": "Per Nyfelt",
+  "recordedAt": "2026-12-05T20:13:36Z",
+  "source": "Owner conversation; timestamp is recording time, not independently timestamped approval.",
+  "acceptanceFile": "owner-acceptance-2026-12-05.json",
+  "acceptanceSha256": "e84bb5146688ca049cad6bc1f0ea20618cd05c5b608f875410be1209cfb194b7",
+  "reviewPacketCommit": "23fef2f304a95d44d35e07f84cea7168ff8e57c5",
+  "prompt": "Do you authorize this exact digest for publication, and confirm Usage Center still shows 0 B, 0 files and 0 releases?",
+  "promptRepresentation": "Verbatim question text with Markdown emphasis omitted; the immediately preceding code block supplied acceptanceSha256.",
+  "response": "yes",
+  "digestAuthorized": true,
+  "capacityRefresh": {
+    "namespace": "se.alipsa",
+    "releaseSizeUsedBytes": 0,
+    "fileCount": 0,
+    "releaseCount": 0,
+    "limits": "Owner reconfirmed unchanged Usage Center snapshot: 250 MB, 1000 files, 34 releases."
+  }
+}

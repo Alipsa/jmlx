@@ -3,7 +3,9 @@
 Reviewed 2026-11-16 at PR #101 merge `102e03ea43e508042ec4d43a61802b448a525267`.
 Revised 2026-11-17 (review rounds 1 and 2), 2026-11-23 (RC3 usage), and
 2026-12-05 (Sonatype approval, current snapshot and revised snapshot-evidence gate criteria).
-Status: RC3 signed-bundle measurement and technical receipt revalidation complete.
+Status: RC3 published and verified from Central on 2026-12-05. See the
+[publication report](phase8-4-publication-report.md). The snapshot assessments below
+retain their preparation-time scope and pre-publication requirements.
 The owner's Usage Center text identifies Alipsa and increased limits for se.alipsa.
 On 2026-12-05 the owner supplied Sonatype ticket #131533 approving an OSS exemption and
 monthly limits of 34 releases, 250 MB and 1,000 files for `se.alipsa`. This removes the

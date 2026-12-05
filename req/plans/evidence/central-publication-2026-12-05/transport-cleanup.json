@@ -1,0 +1,33 @@
+{
+  "releaseId": 455573517,
+  "tag": "jmlx-phase8.4-rc.3",
+  "wasDraft": true,
+  "assets": [
+    {
+      "id": 783354231,
+      "name": "jmlx-mega-bundle.zip",
+      "bytes": 106730869
+    },
+    {
+      "id": 783354232,
+      "name": "preliminary-966b3ac4-af8f-4365-95a5-4b9949ea1b46.json",
+      "bytes": 23005
+    }
+  ],
+  "archivedFiles": [
+    {
+      "name": "jmlx-mega-bundle.zip",
+      "bytes": 106730869,
+      "sha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c"
+    },
+    {
+      "name": "preliminary-966b3ac4-af8f-4365-95a5-4b9949ea1b46.json",
+      "bytes": 23005,
+      "sha256": "929018af3b4e237576f48c1c75215bde6716f98efbfb98149deebde01fd42926"
+    }
+  ],
+  "archiveScope": "Both original transport assets re-downloaded and digest-checked before cleanup; complete candidate and consumer evidence also retained in durable storage.",
+  "deleted": true,
+  "confirmedAt": "2026-12-05T20:29:14.921469+00:00",
+  "verification": "GitHub Release API returned HTTP 404 after deletion; candidate tag retained."
+}

@@ -33,8 +33,9 @@ release) is built in milestones, each with its own plan under `req/plans/`:
 
 `req/phase6-compatibility.md` is the source of truth for which families are verified and how
 (real Tier-B artifact versus synthetic Tier-A fixture). `req/phase6-inference-report.md` summarizes
-the Phase 6 state and lists the remaining release steps. The pure-Java 8.1 tuple is
-on Central; native modules and adapters have not been published.
+the Phase 6 state and lists the remaining release steps. The nine-module Phase 8.4 tuple
+was published to Central on 2026-12-05, including the first native/runtime/model/adapter
+releases; see `req/phase8-4-publication-report.md`.
 
 The supported native runtime is Apple Silicon macOS 27.2+ with Java 25. Binaries retain a
 26.2 deployment target and may load on older hosts; versions below 27.2 are unsupported.
@@ -507,19 +508,16 @@ inheriting the root's Java 25 — that 25 exists for `jmlx-core`/`jmlx-ffi`'s Pa
 those pure-Java modules needs it, so targeting 21 keeps their published artifacts usable by Java 21
 consumers. `jmlx-tokenizer`'s and `jmlx-vision`'s `verifyBytecodeLevel` tasks enforce this.
 
-**Phase 8.4 release window:** release versions are set; see
-`tools/release-smoke/released-8.4.json` for current coordinates. The SNAPSHOT versions below
-and in the adapter milestone notes describe the preceding development state.
-
 **Nine modules are publishable**, each carrying its own version independent of the root's
-`0.5.0-SNAPSHOT` (`jmlx-examples` and `jmlx-benchmarks` are unpublished applications): `jmlx-jinja` is
-`0.6.2-SNAPSHOT` (continuing the archived hfjinja project's line; `0.6.1` was published in
-Phase 8.1 after the `0.6.0` cut was superseded), `jmlx-tokenizer` and `jmlx-vision` are
-`0.1.2-SNAPSHOT` (each line started in Phase 8.1, where `0.1.1` was published after the `0.1.0`
-cut was superseded), `jmlx-native-macos-arm64` is `0.1.0-SNAPSHOT` (never published), `jmlx-ffi`
-and `jmlx-core` are both `0.5.0-SNAPSHOT` (an explicit line carrying forward
-the number they already had via the root's default), and `jmlx-models` is `0.1.0-SNAPSHOT` (also
-never published). The two adapters are each 0.1.0-SNAPSHOT and have never been published.
+`0.5.0-SNAPSHOT` (`jmlx-examples` and `jmlx-benchmarks` are unpublished applications).
+After the verified Phase 8.4 publication, development versions are `jmlx-jinja`
+`0.6.3-SNAPSHOT`, `jmlx-tokenizer` and `jmlx-vision` `0.1.3-SNAPSHOT`, `jmlx-ffi` and
+`jmlx-core` `0.5.1-SNAPSHOT`, and `jmlx-native-macos-arm64`, `jmlx-models`, `jmlx-spring-ai`
+and `jmlx-langchain4j` `0.1.1-SNAPSHOT`. The released coordinates remain pinned in
+`tools/release-smoke/released-8.4.json`; both Central smoke profiles read that frozen tuple.
+The [publication report](req/phase8-4-publication-report.md) retains deployment, tag and
+fresh-cache consumer evidence. Historical milestone version notes below describe their
+original development state.
 `jmlx-core`/`jmlx-models`/`jmlx-vision` disable Javadoc's `missing` doclint
 category (`-Xdoclint:all,-missing`) rather than retrofitting `@param`/`@return`/`@throws` tags onto
 an already prose-documented public surface — the root's reactive `maven-publish` wiring's `-Werror`

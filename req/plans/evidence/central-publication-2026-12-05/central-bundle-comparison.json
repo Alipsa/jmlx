@@ -1,0 +1,640 @@
+{
+  "schema": "jmlx-central-bundle-comparison-1",
+  "recordedAt": "2026-12-05T20:25:33.014273+00:00",
+  "source": "https://repo.maven.apache.org/maven2/",
+  "bundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+  "scope": "All 45 publication artifacts and 45 signatures; checksum sidecars excluded.",
+  "files": [
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0-javadoc.jar",
+      "expectedSha256": "66de9aaac35ed4ddea6b8ddf73c8ab028fc8003f35e4be7d4123fdc93db7e983",
+      "downloadedSha256": "66de9aaac35ed4ddea6b8ddf73c8ab028fc8003f35e4be7d4123fdc93db7e983",
+      "bytes": 4612770,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0-javadoc.jar.asc",
+      "expectedSha256": "9ace60d4b9374946c27e33b5c63f7a635d9b721eb173c38ad438002179da7577",
+      "downloadedSha256": "9ace60d4b9374946c27e33b5c63f7a635d9b721eb173c38ad438002179da7577",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0-sources.jar",
+      "expectedSha256": "c8e34c6bc21b6b81bd047022781a84379692a6c9403100f31d8db8db0d1138da",
+      "downloadedSha256": "c8e34c6bc21b6b81bd047022781a84379692a6c9403100f31d8db8db0d1138da",
+      "bytes": 191503,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0-sources.jar.asc",
+      "expectedSha256": "937c399983d82d95b726d5ba1f7025bb43b0f21cfbcf1d5cbd1f2543788aac13",
+      "downloadedSha256": "937c399983d82d95b726d5ba1f7025bb43b0f21cfbcf1d5cbd1f2543788aac13",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0.jar",
+      "expectedSha256": "29bc00e8060a15aa313705d31c7e92a2234f11aa1be92d9911ddd7fb1d8ba5aa",
+      "downloadedSha256": "29bc00e8060a15aa313705d31c7e92a2234f11aa1be92d9911ddd7fb1d8ba5aa",
+      "bytes": 245371,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0.jar.asc",
+      "expectedSha256": "e9cc030166c71780cf1a51d9238be2186c3cccc54d73ff74b855537317d7394a",
+      "downloadedSha256": "e9cc030166c71780cf1a51d9238be2186c3cccc54d73ff74b855537317d7394a",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0.module",
+      "expectedSha256": "d4a3dcbecb8e5b60512948811c77dde99c2e58c813ee983a3c798f481dacf502",
+      "downloadedSha256": "d4a3dcbecb8e5b60512948811c77dde99c2e58c813ee983a3c798f481dacf502",
+      "bytes": 3639,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0.module.asc",
+      "expectedSha256": "06bc32ed3a40f98a9ab0f7240292fb4a565339f78e2cace5cc08c936f85b1ae2",
+      "downloadedSha256": "06bc32ed3a40f98a9ab0f7240292fb4a565339f78e2cace5cc08c936f85b1ae2",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0.pom",
+      "expectedSha256": "e1ca4629f061ac0029d6160c5c14a8e1f9cf2e5c9d2b80e154d0c60f1045509e",
+      "downloadedSha256": "e1ca4629f061ac0029d6160c5c14a8e1f9cf2e5c9d2b80e154d0c60f1045509e",
+      "bytes": 1914,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-core/0.5.0/jmlx-core-0.5.0.pom.asc",
+      "expectedSha256": "b9b667ed4d6596ea397119b7c3cea488d960a60891ddf39458e153875a07ba9e",
+      "downloadedSha256": "b9b667ed4d6596ea397119b7c3cea488d960a60891ddf39458e153875a07ba9e",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0-javadoc.jar",
+      "expectedSha256": "366304c76093cf9131721b420034ab741471372fdef903d4d09d1ebe255a7c2a",
+      "downloadedSha256": "366304c76093cf9131721b420034ab741471372fdef903d4d09d1ebe255a7c2a",
+      "bytes": 4146744,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0-javadoc.jar.asc",
+      "expectedSha256": "f8e75b2029f4fe605a44728de3300746973c4b064050e0a56d57a22a18563703",
+      "downloadedSha256": "f8e75b2029f4fe605a44728de3300746973c4b064050e0a56d57a22a18563703",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0-sources.jar",
+      "expectedSha256": "c076346cc16fba532133a6d0570637792d216bd9c2360d454058202bea451de7",
+      "downloadedSha256": "c076346cc16fba532133a6d0570637792d216bd9c2360d454058202bea451de7",
+      "bytes": 160450,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0-sources.jar.asc",
+      "expectedSha256": "2509f0e987d82b160b0b5a0884c6897dba28123fc0fcd57cc820bc66c609cb60",
+      "downloadedSha256": "2509f0e987d82b160b0b5a0884c6897dba28123fc0fcd57cc820bc66c609cb60",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0.jar",
+      "expectedSha256": "f8b01c59915c5bb73c0d07c01da683bd8e3e2c64fdb08b1e3294499352560f77",
+      "downloadedSha256": "f8b01c59915c5bb73c0d07c01da683bd8e3e2c64fdb08b1e3294499352560f77",
+      "bytes": 943771,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0.jar.asc",
+      "expectedSha256": "43bba47c76dbe2263fa7b55968ace5f45b4f2ad4500d5d05b49265c248e41508",
+      "downloadedSha256": "43bba47c76dbe2263fa7b55968ace5f45b4f2ad4500d5d05b49265c248e41508",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0.module",
+      "expectedSha256": "e2ba0fd86cfb8003c316f2383f88e3256a2cbaa1ea156d7e27425cb67e4ade72",
+      "downloadedSha256": "e2ba0fd86cfb8003c316f2383f88e3256a2cbaa1ea156d7e27425cb67e4ade72",
+      "bytes": 3446,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0.module.asc",
+      "expectedSha256": "9f8875109bdccc55dbfb30dd9761d4187bf08698e184d353a70d10ae64f91ba9",
+      "downloadedSha256": "9f8875109bdccc55dbfb30dd9761d4187bf08698e184d353a70d10ae64f91ba9",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0.pom",
+      "expectedSha256": "48518a94713b4b4f0c804f0d04a3196333a8e2ed96c4453876db93fbd9f28188",
+      "downloadedSha256": "48518a94713b4b4f0c804f0d04a3196333a8e2ed96c4453876db93fbd9f28188",
+      "bytes": 1433,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-ffi/0.5.0/jmlx-ffi-0.5.0.pom.asc",
+      "expectedSha256": "a3578025e8da615b787d5dae19fca231602534dc9a09ce85c8f189cc1fe5e3d9",
+      "downloadedSha256": "a3578025e8da615b787d5dae19fca231602534dc9a09ce85c8f189cc1fe5e3d9",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2-javadoc.jar",
+      "expectedSha256": "c9602ee3f5971d5ffa802ded99c10c5d4750b3829ad6df623d610047f380e8e8",
+      "downloadedSha256": "c9602ee3f5971d5ffa802ded99c10c5d4750b3829ad6df623d610047f380e8e8",
+      "bytes": 403650,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2-javadoc.jar.asc",
+      "expectedSha256": "602befbd30206f3603c9053ade4a925b9e959dfac05fbf295dd48907dd089f2d",
+      "downloadedSha256": "602befbd30206f3603c9053ade4a925b9e959dfac05fbf295dd48907dd089f2d",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2-sources.jar",
+      "expectedSha256": "ec9d5f4c5d4956b7819e8be65ef5be1c8bd4e51ae55db7e8cb91441fad6e67f5",
+      "downloadedSha256": "ec9d5f4c5d4956b7819e8be65ef5be1c8bd4e51ae55db7e8cb91441fad6e67f5",
+      "bytes": 72069,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2-sources.jar.asc",
+      "expectedSha256": "ca01f334ec01eb470ed0211fe1b0b4fa190b2e24d34793cecd6175a5ae9591bf",
+      "downloadedSha256": "ca01f334ec01eb470ed0211fe1b0b4fa190b2e24d34793cecd6175a5ae9591bf",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2.jar",
+      "expectedSha256": "8048f73b7480d8bab56d8def5ef73fd9501e5d91329f644f701c00d8d5d083c1",
+      "downloadedSha256": "8048f73b7480d8bab56d8def5ef73fd9501e5d91329f644f701c00d8d5d083c1",
+      "bytes": 190570,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2.jar.asc",
+      "expectedSha256": "f408f16d39ffb5d2ed4ffd07e5fd9f9f3daa4cd097bfbc301cfd697e6382ac60",
+      "downloadedSha256": "f408f16d39ffb5d2ed4ffd07e5fd9f9f3daa4cd097bfbc301cfd697e6382ac60",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2.module",
+      "expectedSha256": "e1ab4470b0b430154478d8d54ad99cf1225c08535960d1bea47b35f28e0493c4",
+      "downloadedSha256": "e1ab4470b0b430154478d8d54ad99cf1225c08535960d1bea47b35f28e0493c4",
+      "bytes": 3462,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2.module.asc",
+      "expectedSha256": "b32c1b80a2dc4b0caefaea4441795f9c142138bb78c184fa9656f73fb56bb388",
+      "downloadedSha256": "b32c1b80a2dc4b0caefaea4441795f9c142138bb78c184fa9656f73fb56bb388",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2.pom",
+      "expectedSha256": "87b56f5f364d3071af3117a9f5870769b0d88e3f2553220e088678c87800aefd",
+      "downloadedSha256": "87b56f5f364d3071af3117a9f5870769b0d88e3f2553220e088678c87800aefd",
+      "bytes": 1415,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-jinja/0.6.2/jmlx-jinja-0.6.2.pom.asc",
+      "expectedSha256": "7ef7fbbfbe763d913df5e137f0a8c6d46458c6d8532c466bdfe48f8ad982809a",
+      "downloadedSha256": "7ef7fbbfbe763d913df5e137f0a8c6d46458c6d8532c466bdfe48f8ad982809a",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0-javadoc.jar",
+      "expectedSha256": "78cd8fcc2ad303a1e7d6fb2f0e53ceb8ab1f9c01c975e4f985e0308685a50e6e",
+      "downloadedSha256": "78cd8fcc2ad303a1e7d6fb2f0e53ceb8ab1f9c01c975e4f985e0308685a50e6e",
+      "bytes": 4153226,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0-javadoc.jar.asc",
+      "expectedSha256": "fbab07812259348e464bcaaf469ab67d042a74f2cb3fb524d6a2f65a5c3a8d91",
+      "downloadedSha256": "fbab07812259348e464bcaaf469ab67d042a74f2cb3fb524d6a2f65a5c3a8d91",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0-sources.jar",
+      "expectedSha256": "061c3940c08761ba9f6b82e411dedd43e56768f3c5756df3dfe5a0e626d3fdb5",
+      "downloadedSha256": "061c3940c08761ba9f6b82e411dedd43e56768f3c5756df3dfe5a0e626d3fdb5",
+      "bytes": 4148,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0-sources.jar.asc",
+      "expectedSha256": "76d6eeda10737f3805741d6039ffa6e25551ec1b936f06d65b39c3b07aed9dda",
+      "downloadedSha256": "76d6eeda10737f3805741d6039ffa6e25551ec1b936f06d65b39c3b07aed9dda",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0.jar",
+      "expectedSha256": "9fea05e53d733edae224e8e184a7ef7010b9f0e771f3bbcb3c54206ae36e0b6d",
+      "downloadedSha256": "9fea05e53d733edae224e8e184a7ef7010b9f0e771f3bbcb3c54206ae36e0b6d",
+      "bytes": 9907,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0.jar.asc",
+      "expectedSha256": "5b949eb28917110ae0dcf9637fe03aa6a625d80b7442dafe114b806634321a4c",
+      "downloadedSha256": "5b949eb28917110ae0dcf9637fe03aa6a625d80b7442dafe114b806634321a4c",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0.module",
+      "expectedSha256": "dcbafe936dd6b5f7ef513b338a33662b2048563af76941b0202444fb9baee85a",
+      "downloadedSha256": "dcbafe936dd6b5f7ef513b338a33662b2048563af76941b0202444fb9baee85a",
+      "bytes": 4220,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0.module.asc",
+      "expectedSha256": "b3ff98997d55b5e5d23f68068d9452e4f4a30c74861f1c91d219a58447b1a9a0",
+      "downloadedSha256": "b3ff98997d55b5e5d23f68068d9452e4f4a30c74861f1c91d219a58447b1a9a0",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0.pom",
+      "expectedSha256": "08e7a90f49ed52ba945331ab1af2138eaa792d1ace7e357464f902338412d20f",
+      "downloadedSha256": "08e7a90f49ed52ba945331ab1af2138eaa792d1ace7e357464f902338412d20f",
+      "bytes": 1814,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-langchain4j/0.1.0/jmlx-langchain4j-0.1.0.pom.asc",
+      "expectedSha256": "75fc129094349cdd63768636d88ec8981231c526942793edf4e6b5502b73ef4a",
+      "downloadedSha256": "75fc129094349cdd63768636d88ec8981231c526942793edf4e6b5502b73ef4a",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0-javadoc.jar",
+      "expectedSha256": "6776fe6a1d0cbb4445de07a8a7fad0001aa036085e53f80b40f502b99c064206",
+      "downloadedSha256": "6776fe6a1d0cbb4445de07a8a7fad0001aa036085e53f80b40f502b99c064206",
+      "bytes": 4455353,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0-javadoc.jar.asc",
+      "expectedSha256": "91596ddaefe1a3d8c4f05715d3c4ba6334db9a2de81455b1791bccaef8418040",
+      "downloadedSha256": "91596ddaefe1a3d8c4f05715d3c4ba6334db9a2de81455b1791bccaef8418040",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0-sources.jar",
+      "expectedSha256": "ab3561d14d2fd7fd9d8113ace7aab944e3512ea87cc626c72ef98e73cdc62d03",
+      "downloadedSha256": "ab3561d14d2fd7fd9d8113ace7aab944e3512ea87cc626c72ef98e73cdc62d03",
+      "bytes": 247504,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0-sources.jar.asc",
+      "expectedSha256": "918f3099e0082a27c9c960533244bac12d84fef4036d2941ec4c5fa2e6760c1c",
+      "downloadedSha256": "918f3099e0082a27c9c960533244bac12d84fef4036d2941ec4c5fa2e6760c1c",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0.jar",
+      "expectedSha256": "ba916e748e949c0259c1ab220f1ad7c666a553212137298d6a46acc3823d034d",
+      "downloadedSha256": "ba916e748e949c0259c1ab220f1ad7c666a553212137298d6a46acc3823d034d",
+      "bytes": 455649,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0.jar.asc",
+      "expectedSha256": "96cf529e9daca63e9a11970e64c1513e4eff14bba2c8d2cfcc1c88795119d9fc",
+      "downloadedSha256": "96cf529e9daca63e9a11970e64c1513e4eff14bba2c8d2cfcc1c88795119d9fc",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0.module",
+      "expectedSha256": "cc122d0c0d05308169ae860f845281cc668f93eff3ff97233726c854bbfa644a",
+      "downloadedSha256": "cc122d0c0d05308169ae860f845281cc668f93eff3ff97233726c854bbfa644a",
+      "bytes": 4638,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0.module.asc",
+      "expectedSha256": "f3180c98717fbab11655cec5a9edc592356cb96e8ca5a8e8937c8503f8e45d3d",
+      "downloadedSha256": "f3180c98717fbab11655cec5a9edc592356cb96e8ca5a8e8937c8503f8e45d3d",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0.pom",
+      "expectedSha256": "4480fbdfc96dcd019e680e563c23f56d73e3e3becd059b3875bfbf7ab2c0c46e",
+      "downloadedSha256": "4480fbdfc96dcd019e680e563c23f56d73e3e3becd059b3875bfbf7ab2c0c46e",
+      "bytes": 2216,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-models/0.1.0/jmlx-models-0.1.0.pom.asc",
+      "expectedSha256": "afea5f440a56c3c813eb10eab6de388ef37ef4580432d70841371721a5975ffc",
+      "downloadedSha256": "afea5f440a56c3c813eb10eab6de388ef37ef4580432d70841371721a5975ffc",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0-javadoc.jar",
+      "expectedSha256": "78c9ceb3bbae86b43ac96abd34f3cd05d80f3971574d02f69dd10573e7bf0728",
+      "downloadedSha256": "78c9ceb3bbae86b43ac96abd34f3cd05d80f3971574d02f69dd10573e7bf0728",
+      "bytes": 4175517,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0-javadoc.jar.asc",
+      "expectedSha256": "f7de684b7e5f8436dec4285b8acc42a3850843768c669d32789d61114d3d9dca",
+      "downloadedSha256": "f7de684b7e5f8436dec4285b8acc42a3850843768c669d32789d61114d3d9dca",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0-sources.jar",
+      "expectedSha256": "5d3ed16e5dcb2127be30ff1cd94779c5e10404ccad5c465dd7276d8f1d9f73ea",
+      "downloadedSha256": "5d3ed16e5dcb2127be30ff1cd94779c5e10404ccad5c465dd7276d8f1d9f73ea",
+      "bytes": 23572,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0-sources.jar.asc",
+      "expectedSha256": "d6ba0a60fe93694ffa09cc167c6290e941f395eba1cc8781579d9d1ac0dd8a9f",
+      "downloadedSha256": "d6ba0a60fe93694ffa09cc167c6290e941f395eba1cc8781579d9d1ac0dd8a9f",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0.jar",
+      "expectedSha256": "cfbb7d71615727d5e5a2e84e6816c4680f1ae61f21d1a3bb5f51c91dc3eaea80",
+      "downloadedSha256": "cfbb7d71615727d5e5a2e84e6816c4680f1ae61f21d1a3bb5f51c91dc3eaea80",
+      "bytes": 77829121,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0.jar.asc",
+      "expectedSha256": "bbbf47e338bee7deedb5711336c0c47b1bd8eff7c75b0e4a36264ce1cd2b0b7f",
+      "downloadedSha256": "bbbf47e338bee7deedb5711336c0c47b1bd8eff7c75b0e4a36264ce1cd2b0b7f",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0.module",
+      "expectedSha256": "e8c0cd6775c976fb3013a99df55154f11197c6c13e466dc2efbfd333c800a594",
+      "downloadedSha256": "e8c0cd6775c976fb3013a99df55154f11197c6c13e466dc2efbfd333c800a594",
+      "bytes": 3584,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0.module.asc",
+      "expectedSha256": "36a5a1e2af183f80a3e632e3f6117ea59484d26d35fb1f919dbee53d7ec46ffc",
+      "downloadedSha256": "36a5a1e2af183f80a3e632e3f6117ea59484d26d35fb1f919dbee53d7ec46ffc",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0.pom",
+      "expectedSha256": "0c812f6cfc7dae701540905f14fe71351b1461098492923f607c00b63c95c342",
+      "downloadedSha256": "0c812f6cfc7dae701540905f14fe71351b1461098492923f607c00b63c95c342",
+      "bytes": 4149,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-native-macos-arm64/0.1.0/jmlx-native-macos-arm64-0.1.0.pom.asc",
+      "expectedSha256": "ac2b36f154ede3bf9b3de655edabf8dd6f92c73763863b70fb3b279e7f152ae1",
+      "downloadedSha256": "ac2b36f154ede3bf9b3de655edabf8dd6f92c73763863b70fb3b279e7f152ae1",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0-javadoc.jar",
+      "expectedSha256": "da5c5423a421b3f991cfcdb0d7061dd3688a9cd6ed36a552486362d1794306c7",
+      "downloadedSha256": "da5c5423a421b3f991cfcdb0d7061dd3688a9cd6ed36a552486362d1794306c7",
+      "bytes": 4150616,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0-javadoc.jar.asc",
+      "expectedSha256": "bc0b3978e244e3ec1e3a15c564d08550f12d1c12bd91af4036fe01b448f6b2fe",
+      "downloadedSha256": "bc0b3978e244e3ec1e3a15c564d08550f12d1c12bd91af4036fe01b448f6b2fe",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0-sources.jar",
+      "expectedSha256": "317f75501ca1ffa07ed62fa3b14c5b1763112a9a49a88756f6996daff6101632",
+      "downloadedSha256": "317f75501ca1ffa07ed62fa3b14c5b1763112a9a49a88756f6996daff6101632",
+      "bytes": 4276,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0-sources.jar.asc",
+      "expectedSha256": "51423f11252f10ff6733e7db843e6719e90755268a5e837f1ea3cfb9172c9d86",
+      "downloadedSha256": "51423f11252f10ff6733e7db843e6719e90755268a5e837f1ea3cfb9172c9d86",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0.jar",
+      "expectedSha256": "ba4d09bad6c084ea0eaaa44d05926b010a4f8b3ad5b572ef2b7c1b32f3767ad3",
+      "downloadedSha256": "ba4d09bad6c084ea0eaaa44d05926b010a4f8b3ad5b572ef2b7c1b32f3767ad3",
+      "bytes": 10098,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0.jar.asc",
+      "expectedSha256": "1d7d56f865f5e7e7feab83ed939006b94e5c7b5db3877e08a5bf3fca05706699",
+      "downloadedSha256": "1d7d56f865f5e7e7feab83ed939006b94e5c7b5db3877e08a5bf3fca05706699",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0.module",
+      "expectedSha256": "612f8211ddfd9fc0213fb92fa883d0be996e985fe2c9989d1f9a81d74187f0a0",
+      "downloadedSha256": "612f8211ddfd9fc0213fb92fa883d0be996e985fe2c9989d1f9a81d74187f0a0",
+      "bytes": 4214,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0.module.asc",
+      "expectedSha256": "eef3ff9f50d3b4ab23f226110232fec82a0a89abbeb04646fa2fc7f7a1d57c10",
+      "downloadedSha256": "eef3ff9f50d3b4ab23f226110232fec82a0a89abbeb04646fa2fc7f7a1d57c10",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0.pom",
+      "expectedSha256": "2773b0af5483b5447c459b2f48398b03c84e0b7643d07a804dcdf3fff9e214dd",
+      "downloadedSha256": "2773b0af5483b5447c459b2f48398b03c84e0b7643d07a804dcdf3fff9e214dd",
+      "bytes": 1813,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-spring-ai/0.1.0/jmlx-spring-ai-0.1.0.pom.asc",
+      "expectedSha256": "4b339c8aea20264644f79f6a76d9cd423a706ae8b5cef9483cb6e2e350353e3f",
+      "downloadedSha256": "4b339c8aea20264644f79f6a76d9cd423a706ae8b5cef9483cb6e2e350353e3f",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2-javadoc.jar",
+      "expectedSha256": "80835bd1c3dd3f65419ad9c6dfdf3fa8d23cc2188eb4390ad66708bea5e55836",
+      "downloadedSha256": "80835bd1c3dd3f65419ad9c6dfdf3fa8d23cc2188eb4390ad66708bea5e55836",
+      "bytes": 242943,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2-javadoc.jar.asc",
+      "expectedSha256": "fce524a0398eab1999bf52cf795ca451ec94045407ed144e94a1fde350c9f533",
+      "downloadedSha256": "fce524a0398eab1999bf52cf795ca451ec94045407ed144e94a1fde350c9f533",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2-sources.jar",
+      "expectedSha256": "47d1de74c003c80d930aeb7906f5db81698108aea53a629d8c4fec020d608b79",
+      "downloadedSha256": "47d1de74c003c80d930aeb7906f5db81698108aea53a629d8c4fec020d608b79",
+      "bytes": 87530,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2-sources.jar.asc",
+      "expectedSha256": "e6d6aed8c07543833c3a46902da53836838bc81599e4da530e825b3092d1c503",
+      "downloadedSha256": "e6d6aed8c07543833c3a46902da53836838bc81599e4da530e825b3092d1c503",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2.jar",
+      "expectedSha256": "3c660cd11ed54a5b047cdaf26a84ac9add0c51f25781fdb000336e4168546db0",
+      "downloadedSha256": "3c660cd11ed54a5b047cdaf26a84ac9add0c51f25781fdb000336e4168546db0",
+      "bytes": 161330,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2.jar.asc",
+      "expectedSha256": "e973271e056969760e2107fff9321d4805c4366f21db80362c3033697805d08c",
+      "downloadedSha256": "e973271e056969760e2107fff9321d4805c4366f21db80362c3033697805d08c",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2.module",
+      "expectedSha256": "57c42bcbd201bda523fe150a2da9dd52c54785704ad9b421a40c47838527e6c5",
+      "downloadedSha256": "57c42bcbd201bda523fe150a2da9dd52c54785704ad9b421a40c47838527e6c5",
+      "bytes": 4039,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2.module.asc",
+      "expectedSha256": "32aad1de8adb053b8db0c6de3337e54e72d26aafa41f198c9e50c4ac1ec1c072",
+      "downloadedSha256": "32aad1de8adb053b8db0c6de3337e54e72d26aafa41f198c9e50c4ac1ec1c072",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2.pom",
+      "expectedSha256": "6f44a80b05b3e0d625fb43edec85a46998923aa4e78499be456dff2d92ba1263",
+      "downloadedSha256": "6f44a80b05b3e0d625fb43edec85a46998923aa4e78499be456dff2d92ba1263",
+      "bytes": 1852,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-tokenizer/0.1.2/jmlx-tokenizer-0.1.2.pom.asc",
+      "expectedSha256": "d81f698e694043eb3184ee8f03d09e52ce81676c9e4d991c6b0d739fceebf2b1",
+      "downloadedSha256": "d81f698e694043eb3184ee8f03d09e52ce81676c9e4d991c6b0d739fceebf2b1",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2-javadoc.jar",
+      "expectedSha256": "580056a58a857f7b21913dc802616c7f57a783e0307cf0499bc470ff874a2aa3",
+      "downloadedSha256": "580056a58a857f7b21913dc802616c7f57a783e0307cf0499bc470ff874a2aa3",
+      "bytes": 212900,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2-javadoc.jar.asc",
+      "expectedSha256": "5b5a16f7d73c9b7d22aa51099bf5728a6bad8e7d8e01fab8b624b493ef320333",
+      "downloadedSha256": "5b5a16f7d73c9b7d22aa51099bf5728a6bad8e7d8e01fab8b624b493ef320333",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2-sources.jar",
+      "expectedSha256": "6b931e3e7daee72b6947ff120efbb602f87901075ff09a637aa27d40442bae6c",
+      "downloadedSha256": "6b931e3e7daee72b6947ff120efbb602f87901075ff09a637aa27d40442bae6c",
+      "bytes": 87453,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2-sources.jar.asc",
+      "expectedSha256": "8d61d098cc6e99175c47b5e0b8393cfa2657de2119df56f1790b90c16588bdd8",
+      "downloadedSha256": "8d61d098cc6e99175c47b5e0b8393cfa2657de2119df56f1790b90c16588bdd8",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2.jar",
+      "expectedSha256": "c1d0c420ba23e3329fe74f51eb33f012820f8331a3f2222b883d8706f58b3c72",
+      "downloadedSha256": "c1d0c420ba23e3329fe74f51eb33f012820f8331a3f2222b883d8706f58b3c72",
+      "bytes": 90563,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2.jar.asc",
+      "expectedSha256": "ad93d9ec755252e706ca8f096b38a52ae7fa52c74fe83e8e7237c9a150050acc",
+      "downloadedSha256": "ad93d9ec755252e706ca8f096b38a52ae7fa52c74fe83e8e7237c9a150050acc",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2.module",
+      "expectedSha256": "a3160e95c2b3ea185f1bc952d55c2357d819f6f5af8319ad4797da1ff1a1376b",
+      "downloadedSha256": "a3160e95c2b3ea185f1bc952d55c2357d819f6f5af8319ad4797da1ff1a1376b",
+      "bytes": 3670,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2.module.asc",
+      "expectedSha256": "9baa305e638b2669a30b88f8718bf255dd1f29e6c9b627249d46c31b2a2df171",
+      "downloadedSha256": "9baa305e638b2669a30b88f8718bf255dd1f29e6c9b627249d46c31b2a2df171",
+      "bytes": 455,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2.pom",
+      "expectedSha256": "8913a0fafdf10458ffd07930dfcbe814e54f8405bc727586ec93de2afe1faeff",
+      "downloadedSha256": "8913a0fafdf10458ffd07930dfcbe814e54f8405bc727586ec93de2afe1faeff",
+      "bytes": 1681,
+      "matches": true
+    },
+    {
+      "path": "se/alipsa/jmlx-vision/0.1.2/jmlx-vision-0.1.2.pom.asc",
+      "expectedSha256": "5353b94b27c29620165608326d7c73f1a0ab2f5d4703038dc242af4514630572",
+      "downloadedSha256": "5353b94b27c29620165608326d7c73f1a0ab2f5d4703038dc242af4514630572",
+      "bytes": 455,
+      "matches": true
+    }
+  ],
+  "allMatch": true
+}

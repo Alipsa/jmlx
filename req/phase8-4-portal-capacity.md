@@ -7,7 +7,8 @@ Status: RC3 signed-bundle measurement and technical receipt revalidation complet
 The owner's Usage Center text identifies Alipsa and increased limits for se.alipsa.
 On 2026-12-05 the owner supplied Sonatype ticket #131533 approving an OSS exemption and
 monthly limits of 34 releases, 250 MB and 1,000 files for `se.alipsa`. This removes the
-previous size blocker; current-month usage must be refreshed before closing the capacity gate.
+previous size blocker. The owner-supplied current-month Usage Center snapshot below
+confirms capacity for the exact retained RC3 bundle; publication authorization remains pending.
 RC2 measurements remain historical. This procedure does not authorize publication.
 
 ## Current official sources
@@ -176,14 +177,31 @@ if counted per component, the projection is 17 events, still within 34 (and the 
 Actual release-event accounting remains unverified. Both size-unit interpretations fit.
 This supersedes the earlier finding that the 100 MB allowance was insufficient and
 confirms OSS eligibility for the submitted projects. This assessment rests on the supplied
-support response; the applied limit has not yet been observed in Usage Center. The response
-does not independently establish the account plan/classification, which remains requested.
+support response alone at that stage. The later Usage Center snapshot below supplies
+applied limits and the Open source namespace classification.
 
-The November snapshot does not establish December usage. Refresh the current-month
-Usage Center snapshot, applied namespace limits and any displayed conditions immediately
-before publication. The structured status preserves the historical assessment separately
-from this support approval. Final capacity confirmation and separate publication
-authorization remain pending.
+## Current-month Usage Center confirmation (2026-12-05)
+
+The owner supplied [current Usage Center text][current-usage]. It identifies Alipsa and
+`se.alipsa` with an **Increased** badge and **Open source** classification. The namespace
+shows **0 B / 250 MB, 0 / 1,000 files, and 0 / 34 release events** for the current month.
+December 2026 is inferred from the conversation date; no explicit Portal calendar label
+or observation timestamp was supplied. This is owner-supplied text, not an authenticated
+agent query. The recording time is retained separately from the unknown observation time.
+
+Against this snapshot, the exact RC3 bundle would use **107,448,758 published-file bytes,
+270 files, and 1 event if counted per deployment or 9 if per component**. Both event
+interpretations fit 34. Size fits either decimal MB or binary MiB: remaining headroom is
+142,551,242 or 154,695,242 bytes respectively. The separate Alipsa overview still shows
+80 MB / 1,000 files / 7 releases; its limits do not replace the increased namespace limits.
+
+**The capacity gate passes for the retained RC3 bundle against this supplied snapshot.**
+The namespace's Open source label and support's OSS exemption address classification;
+a billing/subscription plan is not inferred. No warning banner appears in the supplied
+text. Badge grant/expiry details and actual enforcement state remain unknown; no expiry
+is stated in the support response. Refresh usage, limits and any displayed conditions
+immediately before publication. This snapshot reserves no capacity and authorizes no upload.
+Separate final publication authorization remains pending.
 
 ## RC2 measurement (2026-11-22)
 
@@ -204,3 +222,4 @@ has been recorded. Refresh that snapshot immediately before any authorized publi
 
 [publishing-limits]: https://central.sonatype.org/publish/maven-central-publishing-limits/
 [usage-center-text]: plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt
+[current-usage]: plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.txt

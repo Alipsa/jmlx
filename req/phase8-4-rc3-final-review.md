@@ -4,8 +4,9 @@ Prepared 2026-11-23; updated with the owner's RC3 review approval on the same da
 RC3 technical verification passed. The owner approved jinja human sign-off, the signed
 candidate and its documented evidence limits, both license-finding dispositions under the
 previously recorded interpretations, and delivery terms. The [owner review][owner-review]
-records the exact approved proposal and the owner's response. Current Portal capacity and
-final publication authorization remain pending; this packet is not eligible for publication
+records the exact approved proposal and the owner's response. Current Portal capacity is
+confirmed against the owner-supplied 2026-12-05 snapshot; final publication authorization
+remains pending; this packet is not eligible for publication
 acceptance. RC2 remains historical and blocked by its lost inputs.
 
 ## Candidate identity and preservation
@@ -206,8 +207,14 @@ attestation. On 2026-12-05 the owner supplied Sonatype's solved-ticket response 
 confirming OSS eligibility and applied monthly limits for `se.alipsa` of 250 MB, 1,000 files and
 34 releases. This supersedes the historical size-blocked assessment above: RC3 fits the approved
 allowance. The response is retained in `sonatype-131533-response.txt`; it states no expiry and
-requests no further action. The November usage snapshot still requires a current-month refresh
-before final capacity confirmation. Separate publication authorization remains pending.
+requests no further action. The owner then supplied current-month Usage Center text on
+2026-12-05, retained in `portal-usage-center-2026-12-05.txt`: se.alipsa is labeled Open source
+and Increased, with 0 B / 250 MB, 0 / 1,000 files and 0 / 34 events. The exact RC3 bundle
+projects to 107,448,758 published-file bytes, 270 files and 1 event per deployment or 9 per
+component. All fit the supplied limits under either size-unit interpretation. The capacity
+gate passes against this supplied snapshot; actual observation time, badge details and
+enforcement state are not independently established. Refresh immediately before publication.
+Separate publication authorization remains pending.
 
 Temporary draft Release 455573517 retains only the exact ZIP and preliminary record;
 downloaded asset bytes matched both expected digests. Keep it unpublished. Archive the

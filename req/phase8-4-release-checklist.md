@@ -5,7 +5,8 @@ and final-receipt revalidation before and after its minimum-host window. The cur
 candidate is `jmlx-phase8.4-rc.3` at `33fd8d36aa7468a51f3e6ecc57bb581bf83731d6`.
 See the [RC3 review](phase8-4-rc3-final-review.md). The owner approved the signed candidate,
 delivery terms, license-finding disposition and jinja human sign-off on 2026-11-23.
-Current Portal capacity and final publication authorization remain open.
+Portal capacity passes against the owner-supplied 2026-12-05 snapshot; final publication
+authorization remains open.
 RC2 remains historical and blocked by its lost candidate checkout/producer inputs.
 No publication authorized or performed.
 Plan: [phase8-4-plan.md](plans/phase8-4-plan.md).
@@ -101,15 +102,15 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   2026-11-22 in PR #115. The separate acceptance record pins the approved review commit and
   document/metadata hashes. RC3 artifact and consumer validation passed; owner acceptance of
   the signed candidate and planned delivery remains open.
-- [ ] Verify current official Portal size limits/accounting against actual signed bundle.
-  [Capacity procedure and approval](phase8-4-portal-capacity.md): Sonatype ticket #131533,
-  supplied by the owner on 2026-12-05, confirms OSS eligibility and applied monthly limits
-  for `se.alipsa` of 250 MB, 1,000 files and 34 releases. The unchanged RC3 inventory fits;
-  the previous 100 MB size blocker is resolved. November's usage would project to about
-  112.9 MB, 492 files and 9 events, but is historical. Refresh current-month usage and
-  applied limits, retaining any displayed conditions, before final capacity confirmation.
-  The response states no expiry and requests no further action on the exemption request.
-  Separate publication authorization remains pending; no upload has been attempted.
+- [x] Verify current official Portal size limits/accounting against actual signed bundle.
+  [Capacity evidence](phase8-4-portal-capacity.md): owner-supplied 2026-12-05 Usage Center
+  text identifies `se.alipsa` as Open source / Increased, with 0 B / 250 MB, 0 / 1,000 files
+  and 0 / 34 events. The exact retained RC3 bundle adds 107,448,758 bytes and 270 files;
+  1 event per deployment or 9 per component both fit. Both size-unit interpretations fit.
+  Recording time is retained; actual observation time and badge grant/expiry are unknown.
+  No banner appears in supplied text; absence of enforcement is not independently asserted.
+  Support #131533 confirms OSS eligibility and states no expiry. Refresh usage, limits
+  and displayed conditions immediately before authorized publication. No upload authorized.
 - [x] Integrate released upstream plugin 2.6.0 and verify the clean historical 8.1 fixture.
   [Compatibility evidence](phase8-4-plugin-2.6.0-compatibility.md) records the unpushed scratch
   commit, expected published-tuple refusal, eligible-three dry-run and HTTPS upload fixture.
@@ -148,12 +149,12 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 
 The [final review](phase8-4-rc3-final-review.md) pins the technically verified candidate,
 all exact-tag verification reports and the saved signed ZIP. Its publication manifest
-SHA-256 is `0b32de0ccd038c2ff8bf1dd1833b1bf2844894733ebcf05d38fd14aa7f359aa6`.
+SHA-256 is `635e9169ab24bbfb19c3411c1a38eeb10dc6944ff53cce035f3a23b5aecae2fd`.
 Root `check` verifies its recursive evidence inventory, sizes, digests and review document.
 Jinja human sign-off, signed-candidate/delivery acceptance and both license-finding
 dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json).
-Current Portal account capacity and final publication authorization remain pending. A
-superseding reviewed and merged packet with those completed records and refreshed pins
+Portal capacity passes against the owner-supplied 2026-12-05 snapshot. Final publication
+authorization remains pending. A superseding reviewed and merged packet with that decision
 is required before final acceptance. No publication is authorized.
 
 ## Historical RC3 pre-tag verification (2026-11-23)

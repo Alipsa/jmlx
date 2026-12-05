@@ -1,5 +1,5 @@
 {
-  "status": "Sonatype approved OSS exemption and increased namespace limits; refresh current-month usage before final capacity confirmation",
+  "status": "Current-month owner-supplied Usage Center evidence confirms RC3 capacity; separate publication authorization pending",
   "usageCenterSnapshot": {
     "source": "Owner-provided CSV row in the release preparation conversation; no authenticated account query was performed.",
     "recordedAt": "2026-11-23T21:30:20.552026+00:00",
@@ -29,12 +29,10 @@
     "snapshotRole": "Earlier namespace-only CSV; supplemented by usageCenterDetailedSnapshot and capacityAssessment below."
   },
   "requestedFields": [
-    "current-month Usage Center observation time, usage and applied limits",
-    "any displayed grant/expiry or grace/enforcement conditions",
-    "plan/account classification (not independently established by the OSS exemption response)"
+    "Refresh usage and limits immediately before authorized publication; retain any displayed override expiry or enforcement conditions."
   ],
   "measurement": "portal-bundle-measurement.json",
-  "publicationCapacityConfirmed": false,
+  "publicationCapacityConfirmed": true,
   "projectedNamespaceUsage": {
     "candidateBundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
     "candidatePublishedFileBytes": 107448758,
@@ -44,7 +42,8 @@
     "releaseCount": 9,
     "releaseSize": "Displayed current usage of 5.45 MB plus 107,448,758 candidate published-file bytes; no exact total established.",
     "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the former 20 and approved 34 monthly release limits; actual accounting remains unverified.",
-    "releaseEventsIfPerComponent": 17
+    "releaseEventsIfPerComponent": 17,
+    "snapshotRole": "Historical November projection; use currentCapacityAssessment for the December snapshot."
   },
   "usageCenterDetailedSnapshot": {
     "source": "Owner-supplied Usage Center text in the release preparation conversation; no authenticated account query or screenshot capture was performed.",
@@ -125,7 +124,7 @@
     "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment.",
     "releaseEventsIfPerComponent": 17
   },
-  "requiredNextStep": "Refresh current-month Usage Center usage and applied limits for se.alipsa, confirming plan/account classification and retaining any displayed conditions; compare with the exact signed candidate before final capacity confirmation. Separate publication authorization remains required.",
+  "requiredNextStep": "Review and merge the updated packet, then obtain explicit publication authorization against its commit and manifest digest. Refresh namespace usage/limits immediately before authorized publication; no upload is authorized by this snapshot.",
   "supportRequest": {
     "status": "solved; OSS exemption approved and enhanced limits reported applied by Sonatype",
     "reportedBy": "Per Nyfelt",
@@ -180,6 +179,81 @@
     "outcome": "Approved allowance removes the previously identified size blocker and confirms OSS eligibility. November usage is historical and cannot establish December headroom.",
     "currentMonthUsageConfirmed": false,
     "basis": "Owner-supplied support response; applied limits not yet observed in Usage Center.",
-    "planAndAccountClassification": "OSS eligibility for the submitted projects is confirmed by the supplied response; account plan/classification remains independently unconfirmed and is still requested."
+    "planAndAccountClassification": "OSS eligibility for the submitted projects is confirmed by the supplied response; account plan/classification remains independently unconfirmed and is still requested.",
+    "snapshotRole": "Historical support-response assessment before the December Usage Center text was supplied; superseded by currentCapacityAssessment for current usage and applied limits."
+  },
+  "currentUsageCenterSnapshot": {
+    "source": "Owner-supplied Usage Center text in conversation; no authenticated agent query or screenshot capture.",
+    "recordedAt": "2026-12-05T18:46:58Z",
+    "observedAt": null,
+    "selectedPeriod": "current month (as displayed); December 2026 inferred from the conversation date, not an explicit Portal calendar label",
+    "organization": "Alipsa",
+    "rawRecord": {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.txt",
+      "bytes": 812,
+      "sha256": "0215f9d468dd37a80b7255579f974d29a723b906e10c3dcb5e1ed0255b3af869"
+    },
+    "organizationOverview": {
+      "releaseSizeUsedBytes": 0,
+      "releaseSizeLimitDisplay": "80 MB",
+      "fileCount": 0,
+      "fileCountLimit": 1000,
+      "releaseCount": 0,
+      "releaseCountLimit": 7
+    },
+    "namespace": {
+      "name": "se.alipsa",
+      "badge": "Increased",
+      "classification": "Open source",
+      "releaseSizeUsedBytes": 0,
+      "releaseSizeLimitDisplay": "250 MB",
+      "fileCount": 0,
+      "fileCountLimit": 1000,
+      "releaseCount": 0,
+      "releaseCountLimit": 34
+    },
+    "relativePopularity": {
+      "value": 61.16,
+      "period": "Last 3 months",
+      "usedInCapacityDecision": false
+    },
+    "scopeAccounting": "The increased se.alipsa namespace allowance is assessed separately; the Alipsa overview limits do not replace it.",
+    "planAndAccountClassification": "Namespace explicitly labeled Open source; billing/subscription plan not supplied or inferred. Support ticket #131533 confirms OSS eligibility.",
+    "increasedLimitGrantedAt": null,
+    "increasedLimitExpiry": null,
+    "graceOrEnforcementBanner": null,
+    "evidenceLimits": "Actual observation time and badge details were not supplied. No warning banner appears in the supplied text; this does not establish that none exists. Null means unknown. Support states limits applied, gives no expiry and requires no further action."
+  },
+  "currentCapacityAssessment": {
+    "basis": "Owner-supplied current-month Usage Center text with applied namespace limits and Open source classification, plus support ticket #131533.",
+    "candidateBundleSha256": "139bff18f638136a34a1e61de942322a1d5523a821deca8b282b05b9ca3a500c",
+    "candidatePublishedFileBytes": 107448758,
+    "candidateFiles": 270,
+    "plannedPublishOperations": 1,
+    "projectedPublishedFileBytes": 107448758,
+    "projectedFileCount": 270,
+    "releaseEventsIfPerDeployment": 1,
+    "releaseEventsIfPerComponent": 9,
+    "limits": {
+      "releaseSizeDisplay": "250 MB",
+      "fileCount": 1000,
+      "releaseCount": 34
+    },
+    "sizeChecks": [
+      {
+        "interpretation": "decimal MB",
+        "limitBytes": 250000000,
+        "remainingBytes": 142551242
+      },
+      {
+        "interpretation": "binary MiB represented as MB",
+        "limitBytes": 262144000,
+        "remainingBytes": 154695242
+      }
+    ],
+    "withinLimits": true,
+    "outcome": "Capacity confirmed against this supplied snapshot for the exact retained RC3 bundle; publication authorization remains pending.",
+    "assumptions": "No intervening usage or limit changes. Release-event accounting is unverified: 1 if per deployment, 9 if per component, both within 34.",
+    "validity": "Snapshot-based capacity finding, not a reservation; refresh immediately before publication and remeasure any replacement bundle."
   }
 }

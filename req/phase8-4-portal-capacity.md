@@ -124,7 +124,7 @@ to 492 files and an expected 9 release events. Published-file size would add 107
 bytes to the displayed 5.45 MB. The display may be rounded and its byte-unit convention
 was not supplied, so this is not an exact byte total. The snapshot's observation time and
 billing month were not supplied; the status records only when the row was retained.
-The owner then supplied the [Usage Center text](plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt)
+The owner then supplied the [Usage Center text][usage-center-text]
 for organization **Alipsa**, explicitly labeled current-month activity:
 
 | Scope | Size used / limit | Files used / limit | Release events used / limit |
@@ -203,3 +203,4 @@ conditions remain pending. No account-specific capacity verdict or publication a
 has been recorded. Refresh that snapshot immediately before any authorized publication.
 
 [publishing-limits]: https://central.sonatype.org/publish/maven-central-publishing-limits/
+[usage-center-text]: plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt

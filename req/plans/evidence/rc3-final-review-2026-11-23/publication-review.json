@@ -164,7 +164,7 @@
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json",
       "bytes": 58212,
-      "sha256": "4805075b757d0c43ba3f2b13c09c906a8c83cbf35be69ba06d2eacb162b6690f"
+      "sha256": "9389887c51beac8618f0421cf31890737a4c52c556ab15cbefbf25080de66661"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/historical-native-approval.json",
@@ -278,8 +278,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 9810,
-      "sha256": "a39a8e42b86b971a0150185dd9f858e0bc770b5c871235f9ca113ecdfdd80ad8"
+      "bytes": 9823,
+      "sha256": "9123b183edc9b799791936a010d5a74ad08ac4ec718c462474574d7d77c3c1de"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",

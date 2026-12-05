@@ -44,7 +44,7 @@
     "releaseCount": 9,
     "releaseSize": "Displayed current usage of 5.45 MB plus 107,448,758 candidate published-file bytes; no exact total established.",
     "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the former 20 and approved 34 monthly release limits; actual accounting remains unverified.",
-    "releaseCountIfPerComponent": 17
+    "releaseEventsIfPerComponent": 17
   },
   "usageCenterDetailedSnapshot": {
     "source": "Owner-supplied Usage Center text in the release preparation conversation; no authenticated account query or screenshot capture was performed.",
@@ -121,13 +121,13 @@
     "releaseSizeTotal": "107,448,758 candidate bytes plus the displayed current usage of 5.45 MB; exact current bytes and exact total are unknown.",
     "outcome": "The capacity gate cannot pass on the displayed allowance. Candidate bytes alone exceed 100 MB under either conventional unit interpretation; existing usage increases the excess.",
     "enforcementOutcome": "Not established: actual account grace/enforcement state is unknown; no upload was attempted.",
-    "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the former 20 and approved 34 monthly release limits; actual accounting remains unverified.",
+    "assumptions": "No intervening releases. One event per combined deployment is inferred: 8 + 1 = 9; if counted per component, 8 + 9 = 17. Both fit the displayed November limit of 20 monthly releases; actual accounting remains unverified.",
     "snapshotRole": "Historical November assessment against the former 100 MB allowance; superseded for entitlement by supportApprovalAssessment.",
-    "projectedReleaseCountIfPerComponent": 17
+    "releaseEventsIfPerComponent": 17
   },
   "requiredNextStep": "Refresh current-month Usage Center usage and applied limits for se.alipsa, confirming plan/account classification and retaining any displayed conditions; compare with the exact signed candidate before final capacity confirmation. Separate publication authorization remains required.",
   "supportRequest": {
-    "status": "solved; OSS exemption approved and enhanced limits applied",
+    "status": "solved; OSS exemption approved and enhanced limits reported applied by Sonatype",
     "reportedBy": "Per Nyfelt",
     "recordedAt": "2026-11-23T21:49:56.567000+00:00",
     "sentAt": null,

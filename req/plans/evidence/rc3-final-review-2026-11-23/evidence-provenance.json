@@ -986,8 +986,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 9810,
-      "sha256": "a39a8e42b86b971a0150185dd9f858e0bc770b5c871235f9ca113ecdfdd80ad8",
+      "bytes": 9823,
+      "sha256": "9123b183edc9b799791936a010d5a74ad08ac4ec718c462474574d7d77c3c1de",
       "representation": "Structured historical usage assessment plus owner-supplied Sonatype #131533 OSS exemption approval; current-month usage remains unconfirmed."
     },
     {

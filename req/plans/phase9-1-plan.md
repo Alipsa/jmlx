@@ -354,7 +354,19 @@ text-case order, then prompt lengths 32/512/2048. Within each cell, session 1 us
 Session 2 reverses each corresponding block's worker order and reverses the cell order.
 Use the same two schedules separately in each precision mode. Record block, cell, session
 and actual worker order in raw identities; a missing member makes its entire block incomplete.
-WP0's two-worker no-change baseline blocks use the same schedules with A/C/AC omitted.
+Also record each worker's immediately preceding worker identity (arm, block and cell), or
+null for the first worker of the session, including predecessors across block/cell boundaries.
+The reversal counterbalances position across the session pair; predecessor effects are not
+balanced within either session, and this is not a Williams carryover-balanced design.
+Passing each session separately does not establish that thermal or page-cache carryover
+cancelled. Retain per-predecessor host observations and inspect whether the apparent benefit
+depends on predecessor/order. If plausible carryover cannot be separated from an optimization
+effect, withhold default enablement and review an additional carryover-balanced experiment
+and its budget before making that claim. Do not pool sessions to hide the dependence.
+
+WP0's two-worker no-change baseline blocks alternate B, P in odd blocks and P, B in even
+blocks within session 1; session 2 reverses each block's order and the cell order. Each
+session therefore has three blocks of each order; do not derive it by dropping A/C/AC.
 Their B worker uses the same adapter and measurement boundaries as the comparison's B arm;
 historical controlled-adapter timings cannot supply a different adapter's repeatability spread.
 Run all workers sequentially on a quiet host and retain the complete ordered session spec.
@@ -419,11 +431,15 @@ host reservation is being executed by this planning PR.
 
 ## 7. Acceptance, defaults and remaining work
 
-A default-on optimization needs six complete paired forks in every cell it claims, in two
+A default-on optimization needs six complete blocks in every cell it claims, in two
 independent sessions with counterbalanced order. For warm decode throughput, its median
 improvement must exceed the larger of 5% or the no-change baseline repeatability spread
-measured in WP0, in both sessions. Freeze these definitions beside the block schedule in
-the versioned schema before measurement:
+measured in WP0, in both TF32=1 sessions. TF32=1 decides the performance benefit for defaults;
+TF32=0 must pass correctness and need not show a gain, but a throughput slowdown exceeding
+its metric-specific threshold in both TF32=0 sessions blocks a default across both modes.
+Keep the option disabled unless a separately reviewed TF32=1-only default explicitly retains
+the TF32=0 fallback. The latency/memory regression guards below also apply in each mode.
+Freeze these definitions beside the block schedule in the versioned schema before measurement:
 
 - For each worker and metric, `m` is its type-7 median of the 20 measured requests;
   first request and warmups are excluded. Peak-only fields use that worker's recorded peak,

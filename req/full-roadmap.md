@@ -432,7 +432,8 @@ and compiled-function opt-outs, ownership/error gates, and a four-arm measuremen
 Pulled forward under rule 9:
 - `mlx_async_eval`, from Phase 14 milestone 1 (asynchronous evaluation);
 - the compile-mode controls in `mlx/c/compile.h` (`mlx_enable_compile`, `mlx_disable_compile`
-  and `mlx_set_compile_mode`), from Phase 14 milestone 1 (compile mode);
+  and `mlx_set_compile_mode`), for internal probes only; the public compile-mode API remains
+  in Phase 14 milestone 1 (compile mode);
 - `mlx_compile` itself, from Phase 14 milestone 2.
 
 The `mlx_detail_compile*` symbols remain under Phase 12 milestone 3's internal/unstable decision

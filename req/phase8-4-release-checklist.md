@@ -100,13 +100,16 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
   [final metadata/downstream review](phase8-4-native-distribution-review.md)
   supplies exact local artifact/metadata hashes and the owner conclusion accepted on
   2026-11-22 in PR #115. The separate acceptance record pins the approved review commit and
-  document/metadata hashes. RC3 artifact and consumer validation passed; owner acceptance of
-  the signed candidate and planned delivery remains open.
+  document/metadata hashes. RC3 artifact and consumer validation passed; the owner accepted
+  the signed candidate and planned delivery on 2026-11-23. Final publication authorization
+  remains pending.
 - [x] Verify current official Portal size limits/accounting against actual signed bundle.
   [Capacity evidence](phase8-4-portal-capacity.md): owner-supplied 2026-12-05 Usage Center
   text identifies `se.alipsa` as Open source / Increased, with 0 B / 250 MB, 0 / 1,000 files
   and 0 / 34 events. The exact retained RC3 bundle adds 107,448,758 bytes and 270 files;
-  1 event per deployment or 9 per component both fit. Both size-unit interpretations fit.
+  1 event per deployment or 9 per component both fit. Both size-unit interpretations fit
+  under the procedure's explicit conservative-comparison criteria. This is a finding against
+  the supplied snapshot; it does not establish freshness or actual Portal event accounting.
   Recording time is retained; actual observation time and badge grant/expiry are unknown.
   No banner appears in supplied text; absence of enforcement is not independently asserted.
   Support #131533 confirms OSS eligibility and states no expiry. Refresh usage, limits
@@ -149,7 +152,7 @@ BellSoft 21.0.12.1; the matching-toolchain audit reproduces every JAR exactly. T
 
 The [final review](phase8-4-rc3-final-review.md) pins the technically verified candidate,
 all exact-tag verification reports and the saved signed ZIP. Its publication manifest
-SHA-256 is `635e9169ab24bbfb19c3411c1a38eeb10dc6944ff53cce035f3a23b5aecae2fd`.
+SHA-256 is `9fd9516d6883410a260147bb3864d568092c053a50817aa110a8e8fe0ef6aca9`.
 Root `check` verifies its recursive evidence inventory, sizes, digests and review document.
 Jinja human sign-off, signed-candidate/delivery acceptance and both license-finding
 dispositions are recorded in the [owner review](plans/evidence/rc3-final-review-2026-11-23/owner-review.json).

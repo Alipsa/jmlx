@@ -986,8 +986,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 13387,
-      "sha256": "73c002f96da39119a24bf63bf8ff5d96a9084096735971a1b6b56bfdeebd0cc6",
+      "bytes": 13972,
+      "sha256": "4e381ca0819a9e1b1b5d800c051ae456d37a3dea12d9d346093813203fa76b32",
       "representation": "Structured historical and current capacity assessments based on owner-supplied November/December Usage Center text and support #131533; no authenticated agent query. Current snapshot timing and other limits are explicit."
     },
     {

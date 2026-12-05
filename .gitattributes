@@ -62,3 +62,6 @@ req/plans/evidence/rc3-final-review-2026-11-23/audit/comparison-version-override
 req/plans/evidence/rc3-final-review-2026-11-23/window/*-sharing-*.txt whitespace=-blank-at-eof,-space-before-tab
 # The digest-pinned plugin plan retains its original whitespace-only indentation lines.
 req/plans/evidence/rc3-final-review-2026-11-23/producer/manifest.json whitespace=-blank-at-eol
+
+# Owner-pasted Usage Center text retains its trailing tab separator.
+req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.txt whitespace=-blank-at-eol

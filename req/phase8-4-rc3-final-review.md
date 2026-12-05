@@ -5,9 +5,9 @@ RC3 technical verification passed. The owner approved jinja human sign-off, the 
 candidate and its documented evidence limits, both license-finding dispositions under the
 previously recorded interpretations, and delivery terms. The [owner review][owner-review]
 records the exact approved proposal and the owner's response. Current Portal capacity is
-confirmed against the owner-supplied 2026-12-05 snapshot; final publication authorization
-remains pending; this packet is not eligible for publication
-acceptance. RC2 remains historical and blocked by its lost inputs.
+confirmed against the owner-supplied 2026-12-05 snapshot. Final publication authorization
+remains pending, so this packet is not eligible for publication acceptance. RC2 remains
+historical and blocked by its lost inputs.
 
 ## Candidate identity and preservation
 

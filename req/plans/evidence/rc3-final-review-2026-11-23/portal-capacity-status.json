@@ -89,7 +89,8 @@
     "increasedLimitGrantedAt": null,
     "increasedLimitExpiry": null,
     "graceOrEnforcementBanner": null,
-    "unknownsMeaning": "Plan, badge grant/expiry details and grace/enforcement state were not included in the supplied text. Null means unknown, not absent."
+    "unknownsMeaning": "Plan, badge grant/expiry details and grace/enforcement state were not included in the supplied text. Null means unknown, not absent.",
+    "snapshotRole": "Historical November Usage Center snapshot; use currentUsageCenterSnapshot for the December supplied text and currentCapacityAssessment for its capacity finding."
   },
   "capacityAssessment": {
     "scope": "se.alipsa increased namespace allowance in organization Alipsa",
@@ -254,6 +255,7 @@
     "withinLimits": true,
     "outcome": "Capacity confirmed against this supplied snapshot for the exact retained RC3 bundle; publication authorization remains pending.",
     "assumptions": "No intervening usage or limit changes. Release-event accounting is unverified: 1 if per deployment, 9 if per component, both within 34.",
-    "validity": "Snapshot-based capacity finding, not a reservation; refresh immediately before publication and remeasure any replacement bundle."
+    "validity": "Snapshot-based capacity finding, not a reservation; refresh immediately before publication and remeasure any replacement bundle.",
+    "procedureBasis": "Local capacity procedure accepts dated recording of owner-supplied current-month text with unknown observation time, OSS approval plus displayed Open source classification without a subscription-plan inference, and both event/size interpretations fitting. Missing override/enforcement details remain unknown; pre-publication refresh is mandatory. No owner waiver is asserted."
   }
 }

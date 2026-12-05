@@ -28,12 +28,27 @@ The [Usage Center documentation](https://central.sonatype.org/publish/publish-po
 defines size as published-file bytes, files individually, and release events as distinct
 publish operations. Select the organization containing `se.alipsa` at
 [Publishing → Usage Center](https://central.sonatype.com/publishing/usage).
-Retain a dated non-secret snapshot of current usage and limits for all three metrics,
-organization/namespace scope, plan, adjusted-limit or exemption expiry, and any grace/enforcement
-banner. The limits page states that exceeding a threshold starts a 30-day grace period that
-resets "after 2 consecutive months of being below limits", so read any grace/enforcement
-banner together with its snapshot, not in isolation. Account for other releases in the same
-month and refresh immediately before publishing.
+Retain non-secret current usage and limits for all three metrics and the selected
+organization/namespace scope. Record the observation date/time when supplied and the
+recording date/time separately. Owner-supplied text explicitly describing current-month
+usage may support a snapshot-based capacity finding when only its recording date is known;
+label the missing observation time and any inferred calendar month. This does not establish
+freshness at upload time. Refresh usage and limits immediately before publishing.
+
+Record the displayed classification/plan, override grant/expiry details and grace/enforcement
+banner when supplied. Explicitly label missing fields as unknown. For projects covered by
+an OSS support approval, the support response plus a displayed Open source classification
+and applied limits suffice for this capacity gate without inferring a subscription plan.
+An unstated expiry or omitted banner is not proof of no expiry or enforcement. These unknowns
+may remain recorded when the candidate fits every evaluated limit interpretation without
+relying on a grace period; retain any displayed conditions in the pre-publication refresh.
+A supplied expired override, active restriction or conflicting limit must be resolved first.
+These are local evidence criteria, not a change to Sonatype's requirements.
+
+The limits page states that exceeding a threshold starts a 30-day grace period that resets
+"after 2 consecutive months of being below limits". Read any grace/enforcement banner with
+its snapshot; this procedure does not rely on grace to justify an over-limit upload.
+Account for other releases in the same month and refresh immediately before publishing.
 
 ## Measure the signed candidate
 
@@ -100,11 +115,19 @@ exact figure from the 2.6.0 measurement. These are local inventory measurements,
 authenticated Portal usage.
 
 Compare the inventory with remaining monthly capacity for the selected scope. The combined
-flow submits one deployment; confirm its release-event accounting rather than equating nine
-coordinates with nine events. The cited pages do not establish rejected-upload accounting;
-obtain clarification if retries affect available capacity. Retain the snapshot, measurement,
-candidate SHA/digest and accounting decision outside `build/` before running `clean`.
-Close the checklist gate only when the exact signed bundle and current account evidence agree.
+flow submits one deployment. Prefer confirmed release-event accounting. If it is unavailable,
+record both per-deployment and per-component projections and require both to fit the limit;
+do not present either interpretation as verified. Likewise, an unknown size-unit convention
+is acceptable only when both decimal MB and binary MiB comparisons fit. These conservative
+comparisons replace confirmed accounting for this snapshot-based capacity gate; they do not
+claim how Portal will count the upload. The cited pages do not establish rejected-upload
+accounting; obtain clarification if retries affect available capacity.
+
+Retain the snapshot, measurement, candidate SHA/digest, accounting comparisons and evidence
+limits outside `build/` before running `clean`. Close the checklist gate only when the exact
+signed bundle fits the supplied account evidence under these criteria. This is a capacity
+finding against a recorded snapshot, not an upload authorization or capacity reservation.
+The immediate pre-publication refresh remains required even after the checklist gate passes.
 
 ## RC3 measurement (2026-11-23)
 

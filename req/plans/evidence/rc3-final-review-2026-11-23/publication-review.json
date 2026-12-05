@@ -1,7 +1,7 @@
 {
   "schema": "jmlx-publication-review-1",
   "preparedOn": "2026-11-23",
-  "status": "technical verification and owner decisions recorded; OSS exemption and sufficient namespace allowance approved; current-month usage and publication authorization pending",
+  "status": "technical verification and owner decisions recorded; capacity passes against owner-supplied current-month snapshot; publication authorization pending",
   "candidate": {
     "name": "jmlx-phase8.4-rc.3",
     "object": "146f7cf1b8b4557f20d732436dcdba6c45d20a55",
@@ -11,8 +11,8 @@
   "verifiedReceiptSha256": "db666ab8141dc08ca24e2e6384e0f714162d0acff9f6d12caaf4ce9b104120b6",
   "reviewDocument": {
     "path": "req/phase8-4-rc3-final-review.md",
-    "bytes": 16934,
-    "sha256": "baef36c6f93fee750c530e0aa967c08dfa515e9015d771b938ffec899b5fb7cd"
+    "bytes": 17499,
+    "sha256": "e33f1e4be6c14bfb728659a854bbc7694124aceba62e501c9d147db308243473"
   },
   "technicalVerification": {
     "rootCheck": "passed",
@@ -43,7 +43,7 @@
     "deliveryTerms": "recorded",
     "licenseFindingDisposition": "recorded",
     "jinjaHumanSignOff": "recorded",
-    "portalCapacityConfirmed": "pending",
+    "portalCapacityConfirmed": "confirmed against owner-supplied 2026-12-05 Usage Center snapshot",
     "publicationAuthorized": "pending"
   },
   "evidenceLimits": [
@@ -51,7 +51,7 @@
     "Original candidate paths and complete native/build output must survive; the verifier is not relocatable.",
     "Durable backups are on this Mac; minimum-host execution uses the same physical Mac under a separate account.",
     "Historical approved/native cached Javadoc producer JVM is unestablished; exact archive bytes match.",
-    "The owner approved the jinja/signed-candidate/license/delivery review. Pending Portal capacity and publication records are placeholders, not approval.",
+    "The owner approved the jinja/signed-candidate/license/delivery review. Capacity is confirmed against owner-supplied Usage Center text; the pending publication record is a placeholder, not approval.",
     "No window-time digest pins the admin helper. The retained original is believed to be the executed helper; its raw digest was recorded at 15:36:06Z, after the 15:34:19Z stop observation. Method records pin only the probe script.",
     "Historical helper snapshots retain assert gates disabled by optimization and the runner-owned-directory staging race. The new review-only admin helper fixes the race and uses explicit checks; it was not executed in the window. See driver-history.json before any reuse."
   ],
@@ -163,8 +163,8 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/evidence-provenance.json",
-      "bytes": 58212,
-      "sha256": "9389887c51beac8618f0421cf31890737a4c52c556ab15cbefbf25080de66661"
+      "bytes": 58796,
+      "sha256": "b1f5e95adad8caa5de626ad55d689da6d3d4116b103e215b44251235a10fc3a2"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/historical-native-approval.json",
@@ -278,13 +278,18 @@
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-capacity-status.json",
-      "bytes": 9823,
-      "sha256": "9123b183edc9b799791936a010d5a74ad08ac4ec718c462474574d7d77c3c1de"
+      "bytes": 13972,
+      "sha256": "4e381ca0819a9e1b1b5d800c051ae456d37a3dea12d9d346093813203fa76b32"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-namespace-usage.csv",
       "bytes": 72,
       "sha256": "a5e074f67cf3584705bf68c947173aaaadcd4c20fede61bdd387c5efe49582ae"
+    },
+    {
+      "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.txt",
+      "bytes": 812,
+      "sha256": "0215f9d468dd37a80b7255579f974d29a723b906e10c3dcb5e1ed0255b3af869"
     },
     {
       "path": "req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center.txt",
@@ -624,7 +629,7 @@
   ],
   "acceptanceEligibility": {
     "eligible": false,
-    "reason": "Sonatype #131533 resolves the former size allowance blocker and confirms OSS eligibility; current-month usage and final publication authorization remain unconfirmed.",
+    "reason": "Capacity passes for the exact RC3 bundle against the supplied 2026-12-05 snapshot; final publication authorization remains pending.",
     "requiredNextStep": "A superseding reviewed and merged packet commit must retain completed records, revise the review document, regenerate its pin and publication manifest, and update the checklist manifest digest. Acceptance must identify that superseding commit and digest, not this incomplete packet."
   }
 }

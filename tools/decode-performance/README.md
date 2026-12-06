@@ -179,9 +179,10 @@ this CLI. Before frozen sessions, add reviewed append-only reconciliation record
 verification rather than prescribing manual edits to old entries. Current schema validation
 does not authenticate local journal edits or detect an operator deleting its history.
 
-Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `JDK_JAVA_OPTIONS`
-and `_JAVA_OPTIONS` settings, including empty values. Each worker envelope records the same
-filtered snapshot in its own process after the explicit precision override; the supervisor
+Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `MTL_*`, `METAL_*`,
+`DYLD_*`, `JDK_JAVA_OPTIONS` and `_JAVA_OPTIONS` settings, including empty values.
+Each worker envelope records the same filtered snapshot in its own process after the explicit
+precision override; the supervisor
 checks that snapshot against the inherited settings plus the requested precision. These
 are observed environment values, not proof that each option has an effect (isolated Python,
 for example, ignores its `PYTHON*` settings).

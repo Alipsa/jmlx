@@ -223,9 +223,11 @@ class LauncherTest(unittest.TestCase):
         with budget.Budget(self.spec['budget_ledger'], limits) as journal:
             journal.reserve('shared_other', 14400, 'abandoned')
         alternate = self.root / 'alternate.json'
-        with self.assertRaisesRegex(ValueError, 'protocol ledger path'):
+        with self.assertRaisesRegex(ValueError, 'protocol ledger path') as failure:
             launcher.launch({**self.spec, 'budget_ledger': str(alternate)},
                             starter=self.fake_worker)
+        self.assertIn(str(Path(self.spec['budget_ledger']).resolve()), str(failure.exception))
+        self.assertIn(str(alternate.resolve()), str(failure.exception))
         self.assertFalse(alternate.exists())
         with self.assertRaisesRegex(ValueError, 'unresolved reservation'):
             launcher.launch(self.spec, starter=self.fake_worker)
@@ -245,6 +247,9 @@ class LauncherTest(unittest.TestCase):
         self.spec['pilot_cell'] = 'qwen3-0.6b/32'
         settings = {'MLX_TEST_SETTING': 'value', 'JMLX_TEST_SETTING': '',
                     'JAVA_TOOL_OPTIONS': 'fixture', 'PYTHONHASHSEED': '1',
+                    'MTL_SHADER_VALIDATION': '1', 'MTL_DEBUG_LAYER': '1',
+                    'METAL_DEVICE_WRAPPER_TYPE': '1', 'DYLD_LIBRARY_PATH': '/fixture/libraries',
+                    'DYLD_INSERT_LIBRARIES': '/fixture/injected.dylib',
                     'UNRELATED_TEST_SETTING': 'omit'}
         with patch.dict(os.environ, settings):
             report = launcher.launch(self.spec, starter=self.fake_worker)
@@ -253,6 +258,10 @@ class LauncherTest(unittest.TestCase):
                 self.assertNotIn(name, report['inherited_environment'])
             else:
                 self.assertEqual(value, report['inherited_environment'][name])
+        envelope = protocol.read_json(Path(self.spec['output']) / 'worker-000/worker-report.json')
+        for name in settings:
+            if name != 'UNRELATED_TEST_SETTING':
+                self.assertEqual(settings[name], envelope['environment'][name])
         self.assertEqual(protocol.load_protocol()[0]['budget_ledger']['id'],
                          report['budget_ledger_id'])
         self.assertEqual(worker.digest(Path(self.spec['budget_ledger'])),

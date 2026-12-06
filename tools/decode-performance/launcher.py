@@ -128,7 +128,9 @@ def prepare(spec):
     plan = session_plan(protocol, workloads, 'baseline', spec['session'], spec['precision'])
     output = Path(spec['output']).expanduser().resolve()
     ledger = Path(spec['budget_ledger']).expanduser().resolve()
-    check(ledger == canonical_ledger(protocol), 'budget_ledger must equal the protocol ledger path')
+    expected_ledger = canonical_ledger(protocol)
+    check(ledger == expected_ledger,
+          f'budget_ledger must equal the protocol ledger path: {expected_ledger}; resolved: {ledger}')
     check(not output.exists(), 'output must not already exist')
     check(ROOT not in output.parents and output != ROOT, 'output must be outside checkout')
     check(ROOT not in ledger.parents and ledger != ROOT, 'budget ledger must be outside checkout')

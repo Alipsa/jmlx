@@ -107,7 +107,7 @@ Create an uncommitted JSON spec outside the checkout with these fields:
 | `purpose` | `preparatory` |
 | `session`, `precision` | Integer 1/2 and integer 0/1 respectively; booleans are rejected. |
 | `output` | New absolute directory outside the checkout, preferably in a durable evidence archive. |
-| `budget_ledger` | One durable journal outside the checkout and output, shared by every run and retry of the entire 9.1 experiment. Do not copy, reset or delete it to obtain a new allowance. |
+| `budget_ledger` | Must resolve to the protocol-defined `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Alternate paths are rejected. Do not copy, reset or delete it to obtain a new allowance. |
 | `java_executable` | Absolute path to the Java 25 `bin/java` used by the controlled Java worker. |
 | `java_classpath_file` | Absolute path to `build/decode-performance/models-test-classpath.txt` from the setup task. |
 | `artifact_dirs` | Map of all three text-case names to existing local checkpoint directories pinned by `v1/workloads.json`. |
@@ -158,7 +158,11 @@ or interruption leaves a full outstanding reservation and incomplete evidence.
 
 The journal lock excludes concurrent supervisors using the same ledger. A full bounded
 reservation is fsynced before any fork; normal completion replaces that charge with actual
-elapsed wall time. A crash leaves the full charge in place, so the next run cannot silently
+elapsed wall time. One-cell pilots reserve at most the four-hour cell limit; full preparatory
+sessions reserve at most the twelve-hour session limit, capped by remaining budget.
+Confirmed setup exceptions before the first starter call finalize the elapsed charge too;
+this requires the journal update to succeed. Budget refusal creates no output directory.
+A crash leaves the full charge in place, so the next run cannot silently
 refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
 the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
 lost journal history invalidates cumulative budget accounting. Review an explicit amendment
@@ -167,6 +171,20 @@ if the remaining budget cannot support the accepted workload.
 An unresolved `reserved` entry blocks every later launch, including a retry: losing the
 supervisor lock does not prove its native descendants stopped. Recover only after reviewed
 termination evidence and accounting reconciliation; do not delete the entry to bypass it.
+The protocol fixes the experiment identity and journal path under the current OS account's
+home directory. Session reports retain that identity, `budget_reservation_sha256` for the
+reserved journal and `budget_ledger_sha256` for the journal after normal finalization.
+Recovery tooling is not implemented yet: unresolved reservations cannot be resumed through
+this CLI. Before frozen sessions, add reviewed append-only reconciliation records and history
+verification rather than prescribing manual edits to old entries. Current schema validation
+does not authenticate local journal edits or detect an operator deleting its history.
+
+Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `JDK_JAVA_OPTIONS`
+and `_JAVA_OPTIONS` settings, including empty values. Each worker envelope records the same
+filtered snapshot in its own process after the explicit precision override; the supervisor
+checks that snapshot against the inherited settings plus the requested precision. These
+are observed environment values, not proof that each option has an effect (isolated Python,
+for example, ignores its `PYTHON*` settings).
 
 Exact producer files may contain local paths. Keep originals outside `build/` and checkout
 cleanup; normalize only publication copies with original/representation digests as in 9.0.

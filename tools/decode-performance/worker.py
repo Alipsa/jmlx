@@ -8,7 +8,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from budget import atomic_json
-from protocol import ROOT, check, load_protocol, read_json
+from protocol import ROOT, check, filtered_environment, load_protocol, read_json
 
 
 def digest(path):
@@ -60,6 +60,7 @@ def run(path):
                 'worker_index': job['worker_index'], 'pid': os.getpid(), 'legacy_command': argv,
                 'precision_env': job['precision_env'],
                 'compile_environment': {'present': False, 'value': None},
+                'environment': filtered_environment(),
                 'exit_code': result.returncode, 'raw_report': 'raw/report.json',
                 'raw_report_sha256': digest(raw) if raw.is_file() else None}
     atomic_json(path.parent / 'worker-report.json', envelope)

@@ -5,6 +5,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import pwd
 import signal
 import subprocess
 import sys
@@ -13,8 +14,13 @@ import time
 # Isolated Python omits the script directory; resolve only this checkout's helper modules.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from budget import Budget, atomic_json
-from protocol import HERE, ROOT, check, load_protocol, read_json, session_plan
+from protocol import HERE, ROOT, check, filtered_environment, load_protocol, read_json, session_plan
 from worker import digest
+
+
+def canonical_ledger(protocol):
+    account_home = Path(pwd.getpwuid(os.getuid()).pw_dir)
+    return (account_home / protocol['budget_ledger']['path'][2:]).resolve()
 
 
 def observe(deadline):
@@ -76,6 +82,8 @@ def validate_report(path, job, returncode):
         check(envelope[key] == job[key], f'report {key}')
     check(envelope['compile_environment'] == {'present': False, 'value': None},
           'worker compile environment')
+    check(envelope['environment'] == {**filtered_environment(), **job['precision_env']},
+          'worker environment differs from inherited settings and precision override')
     check(envelope['exit_code'] == 0, 'wrapped worker exit')
     check(envelope['raw_report'] == 'raw/report.json', 'raw report path')
     raw_path = path.parent / 'raw/report.json'
@@ -120,6 +128,7 @@ def prepare(spec):
     plan = session_plan(protocol, workloads, 'baseline', spec['session'], spec['precision'])
     output = Path(spec['output']).expanduser().resolve()
     ledger = Path(spec['budget_ledger']).expanduser().resolve()
+    check(ledger == canonical_ledger(protocol), 'budget_ledger must equal the protocol ledger path')
     check(not output.exists(), 'output must not already exist')
     check(ROOT not in output.parents and output != ROOT, 'output must be outside checkout')
     check(ROOT not in ledger.parents and ledger != ROOT, 'budget ledger must be outside checkout')
@@ -135,7 +144,8 @@ def prepare(spec):
         check(Path(directory).expanduser().is_dir(), 'checkpoint directory missing')
     # The frozen adapters validate every checkpoint digest and reject extra safetensors themselves.
     selected = plan['workers']
-    if spec.get('pilot_cell') is not None:
+    if 'pilot_cell' in spec:
+        check(type(spec['pilot_cell']) is str and spec['pilot_cell'], 'pilot_cell must name a cell')
         selected = [worker for worker in selected
                     if worker['identity']['cell'] == spec['pilot_cell']]
         check(len(selected) == 12, 'pilot must select one complete cell (six B/P blocks)')
@@ -185,63 +195,82 @@ def launch(spec, starter=execute, clock=time.monotonic):
     protocol, plan, output, ledger = prepare(spec)
     preflight_runtime(protocol)
     # One journal for the entire experiment: preparatory runs/retries consume shared_other.
-    with Budget(ledger, protocol['reservation_budget_seconds']) as budget:
-        output.mkdir(parents=True, exist_ok=False)
+    with Budget(ledger, protocol['reservation_budget_seconds'],
+                protocol['budget_ledger']['id']) as budget:
         started = clock()
-        reservation = budget.reserve('shared_other', plan['limits_seconds']['session'], output)
-        session_deadline = started + reservation['reserved_seconds']
-        atomic_json(output / 'launch.json', spec)
-        atomic_json(output / 'plan.json', plan)
-        report = {'schema': 'jmlx-decode-performance-session-report-1',
-                  'qualification_status': 'pending', 'status': 'incomplete',
-                  'reservation_id': reservation['id'], 'budget_ledger': str(ledger),
-                  'supervisor_sources': {name: digest(HERE / name) for name in
-                                         ('launcher.py', 'worker.py', 'budget.py', 'protocol.py')},
-                  'plan_sha256': digest(output / 'plan.json'), 'started_unix': time.time(),
-                  'workers': [{**worker, 'status': 'not-started'} for worker in plan['workers']]}
-        cell = None
-        cell_deadline = None
-        for index, record in enumerate(report['workers']):
-            if record['identity']['cell'] != cell:
-                cell = record['identity']['cell']
-                cell_deadline = clock() + plan['limits_seconds']['cell']
-            deadline = min(session_deadline, cell_deadline,
-                           clock() + plan['limits_seconds']['worker'])
-            if clock() >= deadline:
-                record['failure'] = 'session, cell or reservation deadline exhausted before start'
-                break
-            directory = output / f'worker-{index:03d}'
-            directory.mkdir()
-            (directory / 'raw').mkdir()
-            job = make_job(spec, plan, plan['workers'][index], directory, index)
-            path = directory / 'job.json'
-            atomic_json(path, job)
-            record.update(status='running', started_unix=time.time(), job_sha256=digest(path))
-            atomic_json(output / 'session-report.json', report)
-            try:
-                atomic_json(directory / 'host-before.json', observe(deadline))
-                record['host_before_sha256'] = digest(directory / 'host-before.json')
-                check(clock() < deadline, 'deadline exhausted during host observation')
-                code = starter(path, deadline)
-                atomic_json(directory / 'host-after.json', observe(deadline))
-                record['host_after_sha256'] = digest(directory / 'host-after.json')
-                check(clock() < deadline, 'worker, cell or session deadline exhausted')
-                record['worker_report_sha256'] = validate_report(path, job, code)
-                check(clock() < deadline, 'deadline exhausted during report validation')
-                record['status'] = 'transport-complete'
-            except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
-                record.update(status='failed', failure=f'{type(exc).__name__}: {exc}')
-                break
-            finally:
-                record['finished_unix'] = time.time()
+        maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
+        worker_started = False
+        try:
+            reservation = budget.reserve('shared_other', maximum, output)
+            output.mkdir(parents=True, exist_ok=False)
+            session_deadline = started + reservation['reserved_seconds']
+            atomic_json(output / 'launch.json', spec)
+            atomic_json(output / 'plan.json', plan)
+            report = {'schema': 'jmlx-decode-performance-session-report-1',
+                      'qualification_status': 'pending', 'status': 'incomplete',
+                      'reservation_id': reservation['id'], 'budget_ledger': str(ledger),
+                      'budget_ledger_id': protocol['budget_ledger']['id'],
+                      'budget_reservation_sha256': digest(ledger),
+                      'inherited_environment': filtered_environment(),
+                      'supervisor_sources': {name: digest(HERE / name) for name in
+                                             ('launcher.py', 'worker.py', 'budget.py',
+                                              'protocol.py')},
+                      'plan_sha256': digest(output / 'plan.json'), 'started_unix': time.time(),
+                      'workers': [{**worker, 'status': 'not-started'}
+                                  for worker in plan['workers']]}
+            cell = None
+            cell_deadline = None
+            for index, record in enumerate(report['workers']):
+                if record['identity']['cell'] != cell:
+                    cell = record['identity']['cell']
+                    cell_deadline = clock() + plan['limits_seconds']['cell']
+                deadline = min(session_deadline, cell_deadline,
+                               clock() + plan['limits_seconds']['worker'])
+                if clock() >= deadline:
+                    record['failure'] = (
+                        'session, cell or reservation deadline exhausted before start')
+                    break
+                directory = output / f'worker-{index:03d}'
+                directory.mkdir()
+                (directory / 'raw').mkdir()
+                job = make_job(spec, plan, plan['workers'][index], directory, index)
+                path = directory / 'job.json'
+                atomic_json(path, job)
+                record.update(status='running', started_unix=time.time(), job_sha256=digest(path))
                 atomic_json(output / 'session-report.json', report)
-        if all(worker['status'] == 'transport-complete' for worker in report['workers']):
-            report['status'] = 'transport-complete'
-        report['elapsed_seconds'] = clock() - started
-        report['finished_unix'] = time.time()
-        atomic_json(output / 'session-report.json', report)
-        budget.finish()
-        return report
+                try:
+                    atomic_json(directory / 'host-before.json', observe(deadline))
+                    record['host_before_sha256'] = digest(directory / 'host-before.json')
+                    check(clock() < deadline, 'deadline exhausted during host observation')
+                    worker_started = True
+                    code = starter(path, deadline)
+                    atomic_json(directory / 'host-after.json', observe(deadline))
+                    record['host_after_sha256'] = digest(directory / 'host-after.json')
+                    check(clock() < deadline, 'worker, cell or session deadline exhausted')
+                    record['worker_report_sha256'] = validate_report(path, job, code)
+                    check(clock() < deadline, 'deadline exhausted during report validation')
+                    record['status'] = 'transport-complete'
+                except (ValueError, KeyError, TypeError, OSError,
+                        subprocess.SubprocessError) as exc:
+                    record.update(status='failed', failure=f'{type(exc).__name__}: {exc}')
+                    break
+                finally:
+                    record['finished_unix'] = time.time()
+                    atomic_json(output / 'session-report.json', report)
+            if all(worker['status'] == 'transport-complete' for worker in report['workers']):
+                report['status'] = 'transport-complete'
+            report['elapsed_seconds'] = clock() - started
+            report['finished_unix'] = time.time()
+            atomic_json(output / 'session-report.json', report)
+            budget.finish()
+            report['budget_ledger_sha256'] = digest(ledger)
+            atomic_json(output / 'session-report.json', report)
+            return report
+        except BaseException:
+            if (not worker_started and budget.entry is not None and
+                    budget.entry['state'] == 'reserved'):
+                budget.finish()
+            raise
 
 
 def main():

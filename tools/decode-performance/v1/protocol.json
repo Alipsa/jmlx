@@ -1,6 +1,10 @@
 {
   "schema": "jmlx-decode-performance-protocol-1",
   "status": "preparatory-unfrozen",
+  "budget_ledger": {
+    "id": "jmlx-phase9-1-budget-1",
+    "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"
+  },
   "inherited_inputs": {
     "workloads.json": {
       "source": "tools/decode-baseline/workloads.json",
@@ -151,6 +155,7 @@
     "pool_sessions": false
   },
   "remaining_gates": [
+    "reviewed append-only budget reconciliation and journal history verification before frozen sessions",
     "qualified measurement schemas, summary verification and comparison-arm integration; baseline transport is implemented",
     "dense, quantized and MoE controlled qualification in both precision modes; stock divergence separately",
     "slowest-cell pilot and budget review",

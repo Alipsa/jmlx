@@ -26,6 +26,10 @@ class LauncherTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        ledger = patch.object(launcher, 'canonical_ledger',
+                              return_value=(self.root / 'budget.json').resolve())
+        ledger.start()
+        self.addCleanup(ledger.stop)
         self.environment = patch.dict(os.environ,
                                       {k: v for k, v in os.environ.items()
                                        if k != 'MLX_DISABLE_COMPILE'}, clear=True)
@@ -68,6 +72,7 @@ class LauncherTest(unittest.TestCase):
                                                  'precision_env', 'session',
                                                  'session_plan_sha256', 'worker_index')},
                     'compile_environment': {'present': False, 'value': None}, 'exit_code': 0,
+                    'environment': {**protocol.filtered_environment(), **job['precision_env']},
                     'raw_report': 'raw/report.json',
                     'raw_report_sha256': worker.digest(path.parent / 'raw/report.json')}
         budget.atomic_json(path.parent / 'worker-report.json', envelope)
@@ -160,6 +165,98 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual('P', report['workers'][0]['identity']['arm'])
         self.assertIsNone(report['workers'][0]['predecessor'])
         self.assertEqual('pending', report['qualification_status'])
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
+        self.assertEqual(14400, entry['reserved_seconds'])
+
+    def test_pilot_crash_holds_only_cell_reservation(self):
+        self.spec['pilot_cell'] = 'qwen3-8b-4bit/2048'
+        def interrupted(*args):
+            raise RuntimeError('uncertain fixture')
+
+        with self.assertRaises(RuntimeError):
+            launcher.launch(self.spec, starter=interrupted)
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
+        self.assertEqual('reserved', entry['state'])
+        self.assertEqual(14400, entry['charged_seconds'])
+
+    def test_pre_worker_setup_failures_release_reservation(self):
+        original_write = launcher.atomic_json
+        original_mkdir = Path.mkdir
+        original_job = launcher.make_job
+        for variant in ('output', 'raw', 'launch.json', 'plan.json', 'job', 'session-report.json'):
+            with self.subTest(variant=variant):
+                spec = {**self.spec, 'output': str(self.root / f'failed-{variant}')}
+                output = Path(spec['output']).resolve()
+
+                def mkdir(path, *args, **kwargs):
+                    if ((variant == 'output' and path.resolve() == output) or
+                            (variant == 'raw' and path.name == 'raw')):
+                        raise PermissionError('setup fixture')
+                    return original_mkdir(path, *args, **kwargs)
+
+                def write(path, value):
+                    if path.name == variant:
+                        raise OSError('setup write fixture')
+                    return original_write(path, value)
+
+                def job(*args):
+                    if variant == 'job':
+                        raise KeyError('setup fixture')
+                    return original_job(*args)
+
+                with patch.object(Path, 'mkdir', new=mkdir), \
+                        patch.object(launcher, 'atomic_json', side_effect=write), \
+                        patch.object(launcher, 'make_job', side_effect=job), \
+                        patch.object(launcher, 'execute') as starter:
+                    with self.assertRaises((OSError, KeyError)):
+                        launcher.launch(spec, starter=starter)
+                    starter.assert_not_called()
+                entry = protocol.read_json(Path(spec['budget_ledger']))['entries'][-1]
+                self.assertEqual('finished', entry['state'])
+                self.assertLess(entry['charged_seconds'], 60)
+        self.spec.update(output=str(self.root / 'retry'), pilot_cell='qwen3-0.6b/32')
+        self.assertEqual('transport-complete',
+                         launcher.launch(self.spec, starter=self.fake_worker)['status'])
+
+    def test_new_ledger_cannot_bypass_unresolved_reservation(self):
+        limits = protocol.load_protocol()[0]['reservation_budget_seconds']
+        with budget.Budget(self.spec['budget_ledger'], limits) as journal:
+            journal.reserve('shared_other', 14400, 'abandoned')
+        alternate = self.root / 'alternate.json'
+        with self.assertRaisesRegex(ValueError, 'protocol ledger path'):
+            launcher.launch({**self.spec, 'budget_ledger': str(alternate)},
+                            starter=self.fake_worker)
+        self.assertFalse(alternate.exists())
+        with self.assertRaisesRegex(ValueError, 'unresolved reservation'):
+            launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertFalse(Path(self.spec['output']).exists())
+
+    def test_exhausted_budget_does_not_create_output(self):
+        limits = protocol.load_protocol()[0]['reservation_budget_seconds']
+        with budget.Budget(self.spec['budget_ledger'], limits) as journal:
+            journal.reserve('shared_other', limits['shared_other'], 'previous')
+            journal.entry['state'] = 'finished'
+            budget.atomic_json(journal.path, journal.document)
+        with self.assertRaisesRegex(ValueError, 'exhausted'):
+            launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertFalse(Path(self.spec['output']).exists())
+
+    def test_filtered_environment_is_recorded(self):
+        self.spec['pilot_cell'] = 'qwen3-0.6b/32'
+        settings = {'MLX_TEST_SETTING': 'value', 'JMLX_TEST_SETTING': '',
+                    'JAVA_TOOL_OPTIONS': 'fixture', 'PYTHONHASHSEED': '1',
+                    'UNRELATED_TEST_SETTING': 'omit'}
+        with patch.dict(os.environ, settings):
+            report = launcher.launch(self.spec, starter=self.fake_worker)
+        for name, value in settings.items():
+            if name == 'UNRELATED_TEST_SETTING':
+                self.assertNotIn(name, report['inherited_environment'])
+            else:
+                self.assertEqual(value, report['inherited_environment'][name])
+        self.assertEqual(protocol.load_protocol()[0]['budget_ledger']['id'],
+                         report['budget_ledger_id'])
+        self.assertEqual(worker.digest(Path(self.spec['budget_ledger'])),
+                         report['budget_ledger_sha256'])
 
     def test_abandoned_reservation_and_lock(self):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
@@ -174,6 +271,9 @@ class LauncherTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'unresolved reservation'):
                 journal.reserve('shared_other', 1, 'retry')
         self.assertEqual('reserved', protocol.read_json(ledger)['entries'][0]['state'])
+        with self.assertRaisesRegex(ValueError, 'budget identity changed'):
+            with budget.Budget(ledger, limits, identity='wrong-experiment'):
+                pass
 
     def test_total_exhaustion_after_charged_cleanup_overrun(self):
         limits = {'baseline': 5, 'comparison': 5, 'shared_other': 5, 'total': 15}

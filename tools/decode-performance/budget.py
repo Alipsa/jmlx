@@ -33,9 +33,10 @@ def atomic_json(path, value):
 class Budget:
     """One host reservation at a time; abandoned reservations retain their full charge."""
 
-    def __init__(self, path, limits):
+    def __init__(self, path, limits, identity='jmlx-phase9-1-budget-1'):
         self.path = Path(path).resolve()
         self.limits = limits
+        self.identity = identity
         self.lock = None
         self.entry = None
 
@@ -49,6 +50,7 @@ class Budget:
                 check(self.document['schema'] == 'jmlx-decode-performance-budget-1',
                       'budget schema')
                 check(self.document['limits_seconds'] == self.limits, 'budget limits changed')
+                check(self.document['experiment_id'] == self.identity, 'budget identity changed')
                 for entry in self.document['entries']:
                     check(entry['bucket'] in ('baseline', 'comparison', 'shared_other'),
                           'budget bucket')
@@ -62,6 +64,7 @@ class Budget:
                           'abandoned reservation charge changed')
             else:
                 self.document = {'schema': 'jmlx-decode-performance-budget-1',
+                                 'experiment_id': self.identity,
                                  'limits_seconds': self.limits, 'entries': []}
             return self
         except BaseException:

@@ -10,6 +10,12 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
 
+def filtered_environment():
+    return {key: value for key, value in os.environ.items()
+            if key.startswith(('MLX_', 'JMLX_', 'JAVA_', 'PYTHON'))
+            or key in ('JDK_JAVA_OPTIONS', '_JAVA_OPTIONS')}
+
+
 def check(condition, message):
     if not condition:
         raise ValueError(message)
@@ -24,6 +30,10 @@ def load_protocol():
     protocol = read_json(directory / "protocol.json")
     check(protocol["schema"] == "jmlx-decode-performance-protocol-1", "protocol schema")
     check(protocol["status"] == "preparatory-unfrozen", "this tool only emits unfrozen plans")
+    check(protocol["budget_ledger"] == {
+        "id": "jmlx-phase9-1-budget-1",
+        "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"},
+        "experiment ledger binding requires protocol review")
     expected = {"workloads.json", "requirements.in", "requirements.lock",
                 "installed-distributions.txt", "installed-source-digests.json"}
     check(set(protocol["inherited_inputs"]) == expected, "inherited input file set")

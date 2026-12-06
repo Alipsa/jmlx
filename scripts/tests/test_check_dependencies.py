@@ -172,6 +172,13 @@ class DependencyReportTest(unittest.TestCase):
             ("6.2.0", "6.2", False),
             ("6.2", "6.2.0", False),
             ("6.2.0", "6.2.1.RELEASE", True),
+            ("6.2.0", "6.2.0-1", True),
+            ("6.2.0-1", "6.2.0", False),
+            ("6.2.0-1", "6.2.0-2", True),
+            ("6.2.0-1", "6.2.0-1.RELEASE", False),
+            ("6.2.0", "6.2.0.1", True),
+            ("v6.2.0-M1", "v6.2", True),
+            ("v6.2.0", "v6.2.0-1", True),
         )
         for current, candidate, expected in cases:
             with self.subTest(current=current, candidate=candidate):

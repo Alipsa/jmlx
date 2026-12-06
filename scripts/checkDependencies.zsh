@@ -84,12 +84,13 @@ is_stable_version() {
 # sort -V orders a final version below its suffixed prereleases. Compare the
 # numeric bases first (ignoring trailing zero components) and explicitly promote
 # a final over the same-base preview. Same-base stable aliases are equivalent;
-# retain version-sort ordering between previews and different numeric bases.
+# retain numeric revision suffixes (e.g. -1) as part of the base, and use
+# version-sort ordering between previews and different numeric bases.
 is_newer_version() {
   local current="$1" candidate="$2" current_base candidate_base
   [[ "$current" == "$candidate" ]] && return 1
-  current_base="$(print -r -- "$current" | sed -E -e 's/^([0-9]+(\.[0-9]+)*).*/\1/' -e ':trim' -e 's/\.0$//' -e 't trim')"
-  candidate_base="$(print -r -- "$candidate" | sed -E -e 's/^([0-9]+(\.[0-9]+)*).*/\1/' -e ':trim' -e 's/\.0$//' -e 't trim')"
+  current_base="$(print -r -- "$current" | sed -E -e 's/^(v?[0-9]+([.-][0-9]+)*).*/\1/' -e ':trim' -e 's/\.0$//' -e 't trim')"
+  candidate_base="$(print -r -- "$candidate" | sed -E -e 's/^(v?[0-9]+([.-][0-9]+)*).*/\1/' -e ':trim' -e 's/\.0$//' -e 't trim')"
   if [[ "$current_base" == "$candidate_base" ]]; then
     if is_stable_version "$candidate" && ! is_stable_version "$current"; then
       return 0

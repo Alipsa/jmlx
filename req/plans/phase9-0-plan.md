@@ -104,7 +104,7 @@ The [runtime identity][refresh-runtime] records macOS **27.2.1 / 26B131**, Apple
 before the rebuild and each native probe. The evidence includes a manifest of **953**
 rebuilt class files, the JDK release file and a libjvm hash. This recapture replaces the
 initial dirty-tree runtime observation, whose unmodified bytes are archived locally.
-This was a pre-squash PR commit; its non-`req/` tree is identical to
+Commit `0fc9751` was a pre-squash PR commit; its non-`req/` tree is identical to
 `4c30e2c70fcc340999c6d99789d1c933ede0bd7b` on main, the durable source identity.
 The recorded commit and full-tree SHA remain unchanged as historical capture values.
 

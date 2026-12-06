@@ -22,7 +22,7 @@ outputs before the rebuild and each native probe are retained. The rebuild log
 and a manifest of 953 compiled class hashes identify the executed class files.
 The JDK release file and libjvm hash complement the printed version/vendor and
 launcher hash. These identify local files; they do not prove build reproducibility.
-This was a pre-squash PR commit; its non-`req/` tree is identical to
+Commit `0fc9751` was a pre-squash PR commit; its non-`req/` tree is identical to
 `4c30e2c70fcc340999c6d99789d1c933ede0bd7b` on main, the durable source identity.
 The recorded commit and full-tree SHA remain unchanged as historical capture values.
 

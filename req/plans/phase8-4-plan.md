@@ -631,8 +631,9 @@ Every newly published module tag targets the same peeled commit as the successfu
 `jmlx-phase8.4-rc.N` candidate tag; record the module-tag → candidate-tag → SHA mapping in
 release notes. Preserve existing tags for reused modules and reference their original release
 SHAs instead of retagging them onto 8.4. Never move a candidate or module release tag.
-PR review and explicit human merge approval still apply. Phase 9.1 is the next development
-milestone once Phase 8's publication, verification and development-bump gates are complete.
+PR review and explicit human merge approval still apply. After Phase 8's publication,
+verification and development-bump gates are complete, [Phase 9.0](phase9-0-plan.md) establishes
+the runtime prerequisite for [Phase 9.1](phase9-1-plan.md), the next feature milestone.
 
 ## 7. Completion record
 

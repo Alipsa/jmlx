@@ -82,17 +82,18 @@ is_stable_version() {
 }
 
 # sort -V orders a final version below its suffixed prereleases. Compare the
-# numeric bases first and explicitly promote a final over the same-base preview.
-# Retain version-sort ordering within the same stability class.
+# numeric bases first (ignoring trailing zero components) and explicitly promote
+# a final over the same-base preview. Same-base stable aliases are equivalent;
+# retain version-sort ordering between previews and different numeric bases.
 is_newer_version() {
   local current="$1" candidate="$2" current_base candidate_base
   [[ "$current" == "$candidate" ]] && return 1
-  current_base="$(print -r -- "$current" | sed -E 's/^([0-9]+(\.[0-9]+)*).*/\1/')"
-  candidate_base="$(print -r -- "$candidate" | sed -E 's/^([0-9]+(\.[0-9]+)*).*/\1/')"
+  current_base="$(print -r -- "$current" | sed -E -e 's/^([0-9]+(\.[0-9]+)*).*/\1/' -e ':trim' -e 's/\.0$//' -e 't trim')"
+  candidate_base="$(print -r -- "$candidate" | sed -E -e 's/^([0-9]+(\.[0-9]+)*).*/\1/' -e ':trim' -e 's/\.0$//' -e 't trim')"
   if [[ "$current_base" == "$candidate_base" ]]; then
     if is_stable_version "$candidate" && ! is_stable_version "$current"; then
       return 0
-    elif is_stable_version "$current" && ! is_stable_version "$candidate"; then
+    elif is_stable_version "$current"; then
       return 1
     fi
   fi
@@ -320,9 +321,8 @@ else
     log "Found: mlx-c $MATCHED_TAG ($MATCHED_COMMIT) pins MLX v$MLX_METAL_LATEST"
     log "Next: ./scripts/updateMlx.zsh $MATCHED_COMMIT"
   elif [[ "$FIND_STATUS" -ne 2 ]]; then
-    # Exit status 2 means a tag DID match and already printed its own,
-    # more specific warning above -- this generic message would contradict
-    # it (see the function's own header comment).
+    # Status 2 means the resolver already warned why no result could be
+    # established; only a completed no-match scan reports routine upstream lag.
     log "mlx-c: no tag found whose CMakeLists.txt pins MLX v$MLX_METAL_LATEST -- mlx-c's own release may simply lag the new MLX version yet; check https://github.com/ml-explore/mlx-c manually"
   fi
 fi

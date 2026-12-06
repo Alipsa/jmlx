@@ -1,16 +1,16 @@
 """Offline integration checks for the selected-dependency report.
 
 Run: python3 scripts/tests/test_check_dependencies.py
-Requires Python 3.11+ and zsh (macOS, or any host with zsh installed).
+Requires Python 3.9+ and zsh (macOS, or any host with zsh installed).
 These opt-in checks are independent of ordinary Gradle builds.
 """
 
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import tomllib
 import unittest
 
 REPO = Path(__file__).resolve().parents[2]
@@ -32,9 +32,14 @@ class DependencyReportTest(unittest.TestCase):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / name, target)
-        catalog = tomllib.loads((self.root / "gradle/libs.versions.toml").read_text())
-        self.pins = {**catalog["versions"],
-                     "spotless": catalog["plugins"]["spotless"]["version"]}
+        # Only the catalog's quoted versions and inline Spotless pin are needed;
+        # keep the fixture reader compatible with macOS system Python 3.9.
+        catalog = (self.root / "gradle/libs.versions.toml").read_text()
+        versions = re.search(r"(?ms)^\[versions\]\s*$(.*?)(?=^\[|\Z)", catalog)[1]
+        self.pins = dict(re.findall(r'^([\w-]+)\s*=\s*"([^"]+)"', versions, re.M))
+        plugins = re.search(r"(?ms)^\[plugins\]\s*$(.*?)(?=^\[|\Z)", catalog)[1]
+        self.pins["spotless"] = re.search(
+            r'^spotless\s*=.*?[,{]\s*version\s*=\s*"([^"]+)"', plugins, re.M)[1]
         self.bin = self.root / "bin"
         self.bin.mkdir()
         # Every network endpoint is replaced. Matching the pinned wheel avoids
@@ -75,6 +80,7 @@ class DependencyReportTest(unittest.TestCase):
             text=True, capture_output=True, check=True,
         )
         self.assertNotIn("awk:", result.stderr)
+        self.assertNotIn("sed:", result.stderr)
         return result.stdout + result.stderr
 
     def test_stable_pins_ignore_prereleases_and_match_build_src(self):
@@ -155,6 +161,30 @@ class DependencyReportTest(unittest.TestCase):
                 self.assertIn(f"junit-jupiter-api: 6.2.0-{suffix} -> 6.2.0 available",
                               self.run_report())
 
+    def test_equivalent_numeric_bases_and_stable_aliases(self):
+        path = self.root / "gradle/libs.versions.toml"
+        original = path.read_text()
+        cases = (
+            ("6.2.0-M1", "6.2", True),
+            ("6.2-M1", "6.2.0", True),
+            ("6.2.0", "6.2.0.RELEASE", False),
+            ("6.2.0.RELEASE", "6.2.0", False),
+            ("6.2.0", "6.2", False),
+            ("6.2", "6.2.0", False),
+            ("6.2.0", "6.2.1.RELEASE", True),
+        )
+        for current, candidate, expected in cases:
+            with self.subTest(current=current, candidate=candidate):
+                path.write_text(original.replace(
+                    f'junit-jupiter = "{self.pins["junit-jupiter"]}"',
+                    f'junit-jupiter = "{current}"'))
+                self.set_metadata(candidate, [candidate])
+                update = f"junit-jupiter-api: {current} -> {candidate} available"
+                if expected:
+                    self.assertIn(update, self.run_report())
+                else:
+                    self.assertNotIn(update, self.run_report())
+
     def test_prerelease_pin_does_not_receive_older_final(self):
         self.edit("gradle/libs.versions.toml",
                   f'junit-jupiter = "{self.pins["junit-jupiter"]}"',
@@ -202,12 +232,14 @@ class DependencyReportTest(unittest.TestCase):
                 # Restore the baseline curl stub between variations.
                 curl = self.bin / "curl"
                 baseline = curl.read_text()
-                self.set_native_stubs(**{failure: True})
-                output = self.run_report()
-                self.assertIn("WARNING: mlx-c:", output)
-                self.assertIn("Report has warnings", output)
-                self.assertNotIn("no tag found", output)
-                curl.write_text(baseline)
+                try:
+                    self.set_native_stubs(**{failure: True})
+                    output = self.run_report()
+                    self.assertIn("WARNING: mlx-c:", output)
+                    self.assertIn("Report has warnings", output)
+                    self.assertNotIn("no tag found", output)
+                finally:
+                    curl.write_text(baseline)
 
     def test_native_match_reports_resolved_commit(self):
         self.set_native_stubs(match=True)

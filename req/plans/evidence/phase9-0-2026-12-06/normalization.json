@@ -1,0 +1,144 @@
+{
+  "tokens": {
+    "<repo>": "repository root",
+    "<jdk-home>": "selected JDK home",
+    "<user-home>": "operator home"
+  },
+  "rawArchive": "~/jmlx-evidence-archive/phase9-0-2026-12-06/recapture (operator-local archive outside the checkout)",
+  "initialArchive": "~/jmlx-evidence-archive/phase9-0-2026-12-06/initial (prior evidence bytes outside the checkout)",
+  "note": "Text copies use UTF-8 and replace local path prefixes only. Each original and committed representation is pinned below. Raw files remain in the local archive; they are not published or committed.",
+  "files": [
+    {
+      "path": "git-status-before-build.txt",
+      "original": {
+        "path": "git-status-before-build.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "path": "git-status-before-build.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "identity-build.txt",
+      "original": {
+        "path": "identity-build.txt",
+        "bytes": 345,
+        "sha256": "b7474a186ecc86f2a36988b0b15660e3d86f41d1c6ebdfab2fc718ee72c5cdfd"
+      },
+      "normalized": {
+        "path": "identity-build.txt",
+        "bytes": 345,
+        "sha256": "b7474a186ecc86f2a36988b0b15660e3d86f41d1c6ebdfab2fc718ee72c5cdfd"
+      }
+    },
+    {
+      "path": "compiled-classes.json",
+      "original": {
+        "path": "compiled-classes.json",
+        "bytes": 196890,
+        "sha256": "bcc17bfe72a57c936a4dff27a5fdab7a71e574603456132ccc77db537fdbf9e4"
+      },
+      "normalized": {
+        "path": "compiled-classes.json",
+        "bytes": 196890,
+        "sha256": "bcc17bfe72a57c936a4dff27a5fdab7a71e574603456132ccc77db537fdbf9e4"
+      }
+    },
+    {
+      "path": "jdk-release.txt",
+      "original": {
+        "path": "jdk-release.txt",
+        "bytes": 1615,
+        "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+      },
+      "normalized": {
+        "path": "jdk-release.txt",
+        "bytes": 1615,
+        "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+      }
+    },
+    {
+      "path": "git-status-before-probe-tf32-0.txt",
+      "original": {
+        "path": "git-status-before-probe-tf32-0.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "path": "git-status-before-probe-tf32-0.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "native-identity-tf32-0.txt",
+      "original": {
+        "path": "native-identity-tf32-0.txt",
+        "bytes": 431,
+        "sha256": "9edbe9016cbc220acfe406dcecfb3c5b8d5689dccba71d5499f4790a1fb2ce86"
+      },
+      "normalized": {
+        "path": "native-identity-tf32-0.txt",
+        "bytes": 303,
+        "sha256": "f3643af7d0dff7b3925f697dc65719ecc8ad2e6aba54e4e95b2dd5bdbe5fb8d2"
+      }
+    },
+    {
+      "path": "git-status-before-probe-tf32-1.txt",
+      "original": {
+        "path": "git-status-before-probe-tf32-1.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "path": "git-status-before-probe-tf32-1.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "native-identity-tf32-1.txt",
+      "original": {
+        "path": "native-identity-tf32-1.txt",
+        "bytes": 431,
+        "sha256": "b5b234e61a452256afb716a5aec67906ee46166e509afea7664ab037a4cefae7"
+      },
+      "normalized": {
+        "path": "native-identity-tf32-1.txt",
+        "bytes": 303,
+        "sha256": "1086224861c61987b7024df1dadce3156eefcd7873bfffe731fb77c6716cee13"
+      }
+    },
+    {
+      "path": "historical-python-environment-verification.txt",
+      "original": {
+        "path": "historical-python-environment-verification.txt",
+        "bytes": 796,
+        "sha256": "a9196393c34f5a424bb11348004bd33ded2a64c403a4b61eca895666b60daf39"
+      },
+      "normalized": {
+        "path": "historical-python-environment-verification.txt",
+        "bytes": 762,
+        "sha256": "76415c9f60cffc87f8a856115ba13d50d1bb94b79c288e8a387efe54c0a3e83c"
+      }
+    },
+    {
+      "path": "runtime-identity.json",
+      "original": {
+        "path": "runtime-identity.json",
+        "bytes": 6900,
+        "sha256": "412e002299159f5a537ea0b81d3198a05114f7fd4c34a082bd0d4aa9eacc0d31"
+      },
+      "normalized": {
+        "path": "runtime-identity.json",
+        "bytes": 6608,
+        "sha256": "b2b5fffd0506f9a4787850816bc13ddc4eba0271327997fd78186435f70440e0"
+      },
+      "note": "Normalized paths and an explicit pairingRepositoryBaseline link added to this metadata copy."
+    }
+  ],
+  "archiveStorage": "Moved from build/ after review; all 46 copied files were byte-verified, all recapture original pins and the initial manifest were checked before the build-directory copy was removed. The archive is outside Gradle clean and checkout cleanup targets; it is not published or committed."
+}

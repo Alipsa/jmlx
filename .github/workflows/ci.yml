@@ -56,6 +56,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Verify Phase 9 evidence and verifier regressions
+        run: |
+          python3 req/plans/evidence/phase9-0-2026-12-06/verify-evidence.py
+          python3 scripts/tests/test_phase9_evidence.py
+
       # node-version-file rather than a literal: jmlx-jinja/.nvmrc is the same file a
       # developer's `nvm use` reads, so CI and local runs cannot drift apart. Its value is
       # still checked against upstream/upstream-lock.json's nodeVersion by nodeOracleVersion.
@@ -144,6 +149,9 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+
+      - name: Verify dependency report regressions
+        run: python3 scripts/tests/test_check_dependencies.py
 
       - uses: gradle/actions/setup-gradle@v6
 

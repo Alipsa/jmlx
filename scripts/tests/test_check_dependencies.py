@@ -2,7 +2,7 @@
 
 Run: python3 scripts/tests/test_check_dependencies.py
 Requires Python 3.9+ and zsh (macOS, or any host with zsh installed).
-These opt-in checks are independent of ordinary Gradle builds.
+These checks run in macOS CI and remain independent of ordinary Gradle builds.
 """
 
 import os

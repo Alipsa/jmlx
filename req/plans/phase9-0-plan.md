@@ -1,13 +1,19 @@
 # Phase 9.0 — Runtime baseline decision
 
-- **Status:** proposed dated no-newer-tagged-pair decision, 2026-12-05; review pending.
+- **Status:** 9.0 remains **open**. Preparatory refresh recorded on 2026-12-06 in PR #130;
+  retain the current pair for WP0 preparation. WP0 must rerun the pairing check
+  unconditionally immediately before the baseline freeze; that final check closes 9.0
+  only through the decision rule in §3. The initial plan merged in PR #127 and its
+  checker prerequisite in PR #129.
 - **Parent:** [Phase 9 and the upgrade policy][roadmap].
 - **Prerequisite:** Phase 8 publication, verification and development-version updates are
   complete in [the publication report][publication], merged through PR #126.
-- **Next:** [Phase 9.1 implementation plan][decode]. Planning can proceed now; implementation
-  first refreshes this decision as described below.
+- **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
+  no-optimization baseline before production changes. The current pair is retained for
+  preparation; final runtime selection, model qualification, measurements and WP1 probes
+  remain outstanding.
 
-## 1. Decision proposed for review
+## 1. Retained runtime decision
 
 Retain the released pair used by Phase 8.4:
 
@@ -74,27 +80,71 @@ For each advertised tag, peel its commit and read that commit's `CMakeLists.txt`
 the source URL retained in the query record. Compare its `GIT_TAG` with the latest wheel's
 version. A failed query is unknown, not proof that no matching pairing exists.
 
+## 2a. Preparatory runtime refresh, 2026-12-06
+
+The fresh [pairing record][refresh-query] starts from clean commit
+`4c30e2c70fcc340999c6d99789d1c933ede0bd7b` (PR #129 merged). The corrected checker
+completed without warnings. Metal **0.32.5** remains the newest wheel; all **21** advertised
+mlx-c tags were fetched and inspected successfully, and none pins that version. The newest
+tag remains **v0.8.0**, peeled to `a26f2d584a14ec619ae8db9a09be03becd47598a`,
+which pins **0.32.4**. Unreleased main remains
+`663004b70284a9b0dae055bd7e6391224446d7d9`, pinning 0.32.5. Retain the released
+pair for WP0 preparation. No dedicated upgrade PR is needed on this observation;
+9.0 remains open until the unconditional check immediately before the baseline freeze.
+
+Unlike the initial summary, this refresh retains the full PyPI response and **every tag's
+CMake file**, plus raw tag/main refs and the dependency report. Each retained response is
+SHA-256-pinned. The [evidence notes][refresh-notes] describe commands, local path
+representation and offline integrity verification. The original 2026-12-05 evidence stays
+unchanged.
+
+The [runtime identity][refresh-runtime] records macOS **27.2.1 / 26B131**, Apple M5 Max /
+128 GiB, and **Java 25.0.4.1**. Follow-up recapture ran from clean PR commit
+`0fc97518df80d54fdfed74edd969b5d6aa9b0837`, retaining its tree SHA and empty Git status
+before the rebuild and each native probe. The evidence includes a manifest of **953**
+rebuilt class files, the JDK release file and a libjvm hash. This recapture replaces the
+initial dirty-tree runtime observation, whose unmodified bytes are archived locally.
+
+Fresh Java processes ran under `MLX_ENABLE_TF32=0` and `1`; each evaluated the tiny add
+`[1, 2, 3] + [1, 2, 3]` to `[2, 4, 6]`. The add does not exercise TF32 arithmetic.
+dyld enumeration confirmed that the image paths for `libmlxc.dylib`, `libmlx.dylib`
+and `libjaccl.dylib` name the staged files in `native/install/lib`. Hashes identify the
+files at those paths, not mapped process memory. The staged pin and metallib hashes are
+recorded too. These are startup and identity observations, not model-family compatibility,
+TF32 behavior or performance acceptance. Committed text copies normalize local paths;
+[the representation record][normalization] pins original and normalized byte sequences.
+
+The unchanged Phase 8.2 Python environment passed `tools/decode-baseline/verify.sh`:
+MLX/Metal 0.32.4, mlx-lm 0.32.2, all pinned dependency versions and **202** mlx_lm source
+digests matched, with the GPU selected. This verifies an available reference environment;
+it does not declare the versioned 9.1 environment or workload complete. WP0 still needs
+both-mode controlled model qualification, the versioned schema and schedules, pilots and
+complete no-optimization baseline sessions. This refresh supports WP0 preparation;
+it does not close 9.0. WP0 reruns the pairing check unconditionally immediately before
+the baseline freeze, even if upstream appears unchanged.
+
 ## 3. Gate before 9.1 implementation
 
-**Proposed policy amendment, 2026-12-05 (Phase 9 only).** The roadmap's original no-newer-pair
-rule records a dated result and completes milestone 0 immediately. This plan instead leaves
-9.0 open until a fresh check immediately before 9.1's baseline freeze, even after review of
-this proposal. The newer wheel and unreleased matching source make that short refresh
-useful without selecting an unreleased runtime. The same dated amendment is recorded in
-the roadmap; it takes effect when this planning PR is reviewed and merged.
+**Policy amendment reviewed in PR #127, 2026-12-05 (Phase 9 only).** The original
+no-newer-pair rule completes milestone 0 on a dated observation. The Phase 9 amendment
+instead leaves 9.0 open until a fresh check immediately before 9.1's baseline freeze.
+The 2026-12-06 observation is preparatory and does not satisfy that timing requirement.
 
-Review and merge this decision, then rerun the dependency check immediately before freezing
-9.1's runtime and Python environment. Retain the dated result with 9.1's baseline evidence.
-First merge [the separate dependency-checker correction][checker-pr] that reads
-Spotless/Checkstyle from the version catalog; preserve this original warning-bearing report
-as historical evidence.
+WP0 may prepare the versioned schema/environment, qualify models and run pilots on the
+retained pair. It must rerun the dependency and pairing checks **unconditionally immediately
+before the baseline freeze**, retaining a newly dated record. Only then apply this rule:
 
-- If there is still no newer tagged pair, record that result and complete 9.0 on the retained
-  pair. This is the roadmap's no-upgrade path, not an exemption from compatibility testing.
-- If a newer pair is reported, complete a dedicated native-upgrade PR before any 9.1
-  production work or baseline freeze. Update this decision with that PR and its evidence.
-- If native resolution fails, retry or inspect upstream directly. Leave 9.0 unresolved
-  until the pairing can be established.
+- If no newer tagged pair exists and resolution succeeded, record the result and complete
+  9.0 on the retained pair. This does not waive WP0 compatibility or measurement gates.
+- If a newer tagged pair exists, keep 9.0 open and complete a dedicated native-upgrade PR
+  with the required compatibility evidence before freezing the baseline. Requalify WP0
+  inputs affected by that upgrade, then record the final selection and close 9.0.
+- If resolution fails, keep 9.0 open, retry or inspect upstream directly, and do not freeze
+  the baseline until the pairing can be established.
+
+Production optimization work remains gated on that final selection and WP0's other
+requirements. The initial decision and [checker correction][checker-pr] are merged;
+the original warning-bearing report stays historical evidence.
 
 The baseline evidence must identify the staged pin and loaded libraries, not merely quote
 this plan. The supported runtime remains Apple Silicon macOS 27.2+ / Java 25. Hosted macOS
@@ -126,8 +176,10 @@ Reuse [the Phase 7.5 checklist][upgrade] and its parent checklist in
 
 This document adds no public Java API or native call site. Existing declarations remain
 those of the retained pair; the proposed new 9.1 declarations and probe gates are in [its
-plan][decode]. No upgrade, native probe or new performance measurement was executed for this
-planning PR.
+plan][decode]. The initial planning PR executed no upgrade, native probe or
+performance measurement.
+The refresh adds only the identity probes described above; no async/compile probe or
+performance measurement has executed.
 
 [roadmap]: ../full-roadmap.md#release-and-mlx-upgrade-plan
 [publication]: ../phase8-4-publication-report.md
@@ -139,3 +191,9 @@ planning PR.
 [main-cmake]: evidence/phase9-0-2026-12-05/mlx-c-main-CMakeLists.txt
 [main-ref]: evidence/phase9-0-2026-12-05/mlx-c-main-ref.txt
 [checker-pr]: https://github.com/Alipsa/jmlx/pull/129
+
+[refresh-query]: evidence/phase9-0-2026-12-06/pairing-check.json
+[refresh-runtime]: evidence/phase9-0-2026-12-06/runtime-identity.json
+[refresh-notes]: evidence/phase9-0-2026-12-06/README.md
+
+[normalization]: evidence/phase9-0-2026-12-06/normalization.json

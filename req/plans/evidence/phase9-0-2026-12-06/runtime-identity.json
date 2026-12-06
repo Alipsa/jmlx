@@ -1,0 +1,178 @@
+{
+  "schema": "jmlx-phase9-runtime-identity-2",
+  "capturedAt": "2026-12-06T19:53:51.241800+00:00",
+  "repositoryBaseline": "0fc97518df80d54fdfed74edd969b5d6aa9b0837",
+  "note": "Follow-up recapture from the clean PR #130 code/tree recorded here; empty status outputs were retained before build and each native probe. Compiled classes were rebuilt and hashed. The tiny add ran under each requested environment setting; it does not exercise TF32 arithmetic.",
+  "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131\n",
+  "hardware": "Apple M5 Max\n137438953472\n",
+  "javaExecutable": "<jdk-home>/bin/java",
+  "javaExecutableSha256": "83c9c5310d044e7c4262432854eb1bc5f49763d7c1e9971777a646c91b96c06d",
+  "stagedFiles": [
+    {
+      "path": "native/install/lib/libjaccl.dylib",
+      "bytes": 2131168,
+      "sha256": "7890e84a96e3121c8c1c2f351e41e46ba4d92e7b7bc6275fc2b38c2773891032"
+    },
+    {
+      "path": "native/install/lib/libmlx.dylib",
+      "bytes": 21720704,
+      "sha256": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6"
+    },
+    {
+      "path": "native/install/lib/libmlxc.dylib",
+      "bytes": 2364080,
+      "sha256": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d"
+    },
+    {
+      "path": "native/install/lib/mlx.metallib",
+      "bytes": 214156448,
+      "sha256": "c6d7a3facb83568f6e4cb2cf4a8c736ee29302571a48343cb9a3a4d1cd3e3893"
+    },
+    {
+      "path": "native/install/lib/native-pin.properties",
+      "bytes": 75,
+      "sha256": "9fbdc2f67202c57a6e86adbae8f3ab318c89cbbc222df34c197aedf14f5739b7"
+    }
+  ],
+  "nativeProbeRuns": [
+    {
+      "command": [
+        "<jdk-home>/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.library.path=<repo>/native/install/lib",
+        "--class-path",
+        "<repo>/jmlx-core/build/classes/java/main:<repo>/jmlx-ffi/build/classes/java/main",
+        "<repo>/req/plans/evidence/phase9-0-2026-12-06/RuntimeIdentity.java"
+      ],
+      "MLX_ENABLE_TF32": "0",
+      "exitCode": 0,
+      "output": {
+        "path": "req/plans/evidence/phase9-0-2026-12-06/native-identity-tf32-0.txt",
+        "bytes": 303,
+        "sha256": "f3643af7d0dff7b3925f697dc65719ecc8ad2e6aba54e4e95b2dd5bdbe5fb8d2"
+      },
+      "loadedLibraries": [
+        {
+          "path": "native/install/lib/libmlxc.dylib",
+          "bytes": 2364080,
+          "sha256": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d"
+        },
+        {
+          "path": "native/install/lib/libmlx.dylib",
+          "bytes": 21720704,
+          "sha256": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6"
+        },
+        {
+          "path": "native/install/lib/libjaccl.dylib",
+          "bytes": 2131168,
+          "sha256": "7890e84a96e3121c8c1c2f351e41e46ba4d92e7b7bc6275fc2b38c2773891032"
+        }
+      ],
+      "hashScope": "Hashes of the files at the dyld-reported paths; not hashes of mapped process memory."
+    },
+    {
+      "command": [
+        "<jdk-home>/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.library.path=<repo>/native/install/lib",
+        "--class-path",
+        "<repo>/jmlx-core/build/classes/java/main:<repo>/jmlx-ffi/build/classes/java/main",
+        "<repo>/req/plans/evidence/phase9-0-2026-12-06/RuntimeIdentity.java"
+      ],
+      "MLX_ENABLE_TF32": "1",
+      "exitCode": 0,
+      "output": {
+        "path": "req/plans/evidence/phase9-0-2026-12-06/native-identity-tf32-1.txt",
+        "bytes": 303,
+        "sha256": "1086224861c61987b7024df1dadce3156eefcd7873bfffe731fb77c6716cee13"
+      },
+      "loadedLibraries": [
+        {
+          "path": "native/install/lib/libmlxc.dylib",
+          "bytes": 2364080,
+          "sha256": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d"
+        },
+        {
+          "path": "native/install/lib/libmlx.dylib",
+          "bytes": 21720704,
+          "sha256": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6"
+        },
+        {
+          "path": "native/install/lib/libjaccl.dylib",
+          "bytes": 2131168,
+          "sha256": "7890e84a96e3121c8c1c2f351e41e46ba4d92e7b7bc6275fc2b38c2773891032"
+        }
+      ],
+      "hashScope": "Hashes of the files at the dyld-reported paths; not hashes of mapped process memory."
+    }
+  ],
+  "historicalPythonEnvironment": {
+    "command": [
+      "./tools/decode-baseline/verify.sh"
+    ],
+    "exitCode": 0,
+    "output": {
+      "path": "req/plans/evidence/phase9-0-2026-12-06/historical-python-environment-verification.txt",
+      "bytes": 762,
+      "sha256": "76415c9f60cffc87f8a856115ba13d50d1bb94b79c288e8a387efe54c0a3e83c"
+    },
+    "scope": "Verification of the existing frozen 8.2 environment; does not freeze a 9.1 workload or qualify model outputs."
+  },
+  "retainedInputs": [
+    {
+      "path": "req/plans/evidence/phase9-0-2026-12-06/RuntimeIdentity.java",
+      "bytes": 2194,
+      "sha256": "7b5e13704112a04005fc316dacd4742ea5e46f3346f2b0229dd504809733337e"
+    },
+    {
+      "path": "tools/decode-baseline/requirements.in",
+      "bytes": 132,
+      "sha256": "02d4045e2db76688875aece4ab83ac0faec96b4d17a67e62e20f76e0ec62968f"
+    },
+    {
+      "path": "tools/decode-baseline/requirements.lock",
+      "bytes": 63143,
+      "sha256": "8e56ac47ec41cd837905d72b2e780ef3138ef2e28a72b5ad92af100acb2c8ea3"
+    },
+    {
+      "path": "tools/decode-baseline/installed-source-digests.json",
+      "bytes": 19276,
+      "sha256": "6d56adcfe9f3434e343e4c403fa0240ce44d26974a31eb5341fd00f33c13fd9d"
+    },
+    {
+      "path": "tools/decode-baseline/workloads.json",
+      "bytes": 125308,
+      "sha256": "e8c7730178a2e8f1bf1ace461db14119d2394fff4f60fa90deca34ef4857a270"
+    }
+  ],
+  "repositoryTree": "693a74d570afb08728dc1897f5555ecef5f4be02",
+  "jdkRelease": {
+    "path": "jdk-release.txt",
+    "bytes": 1615,
+    "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+  },
+  "libjvm": {
+    "path": "<jdk-home>/lib/server/libjvm.dylib",
+    "bytes": 19525024,
+    "sha256": "c0c9cc842a9d33857be8262157d19ee9c1e15caf99a9bde784033b351b5dd117"
+  },
+  "compiledClasses": {
+    "retainedFile": "compiled-classes.json",
+    "count": 953
+  },
+  "build": {
+    "command": [
+      "./gradlew",
+      ":jmlx-core:classes",
+      "--rerun-tasks"
+    ],
+    "exitCode": 0,
+    "output": "identity-build.txt"
+  },
+  "cleanStatusFiles": [
+    "git-status-before-build.txt",
+    "git-status-before-probe-tf32-0.txt",
+    "git-status-before-probe-tf32-1.txt"
+  ],
+  "pairingRepositoryBaseline": "4c30e2c70fcc340999c6d99789d1c933ede0bd7b"
+}

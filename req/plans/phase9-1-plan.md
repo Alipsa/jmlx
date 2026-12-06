@@ -1,11 +1,15 @@
 # Phase 9.1 — Decode performance parity with mlx_lm
 
-- **Status:** proposed implementation plan, 2026-12-05. Source inspection and the 9.0
-  upstream queries are recorded; no 9.1 native probes or performance runs have executed.
+- **Status:** implementation plan reviewed in PR #127. The 2026-12-06 9.0 refresh
+  records a preparatory retained-pair observation, native startup probes and the historical
+  Python environment. WP0 model qualification, WP1 async/compile probes and performance
+  runs remain pending.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
-- **Prerequisites:** Phase 8 release completion ([publication report][publication]); review of
-  [9.0's runtime decision][runtime], its implementation-time refresh, and any resulting
-  dedicated upgrade PR before this plan's baseline or production implementation.
+- **Prerequisites:** Phase 8 release completion ([publication report][publication]);
+  [9.0's runtime decision and 2026-12-06 refresh][runtime] retain the released pair, with
+  no upgrade required on that observation. 9.0 remains open: WP0 reruns the pairing check
+  unconditionally immediately before the baseline freeze. Complete that final selection
+  and the remaining WP0 qualification gates before production changes.
 - **Evidence inherited:** [Phase 8.2 report][baseline], especially §9, and
   [the benchmark protocol][protocol]. Inherited measurements remain historical evidence.
 
@@ -171,25 +175,35 @@ WP0 rechecks declarations against the runtime chosen by 9.0 and records any delt
 
 ### WP0 — Freeze and qualify the new baseline
 
-1. Complete 9.0's refresh. Record clean code/tree SHA, native pair, staged/loaded library
-   hashes, OS/build, hardware, JDK, precision, Python package versions and installed sources.
+1. Record the preparatory runtime/environment identity: clean code/tree SHA, native pair,
+   staged-file hashes and loaded image paths, OS/build, hardware, JDK, requested precision,
+   Python package versions and installed sources. This starts WP0 preparation and does
+   not close 9.0; the unconditional pairing recheck occurs in step 6.
 2. Create a versioned 9.1 workload/environment copy under `tools/decode-performance/`.
    Reference 8.2's workload manifest digest and preserve its checkpoint revisions, prompt IDs,
    lengths and measurement policy. Reuse harness code where compatible; version changes to
    schemas or timing boundaries explicitly. Do not edit the frozen 8.2 manifest, workers,
    Python environment or recorded raw evidence to make 9.1 run.
-3. Lock and verify the Python reference to 9.0's MLX pair and a compatible exact `mlx_lm`
-   version, including every installed source digest. If retaining the exact 8.2 environment,
-   verify it instead of assuming it is still intact. Isolate any changed reference version as
-   a new comparison; do not attribute its effect to Java optimization.
+3. Lock and verify the Python reference to the preparatory MLX pair and a compatible exact
+   `mlx_lm` version, including every installed source digest. If retaining the exact 8.2
+   environment, verify it instead of assuming it is still intact. Isolate any changed
+   reference version as a new comparison; do not attribute its effect to Java optimization.
 4. Requalify dense, quantized and MoE controlled logits/greedy IDs in both TF32 modes.
-   Record stock divergence separately. Freeze warm decode throughput as the primary
+   Record stock divergence separately. Prepare warm decode throughput as the primary
    optimization metric, along with the session specs and metric-specific repeatability
-   calculation in §7. Capture the full no-optimization baseline before WP3.
-5. Freeze the block order, direct Java-to-Java statistic and finite time limits in §6/§7
+   calculation in §7; final baseline freeze follows the recheck in step 6.
+5. Prepare the block order, direct Java-to-Java statistic and finite time limits in §6/§7
    in the new schema. Pilot the slowest cell to validate the device-hour envelope below,
    without counting that pilot as a complete acceptance session. If the envelope is too
    small, amend the budget before full execution; do not shorten the accepted workload.
+6. **Immediately before the baseline freeze**, rerun the dependency and pairing checks
+   unconditionally and retain a newly dated record. Close 9.0 only under its §3 decision
+   rule: successful no-newer-pair resolution selects the retained pair; a newer pair
+   requires the dedicated reviewed upgrade and affected WP0 requalification first;
+   failed resolution blocks the freeze. Refresh the runtime/environment identity for
+   that final selection, then freeze the schema, metrics, schedules and environment.
+7. Collect the complete no-optimization baseline sessions on the frozen selection before
+   WP3. Preparatory qualification or pilot output does not substitute for these sessions.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -472,7 +486,8 @@ regardless of speed; no amount of throughput compensates for changed precision a
 
 Completion requires:
 
-- [ ] Reviewed 9.0 refresh and a verified runtime/environment identity.
+- [ ] Preparatory identity recorded; unconditional pairing recheck immediately before the
+  baseline freeze reviewed, 9.0 closed under its §3 rule, and final identity verified.
 - [ ] WP0 baseline and WP1 findings, including reviewed API/lifetime decisions.
 - [ ] Core foundations and each consumer reviewed separately, with independent opt-outs.
 - [ ] Existing assertions unchanged; new lifecycle/error/precision tests execute in CI.

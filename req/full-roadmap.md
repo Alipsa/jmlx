@@ -36,7 +36,7 @@ coverage; the bootstrap script remains the source of truth for the pin values.
 | 6 | Complete local text-LLM inference | none | none | delivered |
 | 7 | Inference breadth: Qwen3, encoders, vision-language, Qwen3.8 | once, as milestone 7.5 (before Qwen3.8) | none | delivered (all milestones delivered; every gate in the Phase 7 done list below passed, hosted Tier-B arm execution being out of scope of that gate per the 2026-11-04 owner amendment in `phase8-1-plan.md` WP0 — the last passing gate, the 7.6 qwen35 self-hosted Tier-B run, in run 41841745005 on 2026-11-04) |
 | 8 | First releases and framework adapters | none (ships the 7.5 runtime) | first native release (milestone 8.4; the pure-Java modules are released earlier, in 8.1) | delivered 2026-12-05 (8.1 delivered 2026-11-05: `jmlx-jinja` 0.6.1, `jmlx-tokenizer` 0.1.1 and `jmlx-vision` 0.1.1 on Central after the `.module` recovery; 8.2 measurements delivered 2026-11-13 — `req/phase8-2-benchmark.md`; 8.3 merged in PR #94 on 2026-11-14; 8.4 nine-module Central publication, physical 27.2.x candidate verification and post-publication consumers complete — `req/phase8-4-publication-report.md`) |
-| 9 | Inference product: decode speed, prefix cache, HTTP server, Spring Boot/Quarkus, Groovy API, diffusion inference (9.6, scheduled by the 7.4 decision), Qwen-Image-2.1 image generation (9.7, decided in its own decision record), Z-Image Base and FLUX.2 Klein Base 4B image generation (9.8, decided in its own decision record) | 9.0 | 0.x release | planning started 2026-12-05; proposed 9.0 runtime decision and 9.1 plan under `req/plans/`; implementation not started |
+| 9 | Inference product: decode speed, prefix cache, HTTP server, Spring Boot/Quarkus, Groovy API, diffusion inference (9.6, scheduled by the 7.4 decision), Qwen-Image-2.1 image generation (9.7, decided in its own decision record), Z-Image Base and FLUX.2 Klein Base 4B image generation (9.8, decided in its own decision record) | 9.0 | 0.x release | 9.0 open: preparatory refresh recorded 2026-12-06 in PR #130; retained pair for WP0 preparation; unconditional pairing recheck immediately before the baseline freeze |
 | 10 | Fundamental array, dtype and indexing parity | 10.0 | 0.x release | not started |
 | 11 | Numerical, random and specialized compute parity; audio inference (11.5, scheduled by the 7.4 decision) | 11.0 | 0.x release | not started |
 | 12 | Autodiff and function-transformation parity | 12.0 | 0.x release | not started |
@@ -419,9 +419,14 @@ release of `jmlx-server`, the Spring Boot starter, the Quarkus extension, `jmlx-
 ### 9.0 — MLX upgrade
 
 As defined in § Release and MLX upgrade plan. The [dated runtime decision][phase9-runtime]
-proposes retaining Metal 0.32.4 / mlx-c v0.8.0: the 2026-12-05 check found Metal 0.32.5
-but no matching mlx-c tag. The unreleased main pairing is recorded separately. Review and
-refresh that decision before 9.1 implementation; any newly available upgrade has its own PR.
+retains Metal 0.32.4 / mlx-c v0.8.0 for WP0 preparation: the 2026-12-06 refresh, after
+PRs #127 and #129 merged, found Metal 0.32.5 but no matching mlx-c tag across all 21 tags.
+The record includes staged-file identities and dyld image paths from startup probes run
+under both requested environment settings on macOS 27.2.1; the tiny add does not exercise
+TF32 arithmetic. The unreleased main pairing is recorded separately. **9.0 remains open**:
+WP0 must rerun the pairing check unconditionally immediately before the baseline freeze.
+Only that final check, and any required dedicated upgrade, can close 9.0. Model qualification
+and measurement gates remain pending.
 
 ### 9.1 — Decode performance parity with `mlx_lm`
 
@@ -1114,12 +1119,14 @@ The native pins (`mlx-metal` plus its paired mlx-c commit) are upgraded at fixed
 - **Phase 15:** milestone 15.0 is the last upgrade. The pin is then frozen until 1.0 is
   released. Upgrades resume after 1.0, as minor releases.
 
-**Proposed amendment, 2026-12-05 — Phase 9 refresh gate.** Unlike the immediate-completion
-no-newer-pair rule above, 9.0 remains open until the dependency check is refreshed immediately
-before 9.1's baseline freeze. The dated [9.0 decision][phase9-runtime] records a newer wheel
-with an unreleased matching mlx-c main commit but no matching tag. Review and merge that
-decision before the refresh; correct the checker's catalog parsing in its separate PR first.
-This changes Phase 9's gate timing only. Later phases retain the original milestone-0 rule.
+**Amendment reviewed in PR #127, 2026-12-05 — Phase 9 refresh gate.** Unlike the
+immediate-completion no-newer-pair rule above, 9.0 remains open until a fresh pairing check
+immediately before 9.1's baseline freeze. The 2026-12-06 preparatory refresh in PR #130
+follows the merged decision and checker correction; it does not close this gate. WP0
+reruns the check unconditionally at the freeze. Successful resolution with no newer tagged
+pair closes 9.0 on the retained pair; a newer pair requires its dedicated reviewed upgrade
+and compatibility evidence first. Failed resolution keeps 9.0 open and blocks the freeze.
+Later phases retain the original milestone-0 rule.
 
 An extra upgrade mid-phase is allowed only for a concrete reason: a model family or checkpoint
 format that needs a newer runtime (for example the mxfp4, nvfp4 and mxfp8 variants), an upstream

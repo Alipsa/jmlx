@@ -1,9 +1,10 @@
 #!/usr/bin/env zsh
 #
-# Read-only check for available updates to everything jmlx pins: the Gradle
-# plugins and Maven Central dependencies declared in build.gradle/
-# settings.gradle/gradle/libs.versions.toml, the Gradle wrapper itself, and
-# the native mlx-metal wheel version pinned in scripts/bootstrap-native.sh.
+# Read-only update report for Spotless, Foojay, JUnit, Checkstyle, the Gradle
+# wrapper, and the native mlx-metal wheel pinned in scripts/bootstrap-native.sh.
+# Also checks buildSrc's duplicated Spotless/Checkstyle/formatter/JUnit pins
+# against the version catalog. This is a selected-dependency report; use
+# ./gradlew dependencyUpdates for the full resolved Maven/plugin graph.
 #
 # For mlx-metal specifically: mlx-c is versioned independently of MLX (mlx-c
 # v0.6.0 pins MLX v0.31.2 via its own CMakeLists.txt GIT_TAG -- see
@@ -22,7 +23,7 @@ set -uo pipefail
 
 REPO_ROOT="${0:A:h}/.."
 REPO_ROOT="${REPO_ROOT:A}"
-BUILD_GRADLE="$REPO_ROOT/build.gradle"
+BUILD_SRC_GRADLE="$REPO_ROOT/buildSrc/build.gradle"
 SETTINGS_GRADLE="$REPO_ROOT/settings.gradle"
 LIBS_TOML="$REPO_ROOT/gradle/libs.versions.toml"
 WRAPPER_PROPS="$REPO_ROOT/gradle/wrapper/gradle-wrapper.properties"
@@ -31,7 +32,11 @@ MLXC_REPO_URL="https://github.com/ml-explore/mlx-c.git"
 MLXC_RAW_BASE="https://raw.githubusercontent.com/ml-explore/mlx-c/refs/tags"
 
 log() { print -r -- ">>> $*"; }
-warn() { print -r -- "WARNING: $*" >&2; }
+typeset -i WARNINGS_FOUND=0
+warn() {
+  WARNINGS_FOUND=1
+  print -r -- "WARNING: $*" >&2
+}
 # A bare ">>>" between sections -- not `log ""`, which would leave a
 # trailing space after the arrow.
 sep() { print -r -- ">>>"; }
@@ -42,18 +47,60 @@ done
 
 typeset -i UPDATES_FOUND=0
 
-# Extracts <release> (falling back to <latest>) from a Maven repo's
-# maven-metadata.xml. Prints nothing on any failure -- callers treat an empty
-# result as "could not resolve", not as an error, so one bad lookup doesn't
-# abort the whole report.
+# Read only the requested TOML section. These helpers support the catalog's
+# quoted version entries and inline plugin versions; unsupported declarations
+# yield an empty value, which callers warn about rather than guessing.
+catalog_entry() {
+  awk -v section="$1" -v key="$2" '
+    /^[[:space:]]*\[/ {
+      active = ($0 ~ "^[[:space:]]*\\[" section "\\][[:space:]]*(#.*)?$")
+      next
+    }
+    active && $0 ~ "^[[:space:]]*" key "[[:space:]]*=" { print; exit }
+  ' "$LIBS_TOML"
+}
+
+catalog_version() {
+  catalog_entry versions "$1" | sed -nE 's/^[^=]+=[[:space:]]*"([^"]+)".*/\1/p'
+}
+
+catalog_plugin_version() {
+  catalog_entry plugins "$1" | sed -nE 's/.*[,{][[:space:]]*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p'
+}
+
+# Match root build.gradle's dependencyUpdates policy, including RELEASE/FINAL/GA.
+is_stable_version() {
+  print -r -- "$1" | grep -Eiq 'RELEASE|FINAL|GA|^[0-9,.v-]+(-r)?$'
+}
+
+# Maven's <release> can itself be a prerelease. For a stable pin, select the
+# newest stable entry from the complete version list instead. Keep <release>
+# (or <latest>) for pins already on a prerelease. Unknown metadata stays empty.
 latest_from_maven_metadata() {
-  local url="$1" xml release
+  local url="$1" current="$2" xml release
   xml="$(curl -fsSL "$url" 2>/dev/null)" || return 0
   release="$(print -r -- "$xml" | grep -oE '<release>[^<]+</release>' | head -1 | sed -E 's#</?release>##g')"
-  if [[ -n "$release" ]]; then
-    print -r -- "$release"
+  if [[ -z "$release" ]]; then
+    release="$(print -r -- "$xml" | grep -oE '<latest>[^<]+</latest>' | head -1 | sed -E 's#</?latest>##g')"
+  fi
+  if is_stable_version "$current"; then
+    {
+      print -r -- "$release"
+      print -r -- "$xml" | grep -oE '<version>[^<]+</version>' | sed -E 's#</?version>##g'
+    } | grep -Ei 'RELEASE|FINAL|GA|^[0-9,.v-]+(-r)?$' | sort -V | tail -1
   else
-    print -r -- "$xml" | grep -oE '<latest>[^<]+</latest>' | head -1 | sed -E 's#</?latest>##g'
+    print -r -- "$release"
+  fi
+}
+
+check_build_src_pin() {
+  local name="$1" current="$2" catalog="$3"
+  if [[ -z "$current" || -z "$catalog" ]]; then
+    warn "buildSrc $name: could not parse duplicated pin or catalog version"
+    return 1
+  elif [[ "$current" != "$catalog" ]]; then
+    warn "buildSrc $name: $current differs from catalog $catalog -- update both copies together"
+    return 1
   fi
 }
 
@@ -77,7 +124,8 @@ report() {
   elif [[ -z "$latest" ]]; then
     warn "$name: could not resolve the latest version (network issue, or the coordinates moved)"
     return 1
-  elif [[ "$current" == "$latest" ]]; then
+  elif [[ "$current" == "$latest" ]] ||
+       [[ "$(print -rl -- "$current" "$latest" | sort -V | tail -1)" == "$current" ]]; then
     return 0
   else
     log "$name: $current -> $latest available"
@@ -155,12 +203,12 @@ log "Checking Gradle plugins..."
 typeset -i SECTION_NEWS=0
 
 # Spotless is an alias in build.gradle; its inline plugin version lives in the catalog.
-SPOTLESS_CURRENT="$(grep -E '^spotless[[:space:]]*=' "$LIBS_TOML" | sed -nE 's/.*version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' | head -1)"
-SPOTLESS_LATEST="$(latest_from_maven_metadata 'https://plugins.gradle.org/m2/com/diffplug/spotless/com.diffplug.spotless.gradle.plugin/maven-metadata.xml')"
+SPOTLESS_CURRENT="$(catalog_plugin_version spotless)"
+SPOTLESS_LATEST="$(latest_from_maven_metadata 'https://plugins.gradle.org/m2/com/diffplug/spotless/com.diffplug.spotless.gradle.plugin/maven-metadata.xml' "$SPOTLESS_CURRENT")"
 report "Gradle plugin com.diffplug.spotless" "$SPOTLESS_CURRENT" "$SPOTLESS_LATEST" || SECTION_NEWS=1
 
 FOOJAY_CURRENT="$(grep -oE "id 'org\.gradle\.toolchains\.foojay-resolver-convention' version '[^']+'" "$SETTINGS_GRADLE" | grep -oE "[0-9][^']*" | head -1)"
-FOOJAY_LATEST="$(latest_from_maven_metadata 'https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/maven-metadata.xml')"
+FOOJAY_LATEST="$(latest_from_maven_metadata 'https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/maven-metadata.xml' "$FOOJAY_CURRENT")"
 report "Gradle plugin org.gradle.toolchains.foojay-resolver-convention" "$FOOJAY_CURRENT" "$FOOJAY_LATEST" || SECTION_NEWS=1
 
 [[ "$SECTION_NEWS" -eq 0 ]] && log "(all up to date)"
@@ -171,25 +219,29 @@ sep
 log "Checking Maven Central dependencies..."
 typeset -i SECTION_NEWS=0
 
-JUNIT_CURRENT="$(grep -E '^junit-jupiter[[:space:]]*=' "$LIBS_TOML" | grep -oE '"[^"]+"' | tr -d '"' | head -1)"
-JUNIT_LATEST="$(latest_from_maven_metadata 'https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/maven-metadata.xml')"
+JUNIT_CURRENT="$(catalog_version junit-jupiter)"
+JUNIT_LATEST="$(latest_from_maven_metadata 'https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter-api/maven-metadata.xml' "$JUNIT_CURRENT")"
 report "org.junit.jupiter:junit-jupiter-api" "$JUNIT_CURRENT" "$JUNIT_LATEST" || SECTION_NEWS=1
 
-# build.gradle's own comment on this line: the JVM Test Suite plugin's
-# useJUnitJupiter(...) pins the bundled-platform version separately from
-# libs.versions.toml's junit-jupiter accessor, and is kept in sync with it by
-# hand -- so check that sync here rather than just the upstream version.
-USE_JUNIT_CURRENT="$(grep -oE "useJUnitJupiter\('[^']+'\)" "$BUILD_GRADLE" | grep -oE "[0-9][^']*" | head -1)"
-if [[ -n "$USE_JUNIT_CURRENT" && -n "$JUNIT_CURRENT" && "$USE_JUNIT_CURRENT" != "$JUNIT_CURRENT" ]]; then
-  warn "build.gradle's useJUnitJupiter('$USE_JUNIT_CURRENT') has drifted from gradle/libs.versions.toml's junit-jupiter ($JUNIT_CURRENT) -- these are meant to be kept in sync by hand (see the comment above useJUnitJupiter in build.gradle)"
-  SECTION_NEWS=1
-fi
-
-CHECKSTYLE_CURRENT="$(grep -E '^checkstyle[[:space:]]*=' "$LIBS_TOML" | grep -oE '"[^"]+"' | tr -d '"' | head -1)"
-CHECKSTYLE_LATEST="$(latest_from_maven_metadata 'https://repo1.maven.org/maven2/com/puppycrawl/tools/checkstyle/maven-metadata.xml')"
+CHECKSTYLE_CURRENT="$(catalog_version checkstyle)"
+CHECKSTYLE_LATEST="$(latest_from_maven_metadata 'https://repo1.maven.org/maven2/com/puppycrawl/tools/checkstyle/maven-metadata.xml' "$CHECKSTYLE_CURRENT")"
 report "com.puppycrawl.tools:checkstyle" "$CHECKSTYLE_CURRENT" "$CHECKSTYLE_LATEST" || SECTION_NEWS=1
 
 [[ "$SECTION_NEWS" -eq 0 ]] && log "(all up to date)"
+sep
+
+# buildSrc is an isolated build with literal copies of these catalog pins.
+log "Checking buildSrc pin consistency..."
+typeset -i SECTION_NEWS=0
+BUILD_SRC_SPOTLESS="$(grep -oE "id 'com\.diffplug\.spotless' version '[^']+'" "$BUILD_SRC_GRADLE" | sed -E "s/.*version '([^']+)'.*/\1/" | head -1)"
+BUILD_SRC_CHECKSTYLE="$(sed -nE "s/^[[:space:]]*toolVersion = '([^']+)'.*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
+BUILD_SRC_FORMATTER="$(sed -nE "s/.*googleJavaFormat\('([^']+)'\).*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
+BUILD_SRC_JUNIT="$(sed -nE "s/.*platform\('org.junit:junit-bom:([^']+)'\).*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
+check_build_src_pin Spotless "$BUILD_SRC_SPOTLESS" "$SPOTLESS_CURRENT" || SECTION_NEWS=1
+check_build_src_pin Checkstyle "$BUILD_SRC_CHECKSTYLE" "$CHECKSTYLE_CURRENT" || SECTION_NEWS=1
+check_build_src_pin google-java-format "$BUILD_SRC_FORMATTER" "$(catalog_version google-java-format)" || SECTION_NEWS=1
+check_build_src_pin JUnit "$BUILD_SRC_JUNIT" "$JUNIT_CURRENT" || SECTION_NEWS=1
+[[ "$SECTION_NEWS" -eq 0 ]] && log "(all pins match the catalog)"
 sep
 
 # --- Gradle wrapper --------------------------------------------------------
@@ -237,8 +289,11 @@ else
 fi
 sep
 
-if [[ "$UPDATES_FOUND" -eq 0 ]]; then
-  log "All checked dependencies are up to date."
-else
+if [[ "$UPDATES_FOUND" -ne 0 ]]; then
   log "Updates are available -- see above."
+elif [[ "$WARNINGS_FOUND" -eq 0 ]]; then
+  log "All checked dependencies are up to date."
+fi
+if [[ "$WARNINGS_FOUND" -ne 0 ]]; then
+  log "Report has warnings -- resolve them before treating the checked pins as current."
 fi

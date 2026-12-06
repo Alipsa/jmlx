@@ -1,11 +1,16 @@
-#!/usr/bin/env python3
-"""Offline integration checks for the selected-dependency report (requires zsh)."""
+"""Offline integration checks for the selected-dependency report.
+
+Run: python3 scripts/tests/test_check_dependencies.py
+Requires Python 3.11+ and zsh (macOS, or any host with zsh installed).
+These opt-in checks are independent of ordinary Gradle builds.
+"""
 
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 import unittest
 
 REPO = Path(__file__).resolve().parents[2]
@@ -27,6 +32,9 @@ class DependencyReportTest(unittest.TestCase):
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / name, target)
+        catalog = tomllib.loads((self.root / "gradle/libs.versions.toml").read_text())
+        self.pins = {**catalog["versions"],
+                     "spotless": catalog["plugins"]["spotless"]["version"]}
         self.bin = self.root / "bin"
         self.bin.mkdir()
         # Every network endpoint is replaced. Matching the pinned wheel avoids
@@ -77,14 +85,15 @@ class DependencyReportTest(unittest.TestCase):
         self.assertIn("(all pins match the catalog)", output)
 
     def test_prerelease_pin_can_receive_prerelease_update(self):
-        self.edit("gradle/libs.versions.toml", 'junit-jupiter = "6.1.3"',
+        self.edit("gradle/libs.versions.toml", f'junit-jupiter = "{self.pins["junit-jupiter"]}"',
                   'junit-jupiter = "6.2.0-M1"')
         output = self.run_report()
         self.assertIn("junit-jupiter-api: 6.2.0-M1 -> 99.0.0-M1 available", output)
-        self.assertIn("buildSrc JUnit: 6.1.3 differs from catalog 6.2.0-M1", output)
+        self.assertIn(f'buildSrc JUnit: {self.pins["junit-jupiter"]} differs from catalog 6.2.0-M1', output)
 
     def test_each_duplicated_pin_warns_on_drift(self):
-        for pin in ('8.11.0', '14.4.0', '1.36.1', '6.1.3'):
+        for key in ("spotless", "checkstyle", "google-java-format", "junit-jupiter"):
+            pin = self.pins[key]
             path = self.root / "buildSrc/build.gradle"
             original = path.read_text()
             path.write_text(original.replace(pin, "0.0.1"))
@@ -108,16 +117,103 @@ class DependencyReportTest(unittest.TestCase):
         self.assertNotIn("wrong:", output)
         self.assertIn("(all pins match the catalog)", output)
 
+    def test_catalog_keys_are_matched_literally(self):
+        self.edit("scripts/checkDependencies.zsh", "catalog_version junit-jupiter",
+                  "catalog_version junit.jupiter+")
+        self.edit("gradle/libs.versions.toml", "junit-jupiter =",
+                  'junitXjupiterr = "0.0.1"\njunit.jupiter+ =')
+        output = self.run_report()
+        self.assertIn(f'junit-jupiter-api: {self.pins["junit-jupiter"]} ->', output)
+        self.assertNotIn("WARNING:", output)
+
+    def test_build_src_junit_coordinate_is_matched_literally(self):
+        self.edit("buildSrc/build.gradle", "dependencies {",
+                  "dependencies {\n    testImplementation platform('orgXjunit:junit-bom:0.0.1')")
+        self.assertNotIn("WARNING:", self.run_report())
+
     def test_missing_and_unsupported_declarations_warn(self):
-        self.edit("gradle/libs.versions.toml", 'checkstyle = "14.4.0"', '# missing')
-        self.edit("gradle/libs.versions.toml", 'version = "8.11.0"',
+        self.edit("gradle/libs.versions.toml", f'checkstyle = "{self.pins["checkstyle"]}"', '# missing')
+        self.edit("gradle/libs.versions.toml", f'version = "{self.pins["spotless"]}"',
                   'version.ref = "spotless"')
         output = self.run_report()
         self.assertIn("com.puppycrawl.tools:checkstyle: could not parse", output)
         self.assertIn("com.diffplug.spotless: could not parse", output)
-        self.assertIn("buildSrc Checkstyle: could not parse", output)
-        self.edit("buildSrc/build.gradle", "googleJavaFormat('1.36.1')", "googleJavaFormat()")
+        self.assertNotIn("buildSrc Checkstyle:", output)
+        self.assertNotIn("buildSrc Spotless:", output)
+        self.edit("buildSrc/build.gradle", f"googleJavaFormat('{self.pins['google-java-format']}')", "googleJavaFormat()")
         self.assertIn("buildSrc google-java-format: could not parse", self.run_report())
+
+    def test_prerelease_pin_receives_final_of_same_base(self):
+        path = self.root / "gradle/libs.versions.toml"
+        original = path.read_text()
+        for suffix in ("M1", "RC1", "alpha1", "beta1", "SNAPSHOT"):
+            with self.subTest(suffix=suffix):
+                path.write_text(original.replace(
+                    f'junit-jupiter = "{self.pins["junit-jupiter"]}"',
+                    f'junit-jupiter = "6.2.0-{suffix}"'))
+                self.set_metadata("6.2.0", ["6.2.0-M1", "6.2.0"])
+                self.assertIn(f"junit-jupiter-api: 6.2.0-{suffix} -> 6.2.0 available",
+                              self.run_report())
+
+    def test_prerelease_pin_does_not_receive_older_final(self):
+        self.edit("gradle/libs.versions.toml",
+                  f'junit-jupiter = "{self.pins["junit-jupiter"]}"',
+                  'junit-jupiter = "6.2.0-M1"')
+        self.set_metadata("6.1.0", ["6.1.0"])
+        self.assertNotIn("junit-jupiter-api: 6.2.0-M1 ->", self.run_report())
+
+    def set_native_stubs(self, *, match=False, fail_refs=False, fail_commit=False,
+                         fail_source=False):
+        curl = self.bin / "curl"
+        script = curl.read_text()
+        start = script.index("*pypi.org*)")
+        end = script.index("\n", start)
+        script = (script[:start] + "*pypi.org*) printf '%s' '{\"version\":\"9.9.9\"}';;"
+                  + script[end:])
+        source_response = ("exit 22" if fail_source else
+                           "printf '%s' 'GIT_TAG v" + ("9.9.9" if match else "1.0") + "'")
+        script = script.replace("*) exit 95;;", f"*CMakeLists.txt*) {source_response};;\n*) exit 95;;")
+        curl.write_text(script)
+        self.native_calls = self.root / "native-calls"
+        refs_response = "exit 97" if fail_refs else "printf '%s\\n' 'abc refs/tags/v0.9.0'"
+        commit_response = "exit 98" if fail_commit else "printf '%s\\n' 'abcdef refs/tags/v0.9.0^{}'"
+        (self.bin / "git").write_text(
+            '#!/bin/sh\nprintf "%s\\n" "$*" >> "' + str(self.native_calls) + '"\n'
+            + 'case "$*" in\n*--refs*) ' + refs_response + ';;\n'
+            + '*) ' + commit_response + ';;\nesac\n')
+
+    def test_failed_native_commit_lookup_sets_warning_summary(self):
+        self.set_native_stubs(match=True, fail_commit=True)
+        output = self.run_report()
+        self.assertIn("resolving its commit failed", output)
+        self.assertIn("Report has warnings", output)
+        self.assertNotIn("no tag found", output)
+
+    def test_routine_native_lag_is_informational(self):
+        self.set_native_stubs()
+        output = self.run_report()
+        self.assertIn("mlx-c: no tag found", output)
+        self.assertNotIn("WARNING:", output)
+        self.assertNotIn("Report has warnings", output)
+
+    def test_failed_native_tag_or_source_lookup_remains_warning(self):
+        for failure in ("fail_refs", "fail_source"):
+            with self.subTest(failure=failure):
+                # Restore the baseline curl stub between variations.
+                curl = self.bin / "curl"
+                baseline = curl.read_text()
+                self.set_native_stubs(**{failure: True})
+                output = self.run_report()
+                self.assertIn("WARNING: mlx-c:", output)
+                self.assertIn("Report has warnings", output)
+                self.assertNotIn("no tag found", output)
+                curl.write_text(baseline)
+
+    def test_native_match_reports_resolved_commit(self):
+        self.set_native_stubs(match=True)
+        output = self.run_report()
+        self.assertIn("Found: mlx-c v0.9.0 (abcdef)", output)
+        self.assertNotIn("WARNING:", output)
 
     def test_latest_fallback_and_no_downgrade(self):
         self.set_metadata("1.0", [], tag="latest")

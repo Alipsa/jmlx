@@ -53,10 +53,18 @@ typeset -i UPDATES_FOUND=0
 catalog_entry() {
   awk -v section="$1" -v key="$2" '
     /^[[:space:]]*\[/ {
-      active = ($0 ~ "^[[:space:]]*\\[" section "\\][[:space:]]*(#.*)?$")
+      header = $0
+      sub(/[[:space:]]*#.*$/, "", header)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", header)
+      active = (header == "[" section "]")
       next
     }
-    active && $0 ~ "^[[:space:]]*" key "[[:space:]]*=" { print; exit }
+    active {
+      entry_key = $0
+      sub(/=.*/, "", entry_key)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", entry_key)
+      if (entry_key == key) { print; exit }
+    }
   ' "$LIBS_TOML"
 }
 
@@ -71,6 +79,24 @@ catalog_plugin_version() {
 # Match root build.gradle's dependencyUpdates policy, including RELEASE/FINAL/GA.
 is_stable_version() {
   print -r -- "$1" | grep -Eiq 'RELEASE|FINAL|GA|^[0-9,.v-]+(-r)?$'
+}
+
+# sort -V orders a final version below its suffixed prereleases. Compare the
+# numeric bases first and explicitly promote a final over the same-base preview.
+# Retain version-sort ordering within the same stability class.
+is_newer_version() {
+  local current="$1" candidate="$2" current_base candidate_base
+  [[ "$current" == "$candidate" ]] && return 1
+  current_base="$(print -r -- "$current" | sed -E 's/^([0-9]+(\.[0-9]+)*).*/\1/')"
+  candidate_base="$(print -r -- "$candidate" | sed -E 's/^([0-9]+(\.[0-9]+)*).*/\1/')"
+  if [[ "$current_base" == "$candidate_base" ]]; then
+    if is_stable_version "$candidate" && ! is_stable_version "$current"; then
+      return 0
+    elif is_stable_version "$current" && ! is_stable_version "$candidate"; then
+      return 1
+    fi
+  fi
+  [[ "$(print -rl -- "$current" "$candidate" | sort -V | tail -1)" == "$candidate" ]]
 }
 
 # Maven's <release> can itself be a prerelease. For a stable pin, select the
@@ -95,8 +121,12 @@ latest_from_maven_metadata() {
 
 check_build_src_pin() {
   local name="$1" current="$2" catalog="$3"
-  if [[ -z "$current" || -z "$catalog" ]]; then
-    warn "buildSrc $name: could not parse duplicated pin or catalog version"
+  if [[ -z "$catalog" ]]; then
+    # The upstream report already warns for these catalog entries.
+    [[ "$name" != google-java-format ]] || warn "catalog google-java-format: could not parse version"
+    return 1
+  elif [[ -z "$current" ]]; then
+    warn "buildSrc $name: could not parse duplicated pin"
     return 1
   elif [[ "$current" != "$catalog" ]]; then
     warn "buildSrc $name: $current differs from catalog $catalog -- update both copies together"
@@ -124,8 +154,7 @@ report() {
   elif [[ -z "$latest" ]]; then
     warn "$name: could not resolve the latest version (network issue, or the coordinates moved)"
     return 1
-  elif [[ "$current" == "$latest" ]] ||
-       [[ "$(print -rl -- "$current" "$latest" | sort -V | tail -1)" == "$current" ]]; then
+  elif ! is_newer_version "$current" "$latest"; then
     return 0
   else
     log "$name: $current -> $latest available"
@@ -144,25 +173,29 @@ MAX_MLXC_TAGS_TO_SCAN=40
 # Searches mlx-c's own tags (newest first, via sort -V, since mlx-c's version
 # numbers do not track MLX's) for the tag whose CMakeLists.txt GIT_TAG pins
 # exactly "v$1". Prints "<tag> <commit>" and returns 0 on a resolved match;
-# prints nothing and returns 0 if no tag matches (or the scan cap is hit --
-# either way, the caller's own "no tag found" message is accurate); prints
-# nothing but returns 2 if a tag DID match and its commit could not be
-# resolved -- that is a different failure than "no matching tag", so the
-# caller must not report its generic message in that case (this function
-# already warned specifically, and the generic message would flatly
-# contradict it: mlx-c does have the release, only the SHA lookup broke).
+# prints nothing and returns 0 if the completed scan found no match; returns
+# 2 with a warning if tag listing, source fetching, scan bounds or commit
+# resolution prevents establishing a result. The caller propagates that status
+# because warnings emitted inside command substitution cannot set its flags.
 find_mlx_c_commit_for_mlx_version() {
   local target_tag="v${1}" tag cmake_txt pinned_tag
-  local commit peeled_output
-  local -i peeled_status scanned=0
+  local commit peeled_output tags
+  local -i peeled_status scanned=0 query_failed=0
+  tags="$(git ls-remote --tags --refs "$MLXC_REPO_URL")" || {
+    warn "mlx-c: could not list tags -- retry the lookup"
+    return 2
+  }
   while IFS= read -r tag; do
     [[ -z "$tag" ]] && continue
     scanned+=1
     if (( scanned > MAX_MLXC_TAGS_TO_SCAN )); then
       warn "mlx-c: gave up after scanning $MAX_MLXC_TAGS_TO_SCAN tags without a match -- raise MAX_MLXC_TAGS_TO_SCAN in this script if mlx-c now has more releases than that, or check https://github.com/ml-explore/mlx-c manually"
-      return 0
+      return 2
     fi
-    cmake_txt="$(curl -fsSL "$MLXC_RAW_BASE/${tag}/CMakeLists.txt" 2>/dev/null)" || continue
+    cmake_txt="$(curl -fsSL "$MLXC_RAW_BASE/${tag}/CMakeLists.txt" 2>/dev/null)" || {
+      query_failed=1
+      continue
+    }
     pinned_tag="$(print -r -- "$cmake_txt" | grep -oE 'GIT_TAG v[0-9.]+' | head -1 | awk '{print $2}')"
     if [[ "$pinned_tag" == "$target_tag" ]]; then
       # mlx-c's tags are annotated, so the plain ref is a tag OBJECT, not a
@@ -191,7 +224,11 @@ find_mlx_c_commit_for_mlx_version() {
       warn "mlx-c: $tag pins MLX $target_tag, but resolving its commit failed (see the git error above) -- retry, or read the SHA off the tag manually at https://github.com/ml-explore/mlx-c/releases/tag/$tag"
       return 2
     fi
-  done < <(git ls-remote --tags --refs "$MLXC_REPO_URL" 2>/dev/null | awk '{print $2}' | sed 's#refs/tags/##' | sort -rV)
+  done < <(print -r -- "$tags" | awk '{print $2}' | sed 's#refs/tags/##' | sort -rV)
+  if (( query_failed )); then
+    warn "mlx-c: could not read every scanned tag's CMakeLists.txt -- pairing remains unknown"
+    return 2
+  fi
   return 0
 }
 
@@ -236,7 +273,7 @@ typeset -i SECTION_NEWS=0
 BUILD_SRC_SPOTLESS="$(grep -oE "id 'com\.diffplug\.spotless' version '[^']+'" "$BUILD_SRC_GRADLE" | sed -E "s/.*version '([^']+)'.*/\1/" | head -1)"
 BUILD_SRC_CHECKSTYLE="$(sed -nE "s/^[[:space:]]*toolVersion = '([^']+)'.*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
 BUILD_SRC_FORMATTER="$(sed -nE "s/.*googleJavaFormat\('([^']+)'\).*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
-BUILD_SRC_JUNIT="$(sed -nE "s/.*platform\('org.junit:junit-bom:([^']+)'\).*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
+BUILD_SRC_JUNIT="$(sed -nE "s/.*platform\('org\.junit:junit-bom:([^']+)'\).*/\1/p" "$BUILD_SRC_GRADLE" | head -1)"
 check_build_src_pin Spotless "$BUILD_SRC_SPOTLESS" "$SPOTLESS_CURRENT" || SECTION_NEWS=1
 check_build_src_pin Checkstyle "$BUILD_SRC_CHECKSTYLE" "$CHECKSTYLE_CURRENT" || SECTION_NEWS=1
 check_build_src_pin google-java-format "$BUILD_SRC_FORMATTER" "$(catalog_version google-java-format)" || SECTION_NEWS=1
@@ -275,6 +312,8 @@ else
 
   MATCH="$(find_mlx_c_commit_for_mlx_version "$MLX_METAL_LATEST")"
   FIND_STATUS=$?
+  # The resolver runs in a subshell; propagate its failure to the report summary.
+  (( FIND_STATUS == 2 )) && WARNINGS_FOUND=1
   if [[ -n "$MATCH" ]]; then
     MATCHED_TAG="${MATCH%% *}"
     MATCHED_COMMIT="${MATCH#* }"
@@ -284,7 +323,7 @@ else
     # Exit status 2 means a tag DID match and already printed its own,
     # more specific warning above -- this generic message would contradict
     # it (see the function's own header comment).
-    warn "mlx-c: no tag found whose CMakeLists.txt pins MLX v$MLX_METAL_LATEST -- mlx-c's own release may simply lag the new MLX version yet; check https://github.com/ml-explore/mlx-c manually"
+    log "mlx-c: no tag found whose CMakeLists.txt pins MLX v$MLX_METAL_LATEST -- mlx-c's own release may simply lag the new MLX version yet; check https://github.com/ml-explore/mlx-c manually"
   fi
 fi
 sep

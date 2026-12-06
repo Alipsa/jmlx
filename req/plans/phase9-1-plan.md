@@ -2,8 +2,9 @@
 
 - **Status:** implementation plan reviewed in PR #127. The 2026-12-06 9.0 refresh
   records a preparatory retained-pair observation, native startup probes and the historical
-  Python environment. WP0 model qualification, WP1 async/compile probes and performance
-  runs remain pending.
+  Python environment. The [versioned WP0 input copy and session plans][wp0-tools] are
+  preparatory and unfrozen. WP0 model qualification, worker/launcher implementation,
+  pilots, WP1 async/compile probes and performance runs remain pending.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision and 2026-12-06 refresh][runtime] retain the released pair, with
@@ -174,6 +175,11 @@ WP0 rechecks declarations against the runtime chosen by 9.0 and records any delt
 ## 4. Ordered work packages and required probes
 
 ### WP0 — Freeze and qualify the new baseline
+
+Preparation starts with `tools/decode-performance/v1/`: byte-identical copies of the
+historical workload/environment inputs, their full source digests, and an unfrozen
+protocol with baseline/comparison orders and limits. Its offline tool emits planning
+specs only; it does not execute workers or satisfy the qualification/freeze gates below.
 
 1. Record the preparatory runtime/environment identity: clean code/tree SHA, native pair,
    staged-file hashes and loaded image paths, OS/build, hardware, JDK, requested precision,
@@ -503,3 +509,4 @@ record results against this list rather than changing the meaning of older evide
 [runtime]: phase9-0-plan.md
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
+[wp0-tools]: ../../tools/decode-performance/README.md

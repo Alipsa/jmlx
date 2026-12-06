@@ -59,6 +59,40 @@ class ProtocolTest(unittest.TestCase):
                                              worker["prompt_sha256"])
                         self.assertFalse(plan["executable"])
                         self.assertEqual({"MLX_ENABLE_TF32": str(precision)}, plan["precision_env"])
+                        self.assertEqual(["MLX_DISABLE_COMPILE"], plan["required_unset_env"])
+
+    def test_api_rejects_non_integer_session_and_precision(self):
+        for value in (True, False, 1.0, 0.0, "1", None):
+            with self.subTest(field="session", value=value):
+                with self.assertRaisesRegex(ValueError, "session must be integer"):
+                    self.plan("baseline", session=value)
+            with self.subTest(field="precision", value=value):
+                with self.assertRaisesRegex(ValueError, "precision must be integer"):
+                    self.plan("baseline", precision=value)
+
+    def test_autocrlf_checkout_preserves_both_sides_of_pins(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repository = Path(temp) / "repository"
+            repository.mkdir()
+            shutil.copyfile(ROOT / ".gitattributes", repository / ".gitattributes")
+            shutil.copytree(ROOT / "tools/decode-performance",
+                            repository / "tools/decode-performance",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            baseline = repository / "tools/decode-baseline"
+            baseline.mkdir()
+            for name in list(self.protocol["inherited_inputs"]) + ["verify.sh"]:
+                shutil.copyfile(ROOT / "tools/decode-baseline" / name, baseline / name)
+            git = ["git", "-C", str(repository)]
+            for arguments in (["init", "--quiet"], ["config", "core.autocrlf", "true"],
+                              ["config", "core.safecrlf", "false"], ["add", "."]):
+                subprocess.run(git + arguments, check=True, capture_output=True)
+            checkout = Path(temp) / "checkout"
+            subprocess.run(git + ["checkout-index", "--all", f"--prefix={checkout.as_posix()}/"],
+                           check=True, capture_output=True)
+            result = subprocess.run(
+                [sys.executable, str(checkout / "tools/decode-performance/protocol.py")],
+                capture_output=True, text=True, env=self.clean_env)
+            self.assertEqual(0, result.returncode, result.stderr)
 
     def test_policy_limits_and_budget(self):
         self.assertEqual({"first": 1, "warmup": 5, "measured": 20, "emitted_tokens": 128},

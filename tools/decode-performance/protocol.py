@@ -76,7 +76,8 @@ def session_plan(protocol, workloads, kind, session, precision):
     check("MLX_DISABLE_COMPILE" not in os.environ,
           "MLX_DISABLE_COMPILE is present (even empty); unset it before preparing a session")
     check(kind in ("baseline", "comparison"), "session kind")
-    check(session in (1, 2) and precision in (0, 1), "session or precision")
+    check(type(session) is int and session in (1, 2), "session must be integer 1 or 2")
+    check(type(precision) is int and precision in (0, 1), "precision must be integer 0 or 1")
     cells = [(case, length) for case in workloads["text_cases"]
              for length in protocol["prompt_lengths"]]
     if session == 2:
@@ -95,6 +96,7 @@ def session_plan(protocol, workloads, kind, session, precision):
     return {"schema": "jmlx-decode-performance-session-plan-1", "status": "preparatory-unfrozen",
             "executable": False, "kind": kind, "session": session,
             "precision_env": {"MLX_ENABLE_TF32": str(precision)},
+            "required_unset_env": ["MLX_DISABLE_COMPILE"],
             "protocol_sha256": hashlib.sha256((HERE / "v1/protocol.json").read_bytes()).hexdigest(),
             "limits_seconds": protocol["limits_seconds"][kind],
             "reservation_budget_seconds": protocol["reservation_budget_seconds"],

@@ -54,7 +54,10 @@ worker's arm/block/cell, prompt digest, block order and immediately preceding wo
 identity. The predecessor crosses block and cell boundaries and is null only at the
 start of a session. These are planned orders; future raw reports must retain actual
 execution order and host observations. Generating a plan refuses an inherited
-`MLX_DISABLE_COMPILE`, including an empty value. There is no native initialization.
+`MLX_DISABLE_COMPILE`, including an empty value. Plans also declare
+`required_unset_env: ["MLX_DISABLE_COMPILE"]`; the future launcher and every worker
+must enforce that requirement against their own environment before native initialization.
+The planner's check alone cannot establish the environment of a later worker.
 
 The baseline plans alternate B/P and P/B across six blocks. Comparison plans retain
 the five-worker order from §6. Session 2 reverses cells and each block's workers;
@@ -64,6 +67,11 @@ first request, five warmups, twenty measured requests and 128 emitted tokens.
 The protocol records the §7 statistical definitions and 160-hour ceiling (48 baseline,
 96 comparison, 16 shared). This tool does not enforce elapsed deadlines or account for
 device reservations because it executes no measurements.
+
+The statistical definitions remain descriptive text at this preparatory stage. Before
+freeze, implement machine-checkable metric definitions with a summary verifier that
+recomputes aggregates and tests the §7 acceptance rules; editing text alone cannot qualify
+an implementation or change the reviewed measurement contract.
 
 Before baseline collection, WP0 still needs versioned job/report schemas and a launcher
 that enforces deadlines and durable cumulative reservation accounting across retries;

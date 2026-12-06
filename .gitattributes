@@ -71,3 +71,6 @@ req/plans/evidence/central-publication-2026-12-05/** -text
 
 # Preserve Phase 9 preparatory source responses and normalized evidence bytes.
 req/plans/evidence/phase9-0-2026-12-06/** -text
+
+# Keep the versioned Phase 9.1 input copies byte-identical to their source pins.
+tools/decode-performance/v1/** -text

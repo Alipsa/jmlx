@@ -62,6 +62,7 @@ jobs:
           python3 scripts/tests/test_phase9_evidence.py
           python3 tools/decode-performance/protocol.py
           python3 scripts/tests/test_decode_performance_protocol.py
+          python3 scripts/tests/test_decode_performance_launcher.py
 
       # node-version-file rather than a literal: jmlx-jinja/.nvmrc is the same file a
       # developer's `nvm use` reads, so CI and local runs cannot drift apart. Its value is
@@ -106,6 +107,7 @@ jobs:
             :jmlx-langchain4j:check \
             :jmlx-core:test \
             :jmlx-models:check \
+            :jmlx-models:writeDecodePerformanceClasspath \
             verifyTokenizerOracle \
             verifyTokenizerOracleFixtures \
             verifyImageOracle \

@@ -80,7 +80,8 @@ class ProtocolTest(unittest.TestCase):
                             ignore=shutil.ignore_patterns("__pycache__"))
             baseline = repository / "tools/decode-baseline"
             baseline.mkdir()
-            for name in list(self.protocol["inherited_inputs"]) + ["verify.sh"]:
+            for name in list(self.protocol["inherited_inputs"]) + [
+                    "verify.sh", "worker.py", "controlled.py"]:
                 shutil.copyfile(ROOT / "tools/decode-baseline" / name, baseline / name)
             git = ["git", "-C", str(repository)]
             for arguments in (["init", "--quiet"], ["config", "core.autocrlf", "true"],
@@ -121,7 +122,8 @@ class ProtocolTest(unittest.TestCase):
                             ignore=shutil.ignore_patterns("__pycache__"))
             baseline = root / "tools/decode-baseline"
             baseline.mkdir()
-            for name in list(self.protocol["inherited_inputs"]) + ["verify.sh"]:
+            for name in list(self.protocol["inherited_inputs"]) + [
+                    "verify.sh", "worker.py", "controlled.py"]:
                 shutil.copyfile(ROOT / "tools/decode-baseline" / name, baseline / name)
             script = root / "tools/decode-performance/protocol.py"
             command = [sys.executable, "-O", str(script)]

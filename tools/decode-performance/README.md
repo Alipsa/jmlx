@@ -27,6 +27,7 @@ Offline verification and tests (Python 3.9+, no MLX or Java required):
 ```sh
 python3 tools/decode-performance/protocol.py
 python3 scripts/tests/test_decode_performance_protocol.py
+python3 scripts/tests/test_decode_performance_launcher.py  # POSIX host; synthetic workers only
 ```
 
 Verify the actual selected environment on Apple Silicon macOS before qualification:
@@ -73,12 +74,99 @@ freeze, implement machine-checkable metric definitions with a summary verifier t
 recomputes aggregates and tests the §7 acceptance rules; editing text alone cannot qualify
 an implementation or change the reviewed measurement contract.
 
-Before baseline collection, WP0 still needs versioned job/report schemas and a launcher
-that enforces deadlines and durable cumulative reservation accounting across retries;
-dense/quantized/MoE qualification under both requested precision settings; separate stock
-divergence records; metric implementations and verification; the slowest-cell pilot;
+Before baseline collection, WP0 still needs qualified measurement schemas and summary
+verification; dense/quantized/MoE qualification under both requested precision settings;
+separate stock divergence records; metric implementations and verification; the slowest-cell pilot;
 and the unconditional newly dated pairing recheck immediately before the freeze.
 9.0 remains open. Freeze the final identities, schemas and schedules after those gates,
 then collect all four no-change baseline sessions before WP3. Preparatory plans and
 pilots cannot substitute for acceptance sessions. Reuse compatible historical harness
 code only after preserving or explicitly versioning its measurement boundaries.
+
+## Preparatory baseline launcher
+
+`launcher.py` is an explicit Python 3.9+ tool for POSIX hosts. Actual native execution
+requires Apple Silicon macOS and the staged runtime; Linux CI runs synthetic orchestration
+tests only. It supports the controlled B/P arms, retaining the original single-prefill,
+synchronous decode and primed-per-request timing boundaries. It does not implement the
+future production-pipeline comparison, A/C/AC arms or qualification/summary verification.
+It accepts only `purpose: "preparatory"`; even a complete run remains unqualified and
+cannot supply the frozen acceptance baseline. No native measurements accompanied this change.
+
+Build the historical Java worker and write its current test runtime classpath:
+
+```sh
+./gradlew :jmlx-models:writeDecodePerformanceClasspath
+```
+
+Create an uncommitted JSON spec outside the checkout with these fields:
+
+| Field | Required value or meaning |
+| --- | --- |
+| `schema` | `jmlx-decode-performance-launch-1` |
+| `purpose` | `preparatory` |
+| `session`, `precision` | Integer 1/2 and integer 0/1 respectively; booleans are rejected. |
+| `output` | New absolute directory outside the checkout, preferably in a durable evidence archive. |
+| `budget_ledger` | One durable journal outside the checkout and output, shared by every run and retry of the entire 9.1 experiment. Do not copy, reset or delete it to obtain a new allowance. |
+| `java_executable` | Absolute path to the Java 25 `bin/java` used by the controlled Java worker. |
+| `java_classpath_file` | Absolute path to `build/decode-performance/models-test-classpath.txt` from the setup task. |
+| `artifact_dirs` | Map of all three text-case names to existing local checkpoint directories pinned by `v1/workloads.json`. |
+| `pilot_cell` | Optional single `case/length`, such as `qwen3-8b-4bit/2048`; retains all six complete B/P blocks. Omit for the full nine-cell preparatory session. |
+
+After the runtime/model qualification needed for the planned pilot, launch explicitly:
+
+```sh
+python3 -I tools/decode-performance/launcher.py /path/to/preparatory-spec.json
+```
+
+This command reserves the host and may run for hours. It is not run by builds or CI.
+Exit 0 means transport-complete, 1 means setup/uncertain-supervisor failure, and 2 means
+an incomplete worker session. None means model qualification or baseline acceptance.
+
+The launcher reconstructs the canonical baseline order from the protocol instead of
+trusting a supplied worker list. A selected pilot cell starts with a null predecessor;
+the actual predecessor then crosses each block boundary. Every worker runs in a fresh
+process group with explicit precision. Both the supervisor and envelope check
+`MLX_DISABLE_COMPILE` before starting any native worker. The envelope delegates to the
+unchanged Java `BaselineWorker` or the frozen isolated Python worker. Those workers
+independently hash consumed checkpoint bytes and retain their original job/report schemas.
+The planner now verifies the frozen Python worker-source digests too.
+
+The new transport contracts are:
+
+| Schema | Record |
+| --- | --- |
+| `jmlx-decode-performance-worker-job-1` | Identity (arm/block/cell), session, worker index/order, predecessor, session-plan and protocol hashes, precision/unset-environment requirements, explicit Java command inputs and the nested historical controlled job. |
+| `jmlx-decode-performance-worker-report-1` | Exact job hash and matching identity/order/environment fields; wrapper PID and legacy command; child exit and path/hash of the untouched `raw/report.json`. |
+| `jmlx-decode-performance-session-report-1` | Plan hash, reservation identity, per-worker start/finish/status and job/report/host-observation hashes. Remaining workers stay `not-started` after a failure. `qualification_status` is always `pending`. |
+| `jmlx-decode-performance-budget-1` | Fixed reviewed ceilings, reservation IDs, output locations, wall-clock starts/finishes, reserved and charged seconds, and `reserved`/`finished` states. |
+
+Each worker directory retains the new job/envelope, historical job/raw report, stdout,
+stderr and host observations before/after completed workers. Full thermal, memory-pressure,
+VM, process, uptime and filesystem command outputs are retained with bounded waits or an
+explicit missing reason. These are host observations, not proof of an uncontended or cold
+host. The supervisor checks hashes, runtime/case/precision links, all 26 request kinds/counts,
+128 emitted tokens and positive finite headline fields. It does not qualify logits/IDs,
+recompute timing aggregates or decide page-cache stability; those remain freeze gates.
+
+The active deadline is the earliest of worker, cell, session and remaining reservation
+budget. Cell time spans all six blocks. In-flight workers receive the remaining time,
+not a fresh full allowance. At expiration the supervisor kills the entire worker process
+group, waits at most five seconds for reaping and stops the session. Cleanup and persistence
+time are charged too; an overrun cannot create additional budget. Unconfirmed termination
+or interruption leaves a full outstanding reservation and incomplete evidence.
+
+The journal lock excludes concurrent supervisors using the same ledger. A full bounded
+reservation is fsynced before any fork; normal completion replaces that charge with actual
+elapsed wall time. A crash leaves the full charge in place, so the next run cannot silently
+refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
+the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
+lost journal history invalidates cumulative budget accounting. Review an explicit amendment
+if the remaining budget cannot support the accepted workload.
+
+An unresolved `reserved` entry blocks every later launch, including a retry: losing the
+supervisor lock does not prove its native descendants stopped. Recover only after reviewed
+termination evidence and accounting reconciliation; do not delete the entry to bypass it.
+
+Exact producer files may contain local paths. Keep originals outside `build/` and checkout
+cleanup; normalize only publication copies with original/representation digests as in 9.0.

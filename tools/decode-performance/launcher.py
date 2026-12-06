@@ -1,0 +1,260 @@
+"""Opt-in POSIX preparatory B/P launcher; no qualified baseline or comparison arms yet."""
+
+import argparse
+import math
+import os
+from pathlib import Path
+import platform
+import signal
+import subprocess
+import sys
+import time
+
+# Isolated Python omits the script directory; resolve only this checkout's helper modules.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from budget import Budget, atomic_json
+from protocol import HERE, ROOT, check, load_protocol, read_json, session_plan
+from worker import digest
+
+
+def observe(deadline):
+    observations = []
+    for command in (['/usr/bin/pmset', '-g', 'therm'], ['/usr/bin/memory_pressure', '-Q'],
+                    ['/usr/bin/vm_stat'], ['/bin/ps', '-axo', 'pid,ppid,%cpu,rss,comm'],
+                    ['/usr/bin/uptime'], ['/bin/df', '-k']):
+        record = {'command': command, 'unix': time.time()}
+        remaining = deadline - time.monotonic()
+        try:
+            check(remaining > 0, 'observation deadline exhausted')
+            result = subprocess.run(command, capture_output=True, timeout=min(5, remaining))
+            record.update(exit_code=result.returncode,
+                          stdout=result.stdout.decode('utf-8', errors='replace'),
+                          stderr=result.stderr.decode('utf-8', errors='replace'))
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            record['missing'] = f'{type(exc).__name__}: {exc}'
+        observations.append(record)
+    return observations
+
+
+def execute(job_path, deadline):
+    """Kill the entire worker process group on timeout, interruption or supervisor failure."""
+    job = read_json(job_path)
+    check('MLX_DISABLE_COMPILE' not in os.environ, 'MLX_DISABLE_COMPILE is present (even empty)')
+    environment = dict(os.environ)
+    environment.update(job['precision_env'])
+    check(time.monotonic() < deadline, 'deadline exhausted before process start')
+    with (job_path.parent / 'stdout.txt').open('xb') as stdout, \
+            (job_path.parent / 'stderr.txt').open('xb') as stderr:
+        process = subprocess.Popen([sys.executable, '-I', str(HERE / 'worker.py'), str(job_path)],
+                                   env=environment, cwd=ROOT, stdout=stdout, stderr=stderr,
+                                   start_new_session=True)
+        try:
+            return process.wait(timeout=max(0, deadline - time.monotonic()))
+        except BaseException:
+            # The Python envelope and its Java/Python child share this new process group.
+            try:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait(timeout=5)
+            except BaseException as exc:
+                # Propagate past the normal failure path so no uncertain reservation is refunded.
+                raise RuntimeError(
+                    'worker termination unconfirmed; full reservation retained') from exc
+            raise
+
+
+def validate_report(path, job, returncode):
+    """Check transport identity and complete request counts, without claiming qualification."""
+    check(returncode == 0, f'worker exit {returncode}')
+    envelope = read_json(path.parent / 'worker-report.json')
+    check(envelope['schema'] == 'jmlx-decode-performance-worker-report-1', 'report schema')
+    check(envelope['job_sha256'] == digest(path), 'report job digest')
+    for key in ('identity', 'predecessor', 'worker_order', 'precision_env', 'session',
+                'session_plan_sha256', 'worker_index'):
+        check(envelope[key] == job[key], f'report {key}')
+    check(envelope['compile_environment'] == {'present': False, 'value': None},
+          'worker compile environment')
+    check(envelope['exit_code'] == 0, 'wrapped worker exit')
+    check(envelope['raw_report'] == 'raw/report.json', 'raw report path')
+    raw_path = path.parent / 'raw/report.json'
+    check(envelope['raw_report_sha256'] == digest(raw_path), 'raw report digest')
+    raw = read_json(raw_path)
+    check(raw['schema'] == 'jmlx-decode-baseline-1', 'raw schema')
+    worker = raw['worker']
+    legacy = job['legacy_job']
+    check(worker['status'] == 'ok' and worker['failure_reason'] is None, 'raw worker failed')
+    check(worker['runtime'] == ('python' if job['identity']['arm'] == 'P' else 'java'),
+          'raw runtime')
+    for key in ('adapter', 'case', 'prompt_length', 'mode'):
+        check(worker[key] == legacy[key], f'raw {key}')
+    identity = worker['identity']
+    check(identity['manifest_sha256'] == legacy['manifest_sha256'], 'raw manifest digest')
+    check(identity['precision_env'] == 'MLX_ENABLE_TF32=' + legacy['precision_env'],
+          'raw precision')
+    check(identity['instrumented'] is False, 'raw worker is instrumented')
+    requests = worker['requests']
+    kinds = ['first'] + ['warmup'] * 5 + ['measured'] * 20
+    check(len(requests) == len(kinds), 'incomplete request set')
+    for index, (request, kind) in enumerate(zip(requests, kinds)):
+        check(request['index'] == index and request['kind'] == kind, 'request order')
+        check(request['emitted'] == 128 and len(request['tokens']) == 128, 'token count')
+        check(request['finish_reason'] == 'controlled-max-tokens', 'finish reason')
+        check(request['prime_excluded'] is True, 'prime timing boundary')
+        for metric in ('ttft_s', 'prefill_s', 'streaming_decode_tps', 'full_generation_s'):
+            value = request[metric]
+            check(type(value) in (int, float) and math.isfinite(value) and value > 0,
+                  f'nonpositive or nonfinite {metric}')
+    return digest(path.parent / 'worker-report.json')
+
+
+def prepare(spec):
+    check('MLX_DISABLE_COMPILE' not in os.environ, 'MLX_DISABLE_COMPILE is present (even empty)')
+    check(spec['schema'] == 'jmlx-decode-performance-launch-1', 'launch schema')
+    required = {'schema', 'purpose', 'session', 'precision', 'output', 'budget_ledger',
+                'java_executable', 'java_classpath_file', 'artifact_dirs'}
+    check(set(spec) in (required, required | {'pilot_cell'}), 'launch spec fields')
+    check(spec['purpose'] == 'preparatory', 'only unqualified preparatory execution is supported')
+    protocol, workloads = load_protocol()
+    plan = session_plan(protocol, workloads, 'baseline', spec['session'], spec['precision'])
+    output = Path(spec['output']).expanduser().resolve()
+    ledger = Path(spec['budget_ledger']).expanduser().resolve()
+    check(not output.exists(), 'output must not already exist')
+    check(ROOT not in output.parents and output != ROOT, 'output must be outside checkout')
+    check(ROOT not in ledger.parents and ledger != ROOT, 'budget ledger must be outside checkout')
+    check(output not in ledger.parents and output != ledger, 'ledger must be outside output')
+    java = Path(spec['java_executable']).expanduser().resolve()
+    classpath = Path(spec['java_classpath_file']).expanduser().resolve()
+    check(java.is_file() and os.access(java, os.X_OK), 'Java executable missing')
+    check(classpath.is_file() and classpath.read_text(encoding='utf-8').strip(),
+          'classpath missing')
+    check(set(spec['artifact_dirs']) == {case['name'] for case in workloads['text_cases']},
+          'artifact directory case set')
+    for directory in spec['artifact_dirs'].values():
+        check(Path(directory).expanduser().is_dir(), 'checkpoint directory missing')
+    # The frozen adapters validate every checkpoint digest and reject extra safetensors themselves.
+    selected = plan['workers']
+    if spec.get('pilot_cell') is not None:
+        selected = [worker for worker in selected
+                    if worker['identity']['cell'] == spec['pilot_cell']]
+        check(len(selected) == 12, 'pilot must select one complete cell (six B/P blocks)')
+    predecessor = None
+    for worker in selected:
+        worker['predecessor'] = predecessor
+        predecessor = worker['identity']
+    plan['workers'] = selected
+    plan['purpose'] = 'preparatory'
+    plan['qualification_status'] = 'pending'
+    return protocol, plan, output, ledger
+
+
+def preflight_runtime(protocol):
+    check(sys.platform == 'darwin' and platform.machine() == 'arm64',
+          'native preparatory workers require Apple Silicon macOS')
+    check((ROOT / protocol['reference_environment']['python']).is_file(),
+          'reference Python missing')
+    check((ROOT / 'native/install/lib/mlx.metallib').is_file(), 'staged native runtime missing')
+
+
+def make_job(spec, plan, scheduled, directory, index):
+    case, length = scheduled['identity']['cell'].split('/')
+    return {'schema': 'jmlx-decode-performance-worker-job-1',
+            **scheduled, 'precision_env': plan['precision_env'],
+            'session': plan['session'], 'worker_index': index,
+            'session_plan_sha256': digest(directory.parent / 'plan.json'),
+            'envelope_source_sha256': digest(HERE / 'worker.py'),
+            'protocol_sha256': plan['protocol_sha256'],
+            'required_unset_env': plan['required_unset_env'],
+            'java_executable': str(Path(spec['java_executable']).expanduser().resolve()),
+            'java_classpath': Path(spec['java_classpath_file']).expanduser().read_text(
+                encoding='utf-8').strip(),
+            'legacy_job': {'schema': 'jmlx-decode-baseline-job-1', 'adapter': 'controlled',
+                           'case': case, 'prompt_length': int(length), 'mode': 'headline',
+                           'requests': {'first': 1, 'warmups': 5, 'measured': 20},
+                           'timeout_s': plan['limits_seconds']['worker'],
+                           'precision_env': plan['precision_env']['MLX_ENABLE_TF32'],
+                           'artifact_dir': str(Path(spec['artifact_dirs'][case])
+                                               .expanduser().resolve()),
+                           'manifest_path': str(ROOT / 'tools/decode-baseline/workloads.json'),
+                           'manifest_sha256': digest(ROOT / 'tools/decode-baseline/workloads.json'),
+                           'repo_dir': str(ROOT), 'out_dir': str(directory / 'raw')}}
+
+
+def launch(spec, starter=execute, clock=time.monotonic):
+    protocol, plan, output, ledger = prepare(spec)
+    preflight_runtime(protocol)
+    # One journal for the entire experiment: preparatory runs/retries consume shared_other.
+    with Budget(ledger, protocol['reservation_budget_seconds']) as budget:
+        output.mkdir(parents=True, exist_ok=False)
+        started = clock()
+        reservation = budget.reserve('shared_other', plan['limits_seconds']['session'], output)
+        session_deadline = started + reservation['reserved_seconds']
+        atomic_json(output / 'launch.json', spec)
+        atomic_json(output / 'plan.json', plan)
+        report = {'schema': 'jmlx-decode-performance-session-report-1',
+                  'qualification_status': 'pending', 'status': 'incomplete',
+                  'reservation_id': reservation['id'], 'budget_ledger': str(ledger),
+                  'supervisor_sources': {name: digest(HERE / name) for name in
+                                         ('launcher.py', 'worker.py', 'budget.py', 'protocol.py')},
+                  'plan_sha256': digest(output / 'plan.json'), 'started_unix': time.time(),
+                  'workers': [{**worker, 'status': 'not-started'} for worker in plan['workers']]}
+        cell = None
+        cell_deadline = None
+        for index, record in enumerate(report['workers']):
+            if record['identity']['cell'] != cell:
+                cell = record['identity']['cell']
+                cell_deadline = clock() + plan['limits_seconds']['cell']
+            deadline = min(session_deadline, cell_deadline,
+                           clock() + plan['limits_seconds']['worker'])
+            if clock() >= deadline:
+                record['failure'] = 'session, cell or reservation deadline exhausted before start'
+                break
+            directory = output / f'worker-{index:03d}'
+            directory.mkdir()
+            (directory / 'raw').mkdir()
+            job = make_job(spec, plan, plan['workers'][index], directory, index)
+            path = directory / 'job.json'
+            atomic_json(path, job)
+            record.update(status='running', started_unix=time.time(), job_sha256=digest(path))
+            atomic_json(output / 'session-report.json', report)
+            try:
+                atomic_json(directory / 'host-before.json', observe(deadline))
+                record['host_before_sha256'] = digest(directory / 'host-before.json')
+                check(clock() < deadline, 'deadline exhausted during host observation')
+                code = starter(path, deadline)
+                atomic_json(directory / 'host-after.json', observe(deadline))
+                record['host_after_sha256'] = digest(directory / 'host-after.json')
+                check(clock() < deadline, 'worker, cell or session deadline exhausted')
+                record['worker_report_sha256'] = validate_report(path, job, code)
+                check(clock() < deadline, 'deadline exhausted during report validation')
+                record['status'] = 'transport-complete'
+            except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as exc:
+                record.update(status='failed', failure=f'{type(exc).__name__}: {exc}')
+                break
+            finally:
+                record['finished_unix'] = time.time()
+                atomic_json(output / 'session-report.json', report)
+        if all(worker['status'] == 'transport-complete' for worker in report['workers']):
+            report['status'] = 'transport-complete'
+        report['elapsed_seconds'] = clock() - started
+        report['finished_unix'] = time.time()
+        atomic_json(output / 'session-report.json', report)
+        budget.finish()
+        return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('spec', type=Path)
+    args = parser.parse_args()
+    try:
+        result = launch(read_json(args.spec))
+        return 0 if result['status'] == 'transport-complete' else 2
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
+        print(f'FAILED: {exc}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

@@ -43,6 +43,10 @@ def load_protocol():
     for name in ("mlx", "mlx-metal", "mlx-lm"):
         check(environment[name] == pins[name], f"reference version: {name}")
     workloads = read_json(directory / "workloads.json")
+    for name, pin in workloads["worker_sources"].items():
+        check(name in ("worker.py", "controlled.py"), "historical worker source name")
+        check(hashlib.sha256((ROOT / "tools/decode-baseline" / name).read_bytes()).hexdigest()
+              == pin, f"historical worker source digest: {name}")
     check(protocol["requests"] == {"first": 1, "warmup": 5, "measured": 20,
                                    "emitted_tokens": 128}, "request policy")
     check(protocol["prompt_lengths"] == [32, 512, 2048], "prompt lengths")

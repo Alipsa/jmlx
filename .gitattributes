@@ -80,3 +80,5 @@ tools/decode-baseline/requirements.lock -text
 tools/decode-baseline/installed-distributions.txt -text
 tools/decode-baseline/installed-source-digests.json -text
 tools/decode-baseline/verify.sh -text
+tools/decode-baseline/worker.py -text
+tools/decode-baseline/controlled.py -text

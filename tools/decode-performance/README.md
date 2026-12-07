@@ -27,6 +27,7 @@ Offline verification and tests (Python 3.9+, no MLX or Java required):
 ```sh
 python3 tools/decode-performance/protocol.py
 python3 scripts/tests/test_decode_performance_protocol.py
+python3 scripts/tests/test_decode_performance_launcher.py  # POSIX host; synthetic workers only
 ```
 
 Verify the actual selected environment on Apple Silicon macOS before qualification:
@@ -73,12 +74,156 @@ freeze, implement machine-checkable metric definitions with a summary verifier t
 recomputes aggregates and tests the §7 acceptance rules; editing text alone cannot qualify
 an implementation or change the reviewed measurement contract.
 
-Before baseline collection, WP0 still needs versioned job/report schemas and a launcher
-that enforces deadlines and durable cumulative reservation accounting across retries;
-dense/quantized/MoE qualification under both requested precision settings; separate stock
-divergence records; metric implementations and verification; the slowest-cell pilot;
+Before baseline collection, WP0 still needs qualified measurement schemas and summary
+verification; dense/quantized/MoE qualification under both requested precision settings;
+separate stock divergence records; metric implementations and verification; the slowest-cell pilot;
 and the unconditional newly dated pairing recheck immediately before the freeze.
 9.0 remains open. Freeze the final identities, schemas and schedules after those gates,
 then collect all four no-change baseline sessions before WP3. Preparatory plans and
 pilots cannot substitute for acceptance sessions. Reuse compatible historical harness
 code only after preserving or explicitly versioning its measurement boundaries.
+
+## Preparatory baseline launcher
+
+`launcher.py` is an explicit Python 3.9+ tool for POSIX hosts. Actual native execution
+requires Apple Silicon macOS and the staged runtime; Linux CI runs synthetic orchestration
+tests only. It supports the controlled B/P arms, retaining the original single-prefill,
+synchronous decode and primed-per-request timing boundaries. It does not implement the
+future production-pipeline comparison, A/C/AC arms or qualification/summary verification.
+It accepts only `purpose: "preparatory"`; even a complete run remains unqualified and
+cannot supply the frozen acceptance baseline. No native measurements accompanied this change.
+
+Build the historical Java worker and write its current test runtime classpath:
+
+```sh
+./gradlew :jmlx-models:writeDecodePerformanceClasspath
+```
+
+Create an uncommitted JSON spec outside the checkout with these fields:
+
+| Field | Required value or meaning |
+| --- | --- |
+| `schema` | `jmlx-decode-performance-launch-1` |
+| `purpose` | `preparatory` |
+| `session`, `precision` | Integer 1/2 and integer 0/1 respectively; booleans are rejected. |
+| `output` | New absolute directory outside the checkout, preferably in a durable evidence archive. |
+| `budget_ledger` | Must resolve to the protocol-defined `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Alternate paths are rejected. Do not copy, reset or delete it to obtain a new allowance. |
+| `java_executable` | Absolute path to the Java 25 `bin/java` used by the controlled Java worker. |
+| `java_classpath_file` | Absolute path to `build/decode-performance/models-test-classpath.txt` from the setup task. |
+| `artifact_dirs` | Map of all three text-case names to existing local checkpoint directories pinned by `v1/workloads.json`. |
+| `pilot_cell` | Optional single `case/length`, such as `qwen3-8b-4bit/2048`; retains all six complete B/P blocks. Omit for the full nine-cell preparatory session. |
+
+After the runtime/model qualification needed for the planned pilot, launch explicitly:
+
+```sh
+python3 -I tools/decode-performance/launcher.py /path/to/preparatory-spec.json
+```
+
+This command reserves the host and may run for hours. It is not run by builds or CI.
+Exit 0 means transport-complete, 1 means setup/uncertain-supervisor failure, and 2 means
+an incomplete worker session. Interruptions exit with 128 plus the received signal number:
+130 for SIGINT, 143 for SIGTERM and 129 for SIGHUP. None means model qualification
+or baseline acceptance.
+
+The launcher reconstructs the canonical baseline order from the protocol instead of
+trusting a supplied worker list. A selected pilot cell starts with a null predecessor;
+the actual predecessor then crosses each block boundary. Every worker runs in a fresh
+process group with explicit precision. Both the supervisor and envelope check
+`MLX_DISABLE_COMPILE` before starting any native worker. The envelope delegates to the
+unchanged Java `BaselineWorker` or the frozen isolated Python worker. Those workers
+independently hash consumed checkpoint bytes and retain their original job/report schemas.
+The planner verifies the frozen Python worker-source digests. Session plans, jobs and
+session reports record the launcher's HEAD and the SHA-256 of the classpath file;
+job creation refuses a changed classpath file. Raw reports from either runtime must
+record that same HEAD and `dirty: false`. Before reserving budget, the supervisor also
+runs its own checked `git status --porcelain`, rejecting dirty state or a failed status
+command independently of the frozen workers. Build the Java worker from the clean checkout
+before launching. The classpath-file digest identifies the selected paths, not their
+compiled contents; it does not prove that those classes were rebuilt from HEAD.
+
+The new transport contracts are:
+
+| Schema | Record |
+| --- | --- |
+| `jmlx-decode-performance-worker-job-1` | Identity (arm/block/cell), session, worker index/order, predecessor, session-plan and protocol hashes, precision/unset-environment requirements, explicit Java command inputs and the nested historical controlled job. |
+| `jmlx-decode-performance-worker-report-1` | Exact job hash and matching identity/order/environment fields; wrapper PID and legacy command; child exit and path/hash of the untouched `raw/report.json`. |
+| `jmlx-decode-performance-session-report-1` | Plan hash, reservation identity, per-worker start/finish/status and job/report/host-observation hashes. Remaining workers stay `not-started` after a failure. `qualification_status` is always `pending`. |
+| `jmlx-decode-performance-budget-1` | Fixed reviewed ceilings, reservation IDs, output locations, wall-clock starts/finishes, reserved and charged seconds, and `reserved`/`finished` states. |
+
+Each worker directory retains the new job/envelope, historical job/raw report, stdout,
+stderr and host observations before/after completed workers. Full thermal, memory-pressure,
+VM, process, uptime and filesystem command outputs are retained with bounded waits or an
+explicit missing reason. These are host observations, not proof of an uncontended or cold
+host. The supervisor checks hashes, runtime/case/precision links, all 26 request kinds/counts,
+128 emitted tokens and positive finite headline fields. It does not qualify logits/IDs,
+recompute timing aggregates or decide page-cache stability; those remain freeze gates.
+
+The active deadline is the earliest of worker, cell, session and remaining reservation
+budget. The supervisor allows a fixed 60-second grace beyond the historical worker's
+1800-second timeout for startup and timeout-report persistence, still capped by the
+cell, session and reservation deadlines. Startup or validation longer than this grace
+can still cause the supervisor to expire first. Cell time spans all six blocks.
+In-flight workers receive the remaining time,
+not a fresh full allowance. At expiration the supervisor kills the entire worker process
+group, waits at most five seconds for reaping and stops the session. Cleanup and persistence
+time are charged too; an overrun cannot create additional budget. Unconfirmed termination
+leaves a full outstanding reservation and incomplete evidence. SIGTERM and SIGHUP
+become interruptions so the same group cleanup runs as for Ctrl-C. SIGINT handling is
+installed explicitly even when the launcher inherits an ignored SIGINT. Signals during
+process creation are deferred in Python until the child handle is available for cleanup;
+the OS signal mask is unchanged. Once interruption begins, further SIGINT, SIGTERM
+and SIGHUP signals are ignored through worker cleanup and budget persistence. A signal
+deferred during a failed spawn still determines the exit status. An unavailable stderr
+after a hangup does not replace that status. A confirmed kill and reap finalizes actual
+elapsed time, including on interruption; cleanup failure
+retains the full reservation. Normal worker exit also kills any remaining group members.
+On normal exit, Python reaps the group leader before this kill. We accept the small race
+where an empty group's ID could be reused by an unrelated new session between those
+operations; the process-group kill could then reach that session.
+
+The journal lock excludes concurrent supervisors using the same ledger. A full bounded
+reservation is fsynced before any fork; normal completion replaces that charge with actual
+elapsed wall time. One-cell pilots reserve at most the four-hour cell limit; full preparatory
+sessions reserve at most the twelve-hour session limit, capped by remaining budget.
+If the final ledger write fails, the supervisor retries finalization. A successful retry
+records `finalization_retried: true` and `budget_ledger_sha256` in the session report.
+A recovered write error preserves the session's normal exit status (0 for complete,
+2 for incomplete); an interruption retains its signal-specific exit status. Failure
+to publish the final report still exits as an error.
+Setup and persistence exceptions between workers finalize the elapsed charge too;
+this requires the journal update to succeed. A launch requires at least one full
+worker allowance including supervisor grace (1860 seconds) remaining before reserving
+any budget. Budget refusal creates no output directory. A crash leaves the full charge in place, so the next run cannot silently
+refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
+the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
+lost journal history invalidates cumulative budget accounting. Review an explicit amendment
+if the remaining budget cannot support the accepted workload.
+
+An unresolved `reserved` entry blocks every later launch, including a retry: losing the
+supervisor lock does not prove its native descendants stopped. Recover only after reviewed
+termination evidence and accounting reconciliation; do not delete the entry to bypass it.
+The protocol fixes the experiment identity and journal path under the current OS account's
+home directory. Session reports retain that identity, `budget_reservation_sha256` for the
+reserved journal and `budget_ledger_sha256` for the journal after normal finalization.
+Recovery tooling is not implemented yet: unresolved reservations cannot be resumed through
+this CLI. Before frozen sessions, add reviewed append-only reconciliation records and history
+verification rather than prescribing manual edits to old entries. Current schema validation
+does not authenticate local journal edits or detect an operator deleting its history.
+
+Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `MTL_*`, `METAL_*`,
+`DYLD_*`, `OMP_*`, `HF_*`, `VECLIB_MAXIMUM_THREADS`, `JDK_JAVA_OPTIONS` and
+`_JAVA_OPTIONS` settings, including empty values.
+Each worker envelope records the same filtered snapshot in its own process after the explicit
+precision override; the supervisor
+checks that snapshot against the inherited settings plus the requested precision. These
+are observed environment values, not proof that each option has an effect (isolated Python,
+for example, ignores its `PYTHON*` settings). macOS SIP may strip `DYLD_*` before a
+protected interpreter (including stock `/usr/bin/python3`) or Java stub starts.
+The supervisor can only record values it receives, and the envelope snapshot describes
+the wrapper rather than the legacy child. A protected child may therefore receive
+fewer settings than its envelope records. Use the actual installed interpreter and
+JDK executables when collecting environment evidence; these snapshots do not establish
+the child's complete environment.
+
+Exact producer files may contain local paths. Keep originals outside `build/` and checkout
+cleanup; normalize only publication copies with original/representation digests as in 9.0.

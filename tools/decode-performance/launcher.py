@@ -55,15 +55,21 @@ def execute(job_path, deadline):
     with (job_path.parent / 'stdout.txt').open('xb') as stdout, \
             (job_path.parent / 'stderr.txt').open('xb') as stderr:
         process = None
+        pending = []
         try:
             # Defer Python handlers, not the OS signal mask: children keep normal masks.
-            with deferred_interrupts() as pending:
-                process = subprocess.Popen(
-                    [sys.executable, '-I', str(HERE / 'worker.py'), str(job_path)],
-                    env=environment, cwd=ROOT, stdout=stdout, stderr=stderr,
-                    start_new_session=True)
+            try:
+                with deferred_interrupts() as pending:
+                    process = subprocess.Popen(
+                        [sys.executable, '-I', str(HERE / 'worker.py'), str(job_path)],
+                        env=environment, cwd=ROOT, stdout=stdout, stderr=stderr,
+                        start_new_session=True)
+            except BaseException as exc:
+                if pending:
+                    raise begin_interruption(pending[0]) from exc
+                raise
             if pending:
-                raise LauncherInterrupted(pending[0])
+                raise begin_interruption(pending[0])
             code = process.wait(timeout=max(0, deadline - time.monotonic()))
         except BaseException:
             if process is not None:
@@ -110,8 +116,19 @@ class LauncherInterrupted(KeyboardInterrupt):
         self.signum = signum
 
 
+def ignore_interrupt(signum, frame):
+    """Let an ending session finish group cleanup and durable accounting."""
+
+
+def begin_interruption(signum):
+    """Preserve the first signal while making the remaining cleanup noninterruptible."""
+    for other in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        signal.signal(other, ignore_interrupt)
+    return LauncherInterrupted(signum)
+
+
 def interrupt(signum, frame):
-    raise LauncherInterrupted(signum)
+    raise begin_interruption(signum)
 
 
 def checkout_identity():
@@ -352,18 +369,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('spec', type=Path)
     args = parser.parse_args()
-    for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
-        signal.signal(signum, interrupt)
+    previous = {signum: signal.signal(signum, interrupt)
+                for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)}
     try:
         result = launch(read_json(args.spec))
         return 0 if result['status'] == 'transport-complete' else 2
     except KeyboardInterrupt as exc:
-        print(f'INTERRUPTED: {exc}', file=sys.stderr)
+        try:
+            print(f'INTERRUPTED: {exc}', file=sys.stderr, flush=True)
+        except OSError:
+            pass  # A hung-up terminal must not replace the signal exit status.
         return 128 + (exc.signum if isinstance(exc, LauncherInterrupted) else signal.SIGINT)
     except (ValueError, KeyError, TypeError, OSError, RuntimeError,
             subprocess.SubprocessError) as exc:
         print(f'FAILED: {exc}', file=sys.stderr)
         return 1
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
 
 
 if __name__ == '__main__':

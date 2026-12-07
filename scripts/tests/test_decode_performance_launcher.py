@@ -25,6 +25,10 @@ CHECKOUT_IDENTITY = launcher.checkout_identity
 
 class LauncherTest(unittest.TestCase):
     def setUp(self):
+        handlers = {signum: signal.getsignal(signum)
+                    for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)}
+        for signum, handler in handlers.items():
+            self.addCleanup(signal.signal, signum, handler)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
@@ -523,7 +527,6 @@ class LauncherTest(unittest.TestCase):
                 directory.mkdir()
                 path = directory / 'job.json'
                 budget.atomic_json(path, {'precision_env': {'MLX_ENABLE_TF32': '0'}})
-                previous = signal.getsignal(signum)
                 with patch.object(launcher.subprocess, 'Popen') as popen, \
                         patch.object(launcher.os, 'killpg') as killpg:
                     process = popen.return_value
@@ -541,7 +544,94 @@ class LauncherTest(unittest.TestCase):
                     self.assertEqual(signum, interrupted.exception.signum)
                     killpg.assert_called_once_with(12345, signal.SIGKILL)
                     process.wait.assert_called_once_with(timeout=5)
-                self.assertEqual(previous, signal.getsignal(signum))
+                self.assertIs(launcher.ignore_interrupt, signal.getsignal(signum))
+
+    def test_repeated_signals_during_reap_and_budget_write_allow_finalization(self):
+        original_launch = launcher.launch
+        original_write = budget.atomic_json
+        spec_path = self.root / 'spec.json'
+        budget.atomic_json(spec_path, self.spec)
+        seen = []
+
+        def starter(path, deadline):
+            with patch.object(launcher.subprocess, 'Popen') as popen, \
+                    patch.object(launcher.os, 'killpg'):
+                process = popen.return_value
+                process.pid = 12345
+
+                def wait(timeout):
+                    if timeout == 5:
+                        seen.append('reap')
+                        signal.raise_signal(signal.SIGINT)
+                        signal.raise_signal(signal.SIGHUP)
+                        return -signal.SIGKILL
+                    signal.raise_signal(signal.SIGTERM)
+                    self.fail('first signal must interrupt the worker wait')
+
+                process.wait.side_effect = wait
+                return launcher.execute(path, deadline)
+
+        def write(path, value):
+            if (path == Path(self.spec['budget_ledger']).resolve() and
+                    value['entries'][-1]['state'] == 'finished'):
+                seen.append('budget')
+                signal.raise_signal(signal.SIGTERM)
+                signal.raise_signal(signal.SIGINT)
+            return original_write(path, value)
+
+        with patch.object(sys, 'argv', ['launcher.py', str(spec_path)]), \
+                patch.object(launcher, 'launch',
+                             side_effect=lambda spec: original_launch(spec, starter=starter)), \
+                patch.object(budget, 'atomic_json', side_effect=write), \
+                patch.object(sys, 'stderr'):
+            self.assertEqual(143, launcher.main())
+        self.assertEqual(['reap', 'budget'], seen)
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][0]
+        self.assertEqual('finished', entry['state'])
+        self.assertLess(entry['charged_seconds'], 60)
+
+    def test_deferred_signal_preserves_exit_status_when_spawn_fails(self):
+        original_launch = launcher.launch
+        spec_path = self.root / 'spec.json'
+        budget.atomic_json(spec_path, self.spec)
+        failure = OSError('fixture exec failure')
+        interruptions = []
+
+        def starter(path, deadline):
+            def spawn(*args, **kwargs):
+                signal.raise_signal(signal.SIGHUP)
+                raise failure
+
+            with patch.object(launcher.subprocess, 'Popen', side_effect=spawn), \
+                    patch.object(launcher.os, 'killpg') as killpg:
+                try:
+                    return launcher.execute(path, deadline)
+                except launcher.LauncherInterrupted as exc:
+                    interruptions.append(exc)
+                    raise
+                finally:
+                    killpg.assert_not_called()
+
+        with patch.object(sys, 'argv', ['launcher.py', str(spec_path)]), \
+                patch.object(launcher, 'launch',
+                             side_effect=lambda spec: original_launch(spec, starter=starter)), \
+                patch.object(sys, 'stderr'):
+            self.assertEqual(129, launcher.main())
+        self.assertIs(failure, interruptions[0].__cause__)
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][0]
+        self.assertEqual('finished', entry['state'])
+
+    def test_hung_up_stderr_preserves_signal_exit_status(self):
+        spec_path = self.root / 'spec.json'
+        budget.atomic_json(spec_path, self.spec)
+        for operation in ('write', 'flush'):
+            with self.subTest(operation=operation), \
+                    patch.object(sys, 'argv', ['launcher.py', str(spec_path)]), \
+                    patch.object(launcher, 'launch',
+                                 side_effect=launcher.LauncherInterrupted(signal.SIGHUP)), \
+                    patch.object(sys, 'stderr') as stderr:
+                getattr(stderr, operation).side_effect = OSError('fixture terminal EIO')
+                self.assertEqual(129, launcher.main())
 
     def test_signals_kill_worker_and_finalize_elapsed_charge(self):
         scenarios = [(signum, ignored) for signum in

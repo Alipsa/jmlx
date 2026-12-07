@@ -171,8 +171,11 @@ leaves a full outstanding reservation and incomplete evidence. SIGTERM and SIGHU
 become interruptions so the same group cleanup runs as for Ctrl-C. SIGINT handling is
 installed explicitly even when the launcher inherits an ignored SIGINT. Signals during
 process creation are deferred in Python until the child handle is available for cleanup;
-the OS signal mask is unchanged. A confirmed kill and reap finalizes actual elapsed
-time, including on interruption; cleanup failure
+the OS signal mask is unchanged. Once interruption begins, further SIGINT, SIGTERM
+and SIGHUP signals are ignored through worker cleanup and budget persistence. A signal
+deferred during a failed spawn still determines the exit status. An unavailable stderr
+after a hangup does not replace that status. A confirmed kill and reap finalizes actual
+elapsed time, including on interruption; cleanup failure
 retains the full reservation. Normal worker exit also kills any remaining group members.
 On normal exit, Python reaps the group leader before this kill. We accept the small race
 where an empty group's ID could be reused by an unrelated new session between those

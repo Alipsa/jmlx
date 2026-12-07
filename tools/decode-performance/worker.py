@@ -59,7 +59,8 @@ def run(path):
                 'session': job['session'], 'session_plan_sha256': job['session_plan_sha256'],
                 'worker_index': job['worker_index'], 'pid': os.getpid(), 'legacy_command': argv,
                 'precision_env': job['precision_env'],
-                'compile_environment': {'present': False, 'value': None},
+                'compile_environment': {'present': 'MLX_DISABLE_COMPILE' in os.environ,
+                                        'value': os.environ.get('MLX_DISABLE_COMPILE')},
                 'environment': filtered_environment(),
                 'exit_code': result.returncode, 'raw_report': 'raw/report.json',
                 'raw_report_sha256': digest(raw) if raw.is_file() else None}

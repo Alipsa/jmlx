@@ -12,8 +12,9 @@ ROOT = HERE.parents[1]
 
 def filtered_environment():
     return {key: value for key, value in os.environ.items()
-            if key.startswith(('MLX_', 'JMLX_', 'JAVA_', 'PYTHON', 'MTL_', 'METAL_', 'DYLD_'))
-            or key in ('JDK_JAVA_OPTIONS', '_JAVA_OPTIONS')}
+            if key.startswith(('MLX_', 'JMLX_', 'JAVA_', 'PYTHON', 'MTL_', 'METAL_', 'DYLD_',
+                               'OMP_', 'HF_'))
+            or key in ('JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'VECLIB_MAXIMUM_THREADS')}
 
 
 def check(condition, message):

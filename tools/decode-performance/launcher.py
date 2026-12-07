@@ -17,6 +17,8 @@ from budget import Budget, atomic_json
 from protocol import HERE, ROOT, check, filtered_environment, load_protocol, read_json, session_plan
 from worker import digest
 
+WORKER_GRACE_SECONDS = 60
+
 
 def canonical_ledger(protocol):
     account_home = Path(pwd.getpwuid(os.getuid()).pw_dir)
@@ -55,20 +57,29 @@ def execute(job_path, deadline):
                                    env=environment, cwd=ROOT, stdout=stdout, stderr=stderr,
                                    start_new_session=True)
         try:
-            return process.wait(timeout=max(0, deadline - time.monotonic()))
+            code = process.wait(timeout=max(0, deadline - time.monotonic()))
         except BaseException:
-            # The Python envelope and its Java/Python child share this new process group.
-            try:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-                process.wait(timeout=5)
-            except BaseException as exc:
-                # Propagate past the normal failure path so no uncertain reservation is refunded.
-                raise RuntimeError(
-                    'worker termination unconfirmed; full reservation retained') from exc
+            terminate(process)
             raise
+        terminate(process)
+        return code
+
+
+def terminate(process):
+    """Kill remaining group members and confirm that the envelope was reaped."""
+    try:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait(timeout=5)
+    except BaseException as exc:
+        raise RuntimeError(
+            'worker termination unconfirmed; full reservation retained') from exc
+
+
+def interrupt(signum, frame):
+    raise KeyboardInterrupt(f'launcher received signal {signum}')
 
 
 def validate_report(path, job, returncode):
@@ -98,6 +109,8 @@ def validate_report(path, job, returncode):
     for key in ('adapter', 'case', 'prompt_length', 'mode'):
         check(worker[key] == legacy[key], f'raw {key}')
     identity = worker['identity']
+    check(identity['code']['dirty'] is False, 'raw checkout is dirty')
+    check(identity['code']['sha'] == job['git_sha'], 'raw checkout SHA differs from launcher')
     check(identity['manifest_sha256'] == legacy['manifest_sha256'], 'raw manifest digest')
     check(identity['precision_env'] == 'MLX_ENABLE_TF32=' + legacy['precision_env'],
           'raw precision')
@@ -140,6 +153,7 @@ def prepare(spec):
     check(java.is_file() and os.access(java, os.X_OK), 'Java executable missing')
     check(classpath.is_file() and classpath.read_text(encoding='utf-8').strip(),
           'classpath missing')
+    check(type(spec['artifact_dirs']) is dict, 'artifact_dirs must be an object')
     check(set(spec['artifact_dirs']) == {case['name'] for case in workloads['text_cases']},
           'artifact directory case set')
     for directory in spec['artifact_dirs'].values():
@@ -158,6 +172,10 @@ def prepare(spec):
     plan['workers'] = selected
     plan['purpose'] = 'preparatory'
     plan['qualification_status'] = 'pending'
+    plan['git_sha'] = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    plan['java_classpath_file_sha256'] = digest(
+        Path(spec['java_classpath_file']).expanduser().resolve())
     return protocol, plan, output, ledger
 
 
@@ -170,8 +188,12 @@ def preflight_runtime(protocol):
 
 
 def make_job(spec, plan, scheduled, directory, index):
+    check(digest(Path(spec['java_classpath_file']).expanduser().resolve()) ==
+          plan['java_classpath_file_sha256'], 'classpath file changed since preparation')
     case, length = scheduled['identity']['cell'].split('/')
     return {'schema': 'jmlx-decode-performance-worker-job-1',
+            'git_sha': plan['git_sha'],
+            'java_classpath_file_sha256': plan['java_classpath_file_sha256'],
             **scheduled, 'precision_env': plan['precision_env'],
             'session': plan['session'], 'worker_index': index,
             'session_plan_sha256': digest(directory.parent / 'plan.json'),
@@ -201,9 +223,10 @@ def launch(spec, starter=execute, clock=time.monotonic):
                 protocol['budget_ledger']['id']) as budget:
         started = clock()
         maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
-        worker_started = False
+        worker_in_flight = False
         try:
-            reservation = budget.reserve('shared_other', maximum, output)
+            reservation = budget.reserve('shared_other', maximum, output,
+                                         minimum=plan['limits_seconds']['worker'])
             output.mkdir(parents=True, exist_ok=False)
             session_deadline = started + reservation['reserved_seconds']
             atomic_json(output / 'launch.json', spec)
@@ -213,6 +236,8 @@ def launch(spec, starter=execute, clock=time.monotonic):
                       'reservation_id': reservation['id'], 'budget_ledger': str(ledger),
                       'budget_ledger_id': protocol['budget_ledger']['id'],
                       'budget_reservation_sha256': digest(ledger),
+                      'git_sha': plan['git_sha'],
+                      'java_classpath_file_sha256': plan['java_classpath_file_sha256'],
                       'inherited_environment': filtered_environment(),
                       'supervisor_sources': {name: digest(HERE / name) for name in
                                              ('launcher.py', 'worker.py', 'budget.py',
@@ -227,7 +252,7 @@ def launch(spec, starter=execute, clock=time.monotonic):
                     cell = record['identity']['cell']
                     cell_deadline = clock() + plan['limits_seconds']['cell']
                 deadline = min(session_deadline, cell_deadline,
-                               clock() + plan['limits_seconds']['worker'])
+                               clock() + plan['limits_seconds']['worker'] + WORKER_GRACE_SECONDS)
                 if clock() >= deadline:
                     record['failure'] = (
                         'session, cell or reservation deadline exhausted before start')
@@ -244,8 +269,15 @@ def launch(spec, starter=execute, clock=time.monotonic):
                     atomic_json(directory / 'host-before.json', observe(deadline))
                     record['host_before_sha256'] = digest(directory / 'host-before.json')
                     check(clock() < deadline, 'deadline exhausted during host observation')
-                    worker_started = True
-                    code = starter(path, deadline)
+                    worker_in_flight = True
+                    try:
+                        code = starter(path, deadline)
+                    except (ValueError, KeyError, TypeError, OSError,
+                            subprocess.SubprocessError, KeyboardInterrupt):
+                        # execute has killed and reaped the worker before propagating these.
+                        worker_in_flight = False
+                        raise
+                    worker_in_flight = False
                     atomic_json(directory / 'host-after.json', observe(deadline))
                     record['host_after_sha256'] = digest(directory / 'host-after.json')
                     check(clock() < deadline, 'worker, cell or session deadline exhausted')
@@ -269,7 +301,7 @@ def launch(spec, starter=execute, clock=time.monotonic):
             atomic_json(output / 'session-report.json', report)
             return report
         except BaseException:
-            if (not worker_started and budget.entry is not None and
+            if (not worker_in_flight and budget.entry is not None and
                     budget.entry['state'] == 'reserved'):
                 budget.finish()
             raise
@@ -279,10 +311,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('spec', type=Path)
     args = parser.parse_args()
+    for signum in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(signum, interrupt)
     try:
         result = launch(read_json(args.spec))
         return 0 if result['status'] == 'transport-complete' else 2
-    except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
+    except KeyboardInterrupt as exc:
+        print(f'INTERRUPTED: {exc}', file=sys.stderr)
+        return 130
+    except (ValueError, KeyError, TypeError, OSError, RuntimeError,
+            subprocess.SubprocessError) as exc:
         print(f'FAILED: {exc}', file=sys.stderr)
         return 1
 

@@ -130,7 +130,12 @@ process group with explicit precision. Both the supervisor and envelope check
 `MLX_DISABLE_COMPILE` before starting any native worker. The envelope delegates to the
 unchanged Java `BaselineWorker` or the frozen isolated Python worker. Those workers
 independently hash consumed checkpoint bytes and retain their original job/report schemas.
-The planner now verifies the frozen Python worker-source digests too.
+The planner verifies the frozen Python worker-source digests. Session plans, jobs and
+session reports record the launcher's HEAD and the SHA-256 of the classpath file;
+job creation refuses a changed classpath file. Raw reports from either runtime must
+record that same HEAD and `dirty: false`. Build the Java worker from the clean checkout
+before launching. The classpath-file digest identifies the selected paths, not their
+compiled contents; it does not prove that those classes were rebuilt from HEAD.
 
 The new transport contracts are:
 
@@ -150,18 +155,27 @@ host. The supervisor checks hashes, runtime/case/precision links, all 26 request
 recompute timing aggregates or decide page-cache stability; those remain freeze gates.
 
 The active deadline is the earliest of worker, cell, session and remaining reservation
-budget. Cell time spans all six blocks. In-flight workers receive the remaining time,
+budget. The supervisor allows a fixed 60-second grace beyond the historical worker's
+1800-second timeout for startup and timeout-report persistence, still capped by the
+cell, session and reservation deadlines. Startup or validation longer than this grace
+can still cause the supervisor to expire first. Cell time spans all six blocks.
+In-flight workers receive the remaining time,
 not a fresh full allowance. At expiration the supervisor kills the entire worker process
 group, waits at most five seconds for reaping and stops the session. Cleanup and persistence
 time are charged too; an overrun cannot create additional budget. Unconfirmed termination
-or interruption leaves a full outstanding reservation and incomplete evidence.
+leaves a full outstanding reservation and incomplete evidence. SIGTERM and SIGHUP
+become interruptions so the same group cleanup runs as for Ctrl-C. A confirmed kill
+and reap finalizes actual elapsed time, including on interruption; cleanup failure
+retains the full reservation. Normal worker exit also kills any remaining group members.
 
 The journal lock excludes concurrent supervisors using the same ledger. A full bounded
 reservation is fsynced before any fork; normal completion replaces that charge with actual
 elapsed wall time. One-cell pilots reserve at most the four-hour cell limit; full preparatory
 sessions reserve at most the twelve-hour session limit, capped by remaining budget.
-Confirmed setup exceptions before the first starter call finalize the elapsed charge too;
-this requires the journal update to succeed. Budget refusal creates no output directory.
+Setup and persistence exceptions between workers finalize the elapsed charge too;
+this requires the journal update to succeed. A launch requires at least one full
+historical worker allowance (1800 seconds) remaining before reserving any budget.
+Budget refusal creates no output directory.
 A crash leaves the full charge in place, so the next run cannot silently
 refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
 the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
@@ -180,12 +194,19 @@ verification rather than prescribing manual edits to old entries. Current schema
 does not authenticate local journal edits or detect an operator deleting its history.
 
 Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `MTL_*`, `METAL_*`,
-`DYLD_*`, `JDK_JAVA_OPTIONS` and `_JAVA_OPTIONS` settings, including empty values.
+`DYLD_*`, `OMP_*`, `HF_*`, `VECLIB_MAXIMUM_THREADS`, `JDK_JAVA_OPTIONS` and
+`_JAVA_OPTIONS` settings, including empty values.
 Each worker envelope records the same filtered snapshot in its own process after the explicit
 precision override; the supervisor
 checks that snapshot against the inherited settings plus the requested precision. These
 are observed environment values, not proof that each option has an effect (isolated Python,
-for example, ignores its `PYTHON*` settings).
+for example, ignores its `PYTHON*` settings). macOS SIP may strip `DYLD_*` before a
+protected interpreter (including stock `/usr/bin/python3`) or Java stub starts.
+The supervisor can only record values it receives, and the envelope snapshot describes
+the wrapper rather than the legacy child. A protected child may therefore receive
+fewer settings than its envelope records. Use the actual installed interpreter and
+JDK executables when collecting environment evidence; these snapshots do not establish
+the child's complete environment.
 
 Exact producer files may contain local paths. Keep originals outside `build/` and checkout
 cleanup; normalize only publication copies with original/representation digests as in 9.0.

@@ -44,7 +44,10 @@ class Budget:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = self.path.with_suffix(self.path.suffix + '.lock').open('a')
         try:
-            fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise BlockingIOError('another supervisor holds the budget ledger lock') from exc
             if self.path.exists():
                 self.document = read_json(self.path)
                 check(self.document['schema'] == 'jmlx-decode-performance-budget-1',
@@ -71,14 +74,15 @@ class Budget:
             self.lock.close()
             raise
 
-    def reserve(self, bucket, maximum, output):
+    def reserve(self, bucket, maximum, output, minimum=0):
         entries = self.document['entries']
         check(not any(entry['state'] == 'reserved' for entry in entries),
               'unresolved reservation: prior worker termination and accounting require review')
         total = sum(e['charged_seconds'] for e in entries)
         used = sum(e['charged_seconds'] for e in entries if e['bucket'] == bucket)
         available = min(maximum, self.limits[bucket] - used, self.limits['total'] - total)
-        check(available > 0, 'reservation budget exhausted')
+        check(available > 0 and available >= minimum,
+              'reservation budget exhausted or insufficient for one worker')
         self.started = time.monotonic()
         self.entry = {'id': uuid.uuid4().hex, 'bucket': bucket, 'output': str(output),
                       'started_unix': time.time(), 'state': 'reserved',

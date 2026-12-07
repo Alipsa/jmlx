@@ -3,6 +3,7 @@
 import copy
 import json
 import os
+import signal
 from pathlib import Path
 import subprocess
 import sys
@@ -58,7 +59,8 @@ class LauncherTest(unittest.TestCase):
             'runtime': 'python' if job['identity']['arm'] == 'P' else 'java',
             'status': 'ok', 'failure_reason': None,
             **{key: legacy[key] for key in ('adapter', 'case', 'prompt_length', 'mode')},
-            'identity': {'manifest_sha256': legacy['manifest_sha256'],
+            'identity': {'code': {'sha': job['git_sha'], 'dirty': False},
+                         'manifest_sha256': legacy['manifest_sha256'],
                          'precision_env': 'MLX_ENABLE_TF32=' + legacy['precision_env'],
                          'instrumented': False},
             'requests': [{'index': i, 'kind': kind, 'emitted': 128, 'tokens': [1] * 128,
@@ -95,7 +97,7 @@ class LauncherTest(unittest.TestCase):
         self.assertGreater(ledger['entries'][0]['charged_seconds'], 0)
 
     def test_failures_stop_without_starting_next_worker(self):
-        variants = ('exit', 'missing', 'wrong-identity', 'tamper', 'short', 'null', 'nan')
+        variants = ('exit', 'missing', 'wrong-identity', 'tamper', 'short', 'null', 'nan', 'dirty', 'sha')
         for variant in variants:
             with self.subTest(variant=variant):
                 spec = copy.deepcopy(self.spec)
@@ -123,8 +125,12 @@ class LauncherTest(unittest.TestCase):
                             raw['worker']['requests'].pop()
                         elif variant == 'null':
                             raw['worker']['requests'][0]['ttft_s'] = None
-                        else:
+                        elif variant == 'nan':
                             raw['worker']['requests'][0]['ttft_s'] = float('nan')
+                        elif variant == 'dirty':
+                            raw['worker']['identity']['code']['dirty'] = True
+                        else:
+                            raw['worker']['identity']['code']['sha'] = 'wrong-sha'
                         (path.parent / 'raw/report.json').write_text(
                             json.dumps(raw), encoding='utf-8')
                         envelope = protocol.read_json(envelope_path)
@@ -140,8 +146,8 @@ class LauncherTest(unittest.TestCase):
                 self.assertEqual('not-started', report['workers'][1]['status'])
 
     def test_deadlines_include_inflight_worker_and_stop_session(self):
-        # Worker: 1800; cell: 14400; session: 43200. Advance a fake monotonic clock.
-        for step, expected_count in ((1801, 1), (1300, 12), (1000, 44)):
+        # Worker: 1800 + 60 grace; cell: 14400; session: 43200. Advance a fake monotonic clock.
+        for step, expected_count in ((1861, 1), (1300, 12), (1000, 44)):
             with self.subTest(step=step):
                 now = [100.0]
                 calls = []
@@ -150,6 +156,8 @@ class LauncherTest(unittest.TestCase):
 
                 def slow(path, deadline):
                     calls.append(deadline)
+                    if len(calls) == 1:
+                        self.assertEqual(1960.0, deadline)
                     now[0] += step
                     return self.fake_worker(path, deadline)
 
@@ -218,6 +226,68 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual('transport-complete',
                          launcher.launch(self.spec, starter=self.fake_worker)['status'])
 
+    def test_later_setup_and_report_write_failures_release_reservation(self):
+        original_job = launcher.make_job
+        original_write = launcher.atomic_json
+        original_mkdir = Path.mkdir
+        variants = ('directory', 'job', 'job.json', 'before', 'finally', 'post-loop')
+        for variant in variants:
+            with self.subTest(variant=variant):
+                spec = {**self.spec, 'output': str(self.root / variant),
+                        'pilot_cell': 'qwen3-0.6b/32'}
+                calls = []
+
+                def starter(path, deadline):
+                    calls.append(path)
+                    return self.fake_worker(path, deadline)
+
+                def mkdir(path, *args, **kwargs):
+                    if variant == 'directory' and path.name == 'worker-001':
+                        raise OSError('later directory fixture')
+                    return original_mkdir(path, *args, **kwargs)
+
+                def job(*args):
+                    if variant == 'job' and args[-1] == 1:
+                        raise OSError('later job fixture')
+                    return original_job(*args)
+
+                def write(path, value):
+                    if variant == 'job.json' and path.parent.name == 'worker-001':
+                        raise OSError('later job write fixture')
+                    if path.name == 'session-report.json':
+                        statuses = [record['status'] for record in value['workers']]
+                        if ((variant == 'before' and statuses[1] == 'running') or
+                                (variant == 'finally' and statuses[0] == 'transport-complete') or
+                                (variant == 'post-loop' and 'elapsed_seconds' in value)):
+                            raise OSError('report write fixture')
+                    return original_write(path, value)
+
+                with patch.object(Path, 'mkdir', new=mkdir), \
+                        patch.object(launcher, 'make_job', side_effect=job), \
+                        patch.object(launcher, 'atomic_json', side_effect=write):
+                    with self.assertRaises(OSError):
+                        launcher.launch(spec, starter=starter)
+                self.assertGreaterEqual(len(calls), 1)
+                entry = protocol.read_json(Path(spec['budget_ledger']))['entries'][-1]
+                self.assertEqual('finished', entry['state'])
+                self.assertLess(entry['charged_seconds'], 60)
+        retry = {**self.spec, 'pilot_cell': 'qwen3-0.6b/32'}
+        self.assertEqual('transport-complete',
+                         launcher.launch(retry, starter=self.fake_worker)['status'])
+
+    def test_invalid_artifact_map_and_insufficient_budget_create_no_output(self):
+        with self.assertRaisesRegex(ValueError, 'artifact_dirs must be an object'):
+            launcher.launch({**self.spec, 'artifact_dirs': list(self.spec['artifact_dirs'])})
+        limits = protocol.load_protocol()[0]['reservation_budget_seconds']
+        with budget.Budget(self.spec['budget_ledger'], limits) as journal:
+            journal.reserve('shared_other', limits['shared_other'] - 1799, 'previous')
+            journal.entry['state'] = 'finished'
+            budget.atomic_json(journal.path, journal.document)
+        with self.assertRaisesRegex(ValueError, 'insufficient for one worker'):
+            launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertFalse(Path(self.spec['output']).exists())
+        self.assertEqual(1, len(protocol.read_json(Path(self.spec['budget_ledger']))['entries']))
+
     def test_new_ledger_cannot_bypass_unresolved_reservation(self):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
         with budget.Budget(self.spec['budget_ledger'], limits) as journal:
@@ -250,8 +320,11 @@ class LauncherTest(unittest.TestCase):
                     'MTL_SHADER_VALIDATION': '1', 'MTL_DEBUG_LAYER': '1',
                     'METAL_DEVICE_WRAPPER_TYPE': '1', 'DYLD_LIBRARY_PATH': '/fixture/libraries',
                     'DYLD_INSERT_LIBRARIES': '/fixture/injected.dylib',
-                    'UNRELATED_TEST_SETTING': 'omit'}
-        with patch.dict(os.environ, settings):
+                    'VECLIB_MAXIMUM_THREADS': '1', 'OMP_NUM_THREADS': '2',
+                    'HF_HUB_OFFLINE': '1', 'UNRELATED_TEST_SETTING': 'omit'}
+        sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+        with patch.dict(os.environ, settings), \
+                patch.object(launcher.subprocess, 'check_output', return_value=sha):
             report = launcher.launch(self.spec, starter=self.fake_worker)
         for name, value in settings.items():
             if name == 'UNRELATED_TEST_SETTING':
@@ -272,7 +345,7 @@ class LauncherTest(unittest.TestCase):
         ledger = self.root / 'abandoned.json'
         with budget.Budget(ledger, limits) as journal:
             reservation = journal.reserve('shared_other', limits['shared_other'], 'fixture')
-            with self.assertRaises(BlockingIOError):
+            with self.assertRaisesRegex(BlockingIOError, 'another supervisor holds'):
                 with budget.Budget(ledger, limits):
                     pass
             self.assertEqual(limits['shared_other'], reservation['charged_seconds'])
@@ -309,7 +382,7 @@ class LauncherTest(unittest.TestCase):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
         ledger = Path(self.spec['budget_ledger'])
         with budget.Budget(ledger, limits) as journal:
-            journal.reserve('shared_other', limits['shared_other'] - 1, 'earlier-run')
+            journal.reserve('shared_other', limits['shared_other'] - 1800, 'earlier-run')
             # Fixture for a previous normally completed long reservation, without waiting hours.
             journal.entry['state'] = 'finished'
             budget.atomic_json(ledger, journal.document)
@@ -320,7 +393,7 @@ class LauncherTest(unittest.TestCase):
             return 5
 
         launcher.launch(self.spec, starter=observe, clock=lambda: 100.0)
-        self.assertEqual([101.0], deadlines)
+        self.assertEqual([1900.0], deadlines)
         self.assertEqual(2, len(protocol.read_json(ledger)['entries']))
 
     def test_compile_override_refused_by_supervisor_and_worker(self):
@@ -367,6 +440,52 @@ class LauncherTest(unittest.TestCase):
                 self.assertIn('-I', captured[0])
                 self.assertIn(str(ROOT / 'tools/decode-baseline/worker.py'), captured[0])
 
+    def test_classpath_digest_is_recorded_and_changes_are_refused(self):
+        _, plan, _, _ = launcher.prepare(self.spec)
+        classpath = Path(self.spec['java_classpath_file'])
+        self.assertEqual(worker.digest(classpath), plan['java_classpath_file_sha256'])
+        classpath.write_text('changed-classpath', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'classpath file changed'):
+            launcher.make_job(self.spec, plan, plan['workers'][0], self.root / 'worker', 0)
+
+    def test_compile_environment_is_observed_after_child(self):
+        _, plan, _, _ = launcher.prepare(self.spec)
+        output = Path(self.spec['output'])
+        output.mkdir()
+        budget.atomic_json(output / 'plan.json', plan)
+        directory = output / 'worker-000'
+        directory.mkdir()
+        (directory / 'raw').mkdir()
+        job = launcher.make_job(self.spec, plan, plan['workers'][0], directory, 0)
+        path = directory / 'job.json'
+        budget.atomic_json(path, job)
+
+        def legacy(argv, check):
+            self.fake_worker(path, 0)
+            os.environ['MLX_DISABLE_COMPILE'] = ''
+            return subprocess.CompletedProcess(argv, 0)
+
+        with patch.dict(os.environ, {'MLX_ENABLE_TF32': '1'}), \
+                patch.object(worker.subprocess, 'run', side_effect=legacy):
+            self.assertEqual(0, worker.run(path))
+        envelope = protocol.read_json(directory / 'worker-report.json')
+        self.assertEqual({'present': True, 'value': ''}, envelope['compile_environment'])
+        with self.assertRaisesRegex(ValueError, 'worker compile environment'):
+            launcher.validate_report(path, job, 0)
+
+    def test_unconfirmed_reap_retains_full_reservation(self):
+        def starter(path, deadline):
+            with patch.object(launcher.subprocess, 'Popen') as popen, \
+                    patch.object(launcher.os, 'killpg'):
+                popen.return_value.wait.side_effect = subprocess.TimeoutExpired('fixture', 5)
+                launcher.execute(path, deadline)
+
+        with self.assertRaisesRegex(RuntimeError, 'worker termination unconfirmed'):
+            launcher.launch(self.spec, starter=starter)
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][0]
+        self.assertEqual('reserved', entry['state'])
+        self.assertEqual(entry['reserved_seconds'], entry['charged_seconds'])
+
     def test_uncertain_shutdown_retains_full_reservation(self):
         def uncertain(path, deadline):
             raise RuntimeError('termination unconfirmed')
@@ -379,6 +498,87 @@ class LauncherTest(unittest.TestCase):
         report = protocol.read_json(Path(self.spec['output']) / 'session-report.json')
         self.assertEqual('incomplete', report['status'])
         self.assertEqual('not-started', report['workers'][1]['status'])
+
+    def test_signals_kill_worker_and_finalize_elapsed_charge(self):
+        for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            with self.subTest(signum=signum):
+                directory = self.root / str(signum)
+                directory.mkdir()
+                heartbeat = directory / 'heartbeat'
+                (directory / 'worker.py').write_text(
+                    'import os,pathlib,time\npathlib.Path(' +
+                    repr(str(directory / 'pid')) + ').write_text(str(os.getpid()))\n'
+                    'p=pathlib.Path(' + repr(str(heartbeat)) +
+                    ')\nwhile True:\n p.write_text(str(time.time()))\n time.sleep(.02)\n',
+                    encoding='utf-8')
+                spec = {**self.spec, 'output': str(directory / 'session'),
+                        'budget_ledger': str(directory / 'budget.json')}
+                spec_path = directory / 'spec.json'
+                budget.atomic_json(spec_path, spec)
+                driver = directory / 'driver.py'
+                driver.write_text(
+                    'import sys,time\nfrom pathlib import Path\nfrom unittest.mock import patch\n'
+                    'sys.path.insert(0,' + repr(str(protocol.HERE)) + ')\nimport launcher\n'
+                    'launcher.preflight_runtime=lambda protocol: None\n'
+                    'launcher.canonical_ledger=lambda protocol: Path(' +
+                    repr(spec['budget_ledger']) + ').resolve()\n'
+                    'launcher.observe=lambda deadline: []\n'
+                    'original=launcher.launch\n'
+                    'def starter(path,deadline):\n'
+                    ' with patch.object(launcher,"HERE",Path(' + repr(str(directory)) + ')):\n'
+                    '  return launcher.execute(path,deadline)\n'
+                    'launcher.launch=lambda spec: original(spec,starter=starter)\n'
+                    'sys.exit(launcher.main())\n', encoding='utf-8')
+                process = subprocess.Popen([sys.executable, '-I', str(driver), str(spec_path)],
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                try:
+                    deadline = time.monotonic() + 10
+                    while not heartbeat.exists() and process.poll() is None:
+                        self.assertLess(time.monotonic(), deadline, 'fixture did not start')
+                        time.sleep(.02)
+                    self.assertTrue(heartbeat.exists())
+                    process.send_signal(signum)
+                    _, stderr = process.communicate(timeout=10)
+                    self.assertEqual(130, process.returncode, stderr.decode())
+                    previous = heartbeat.read_bytes()
+                    time.sleep(.1)
+                    self.assertEqual(previous, heartbeat.read_bytes())
+                    entry = protocol.read_json(Path(spec['budget_ledger']))['entries'][0]
+                    self.assertEqual('finished', entry['state'])
+                    self.assertLess(entry['charged_seconds'], 60)
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                    process.communicate()
+                    pid_path = directory / 'pid'
+                    if pid_path.exists():
+                        try:
+                            os.killpg(int(pid_path.read_text()), signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                    job = directory / 'session/worker-000/job.json'
+                    # Even a failing test must not leave the fixture running.
+                    if job.exists():
+                        report = protocol.read_json(directory / 'session/session-report.json')
+                        self.assertEqual('incomplete', report['status'])
+
+    def test_normal_exit_kills_leftover_group_members(self):
+        directory = self.root / 'normal'
+        directory.mkdir()
+        heartbeat = directory / 'heartbeat'
+        child = ('import pathlib,time\np=pathlib.Path(' + repr(str(heartbeat)) +
+                 ')\nwhile True:\n p.write_text(str(time.time()))\n time.sleep(.02)\n')
+        (directory / 'worker.py').write_text(
+            'import subprocess,sys,time,pathlib\nsubprocess.Popen([sys.executable,"-c",' +
+            repr(child) + '])\np=pathlib.Path(' + repr(str(heartbeat)) +
+            ')\nwhile not p.exists(): time.sleep(.01)\n', encoding='utf-8')
+        path = directory / 'job.json'
+        budget.atomic_json(path, {'precision_env': {'MLX_ENABLE_TF32': '0'}})
+        with patch.object(launcher, 'HERE', directory):
+            self.assertEqual(0, launcher.execute(path, time.monotonic() + 5))
+        previous = heartbeat.read_bytes()
+        time.sleep(.1)
+        self.assertEqual(previous, heartbeat.read_bytes())
 
     def test_timeout_kills_descendant_processes(self):
         directory = self.root / 'process'

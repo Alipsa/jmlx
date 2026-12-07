@@ -115,6 +115,7 @@ class SummaryTest(unittest.TestCase):
         envelope_path = path.parent / 'worker-report.json'
         envelope = protocol.read_json(envelope_path)
         envelope['raw_report_sha256'] = worker.digest(raw_path)
+        envelope['legacy_command'] = worker.command(job) + [str(path.parent / 'raw/job.json')]
         budget.atomic_json(envelope_path, envelope)
         return 0
 
@@ -253,6 +254,7 @@ class SummaryTest(unittest.TestCase):
         envelope_path = directory / 'worker-report.json'
         envelope = protocol.read_json(envelope_path)
         envelope['job_sha256'] = worker.digest(path)
+        envelope['legacy_command'] = worker.command(job) + [str(directory / 'raw/job.json')]
         budget.atomic_json(envelope_path, envelope)
         report_path = root / 'session-report.json'
         report = protocol.read_json(report_path)
@@ -338,6 +340,22 @@ class SummaryTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
         self.assertEqual(str(jdks / 'jdk-a/bin/java'), original['java_executable'])
         self.assertEqual({'qwen3-0.6b': str(models / 'model-a')}, original['artifact_dirs'])
+
+    def test_envelope_java_command_must_match_the_recorded_executable(self):
+        root = self.session()
+        path = root / 'worker-000/worker-report.json'
+        original = protocol.read_json(path)
+        for command in (['/different-jdk/bin/java'], [], 'not-an-argv', None):
+            with self.subTest(command=command):
+                envelope = copy.deepcopy(original)
+                envelope['legacy_command'] = command
+                budget.atomic_json(path, envelope)
+                report_path = root / 'session-report.json'
+                report = protocol.read_json(report_path)
+                report['workers'][0]['worker_report_sha256'] = worker.digest(path)
+                budget.atomic_json(report_path, report)
+                with self.assertRaisesRegex(ValueError, 'envelope Java command differs from job'):
+                    summarize.summarize(root)
 
     def test_job_recorded_paths_must_agree_within_the_session(self):
         for field in ('java_executable', 'artifact_dir'):

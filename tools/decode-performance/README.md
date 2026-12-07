@@ -291,9 +291,9 @@ repeatability, page-cache stability, thermal independence or acceptance-session 
 Repeatability requires sessions 1 and 2 at the same precision, code/protocol/metric contract,
 classpath-file digest, recorded environment and cell scope, from distinct directories. It also
 requires the same per-runtime versions/devices and producer-recorded Java executable and
-checkpoint paths. The executable must agree across all jobs; checkpoint directories must agree
-per case. The summary records only checkpoint cases actually used by the session, so pilots
-retain their single case. These absolute path strings come from the already-resolved jobs and
+checkpoint paths. The executable must agree across all jobs and with each B envelope's recorded
+Java command; checkpoint directories must agree per case. The summary records only checkpoint
+cases actually used by the session, so pilots retain their single case. These absolute path strings come from the already-resolved jobs and
 are compared without consulting the verifier's filesystem or HOME. The original launch strings
 remain pinned in `launch.json`; retargeting SDKMAN/checkpoint symlinks or moving verification to
 another account does not reinterpret them.

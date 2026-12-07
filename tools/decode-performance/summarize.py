@@ -250,6 +250,10 @@ def summarize(root):
         case, length = scheduled['identity']['cell'].split('/')
         legacy = job['legacy_job']
         executable = recorded_path(job['java_executable'])
+        if scheduled['identity']['arm'] == 'B':
+            command = envelope['legacy_command']
+            check(type(command) is list and command and command[0] == executable,
+                  'envelope Java command differs from job')
         if java_executable is None:
             java_executable = executable
         check(executable == java_executable, 'Java executable changed within session')

@@ -28,6 +28,7 @@ Offline verification and tests (Python 3.9+, no MLX or Java required):
 python3 tools/decode-performance/protocol.py
 python3 scripts/tests/test_decode_performance_protocol.py
 python3 scripts/tests/test_decode_performance_launcher.py  # POSIX host; synthetic workers only
+python3 scripts/tests/test_decode_performance_metrics.py
 ```
 
 Verify the actual selected environment on Apple Silicon macOS before qualification:
@@ -69,15 +70,15 @@ The protocol records the §7 statistical definitions and 160-hour ceiling (48 ba
 96 comparison, 16 shared). This tool does not enforce elapsed deadlines or account for
 device reservations because it executes no measurements.
 
-The statistical definitions remain descriptive text at this preparatory stage. Before
-freeze, implement machine-checkable metric definitions with a summary verifier that
-recomputes aggregates and tests the §7 acceptance rules; editing text alone cannot qualify
-an implementation or change the reviewed measurement contract.
+The digest-pinned `v1/metrics.json` now defines the implemented controlled-headline metrics.
+The offline summary tool recomputes B/P metrics and baseline repeatability, while the paired
+comparison arithmetic has analytic regression tests. Qualification schemas, comparison-worker
+integration, memory/compilation measurements and the full default-decision verifier remain
+freeze gates. These preparatory statistics cannot qualify a model or enable an optimization.
 
-Before baseline collection, WP0 still needs qualified measurement schemas and summary
-verification; dense/quantized/MoE qualification under both requested precision settings;
-separate stock divergence records; metric implementations and verification; the slowest-cell pilot;
-and the unconditional newly dated pairing recheck immediately before the freeze.
+Before baseline collection, WP0 still needs dense/quantized/MoE qualification under both
+requested precision settings; separate stock divergence records; the remaining metric and
+qualification gates; the slowest-cell pilot; and the unconditional newly dated pairing recheck.
 9.0 remains open. Freeze the final identities, schemas and schedules after those gates,
 then collect all four no-change baseline sessions before WP3. Preparatory plans and
 pilots cannot substitute for acceptance sessions. Reuse compatible historical harness
@@ -227,3 +228,87 @@ the child's complete environment.
 
 Exact producer files may contain local paths. Keep originals outside `build/` and checkout
 cleanup; normalize only publication copies with original/representation digests as in 9.0.
+
+## Offline baseline metric verification
+
+`summarize.py` reads complete preparatory B/P output directories, including one-cell pilots.
+It launches no processes or native work and accesses no paths from inside the recorded jobs.
+Generate new plans/jobs with the metric-contract pin; older preparatory directories without
+that pin are rejected. Keep the producer files unchanged and write summaries outside their
+source directories:
+
+```sh
+python3 -I tools/decode-performance/summarize.py session /archive/session-1 \
+  --output /archive/s1.json
+python3 -I tools/decode-performance/summarize.py verify /archive/session-1 /archive/s1.json
+python3 -I tools/decode-performance/summarize.py repeatability \
+  /archive/session-1 /archive/session-2 --output /archive/repeatability.json
+python3 -I tools/decode-performance/summarize.py verify-repeatability \
+  /archive/session-1 /archive/session-2 /archive/repeatability.json
+```
+
+Exit 0 means the descriptive summary was written or verified; exit 1 means invalid or changed
+input, incomplete evidence or an output error. Output creation refuses an existing file or a
+path inside a source directory. Verify checks every recorded byte digest and the exact file
+set. Before creating a summary, it requires exactly `launch.json`, `plan.json` and
+`session-report.json` at the top level, and each scheduled worker's `job.json`,
+`worker-report.json`, `stdout.txt`, `stderr.txt`, `host-before.json`, `host-after.json`, and
+`raw/{job.json,report.json,worker-claim,worker-ready}`. Both legacy markers must name the raw
+worker's PID, and the ready marker must match its adapter/case. Missing files and unknown files
+or directories fail with their paths. Finder metadata such as `.DS_Store` is rejected, including
+when it predates the first summary; keep it outside the captured evidence layout. Missing,
+changed or additional files also fail later verification. JSON duplicate keys, nonfinite values
+and evidence symlinks are rejected.
+Store the summary's digest with the archive: these local digests detect drift against retained
+records, not an operator rewriting both evidence and summary.
+
+Each session summary reconstructs the reviewed schedule from the pinned protocol, then checks
+worker identities/order/predecessors, job/envelope/raw hashes, requested precision, clean code
+identity and the inherited environment snapshot. It records Java version/vendor, Python and
+MLX/MLX-Metal/MLX-LM versions, and the reported device identity, and requires each to be constant
+per runtime within the session. Java flags are omitted from this comparison because they embed
+the per-worker native-cache path; the complete raw reports remain pinned. Java's device record
+contains host facts while Python's contains MLX device facts, so the two are compared separately.
+It validates 26 ordered requests and 128 token
+IDs and strictly increasing host event times per request. Throughput is recomputed as
+`127 / (last event - first event)`. TTFT and full generation match the first and last host events;
+prefill ends at evaluated prefill logits and must precede the first token. Inter-token p50/p90
+use type-7 quantiles of the 127 adjacent event intervals **within each request**. Each worker's
+warm statistic is then the type-7 median of its 20 measured request statistics; first requests
+and warmups are excluded. Summaries retain warm p10/median/p90, the first request separately,
+and worker load time separately. Load time is not compilation cost. Uninstrumented historical
+workers report no allocator/RSS or compilation-startup measurements; those remain unavailable.
+
+B/P ratios are within each complete block and are emitted only when all corresponding request
+token sequences match. Cell B/P quantiles require all six matched blocks. Unmatched blocks
+retain absolute metrics and an explicit mismatch. `metric_definitions` in every session summary
+records each metric's unit, formula and `higher_is_better`: B/P above 1 favors Java for throughput
+and favors Python for the latency metrics.
+Recorded I/O-affected flags and the historical 4-bit/2048 label remain visible. Neither a
+matched token sequence nor transport completeness establishes controlled-logit qualification,
+repeatability, page-cache stability, thermal independence or acceptance-session eligibility.
+
+Repeatability requires sessions 1 and 2 at the same precision, code/protocol/metric contract,
+classpath-file digest, recorded environment and cell scope, from distinct directories. It also
+requires the same per-runtime versions/devices and producer-recorded Java executable and
+checkpoint paths. The executable must agree across all jobs and with each B envelope's recorded
+Java command; checkpoint directories must agree per case. The summary records only checkpoint
+cases actually used by the session, so pilots retain their single case. These absolute path strings come from the already-resolved jobs and
+are compared without consulting the verifier's filesystem or HOME. The original launch strings
+remain pinned in `launch.json`; retargeting SDKMAN/checkpoint symlinks or moving verification to
+another account does not reinterpret them.
+
+Repeatability calculates each session's six-worker Java spread independently, then takes the
+larger spread and the 5% floor for each metric/cell. It retains both sessions and never pools
+their workers. Session identity checks cannot prove that the host was independently reset. Mixed
+precisions, missing blocks and incompatible scopes are rejected; a pilot's thresholds cannot
+substitute for full acceptance sessions.
+
+`metrics.paired_comparison` separately implements the reviewed future X/B arithmetic: six
+within-block ratios per Java arm, their type-7 median, signed improvement/regression in the
+metric's direction, the descriptive `R[AC]/(R[A]*R[C])` interaction, and paired AC/A and AC/C
+medians. It rejects zero denominators and incomplete blocks. Python remains one shared
+reference per block. This arithmetic does not supply comparison workers or make default
+choices. All summary schemas retain `qualification_status: pending` and
+`default_enablement: false`. Budget reconciliation, model qualification, the final pairing
+recheck and freeze review remain required before accepted baseline collection.

@@ -35,6 +35,10 @@ def load_protocol():
         "id": "jmlx-phase9-1-budget-1",
         "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"},
         "experiment ledger binding requires protocol review")
+    contract = protocol['metric_contract']
+    check(contract['source'] == 'tools/decode-performance/v1/metrics.json', 'metric contract path')
+    check(hashlib.sha256((ROOT / contract['source']).read_bytes()).hexdigest() ==
+          contract['sha256'], 'metric contract digest')
     expected = {"workloads.json", "requirements.in", "requirements.lock",
                 "installed-distributions.txt", "installed-source-digests.json"}
     check(set(protocol["inherited_inputs"]) == expected, "inherited input file set")
@@ -86,10 +90,11 @@ def load_protocol():
     return protocol, workloads
 
 
-def session_plan(protocol, workloads, kind, session, precision):
+def session_plan(protocol, workloads, kind, session, precision, *, check_environment=True):
     """Include a session-wide predecessor chain, including across cells and blocks."""
-    check("MLX_DISABLE_COMPILE" not in os.environ,
-          "MLX_DISABLE_COMPILE is present (even empty); unset it before preparing a session")
+    if check_environment:
+        check("MLX_DISABLE_COMPILE" not in os.environ,
+              "MLX_DISABLE_COMPILE is present (even empty); unset it before preparing a session")
     check(kind in ("baseline", "comparison"), "session kind")
     check(type(session) is int and session in (1, 2), "session must be integer 1 or 2")
     check(type(precision) is int and precision in (0, 1), "precision must be integer 0 or 1")
@@ -115,7 +120,8 @@ def session_plan(protocol, workloads, kind, session, precision):
             "protocol_sha256": hashlib.sha256((HERE / "v1/protocol.json").read_bytes()).hexdigest(),
             "limits_seconds": protocol["limits_seconds"][kind],
             "reservation_budget_seconds": protocol["reservation_budget_seconds"],
-            "requests": protocol["requests"], "workers": workers}
+            "requests": protocol["requests"],
+            "metric_contract_sha256": protocol["metric_contract"]["sha256"], "workers": workers}
 
 
 def main():

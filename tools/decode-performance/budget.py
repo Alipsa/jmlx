@@ -93,10 +93,13 @@ class Budget:
 
     def finish(self):
         check(self.entry is not None and self.entry['state'] == 'reserved', 'no active reservation')
-        self.entry['charged_seconds'] = time.monotonic() - self.started
-        self.entry['state'] = 'finished'
-        self.entry['finished_unix'] = time.time()
-        atomic_json(self.path, self.document)
+        entry = {**self.entry, 'charged_seconds': time.monotonic() - self.started,
+                 'state': 'finished', 'finished_unix': time.time()}
+        entries = [entry if previous is self.entry else previous
+                   for previous in self.document['entries']]
+        # Keep the active reservation retryable until durable publication succeeds.
+        atomic_json(self.path, {**self.document, 'entries': entries})
+        self.document['entries'], self.entry = entries, entry
 
     def __exit__(self, exc_type, exc_value, traceback):
         # Never refund in __exit__: an uncertain shutdown must keep the full reservation.

@@ -283,6 +283,62 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual('transport-complete',
                          launcher.launch(retry, starter=self.fake_worker)['status'])
 
+    def test_final_ledger_write_failures_retry_after_normal_worker_completion(self):
+        original_write = budget.atomic_json
+        ledger = Path(self.spec['budget_ledger']).resolve()
+        for variant in ('signal', 'oserror', 'after-replace'):
+            with self.subTest(variant=variant):
+                spec = {**self.spec, 'output': str(self.root / f'finish-{variant}'),
+                        'pilot_cell': 'qwen3-0.6b/32'}
+                attempts = []
+
+                def write(path, value):
+                    if path == ledger and value['entries'][-1]['state'] == 'finished':
+                        attempts.append(value['entries'][-1])
+                        if len(attempts) == 1:
+                            self.assertEqual(
+                                'reserved', protocol.read_json(ledger)['entries'][-1]['state'])
+                            if variant == 'signal':
+                                signal.raise_signal(signal.SIGTERM)
+                            if variant == 'after-replace':
+                                original_write(path, value)
+                            raise OSError('fixture final ledger write failure')
+                    return original_write(path, value)
+
+                signal.signal(signal.SIGTERM, launcher.interrupt)
+                expected = launcher.LauncherInterrupted if variant == 'signal' else OSError
+                with patch.object(budget, 'atomic_json', side_effect=write):
+                    with self.assertRaises(expected):
+                        launcher.launch(spec, starter=self.fake_worker)
+                self.assertEqual(2, len(attempts))
+                entry = protocol.read_json(ledger)['entries'][-1]
+                self.assertEqual('finished', entry['state'])
+                self.assertLess(entry['charged_seconds'], 60)
+                report = protocol.read_json(Path(spec['output']) / 'session-report.json')
+                self.assertEqual('transport-complete', report['status'])
+                self.assertTrue(all(record['status'] == 'transport-complete'
+                                    for record in report['workers']))
+        retry = {**self.spec, 'pilot_cell': 'qwen3-0.6b/32'}
+        self.assertEqual('transport-complete',
+                         launcher.launch(retry, starter=self.fake_worker)['status'])
+
+    def test_failed_finish_keeps_in_memory_reservation_retryable(self):
+        limits = protocol.load_protocol()[0]['reservation_budget_seconds']
+        with budget.Budget(self.spec['budget_ledger'], limits) as journal:
+            reservation = journal.reserve('shared_other', 1860, 'fixture')
+            with patch.object(budget, 'atomic_json', side_effect=OSError('fixture disk full')):
+                with self.assertRaises(OSError):
+                    journal.finish()
+            self.assertIs(reservation, journal.entry)
+            self.assertIs(reservation, journal.document['entries'][-1])
+            self.assertEqual('reserved', reservation['state'])
+            self.assertEqual(1860, reservation['charged_seconds'])
+            self.assertEqual('reserved', protocol.read_json(journal.path)['entries'][-1]['state'])
+            journal.finish()
+            self.assertEqual('finished', journal.entry['state'])
+            self.assertIs(journal.entry, journal.document['entries'][-1])
+            self.assertEqual(journal.document, protocol.read_json(journal.path))
+
     def test_invalid_artifact_map_and_insufficient_budget_create_no_output(self):
         with self.assertRaisesRegex(ValueError, 'artifact_dirs must be an object'):
             launcher.launch({**self.spec, 'artifact_dirs': list(self.spec['artifact_dirs'])})

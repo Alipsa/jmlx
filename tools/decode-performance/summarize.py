@@ -12,6 +12,7 @@ from metrics import METRIC_DEFINITIONS, load_contract, number, quantile, quantil
 from protocol import HERE, check, load_protocol, session_plan
 
 METRICS = tuple(METRIC_DEFINITIONS)
+RAW_FIELDS = ('streaming_decode_tps', 'ttft_s', 'prefill_s', 'full_generation_s')
 
 
 def digest(path):
@@ -34,6 +35,7 @@ def read(path):
         check(math.isfinite(result), f'nonfinite JSON value: {value}')
         return result
 
+    check(not path.is_symlink(), f'evidence symlink: {path.name}')
     return json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=object_pairs,
                       parse_constant=invalid, parse_float=finite_float)
 
@@ -59,7 +61,7 @@ def request_metrics(request, index):
         number(value, 'event time')
     gaps = [number(end - start, 'inter-token interval')
             for start, end in zip(events, events[1:])]
-    result = {key: number(request[key], key) for key in METRICS[:4]}
+    result = {key: number(request[key], key) for key in RAW_FIELDS}
     throughput = number(127 / (events[-1] - events[0]), 'recomputed decode throughput')
     check(math.isclose(result['streaming_decode_tps'], throughput, rel_tol=1e-12, abs_tol=1e-9),
           'decode throughput differs from token event times')
@@ -70,6 +72,43 @@ def request_metrics(request, index):
     result.update(streaming_decode_tps=throughput,
                   inter_token_p50_s=quantile(gaps, .5), inter_token_p90_s=quantile(gaps, .9))
     return result
+
+
+def runtime_identity(worker):
+    runtime = worker['runtime']
+    identity = worker['identity']
+    fields = ('version', 'vendor') if runtime == 'java' else (
+        'version', 'mlx', 'mlx_metal', 'mlx_lm')
+    versions = {key: identity[runtime][key] for key in fields}
+    check(all(type(value) is str and value.strip() for value in versions.values()),
+          f'invalid {runtime} version identity')
+    device = identity['device']
+    check(type(device) is dict and type(device['device_name']) is str and
+          device['device_name'].strip(), f'invalid {runtime} device name')
+    for key in ('memory_size_bytes', 'max_recommended_working_set_bytes'):
+        check(type(device[key]) is int and device[key] >= 0, f'invalid {runtime} device {key}')
+    check(device['memory_size_bytes'] > 0, f'missing {runtime} device memory size')
+    return {'runtime': runtime, 'versions': versions, 'device': device}
+
+
+def resolved_path(value):
+    check(type(value) is str and value.strip(), 'recorded path must be a nonempty string')
+    return str(Path(value).expanduser().resolve())
+
+
+def worker_markers(directory, raw):
+    worker = raw['worker']
+    pid = worker['pid']
+    check(type(pid) is int and pid > 0, 'raw worker PID')
+    for name in ('worker-claim', 'worker-ready'):
+        marker = read(directory / 'raw' / name)
+        fields = {'pid', 'utc'} if name == 'worker-claim' else {'pid', 'utc', 'adapter', 'case'}
+        check(type(marker) is dict and set(marker) == fields and
+              type(marker['pid']) is int and marker['pid'] == pid and
+              type(marker['utc']) is str and marker['utc'].strip(), f'invalid raw {name}')
+        if name == 'worker-ready':
+            check(marker['adapter'] == worker['adapter'] and marker['case'] == worker['case'],
+                  'raw worker-ready identity')
 
 
 def worker_metrics(raw, job):
@@ -92,7 +131,8 @@ def worker_metrics(raw, job):
     check(len(requests) == 26, 'complete first/warmup/measured request set required')
     measurements = [request_metrics(request, index) for index, request in enumerate(requests)]
     check(worker['load_state'] == 'materialized', 'worker load state')
-    return {'identity': job['identity'], 'load_s': number(worker['load_s'], 'load time', zero=True),
+    return {'identity': job['identity'], 'runtime_identity': runtime_identity(worker),
+            'load_s': number(worker['load_s'], 'load time', zero=True),
             'first': measurements[0],
             'warm': {key: quantiles([request[key] for request in measurements[6:]])
                      for key in METRICS},
@@ -100,18 +140,33 @@ def worker_metrics(raw, job):
             'memory': {'status': 'unavailable', 'reason': 'uninstrumented historical workers'}}
 
 
-def inventory(root):
+def inventory(root, worker_count):
+    expected = {'launch.json', 'plan.json', 'session-report.json'}
+    directories = set()
+    for index in range(worker_count):
+        worker = f'worker-{index:03d}'
+        directories.update((worker, f'{worker}/raw'))
+        expected.update(f'{worker}/{name}' for name in
+                        ('job.json', 'worker-report.json', 'stdout.txt', 'stderr.txt',
+                         'host-before.json', 'host-after.json', 'raw/job.json', 'raw/report.json',
+                         'raw/worker-claim', 'raw/worker-ready'))
     files = {}
     for path in sorted(root.rglob('*')):
-        check(not path.is_symlink(), f'evidence symlink: {path.relative_to(root)}')
+        relative = path.relative_to(root).as_posix()
+        check(not path.is_symlink(), f'evidence symlink: {relative}')
         if path.is_file():
-            files[path.relative_to(root).as_posix()] = digest(path)
-    return files
+            check(relative in expected, f'unknown evidence file: {relative}')
+            files[relative] = path
+        else:
+            check(path.is_dir() and relative in directories,
+                  f'unknown evidence directory or special file: {relative}')
+    missing = expected - files.keys()
+    check(not missing, f'missing evidence files: {", ".join(sorted(missing))}')
+    return {name: digest(path) for name, path in files.items()}
 
 
 def summarize(root):
     root = Path(root).resolve()
-    evidence = inventory(root)
     protocol, workloads = load_protocol()
     contract = load_contract()
     launch, plan, report = (read(root / name) for name in
@@ -141,6 +196,13 @@ def summarize(root):
           report['java_classpath_file_sha256'] == plan['java_classpath_file_sha256'],
           'session source identity')
     check(len(report['workers']) == len(expected['workers']), 'complete worker set required')
+    evidence = inventory(root, len(expected['workers']))
+    java_executable = resolved_path(launch['java_executable'])
+    check(type(launch['artifact_dirs']) is dict and
+          set(launch['artifact_dirs']) == {case['name'] for case in workloads['text_cases']},
+          'artifact directory case set')
+    artifact_dirs = {case: resolved_path(path) for case, path in launch['artifact_dirs'].items()}
+    runtime_identities = {}
     metrics, raw_tokens = [], []
     for index, (scheduled, record) in enumerate(zip(expected['workers'], report['workers'])):
         for key, value in scheduled.items():
@@ -180,6 +242,8 @@ def summarize(root):
                   f'host-{when} digest')
         case, length = scheduled['identity']['cell'].split('/')
         legacy = job['legacy_job']
+        check(job['java_executable'] == java_executable and
+              legacy['artifact_dir'] == artifact_dirs[case], 'worker executable/artifact paths')
         check(legacy['adapter'] == 'controlled' and legacy['mode'] == 'headline' and
               legacy['case'] == case and legacy['prompt_length'] == int(length) and
               legacy['precision_env'] == plan['precision_env']['MLX_ENABLE_TF32'] and
@@ -188,7 +252,15 @@ def summarize(root):
               legacy['requests'] == {'first': 1, 'warmups': 5, 'measured': 20} and
               legacy['timeout_s'] == plan['limits_seconds']['worker'], 'legacy workload contract')
         check(read(directory / 'raw/job.json') == legacy, 'legacy job differs from envelope')
+        worker_markers(directory, raw)
         measurement = worker_metrics(raw, job)
+        observed = measurement['runtime_identity']
+        runtime = observed['runtime']
+        if runtime in runtime_identities:
+            same(observed, runtime_identities[runtime],
+                 f'{runtime} runtime/device identity changed within session')
+        else:
+            runtime_identities[runtime] = observed
         measurement['io_affected'] = (measurement['io_affected'] or
                                       scheduled['identity']['cell'] in
                                       workloads['run_policy']['io_affected_cells'])
@@ -215,13 +287,17 @@ def summarize(root):
                        'java_repeatability_spread': {
                            key: spread([worker['warm'][key]['median'] for worker in java])
                            for key in METRICS}}
-    check(evidence == inventory(root), 'evidence changed during summary computation')
+    check(evidence == inventory(root, len(expected['workers'])),
+          'evidence changed during summary computation')
     return {'schema': 'jmlx-decode-performance-summary-1', 'qualification_status': 'pending',
-            'default_enablement': False, 'unavailable_metrics': contract['unavailable_metrics'],
+            'default_enablement': False, 'metric_definitions': contract['metrics'],
+            'unavailable_metrics': contract['unavailable_metrics'],
             'session': plan['session'],
             'precision': launch['precision'], 'git_sha': plan['git_sha'],
             'java_classpath_file_sha256': plan['java_classpath_file_sha256'],
             'environment': {**report['inherited_environment'], **plan['precision_env']},
+            'runtime_identities': runtime_identities, 'java_executable': java_executable,
+            'artifact_dirs': artifact_dirs,
             'protocol_sha256': expected['protocol_sha256'],
             'metric_contract_sha256': expected['metric_contract_sha256'],
             'summary_sources': {name: digest(HERE / name)
@@ -237,7 +313,8 @@ def repeatability(roots):
     first, second = summaries
     check([s['session'] for s in summaries] == [1, 2], 'baseline sessions 1 and 2 required')
     for key in ('precision', 'git_sha', 'protocol_sha256', 'metric_contract_sha256',
-                'java_classpath_file_sha256', 'environment'):
+                'java_classpath_file_sha256', 'environment', 'runtime_identities',
+                'java_executable', 'artifact_dirs'):
         check(first[key] == second[key], f'baseline pair differs: {key}')
     check(first['cells'].keys() == second['cells'].keys(), 'baseline pair cell set differs')
     thresholds = {}

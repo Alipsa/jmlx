@@ -250,14 +250,26 @@ python3 -I tools/decode-performance/summarize.py verify-repeatability \
 Exit 0 means the descriptive summary was written or verified; exit 1 means invalid or changed
 input, incomplete evidence or an output error. Output creation refuses an existing file or a
 path inside a source directory. Verify checks every recorded byte digest and the exact file
-set, including logs, auxiliary raw files and host observations. Missing, changed or additional
-files fail verification. JSON duplicate keys, nonfinite values and evidence symlinks are rejected.
+set. Before creating a summary, it requires exactly `launch.json`, `plan.json` and
+`session-report.json` at the top level, and each scheduled worker's `job.json`,
+`worker-report.json`, `stdout.txt`, `stderr.txt`, `host-before.json`, `host-after.json`, and
+`raw/{job.json,report.json,worker-claim,worker-ready}`. Both legacy markers must name the raw
+worker's PID, and the ready marker must match its adapter/case. Missing files and unknown files
+or directories fail with their paths. Finder metadata such as `.DS_Store` is rejected, including
+when it predates the first summary; keep it outside the captured evidence layout. Missing,
+changed or additional files also fail later verification. JSON duplicate keys, nonfinite values
+and evidence symlinks are rejected.
 Store the summary's digest with the archive: these local digests detect drift against retained
 records, not an operator rewriting both evidence and summary.
 
 Each session summary reconstructs the reviewed schedule from the pinned protocol, then checks
 worker identities/order/predecessors, job/envelope/raw hashes, requested precision, clean code
-identity and the inherited environment snapshot. It validates 26 ordered requests and 128 token
+identity and the inherited environment snapshot. It records Java version/vendor, Python and
+MLX/MLX-Metal/MLX-LM versions, and the reported device identity, and requires each to be constant
+per runtime within the session. Java flags are omitted from this comparison because they embed
+the per-worker native-cache path; the complete raw reports remain pinned. Java's device record
+contains host facts while Python's contains MLX device facts, so the two are compared separately.
+It validates 26 ordered requests and 128 token
 IDs and strictly increasing host event times per request. Throughput is recomputed as
 `127 / (last event - first event)`. TTFT and full generation match the first and last host events;
 prefill ends at evaluated prefill logits and must precede the first token. Inter-token p50/p90
@@ -269,13 +281,19 @@ workers report no allocator/RSS or compilation-startup measurements; those remai
 
 B/P ratios are within each complete block and are emitted only when all corresponding request
 token sequences match. Cell B/P quantiles require all six matched blocks. Unmatched blocks
-retain absolute metrics and an explicit mismatch.
+retain absolute metrics and an explicit mismatch. `metric_definitions` in every session summary
+records each metric's unit, formula and `higher_is_better`: B/P above 1 favors Java for throughput
+and favors Python for the latency metrics.
 Recorded I/O-affected flags and the historical 4-bit/2048 label remain visible. Neither a
 matched token sequence nor transport completeness establishes controlled-logit qualification,
 repeatability, page-cache stability, thermal independence or acceptance-session eligibility.
 
 Repeatability requires sessions 1 and 2 at the same precision, code/protocol/metric contract,
-classpath-file digest, recorded environment and cell scope, from distinct directories. It calculates
+classpath-file digest, recorded environment and cell scope, from distinct directories. It also
+requires the same per-runtime versions/devices, resolved Java executable and resolved artifact
+directory map. Each job's executable and artifact paths must match that launch specification.
+Path resolution does not open or execute the recorded JDK or checkpoints; retain their producer
+path context when verifying archived runs. It calculates
 each session's six-worker Java spread independently, then takes the larger spread and the 5%
 floor for each metric/cell.
 It retains both sessions and never pools their workers. Session identity checks cannot prove

@@ -84,7 +84,21 @@ class SummaryTest(unittest.TestCase):
         job = protocol.read_json(path)
         raw_path = path.parent / 'raw/report.json'
         raw = protocol.read_json(raw_path)
-        raw['worker'].update(load_s=2.0, load_state='materialized')
+        raw['worker'].update(load_s=2.0, load_state='materialized', pid=12345)
+        runtime = raw['worker']['runtime']
+        versions = ({'version': '25.0.1', 'vendor': 'Fixture JDK',
+                     'flags': '-Djmlx.native.cache.path=' + str(path.parent / 'native-cache')}
+                    if runtime == 'java' else
+                    {'version': '3.12.8', 'venv': '/fixture/venv', 'mlx': '0.32.4',
+                     'mlx_metal': '0.32.4', 'mlx_lm': '0.32.2'})
+        raw['worker']['identity'][runtime] = versions
+        raw['worker']['identity']['device'] = {
+            'device_name': 'Mac-fixture' if runtime == 'java' else 'MLX-fixture',
+            'memory_size_bytes': 17179869184, 'max_recommended_working_set_bytes': 0}
+        marker = {'pid': 12345, 'utc': '2026-12-07T21:00:00Z'}
+        budget.atomic_json(path.parent / 'raw/worker-claim', marker)
+        budget.atomic_json(path.parent / 'raw/worker-ready',
+                           {**marker, 'case': job['legacy_job']['case'], 'adapter': 'controlled'})
         raw['worker']['identity']['io_affected'] = False
         block = job['identity']['block']
         base = block ** job['session'] * 10 if job['identity']['arm'] == 'B' else 10
@@ -111,18 +125,19 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual('transport-complete', report['status'])
         return Path(spec['output']).resolve()
 
-    def rewire_raw(self, root, mutate):
-        raw_path = root / 'worker-000/raw/report.json'
+    def rewire_raw(self, root, mutate, index=0):
+        worker_dir = root / f'worker-{index:03d}'
+        raw_path = worker_dir / 'raw/report.json'
         raw = protocol.read_json(raw_path)
         mutate(raw)
         budget.atomic_json(raw_path, raw)
-        envelope_path = root / 'worker-000/worker-report.json'
+        envelope_path = worker_dir / 'worker-report.json'
         envelope = protocol.read_json(envelope_path)
         envelope['raw_report_sha256'] = worker.digest(raw_path)
         budget.atomic_json(envelope_path, envelope)
         report_path = root / 'session-report.json'
         report = protocol.read_json(report_path)
-        report['workers'][0]['worker_report_sha256'] = worker.digest(envelope_path)
+        report['workers'][index]['worker_report_sha256'] = worker.digest(envelope_path)
         budget.atomic_json(report_path, report)
 
     def test_event_derived_metrics_and_warm_only_statistics(self):
@@ -160,6 +175,164 @@ class SummaryTest(unittest.TestCase):
         baseline = summarize.summarize(root)
         with patch.dict(os.environ, {'MLX_DISABLE_COMPILE': '1', 'MLX_ENABLE_TF32': '0'}):
             self.assertEqual(baseline, summarize.summarize(root))
+
+    def test_summary_retains_runtime_versions_devices_and_metric_directions(self):
+        root = self.session()
+        result = summarize.summarize(root)
+        identities = result['runtime_identities']
+        self.assertEqual({'version': '25.0.1', 'vendor': 'Fixture JDK'},
+                         identities['java']['versions'])
+        self.assertEqual('0.32.4', identities['python']['versions']['mlx'])
+        self.assertEqual('Mac-fixture', identities['java']['device']['device_name'])
+        self.assertEqual('MLX-fixture', identities['python']['device']['device_name'])
+        self.assertEqual(str(Path(self.spec['java_executable']).resolve()),
+                         result['java_executable'])
+        self.assertEqual({name: str(self.root.resolve()) for name in self.spec['artifact_dirs']},
+                         result['artifact_dirs'])
+        self.assertTrue(result['metric_definitions']['streaming_decode_tps']['higher_is_better'])
+        for name in ('ttft_s', 'prefill_s', 'full_generation_s',
+                     'inter_token_p50_s', 'inter_token_p90_s'):
+            self.assertFalse(result['metric_definitions'][name]['higher_is_better'])
+            self.assertEqual('seconds', result['metric_definitions'][name]['unit'])
+
+    def test_runtime_or_device_drift_within_one_session_is_rejected(self):
+        root = self.session()
+        originals = {i: protocol.read_json(root / f'worker-{i:03d}/raw/report.json')
+                     for i in range(12)}
+        for runtime, index in (('java', 0), ('python', 1)):
+            for field in ('version', 'device_name', 'memory_size_bytes'):
+                with self.subTest(runtime=runtime, field=field):
+                    def mutate(raw):
+                        identity = raw['worker']['identity']
+                        if field == 'version':
+                            identity[runtime][field] = 'different-version'
+                        else:
+                            identity['device'][field] = ('DifferentHost' if field == 'device_name'
+                                                         else 34359738368)
+                    self.rewire_raw(root, mutate, index)
+                    with self.assertRaisesRegex(ValueError, 'identity changed within session'):
+                        summarize.summarize(root)
+                    self.rewire_raw(root, lambda raw: raw.update(copy.deepcopy(originals[index])),
+                                    index)
+
+    def test_repeatability_rejects_different_runtime_versions_and_devices(self):
+        first, second = self.session('first'), self.session('second', session=2)
+        originals = {i: protocol.read_json(second / f'worker-{i:03d}/raw/report.json')
+                     for i in range(12)}
+        variants = [('java', 'version'), ('java', 'vendor'),
+                    ('python', 'version'), ('python', 'mlx'), ('python', 'mlx_metal'),
+                    ('python', 'mlx_lm'), ('java', 'device_name'), ('python', 'device_name'),
+                    ('java', 'memory_size_bytes'), ('python', 'memory_size_bytes')]
+        for runtime, field in variants:
+            with self.subTest(runtime=runtime, field=field):
+                for index, original in originals.items():
+                    def mutate(raw):
+                        raw.update(copy.deepcopy(original))
+                        if raw['worker']['runtime'] != runtime:
+                            return
+                        identity = raw['worker']['identity']
+                        if field in ('device_name', 'memory_size_bytes'):
+                            identity['device'][field] = ('DifferentHost' if field == 'device_name'
+                                                         else 34359738368)
+                        else:
+                            identity[runtime][field] = (
+                                '21.0.9' if field == 'version' else 'different')
+                    self.rewire_raw(second, mutate, index)
+                # Each changed session is homogeneous, but it is not the same runtime/host pair.
+                summarize.summarize(second)
+                with self.assertRaisesRegex(
+                        ValueError, 'baseline pair differs: runtime_identities'):
+                    summarize.repeatability([first, second])
+
+    def rewire_job(self, root, index, mutate):
+        directory = root / f'worker-{index:03d}'
+        path = directory / 'job.json'
+        job = protocol.read_json(path)
+        mutate(job)
+        budget.atomic_json(path, job)
+        budget.atomic_json(directory / 'raw/job.json', job['legacy_job'])
+        envelope_path = directory / 'worker-report.json'
+        envelope = protocol.read_json(envelope_path)
+        envelope['job_sha256'] = worker.digest(path)
+        budget.atomic_json(envelope_path, envelope)
+        report_path = root / 'session-report.json'
+        report = protocol.read_json(report_path)
+        report['workers'][index].update(job_sha256=worker.digest(path),
+                                        worker_report_sha256=worker.digest(envelope_path))
+        budget.atomic_json(report_path, report)
+
+    def test_repeatability_rejects_different_executable_or_artifact_paths(self):
+        first = self.session('first')
+        for field in ('java_executable', 'artifact_dirs'):
+            with self.subTest(field=field):
+                second = self.session(field, session=2)
+                path = second / 'launch.json'
+                launch = protocol.read_json(path)
+                if field == 'java_executable':
+                    launch[field] = '/different-jdk/bin/java'
+                else:
+                    launch[field] = {case: '/different-artifacts/' + case
+                                     for case in launch[field]}
+                budget.atomic_json(path, launch)
+                for index in range(12):
+                    def mutate(job):
+                        if field == 'java_executable':
+                            job[field] = launch[field]
+                        else:
+                            case = job['legacy_job']['case']
+                            job['legacy_job']['artifact_dir'] = launch[field][case]
+                    self.rewire_job(second, index, mutate)
+                summarize.summarize(second)
+                with self.assertRaisesRegex(ValueError, 'baseline pair differs: ' + field):
+                    summarize.repeatability([first, second])
+
+    def test_equivalent_spec_paths_are_resolved_before_comparison(self):
+        first, second = self.session('first'), self.session('second', session=2)
+        alias = self.root / 'artifact-alias'
+        alias.symlink_to(self.root.resolve(), target_is_directory=True)
+        path = second / 'launch.json'
+        launch = protocol.read_json(path)
+        launch['artifact_dirs'] = {case: str(alias) for case in launch['artifact_dirs']}
+        budget.atomic_json(path, launch)
+        summarize.repeatability([first, second])
+
+    def test_unknown_files_are_rejected_before_first_summary(self):
+        root = self.session()
+        for relative in ('.DS_Store', 'worker-000/.DS_Store', 'worker-000/raw/.DS_Store',
+                         'worker-000/raw/report.json.tmp.12345', 'stray.txt'):
+            with self.subTest(relative=relative):
+                path = root / relative
+                path.touch()
+                with self.assertRaisesRegex(ValueError, 'unknown evidence file: '):
+                    summarize.summarize(root)
+                path.unlink()
+        (root / 'unexpected-directory').mkdir()
+        with self.assertRaisesRegex(ValueError, 'unknown evidence directory'):
+            summarize.summarize(root)
+
+    def test_legacy_claim_and_ready_markers_are_required_and_checked(self):
+        root = self.session()
+        for marker in ('worker-claim', 'worker-ready'):
+            path = root / 'worker-000/raw' / marker
+            original = path.read_bytes()
+            with self.subTest(marker=marker, problem='missing'):
+                path.unlink()
+                with self.assertRaisesRegex(ValueError, 'missing evidence files'):
+                    summarize.summarize(root)
+                path.write_bytes(original)
+            with self.subTest(marker=marker, problem='pid'):
+                record = protocol.read_json(path)
+                record['pid'] += 1
+                budget.atomic_json(path, record)
+                with self.assertRaisesRegex(ValueError, 'invalid raw ' + marker):
+                    summarize.summarize(root)
+                path.write_bytes(original)
+
+    def test_raw_metric_fields_are_independent_of_definition_order(self):
+        root = self.session()
+        expected = summarize.summarize(root)
+        with patch.object(summarize, 'METRICS', tuple(reversed(summarize.METRICS))):
+            self.assertEqual(expected, summarize.summarize(root))
 
     def test_request_inter_token_quantiles_precede_worker_medians(self):
         root = self.session()

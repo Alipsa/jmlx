@@ -68,3 +68,17 @@ req/plans/evidence/rc3-final-review-2026-11-23/portal-usage-center-2026-12-05.tx
 
 # Preserve completed Central publication evidence and the exact owner-accepted bytes.
 req/plans/evidence/central-publication-2026-12-05/** -text
+
+# Preserve Phase 9 preparatory source responses and normalized evidence bytes.
+req/plans/evidence/phase9-0-2026-12-06/** -text
+
+# Keep the versioned Phase 9.1 input copies byte-identical to their source pins.
+tools/decode-performance/v1/** -text
+# The planner also hashes these frozen source files; protect both sides of the comparison.
+tools/decode-baseline/requirements.in -text
+tools/decode-baseline/requirements.lock -text
+tools/decode-baseline/installed-distributions.txt -text
+tools/decode-baseline/installed-source-digests.json -text
+tools/decode-baseline/verify.sh -text
+tools/decode-baseline/worker.py -text
+tools/decode-baseline/controlled.py -text

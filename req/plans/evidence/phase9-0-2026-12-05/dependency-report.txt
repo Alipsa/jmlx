@@ -1,0 +1,16 @@
+>>> Checking Gradle plugins...
+WARNING: Gradle plugin com.diffplug.spotless: could not parse the currently pinned version -- the declaration format may have changed
+>>>
+>>> Checking Maven Central dependencies...
+>>> org.junit.jupiter:junit-jupiter-api: 6.1.3 -> 6.2.0-M1 available
+WARNING: com.puppycrawl.tools:checkstyle: could not parse the currently pinned version -- the declaration format may have changed
+>>>
+>>> Checking Gradle wrapper...
+>>> Gradle wrapper: 9.9.0 -> 9.9.3 available
+>>>
+>>> Checking mlx-metal (native/ dependency, pinned in scripts/bootstrap-native.sh)...
+>>> mlx-metal: 0.32.4 -> 0.32.5 available
+>>> Looking for the mlx-c tag that pins MLX v0.32.5 (mlx-c's own CMakeLists.txt GIT_TAG, req/plans/initial-plan.md Decision 9)...
+WARNING: mlx-c: no tag found whose CMakeLists.txt pins MLX v0.32.5 -- mlx-c's own release may simply lag the new MLX version yet; check https://github.com/ml-explore/mlx-c manually
+>>>
+>>> Updates are available -- see above.

@@ -1,0 +1,165 @@
+{
+  "schema": "jmlx-decode-performance-protocol-1",
+  "status": "preparatory-unfrozen",
+  "budget_ledger": {
+    "id": "jmlx-phase9-1-budget-1",
+    "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"
+  },
+  "inherited_inputs": {
+    "workloads.json": {
+      "source": "tools/decode-baseline/workloads.json",
+      "sha256": "e8c7730178a2e8f1bf1ace461db14119d2394fff4f60fa90deca34ef4857a270"
+    },
+    "requirements.in": {
+      "source": "tools/decode-baseline/requirements.in",
+      "sha256": "02d4045e2db76688875aece4ab83ac0faec96b4d17a67e62e20f76e0ec62968f"
+    },
+    "requirements.lock": {
+      "source": "tools/decode-baseline/requirements.lock",
+      "sha256": "8e56ac47ec41cd837905d72b2e780ef3138ef2e28a72b5ad92af100acb2c8ea3"
+    },
+    "installed-distributions.txt": {
+      "source": "tools/decode-baseline/installed-distributions.txt",
+      "sha256": "ca1ee5cae448d42093d7bdfa8dc267051b966d30335d7d50c02078ee2a692d7a"
+    },
+    "installed-source-digests.json": {
+      "source": "tools/decode-baseline/installed-source-digests.json",
+      "sha256": "6d56adcfe9f3434e343e4c403fa0240ce44d26974a31eb5341fd00f33c13fd9d"
+    }
+  },
+  "reference_environment": {
+    "selection": "reuse-verified-8.2",
+    "python": "tools/decode-baseline/.venv/bin/python",
+    "verification": "tools/decode-baseline/verify.sh",
+    "verification_sha256": "61343400359f1be1d8147eb2ac49b10db4fdbda04a7ad4a065ab216001fbc9d0",
+    "mlx": "0.32.4",
+    "mlx-metal": "0.32.4",
+    "mlx-lm": "0.32.2"
+  },
+  "precision_modes": [
+    1,
+    0
+  ],
+  "requests": {
+    "first": 1,
+    "warmup": 5,
+    "measured": 20,
+    "emitted_tokens": 128
+  },
+  "prompt_lengths": [
+    32,
+    512,
+    2048
+  ],
+  "blocks": 6,
+  "sessions_per_mode": 2,
+  "baseline_orders": [
+    [
+      "B",
+      "P"
+    ],
+    [
+      "P",
+      "B"
+    ],
+    [
+      "B",
+      "P"
+    ],
+    [
+      "P",
+      "B"
+    ],
+    [
+      "B",
+      "P"
+    ],
+    [
+      "P",
+      "B"
+    ]
+  ],
+  "comparison_orders": [
+    [
+      "B",
+      "A",
+      "C",
+      "AC",
+      "P"
+    ],
+    [
+      "A",
+      "C",
+      "AC",
+      "P",
+      "B"
+    ],
+    [
+      "C",
+      "AC",
+      "P",
+      "B",
+      "A"
+    ],
+    [
+      "AC",
+      "P",
+      "B",
+      "A",
+      "C"
+    ],
+    [
+      "P",
+      "B",
+      "A",
+      "C",
+      "AC"
+    ],
+    [
+      "P",
+      "AC",
+      "C",
+      "A",
+      "B"
+    ]
+  ],
+  "session_2": {
+    "reverse_cells": true,
+    "reverse_each_block": true
+  },
+  "limits_seconds": {
+    "baseline": {
+      "worker": 1800,
+      "cell": 14400,
+      "session": 43200
+    },
+    "comparison": {
+      "worker": 3600,
+      "cell": 28800,
+      "session": 86400
+    }
+  },
+  "reservation_budget_seconds": {
+    "baseline": 172800,
+    "comparison": 345600,
+    "shared_other": 57600,
+    "total": 576000
+  },
+  "statistics": {
+    "quantiles": "type-7",
+    "worker_statistic": "median of 20 measured requests; recorded peak for peak-only fields",
+    "direct_ratio": "within-block X/B; type-7 median of six ratios per cell/session",
+    "baseline_spread": "(type7P90(B[1..6])-type7P10(B[1..6]))/type7Median(B[1..6])",
+    "threshold": "max(0.05, larger spread of the two baseline sessions in the same precision mode)",
+    "interaction": "R[AC]/(R[A]*R[C]); also report within-block AC/A and AC/C medians",
+    "pool_sessions": false
+  },
+  "remaining_gates": [
+    "reviewed append-only budget reconciliation and journal history verification before frozen sessions",
+    "qualified measurement schemas, summary verification and comparison-arm integration; baseline transport is implemented",
+    "dense, quantized and MoE controlled qualification in both precision modes; stock divergence separately",
+    "slowest-cell pilot and budget review",
+    "newly dated unconditional pairing recheck immediately before freeze; 9.0 closure and final identity",
+    "freeze review, then four complete no-optimization baseline sessions"
+  ]
+}

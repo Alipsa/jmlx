@@ -155,7 +155,8 @@ one.
 Maven/plugin versions for every project's resolved configurations and the wrapper; pre-release
 candidates are only offered for dependencies already on a pre-release. It does not see the
 `google-java-format` version (Spotless resolves it on its own) or the duplicated pins in
-`buildSrc/build.gradle`, so bump those by hand alongside the catalog.
+`buildSrc/build.gradle`, so bump those by hand alongside the catalog. Run
+`scripts/checkDependencies.zsh` to check those duplicated pins for drift.
 
 ## Build, test, run
 

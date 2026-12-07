@@ -20,6 +20,7 @@ import protocol
 import worker
 
 OBSERVE = launcher.observe
+CHECKOUT_IDENTITY = launcher.checkout_identity
 
 
 class LauncherTest(unittest.TestCase):
@@ -36,6 +37,9 @@ class LauncherTest(unittest.TestCase):
                                        if k != 'MLX_DISABLE_COMPILE'}, clear=True)
         self.environment.start()
         self.addCleanup(self.environment.stop)
+        identity = patch.object(launcher, 'checkout_identity', return_value='fixture-head')
+        identity.start()
+        self.addCleanup(identity.stop)
         runtime = patch.object(launcher, 'preflight_runtime')
         runtime.start()
         self.addCleanup(runtime.stop)
@@ -280,7 +284,7 @@ class LauncherTest(unittest.TestCase):
             launcher.launch({**self.spec, 'artifact_dirs': list(self.spec['artifact_dirs'])})
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
         with budget.Budget(self.spec['budget_ledger'], limits) as journal:
-            journal.reserve('shared_other', limits['shared_other'] - 1799, 'previous')
+            journal.reserve('shared_other', limits['shared_other'] - 1859, 'previous')
             journal.entry['state'] = 'finished'
             budget.atomic_json(journal.path, journal.document)
         with self.assertRaisesRegex(ValueError, 'insufficient for one worker'):
@@ -322,9 +326,7 @@ class LauncherTest(unittest.TestCase):
                     'DYLD_INSERT_LIBRARIES': '/fixture/injected.dylib',
                     'VECLIB_MAXIMUM_THREADS': '1', 'OMP_NUM_THREADS': '2',
                     'HF_HUB_OFFLINE': '1', 'UNRELATED_TEST_SETTING': 'omit'}
-        sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-        with patch.dict(os.environ, settings), \
-                patch.object(launcher.subprocess, 'check_output', return_value=sha):
+        with patch.dict(os.environ, settings):
             report = launcher.launch(self.spec, starter=self.fake_worker)
         for name, value in settings.items():
             if name == 'UNRELATED_TEST_SETTING':
@@ -382,7 +384,7 @@ class LauncherTest(unittest.TestCase):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
         ledger = Path(self.spec['budget_ledger'])
         with budget.Budget(ledger, limits) as journal:
-            journal.reserve('shared_other', limits['shared_other'] - 1800, 'earlier-run')
+            journal.reserve('shared_other', limits['shared_other'] - 1860, 'earlier-run')
             # Fixture for a previous normally completed long reservation, without waiting hours.
             journal.entry['state'] = 'finished'
             budget.atomic_json(ledger, journal.document)
@@ -393,7 +395,7 @@ class LauncherTest(unittest.TestCase):
             return 5
 
         launcher.launch(self.spec, starter=observe, clock=lambda: 100.0)
-        self.assertEqual([1900.0], deadlines)
+        self.assertEqual([1960.0], deadlines)
         self.assertEqual(2, len(protocol.read_json(ledger)['entries']))
 
     def test_compile_override_refused_by_supervisor_and_worker(self):
@@ -499,10 +501,54 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual('incomplete', report['status'])
         self.assertEqual('not-started', report['workers'][1]['status'])
 
-    def test_signals_kill_worker_and_finalize_elapsed_charge(self):
+    def test_checkout_preflight_rejects_dirty_or_failed_status_before_reservation(self):
+        for status in (' M tracked-file\n', subprocess.CalledProcessError(128, 'git status')):
+            with self.subTest(status=status), \
+                    patch.object(launcher, 'checkout_identity', side_effect=CHECKOUT_IDENTITY), \
+                    patch.object(launcher.subprocess, 'check_output',
+                                 side_effect=['fixture-head', status]) as git:
+                with self.assertRaises((ValueError, subprocess.CalledProcessError)):
+                    launcher.launch(self.spec, starter=self.fake_worker)
+                self.assertEqual(['git', '-C', str(ROOT), 'status', '--porcelain'],
+                                 git.call_args.args[0])
+                self.assertFalse(Path(self.spec['output']).exists())
+                self.assertFalse(Path(self.spec['budget_ledger']).exists())
+        with patch.object(launcher.subprocess, 'check_output', side_effect=['fixture-head', '']):
+            self.assertEqual('fixture-head', CHECKOUT_IDENTITY())
+
+    def test_signal_during_spawn_is_deferred_until_child_can_be_killed(self):
         for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             with self.subTest(signum=signum):
-                directory = self.root / str(signum)
+                directory = self.root / f'spawn-{signum}'
+                directory.mkdir()
+                path = directory / 'job.json'
+                budget.atomic_json(path, {'precision_env': {'MLX_ENABLE_TF32': '0'}})
+                previous = signal.getsignal(signum)
+                with patch.object(launcher.subprocess, 'Popen') as popen, \
+                        patch.object(launcher.os, 'killpg') as killpg:
+                    process = popen.return_value
+                    process.pid = 12345
+                    process.wait.return_value = -signal.SIGKILL
+
+                    def spawn(*args, **kwargs):
+                        signal.raise_signal(signum)
+                        # The signal must return here, allowing Popen to return the handle.
+                        return process
+
+                    popen.side_effect = spawn
+                    with self.assertRaises(launcher.LauncherInterrupted) as interrupted:
+                        launcher.execute(path, time.monotonic() + 5)
+                    self.assertEqual(signum, interrupted.exception.signum)
+                    killpg.assert_called_once_with(12345, signal.SIGKILL)
+                    process.wait.assert_called_once_with(timeout=5)
+                self.assertEqual(previous, signal.getsignal(signum))
+
+    def test_signals_kill_worker_and_finalize_elapsed_charge(self):
+        scenarios = [(signum, ignored) for signum in
+                     (signal.SIGTERM, signal.SIGHUP, signal.SIGINT) for ignored in (False, True)]
+        for signum, ignored in scenarios:
+            with self.subTest(signum=signum, inherited_sigint_ignored=ignored):
+                directory = self.root / f'{signum}-{ignored}'
                 directory.mkdir()
                 heartbeat = directory / 'heartbeat'
                 (directory / 'worker.py').write_text(
@@ -520,6 +566,7 @@ class LauncherTest(unittest.TestCase):
                     'import sys,time\nfrom pathlib import Path\nfrom unittest.mock import patch\n'
                     'sys.path.insert(0,' + repr(str(protocol.HERE)) + ')\nimport launcher\n'
                     'launcher.preflight_runtime=lambda protocol: None\n'
+                    'launcher.checkout_identity=lambda: "fixture-head"\n'
                     'launcher.canonical_ledger=lambda protocol: Path(' +
                     repr(spec['budget_ledger']) + ').resolve()\n'
                     'launcher.observe=lambda deadline: []\n'
@@ -529,8 +576,13 @@ class LauncherTest(unittest.TestCase):
                     '  return launcher.execute(path,deadline)\n'
                     'launcher.launch=lambda spec: original(spec,starter=starter)\n'
                     'sys.exit(launcher.main())\n', encoding='utf-8')
-                process = subprocess.Popen([sys.executable, '-I', str(driver), str(spec_path)],
-                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                argv = [sys.executable, '-I', str(driver), str(spec_path)]
+                if ignored:
+                    # exec preserves SIG_IGN, just as a non-interactive shell background job does.
+                    argv = [sys.executable, '-I', '-c',
+                            'import os,signal,sys; signal.signal(signal.SIGINT,signal.SIG_IGN); '
+                            'os.execv(sys.argv[1],sys.argv[1:])', *argv]
+                process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
                 try:
                     deadline = time.monotonic() + 10
                     while not heartbeat.exists() and process.poll() is None:
@@ -539,7 +591,7 @@ class LauncherTest(unittest.TestCase):
                     self.assertTrue(heartbeat.exists())
                     process.send_signal(signum)
                     _, stderr = process.communicate(timeout=10)
-                    self.assertEqual(130, process.returncode, stderr.decode())
+                    self.assertEqual(128 + signum, process.returncode, stderr.decode())
                     previous = heartbeat.read_bytes()
                     time.sleep(.1)
                     self.assertEqual(previous, heartbeat.read_bytes())

@@ -121,7 +121,9 @@ python3 -I tools/decode-performance/launcher.py /path/to/preparatory-spec.json
 
 This command reserves the host and may run for hours. It is not run by builds or CI.
 Exit 0 means transport-complete, 1 means setup/uncertain-supervisor failure, and 2 means
-an incomplete worker session. None means model qualification or baseline acceptance.
+an incomplete worker session. Interruptions exit with 128 plus the received signal number:
+130 for SIGINT, 143 for SIGTERM and 129 for SIGHUP. None means model qualification
+or baseline acceptance.
 
 The launcher reconstructs the canonical baseline order from the protocol instead of
 trusting a supplied worker list. A selected pilot cell starts with a null predecessor;
@@ -133,7 +135,9 @@ independently hash consumed checkpoint bytes and retain their original job/repor
 The planner verifies the frozen Python worker-source digests. Session plans, jobs and
 session reports record the launcher's HEAD and the SHA-256 of the classpath file;
 job creation refuses a changed classpath file. Raw reports from either runtime must
-record that same HEAD and `dirty: false`. Build the Java worker from the clean checkout
+record that same HEAD and `dirty: false`. Before reserving budget, the supervisor also
+runs its own checked `git status --porcelain`, rejecting dirty state or a failed status
+command independently of the frozen workers. Build the Java worker from the clean checkout
 before launching. The classpath-file digest identifies the selected paths, not their
 compiled contents; it does not prove that those classes were rebuilt from HEAD.
 
@@ -164,9 +168,15 @@ not a fresh full allowance. At expiration the supervisor kills the entire worker
 group, waits at most five seconds for reaping and stops the session. Cleanup and persistence
 time are charged too; an overrun cannot create additional budget. Unconfirmed termination
 leaves a full outstanding reservation and incomplete evidence. SIGTERM and SIGHUP
-become interruptions so the same group cleanup runs as for Ctrl-C. A confirmed kill
-and reap finalizes actual elapsed time, including on interruption; cleanup failure
+become interruptions so the same group cleanup runs as for Ctrl-C. SIGINT handling is
+installed explicitly even when the launcher inherits an ignored SIGINT. Signals during
+process creation are deferred in Python until the child handle is available for cleanup;
+the OS signal mask is unchanged. A confirmed kill and reap finalizes actual elapsed
+time, including on interruption; cleanup failure
 retains the full reservation. Normal worker exit also kills any remaining group members.
+On normal exit, Python reaps the group leader before this kill. We accept the small race
+where an empty group's ID could be reused by an unrelated new session between those
+operations; the process-group kill could then reach that session.
 
 The journal lock excludes concurrent supervisors using the same ledger. A full bounded
 reservation is fsynced before any fork; normal completion replaces that charge with actual
@@ -174,9 +184,8 @@ elapsed wall time. One-cell pilots reserve at most the four-hour cell limit; ful
 sessions reserve at most the twelve-hour session limit, capped by remaining budget.
 Setup and persistence exceptions between workers finalize the elapsed charge too;
 this requires the journal update to succeed. A launch requires at least one full
-historical worker allowance (1800 seconds) remaining before reserving any budget.
-Budget refusal creates no output directory.
-A crash leaves the full charge in place, so the next run cannot silently
+worker allowance including supervisor grace (1860 seconds) remaining before reserving
+any budget. Budget refusal creates no output directory. A crash leaves the full charge in place, so the next run cannot silently
 refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
 the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
 lost journal history invalidates cumulative budget accounting. Review an explicit amendment

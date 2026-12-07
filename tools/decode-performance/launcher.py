@@ -1,6 +1,7 @@
 """Opt-in POSIX preparatory B/P launcher; no qualified baseline or comparison arms yet."""
 
 import argparse
+from contextlib import contextmanager
 import math
 import os
 from pathlib import Path
@@ -53,20 +54,45 @@ def execute(job_path, deadline):
     check(time.monotonic() < deadline, 'deadline exhausted before process start')
     with (job_path.parent / 'stdout.txt').open('xb') as stdout, \
             (job_path.parent / 'stderr.txt').open('xb') as stderr:
-        process = subprocess.Popen([sys.executable, '-I', str(HERE / 'worker.py'), str(job_path)],
-                                   env=environment, cwd=ROOT, stdout=stdout, stderr=stderr,
-                                   start_new_session=True)
+        process = None
         try:
+            # Defer Python handlers, not the OS signal mask: children keep normal masks.
+            with deferred_interrupts() as pending:
+                process = subprocess.Popen(
+                    [sys.executable, '-I', str(HERE / 'worker.py'), str(job_path)],
+                    env=environment, cwd=ROOT, stdout=stdout, stderr=stderr,
+                    start_new_session=True)
+            if pending:
+                raise LauncherInterrupted(pending[0])
             code = process.wait(timeout=max(0, deadline - time.monotonic()))
         except BaseException:
-            terminate(process)
+            if process is not None:
+                terminate(process)
             raise
         terminate(process)
         return code
 
 
+@contextmanager
+def deferred_interrupts():
+    """Record interruption during spawn until the caller owns the child handle."""
+    pending = []
+    previous = {}
+
+    def defer(signum, frame):
+        pending.append(signum)
+
+    try:
+        for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            previous[signum] = signal.signal(signum, defer)
+        yield pending
+    finally:
+        for signum, handler in previous.items():
+            signal.signal(signum, handler)
+
+
 def terminate(process):
-    """Kill remaining group members and confirm that the envelope was reaped."""
+    """Kill remaining group members and reap; normal-exit PGID reuse race is accepted."""
     try:
         try:
             os.killpg(process.pid, signal.SIGKILL)
@@ -78,8 +104,23 @@ def terminate(process):
             'worker termination unconfirmed; full reservation retained') from exc
 
 
+class LauncherInterrupted(KeyboardInterrupt):
+    def __init__(self, signum):
+        super().__init__(f'launcher received signal {signum}')
+        self.signum = signum
+
+
 def interrupt(signum, frame):
-    raise KeyboardInterrupt(f'launcher received signal {signum}')
+    raise LauncherInterrupted(signum)
+
+
+def checkout_identity():
+    sha = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    status = subprocess.check_output(
+        ['git', '-C', str(ROOT), 'status', '--porcelain'], text=True)
+    check(not status.strip(), 'launcher checkout is dirty')
+    return sha
 
 
 def validate_report(path, job, returncode):
@@ -172,8 +213,7 @@ def prepare(spec):
     plan['workers'] = selected
     plan['purpose'] = 'preparatory'
     plan['qualification_status'] = 'pending'
-    plan['git_sha'] = subprocess.check_output(
-        ['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    plan['git_sha'] = checkout_identity()
     plan['java_classpath_file_sha256'] = digest(
         Path(spec['java_classpath_file']).expanduser().resolve())
     return protocol, plan, output, ledger
@@ -226,7 +266,8 @@ def launch(spec, starter=execute, clock=time.monotonic):
         worker_in_flight = False
         try:
             reservation = budget.reserve('shared_other', maximum, output,
-                                         minimum=plan['limits_seconds']['worker'])
+                                         minimum=plan['limits_seconds']['worker'] +
+                                         WORKER_GRACE_SECONDS)
             output.mkdir(parents=True, exist_ok=False)
             session_deadline = started + reservation['reserved_seconds']
             atomic_json(output / 'launch.json', spec)
@@ -311,14 +352,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('spec', type=Path)
     args = parser.parse_args()
-    for signum in (signal.SIGTERM, signal.SIGHUP):
+    for signum in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
         signal.signal(signum, interrupt)
     try:
         result = launch(read_json(args.spec))
         return 0 if result['status'] == 'transport-complete' else 2
     except KeyboardInterrupt as exc:
         print(f'INTERRUPTED: {exc}', file=sys.stderr)
-        return 130
+        return 128 + (exc.signum if isinstance(exc, LauncherInterrupted) else signal.SIGINT)
     except (ValueError, KeyError, TypeError, OSError, RuntimeError,
             subprocess.SubprocessError) as exc:
         print(f'FAILED: {exc}', file=sys.stderr)

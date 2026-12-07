@@ -187,8 +187,7 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual('MLX-fixture', identities['python']['device']['device_name'])
         self.assertEqual(str(Path(self.spec['java_executable']).resolve()),
                          result['java_executable'])
-        self.assertEqual({name: str(self.root.resolve()) for name in self.spec['artifact_dirs']},
-                         result['artifact_dirs'])
+        self.assertEqual({'qwen3-0.6b': str(self.root.resolve())}, result['artifact_dirs'])
         self.assertTrue(result['metric_definitions']['streaming_decode_tps']['higher_is_better'])
         for name in ('ttft_s', 'prefill_s', 'full_generation_s',
                      'inter_token_p50_s', 'inter_token_p90_s'):
@@ -286,7 +285,7 @@ class SummaryTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'baseline pair differs: ' + field):
                     summarize.repeatability([first, second])
 
-    def test_equivalent_spec_paths_are_resolved_before_comparison(self):
+    def test_launch_alias_strings_do_not_override_recorded_job_paths(self):
         first, second = self.session('first'), self.session('second', session=2)
         alias = self.root / 'artifact-alias'
         alias.symlink_to(self.root.resolve(), target_is_directory=True)
@@ -295,6 +294,65 @@ class SummaryTest(unittest.TestCase):
         launch['artifact_dirs'] = {case: str(alias) for case in launch['artifact_dirs']}
         budget.atomic_json(path, launch)
         summarize.repeatability([first, second])
+
+    def test_archived_verification_ignores_retargeted_symlinks_and_current_home(self):
+        jdks, models = self.root.resolve() / 'jdks', self.root.resolve() / 'checkpoints'
+        jdks.mkdir()
+        models.mkdir()
+        for name in ('jdk-a', 'jdk-b'):
+            executable = jdks / name / 'bin/java'
+            executable.parent.mkdir(parents=True)
+            executable.write_text('#!/bin/sh\nexit 0\n', encoding='utf-8')
+            executable.chmod(0o755)
+        for name in ('model-a', 'model-b'):
+            (models / name).mkdir()
+        jdk_alias, model_alias = jdks / 'current', models / 'current'
+        jdk_alias.symlink_to(jdks / 'jdk-a', target_is_directory=True)
+        model_alias.symlink_to(models / 'model-a', target_is_directory=True)
+        self.spec['java_executable'] = '~/jdks/current/bin/java'
+        self.spec['artifact_dirs'] = {case: '~/checkpoints/current'
+                                      for case in self.spec['artifact_dirs']}
+        output = self.root / 'archived-summary.json'
+        pair_output = self.root / 'archived-repeatability.json'
+        with patch.dict(os.environ, {'HOME': str(self.root)}):
+            first, second = self.session('first'), self.session('second', session=2)
+            original = summarize.summarize(first)
+            pair = summarize.repeatability([first, second])
+            self.assertEqual(0, self.cli('session', first, '--output', output).returncode)
+            result = self.cli('repeatability', first, second, '--output', pair_output)
+            self.assertEqual(0, result.returncode, result.stderr)
+        jdk_alias.unlink()
+        jdk_alias.symlink_to(jdks / 'jdk-b', target_is_directory=True)
+        model_alias.unlink()
+        model_alias.symlink_to(models / 'model-b', target_is_directory=True)
+        (jdks / 'jdk-a/bin/java').unlink()
+        (jdks / 'jdk-a/bin').rmdir()
+        (jdks / 'jdk-a').rmdir()
+        (models / 'model-a').rmdir()
+        with patch.dict(os.environ, {'HOME': str(self.root / 'unrelated-home')}):
+            self.assertEqual(original, summarize.summarize(first))
+            self.assertEqual(pair, summarize.repeatability([first, second]))
+            result = self.cli('verify', first, output)
+            self.assertEqual(0, result.returncode, result.stderr)
+            result = self.cli('verify-repeatability', first, second, pair_output)
+            self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual(str(jdks / 'jdk-a/bin/java'), original['java_executable'])
+        self.assertEqual({'qwen3-0.6b': str(models / 'model-a')}, original['artifact_dirs'])
+
+    def test_job_recorded_paths_must_agree_within_the_session(self):
+        for field in ('java_executable', 'artifact_dir'):
+            with self.subTest(field=field):
+                root = self.session(field)
+
+                def mutate(job):
+                    if field == 'java_executable':
+                        job[field] = '/different-jdk/bin/java'
+                    else:
+                        job['legacy_job'][field] = '/different-model'
+
+                self.rewire_job(root, 0, mutate)
+                with self.assertRaisesRegex(ValueError, 'changed within session'):
+                    summarize.summarize(root)
 
     def test_unknown_files_are_rejected_before_first_summary(self):
         root = self.session()

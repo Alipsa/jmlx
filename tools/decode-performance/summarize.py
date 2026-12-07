@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import math
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -91,9 +91,12 @@ def runtime_identity(worker):
     return {'runtime': runtime, 'versions': versions, 'device': device}
 
 
-def resolved_path(value):
+def recorded_path(value):
+    # The producer runs on POSIX and records resolved paths; inspect the text, not this host.
     check(type(value) is str and value.strip(), 'recorded path must be a nonempty string')
-    return str(Path(value).expanduser().resolve())
+    path = PurePosixPath(value)
+    check(path.is_absolute() and '..' not in path.parts, 'recorded path must be absolute')
+    return value
 
 
 def worker_markers(directory, raw):
@@ -197,11 +200,15 @@ def summarize(root):
           'session source identity')
     check(len(report['workers']) == len(expected['workers']), 'complete worker set required')
     evidence = inventory(root, len(expected['workers']))
-    java_executable = resolved_path(launch['java_executable'])
+    check(type(launch['java_executable']) is str and launch['java_executable'].strip(),
+          'launch Java executable must be a nonempty string')
+    java_executable = None
     check(type(launch['artifact_dirs']) is dict and
           set(launch['artifact_dirs']) == {case['name'] for case in workloads['text_cases']},
           'artifact directory case set')
-    artifact_dirs = {case: resolved_path(path) for case, path in launch['artifact_dirs'].items()}
+    check(all(type(path) is str and path.strip() for path in launch['artifact_dirs'].values()),
+          'launch artifact paths must be nonempty strings')
+    artifact_dirs = {}
     runtime_identities = {}
     metrics, raw_tokens = [], []
     for index, (scheduled, record) in enumerate(zip(expected['workers'], report['workers'])):
@@ -242,8 +249,16 @@ def summarize(root):
                   f'host-{when} digest')
         case, length = scheduled['identity']['cell'].split('/')
         legacy = job['legacy_job']
-        check(job['java_executable'] == java_executable and
-              legacy['artifact_dir'] == artifact_dirs[case], 'worker executable/artifact paths')
+        executable = recorded_path(job['java_executable'])
+        if java_executable is None:
+            java_executable = executable
+        check(executable == java_executable, 'Java executable changed within session')
+        artifact = recorded_path(legacy['artifact_dir'])
+        if case in artifact_dirs:
+            check(artifact == artifact_dirs[case],
+                  f'checkpoint directory changed within session: {case}')
+        else:
+            artifact_dirs[case] = artifact
         check(legacy['adapter'] == 'controlled' and legacy['mode'] == 'headline' and
               legacy['case'] == case and legacy['prompt_length'] == int(length) and
               legacy['precision_env'] == plan['precision_env']['MLX_ENABLE_TF32'] and

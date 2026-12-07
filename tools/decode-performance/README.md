@@ -290,15 +290,19 @@ repeatability, page-cache stability, thermal independence or acceptance-session 
 
 Repeatability requires sessions 1 and 2 at the same precision, code/protocol/metric contract,
 classpath-file digest, recorded environment and cell scope, from distinct directories. It also
-requires the same per-runtime versions/devices, resolved Java executable and resolved artifact
-directory map. Each job's executable and artifact paths must match that launch specification.
-Path resolution does not open or execute the recorded JDK or checkpoints; retain their producer
-path context when verifying archived runs. It calculates
-each session's six-worker Java spread independently, then takes the larger spread and the 5%
-floor for each metric/cell.
-It retains both sessions and never pools their workers. Session identity checks cannot prove
-that the host was independently reset. Mixed precisions, missing blocks and incompatible
-scopes are rejected; a pilot's thresholds cannot substitute for full acceptance sessions.
+requires the same per-runtime versions/devices and producer-recorded Java executable and
+checkpoint paths. The executable must agree across all jobs; checkpoint directories must agree
+per case. The summary records only checkpoint cases actually used by the session, so pilots
+retain their single case. These absolute path strings come from the already-resolved jobs and
+are compared without consulting the verifier's filesystem or HOME. The original launch strings
+remain pinned in `launch.json`; retargeting SDKMAN/checkpoint symlinks or moving verification to
+another account does not reinterpret them.
+
+Repeatability calculates each session's six-worker Java spread independently, then takes the
+larger spread and the 5% floor for each metric/cell. It retains both sessions and never pools
+their workers. Session identity checks cannot prove that the host was independently reset. Mixed
+precisions, missing blocks and incompatible scopes are rejected; a pilot's thresholds cannot
+substitute for full acceptance sessions.
 
 `metrics.paired_comparison` separately implements the reviewed future X/B arithmetic: six
 within-block ratios per Java arm, their type-7 median, signed improvement/regression in the

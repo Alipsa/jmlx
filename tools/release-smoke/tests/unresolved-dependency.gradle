@@ -1,0 +1,37 @@
+// Offline regression for the actual shared traversal, using Gradle's real unresolved result.
+plugins {
+    id 'java'
+}
+
+ext.smokeProfile = 'pure-java'
+ext.jmlxVersions = ['jmlx-tokenizer': 'fixture', 'jmlx-vision': 'fixture']
+apply from: providers.gradleProperty('smokeConventions').get()
+
+configurations {
+    missingDependency {
+        canBeConsumed = false
+        canBeResolved = true
+    }
+}
+dependencies {
+    missingDependency 'invalid.fixture:missing:1.0'
+}
+// Deliberately declare no repositories: resolution fails without contacting any service.
+tasks.register('verifyUnresolvedDependency') {
+    doLast {
+        def configuration = configurations.missingDependency
+        def unresolved = configuration.incoming.resolutionResult.rootComponent.get().dependencies
+                .find { it instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult }
+        assert unresolved != null : 'Fixture must produce a real unresolved dependency'
+        try {
+            smokeTraverse(configuration)
+            throw new AssertionError('Traversal accepted an unresolved dependency')
+        } catch (GradleException failure) {
+            assert failure.cause.is(unresolved.failure) : 'Original resolver failure must be the cause'
+            assert failure.message == "Unresolved dependency in missingDependency: " +
+                    "${unresolved.attempted}: ${unresolved.failure.message}"
+            assert failure.message.contains('invalid.fixture:missing:1.0')
+        }
+        println 'Unresolved dependency diagnostics verified'
+    }
+}

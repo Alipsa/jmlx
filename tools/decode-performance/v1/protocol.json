@@ -156,10 +156,14 @@
   },
   "remaining_gates": [
     "reviewed append-only budget reconciliation and journal history verification before frozen sessions",
-    "qualified measurement schemas, summary verification and comparison-arm integration; baseline transport is implemented",
+    "qualified measurement schemas, memory/startup metrics, default-decision verification and comparison-arm integration; baseline transport and descriptive B/P summaries are implemented",
     "dense, quantized and MoE controlled qualification in both precision modes; stock divergence separately",
     "slowest-cell pilot and budget review",
     "newly dated unconditional pairing recheck immediately before freeze; 9.0 closure and final identity",
     "freeze review, then four complete no-optimization baseline sessions"
-  ]
+  ],
+  "metric_contract": {
+    "source": "tools/decode-performance/v1/metrics.json",
+    "sha256": "028995b4cc5fe642edb0a03eb3b44ce9dfb893f8e927f1d2822c2931d00b6c99"
+  }
 }

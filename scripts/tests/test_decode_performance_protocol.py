@@ -140,6 +140,13 @@ class ProtocolTest(unittest.TestCase):
                         self.assertIn("input digest:", result.stderr)
                     finally:
                         path.write_bytes(original)
+            metric_path = script.parent / "v1/metrics.json"
+            metric_bytes = metric_path.read_bytes()
+            try:
+                metric_path.write_bytes(metric_bytes + b" ")
+                self.assertIn("metric contract digest", run().stderr)
+            finally:
+                metric_path.write_bytes(metric_bytes)
             protocol_path = script.parent / "v1/protocol.json"
             original = protocol_path.read_bytes()
             mutations = [

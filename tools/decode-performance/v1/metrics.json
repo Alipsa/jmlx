@@ -1,0 +1,54 @@
+{
+  "schema": "jmlx-decode-performance-metric-contract-1",
+  "status": "preparatory-unfrozen",
+  "adapter": "historical-controlled-headline",
+  "quantile": "type-7",
+  "metrics": {
+    "streaming_decode_tps": {
+      "unit": "tokens/second",
+      "higher_is_better": true,
+      "request_statistic": "127 / (event_s[127] - event_s[0])"
+    },
+    "ttft_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "event_s[0]"
+    },
+    "prefill_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "prefill_s"
+    },
+    "full_generation_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "event_s[127]"
+    },
+    "inter_token_p50_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "type7P50(event_s[i] - event_s[i-1], i=1..127)"
+    },
+    "inter_token_p90_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "type7P90(event_s[i] - event_s[i-1], i=1..127)"
+    }
+  },
+  "worker_statistic": "type7P50 of the 20 measured request statistics",
+  "first_and_warmups_included": false,
+  "pool_sessions": false,
+  "unavailable_metrics": [
+    "compilation_startup_s",
+    "active_bytes",
+    "peak_active_bytes",
+    "cached_bytes",
+    "sampled_rss_bytes"
+  ],
+  "load_statistic": "worker load_s; reported separately from first request and warm metrics",
+  "baseline_blocks": 6,
+  "baseline_sessions_per_precision": 2,
+  "minimum_relative_threshold": 0.05,
+  "qualification_status": "pending",
+  "default_enablement": false
+}

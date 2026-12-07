@@ -5,8 +5,10 @@
   Python environment. The [versioned WP0 input copy and session plans][wp0-tools] are
   preparatory and unfrozen. The B/P launcher wraps the historical controlled workers
   with deadline and reservation accounting; its checks are offline transport tests.
-  WP0 model qualification, comparison workers, metric verification, pilots, WP1
-  async/compile probes and performance runs remain pending.
+  A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
+  baseline statistics, with analytic tests for paired comparison arithmetic. WP0 model
+  qualification, comparison workers, memory/startup metrics, default-decision verification,
+  pilots, WP1 async/compile probes and performance runs remain pending.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision and 2026-12-06 refresh][runtime] retain the released pair, with

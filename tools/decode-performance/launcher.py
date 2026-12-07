@@ -281,6 +281,7 @@ def launch(spec, starter=execute, clock=time.monotonic):
         started = clock()
         maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
         worker_in_flight = False
+        finalizing = False
         try:
             reservation = budget.reserve('shared_other', maximum, output,
                                          minimum=plan['limits_seconds']['worker'] +
@@ -354,14 +355,21 @@ def launch(spec, starter=execute, clock=time.monotonic):
             report['elapsed_seconds'] = clock() - started
             report['finished_unix'] = time.time()
             atomic_json(output / 'session-report.json', report)
+            finalizing = True
             budget.finish()
             report['budget_ledger_sha256'] = digest(ledger)
             atomic_json(output / 'session-report.json', report)
             return report
-        except BaseException:
+        except BaseException as exc:
             if (not worker_in_flight and budget.entry is not None and
                     budget.entry['state'] == 'reserved'):
                 budget.finish()
+                if finalizing:
+                    report['finalization_retried'] = True
+                    report['budget_ledger_sha256'] = digest(ledger)
+                    atomic_json(output / 'session-report.json', report)
+                    if isinstance(exc, OSError):
+                        return report
             raise
 
 

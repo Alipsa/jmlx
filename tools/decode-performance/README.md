@@ -185,6 +185,11 @@ The journal lock excludes concurrent supervisors using the same ledger. A full b
 reservation is fsynced before any fork; normal completion replaces that charge with actual
 elapsed wall time. One-cell pilots reserve at most the four-hour cell limit; full preparatory
 sessions reserve at most the twelve-hour session limit, capped by remaining budget.
+If the final ledger write fails, the supervisor retries finalization. A successful retry
+records `finalization_retried: true` and `budget_ledger_sha256` in the session report.
+A recovered write error preserves the session's normal exit status (0 for complete,
+2 for incomplete); an interruption retains its signal-specific exit status. Failure
+to publish the final report still exits as an error.
 Setup and persistence exceptions between workers finalize the elapsed charge too;
 this requires the journal update to succeed. A launch requires at least one full
 worker allowance including supervisor grace (1860 seconds) remaining before reserving

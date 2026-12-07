@@ -284,9 +284,10 @@ class LauncherTest(unittest.TestCase):
                          launcher.launch(retry, starter=self.fake_worker)['status'])
 
     def test_final_ledger_write_failures_retry_after_normal_worker_completion(self):
+        original_launch = launcher.launch
         original_write = budget.atomic_json
         ledger = Path(self.spec['budget_ledger']).resolve()
-        for variant in ('signal', 'oserror', 'after-replace'):
+        for variant in ('signal', 'oserror', 'after-replace', 'incomplete'):
             with self.subTest(variant=variant):
                 spec = {**self.spec, 'output': str(self.root / f'finish-{variant}'),
                         'pilot_cell': 'qwen3-0.6b/32'}
@@ -305,19 +306,30 @@ class LauncherTest(unittest.TestCase):
                             raise OSError('fixture final ledger write failure')
                     return original_write(path, value)
 
-                signal.signal(signal.SIGTERM, launcher.interrupt)
-                expected = launcher.LauncherInterrupted if variant == 'signal' else OSError
-                with patch.object(budget, 'atomic_json', side_effect=write):
-                    with self.assertRaises(expected):
-                        launcher.launch(spec, starter=self.fake_worker)
+                spec_path = self.root / 'spec.json'
+                budget.atomic_json(spec_path, spec)
+                starter = (lambda path, deadline: 7) if variant == 'incomplete' else self.fake_worker
+                with patch.object(budget, 'atomic_json', side_effect=write), \
+                        patch.object(sys, 'argv', ['launcher.py', str(spec_path)]), \
+                        patch.object(launcher, 'launch',
+                                     side_effect=lambda spec: original_launch(spec, starter=starter)), \
+                        patch.object(sys, 'stderr'):
+                    expected = 143 if variant == 'signal' else 2 if variant == 'incomplete' else 0
+                    self.assertEqual(expected, launcher.main())
                 self.assertEqual(2, len(attempts))
                 entry = protocol.read_json(ledger)['entries'][-1]
                 self.assertEqual('finished', entry['state'])
                 self.assertLess(entry['charged_seconds'], 60)
                 report = protocol.read_json(Path(spec['output']) / 'session-report.json')
-                self.assertEqual('transport-complete', report['status'])
-                self.assertTrue(all(record['status'] == 'transport-complete'
-                                    for record in report['workers']))
+                self.assertTrue(report['finalization_retried'])
+                self.assertEqual(worker.digest(ledger), report['budget_ledger_sha256'])
+                if variant == 'incomplete':
+                    self.assertEqual('incomplete', report['status'])
+                    self.assertEqual('failed', report['workers'][0]['status'])
+                else:
+                    self.assertEqual('transport-complete', report['status'])
+                    self.assertTrue(all(record['status'] == 'transport-complete'
+                                        for record in report['workers']))
         retry = {**self.spec, 'pilot_cell': 'qwen3-0.6b/32'}
         self.assertEqual('transport-complete',
                          launcher.launch(retry, starter=self.fake_worker)['status'])

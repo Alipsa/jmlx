@@ -295,12 +295,13 @@ def launch(spec, starter=execute, clock=time.monotonic):
                       'reservation_id': reservation['id'], 'budget_ledger': str(ledger),
                       'budget_ledger_id': protocol['budget_ledger']['id'],
                       'budget_reservation_sha256': digest(ledger),
+                      'budget_reservation_history_head': budget.document['history_head'],
                       'git_sha': plan['git_sha'],
                       'java_classpath_file_sha256': plan['java_classpath_file_sha256'],
                       'inherited_environment': filtered_environment(),
                       'supervisor_sources': {name: digest(HERE / name) for name in
                                              ('launcher.py', 'worker.py', 'budget.py',
-                                              'protocol.py')},
+                                              'journal.py', 'protocol.py')},
                       'plan_sha256': digest(output / 'plan.json'), 'started_unix': time.time(),
                       'workers': [{**worker, 'status': 'not-started'}
                                   for worker in plan['workers']]}
@@ -358,6 +359,7 @@ def launch(spec, starter=execute, clock=time.monotonic):
             finalizing = True
             budget.finish()
             report['budget_ledger_sha256'] = digest(ledger)
+            report['budget_history_head'] = budget.document['history_head']
             atomic_json(output / 'session-report.json', report)
             return report
         except BaseException as exc:
@@ -367,6 +369,7 @@ def launch(spec, starter=execute, clock=time.monotonic):
                 if finalizing:
                     report['finalization_retried'] = True
                     report['budget_ledger_sha256'] = digest(ledger)
+                    report['budget_history_head'] = budget.document['history_head']
                     atomic_json(output / 'session-report.json', report)
                     if isinstance(exc, OSError):
                         return report

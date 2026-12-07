@@ -155,7 +155,7 @@
     "pool_sessions": false
   },
   "remaining_gates": [
-    "reviewed append-only budget reconciliation and journal history verification before frozen sessions",
+    "review append-only journal migration/reconciliation before use; preserve trusted history heads and termination evidence",
     "qualified measurement schemas, memory/startup metrics, default-decision verification and comparison-arm integration; baseline transport and descriptive B/P summaries are implemented",
     "dense, quantized and MoE controlled qualification in both precision modes; stock divergence separately",
     "slowest-cell pilot and budget review",

@@ -6,7 +6,9 @@
   preparatory and unfrozen. The B/P launcher wraps the historical controlled workers
   with deadline and reservation accounting; its checks are offline transport tests.
   A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
-  baseline statistics, with analytic tests for paired comparison arithmetic. WP0 model
+  baseline statistics, with analytic tests for paired comparison arithmetic. An append-only
+  reservation journal and explicit reviewed migration/reconciliation tooling are prepared;
+  no actual ledger has been migrated or reconciled. WP0 model
   qualification, comparison workers, memory/startup metrics, default-decision verification,
   pilots, WP1 async/compile probes and performance runs remain pending.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].

@@ -28,6 +28,7 @@ Offline verification and tests (Python 3.9+, no MLX or Java required):
 python3 tools/decode-performance/protocol.py
 python3 scripts/tests/test_decode_performance_protocol.py
 python3 scripts/tests/test_decode_performance_launcher.py  # POSIX host; synthetic workers only
+python3 scripts/tests/test_decode_performance_budget.py
 python3 scripts/tests/test_decode_performance_metrics.py
 ```
 
@@ -149,7 +150,7 @@ The new transport contracts are:
 | `jmlx-decode-performance-worker-job-1` | Identity (arm/block/cell), session, worker index/order, predecessor, session-plan and protocol hashes, precision/unset-environment requirements, explicit Java command inputs and the nested historical controlled job. |
 | `jmlx-decode-performance-worker-report-1` | Exact job hash and matching identity/order/environment fields; wrapper PID and legacy command; child exit and path/hash of the untouched `raw/report.json`. |
 | `jmlx-decode-performance-session-report-1` | Plan hash, reservation identity, per-worker start/finish/status and job/report/host-observation hashes. Remaining workers stay `not-started` after a failure. `qualification_status` is always `pending`. |
-| `jmlx-decode-performance-budget-1` | Fixed reviewed ceilings, reservation IDs, output locations, wall-clock starts/finishes, reserved and charged seconds, and `reserved`/`finished` states. |
+| `jmlx-decode-performance-budget-2` | Hash-linked reservation/completion/reconciliation events, the replayed balance snapshot, reviewed ceilings and the current history head. |
 
 Each worker directory retains the new job/envelope, historical job/raw report, stdout,
 stderr and host observations before/after completed workers. Full thermal, memory-pressure,
@@ -167,7 +168,8 @@ can still cause the supervisor to expire first. Cell time spans all six blocks.
 In-flight workers receive the remaining time,
 not a fresh full allowance. At expiration the supervisor kills the entire worker process
 group, waits at most five seconds for reaping and stops the session. Cleanup and persistence
-time are charged too; an overrun cannot create additional budget. Unconfirmed termination
+time before each finalization attempt are charged too; an overrun cannot create additional
+budget. Unconfirmed termination
 leaves a full outstanding reservation and incomplete evidence. SIGTERM and SIGHUP
 become interruptions so the same group cleanup runs as for Ctrl-C. SIGINT handling is
 installed explicitly even when the launcher inherits an ignored SIGINT. Signals during
@@ -194,7 +196,8 @@ to publish the final report still exits as an error.
 Setup and persistence exceptions between workers finalize the elapsed charge too;
 this requires the journal update to succeed. A launch requires at least one full
 worker allowance including supervisor grace (1860 seconds) remaining before reserving
-any budget. Budget refusal creates no output directory. A crash leaves the full charge in place, so the next run cannot silently
+any budget. Budget refusal creates no output directory. A crash leaves the full charge in place, so the
+next run cannot silently
 refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
 the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
 lost journal history invalidates cumulative budget accounting. Review an explicit amendment
@@ -205,11 +208,13 @@ supervisor lock does not prove its native descendants stopped. Recover only afte
 termination evidence and accounting reconciliation; do not delete the entry to bypass it.
 The protocol fixes the experiment identity and journal path under the current OS account's
 home directory. Session reports retain that identity, `budget_reservation_sha256` for the
-reserved journal and `budget_ledger_sha256` for the journal after normal finalization.
-Recovery tooling is not implemented yet: unresolved reservations cannot be resumed through
-this CLI. Before frozen sessions, add reviewed append-only reconciliation records and history
-verification rather than prescribing manual edits to old entries. Current schema validation
-does not authenticate local journal edits or detect an operator deleting its history.
+reserved journal and `budget_ledger_sha256` for the journal after normal finalization. They also retain
+`budget_reservation_history_head` and `budget_history_head` for prefix verification.
+Version 2 history and reviewed reconciliation are described below. Keep trusted history heads
+with the evidence archive: local hash links detect broken history and snapshot edits, while a
+retained trusted head also detects deletion/rewriting of history through that head. Hash links
+are not signatures; a party able to rewrite all copies and trusted anchors can forge history.
+
 
 Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `MTL_*`, `METAL_*`,
 `DYLD_*`, `OMP_*`, `HF_*`, `VECLIB_MAXIMUM_THREADS`, `JDK_JAVA_OPTIONS` and
@@ -310,5 +315,102 @@ metric's direction, the descriptive `R[AC]/(R[A]*R[C])` interaction, and paired 
 medians. It rejects zero denominators and incomplete blocks. Python remains one shared
 reference per block. This arithmetic does not supply comparison workers or make default
 choices. All summary schemas retain `qualification_status: pending` and
-`default_enablement: false`. Budget reconciliation, model qualification, the final pairing
-recheck and freeze review remain required before accepted baseline collection.
+`default_enablement: false`. Review of the recovery workflow, model qualification, the final
+pairing recheck and freeze review remain required before accepted baseline collection.
+
+
+## Reservation history and reviewed recovery
+
+New ledgers use `jmlx-decode-performance-budget-2`. Each reservation, finish or reviewed
+reconciliation appends a numbered event linked to its predecessor by canonical-JSON SHA-256.
+The initial link hashes the schema, experiment identity and reviewed ceilings.
+The original reservation event keeps its full charge; the `entries` array is a materialized
+view reconstructed from the entire history. Every open verifies event ordering, hashes,
+legal state transitions, budgets and exact agreement of that view. An unresolved reservation
+retains its full charge and blocks the next launch.
+
+Finalization publishes its new history before updating committed memory. On a publication
+failure, its retry preserves the prior attempted prefix and appends a nondecreasing
+`finish-adjustment` event for elapsed retry time. Charges are sampled just before each write;
+that final write and later report persistence fall after the sample. This is host reservation
+accounting rather than GPU-kernel timing. An overrun is recorded even if it exceeds the allowance.
+
+Inspect an existing live ledger or archived copy without changing its accounting:
+
+```sh
+python3 -I tools/decode-performance/reconcile.py inspect /archive/reservation-budget.json
+python3 -I tools/decode-performance/reconcile.py inspect /archive/reservation-budget.json \
+  --contains-head <trusted-history-head>
+```
+
+`--contains-head` requires the current history to extend a retained trusted head, such as a
+prior session report or recovery receipt. `--expect-head` instead requires an exact current tip.
+Preserve the latest trusted heads separately from the mutable ledger; checking an older anchor
+cannot detect the loss of later history that the anchor never covered. The journal and these
+anchors require the same durable evidence retention as the raw measurements. Inspection takes
+the supervisor's lock, so it refuses while a live supervisor holds it.
+
+A version 1 ledger is inspectable but cannot accept new reservations until explicit migration.
+Prepare a reviewed migration spec using the current inspection's byte digest:
+
+```json
+{
+  "schema": "jmlx-decode-performance-migration-1",
+  "ledger": "/Users/you/jmlx-evidence-archive/phase9-1/reservation-budget.json",
+  "expected_ledger_sha256": "<current ledger SHA-256>",
+  "reviewed_by": "<reviewer>",
+  "reason": "<migration review record>"
+}
+```
+
+```sh
+python3 -I tools/decode-performance/reconcile.py migrate /archive/reviewed-migration.json
+```
+
+Migration retains the exact UTF-8 source bytes (including original line endings) and their
+SHA-256 in the first event. It preserves all existing charges and unresolved reservations;
+it does not establish that abandoned workers have stopped. Both mutation commands require
+the protocol's canonical account ledger path. Alternate ledgers cannot supply a new allowance.
+No migration or reconciliation of the actual experiment ledger accompanied this implementation.
+
+After an abandoned supervisor, review evidence that its entire worker group is terminated and
+reconcile the actual host reservation consumed. Keep the full charge if that evidence or the
+elapsed accounting is uncertain. Applying a reconciliation requires an explicit reviewed spec:
+
+```json
+{
+  "schema": "jmlx-decode-performance-reconciliation-1",
+  "ledger": "/Users/you/jmlx-evidence-archive/phase9-1/reservation-budget.json",
+  "expected_ledger_sha256": "<current ledger SHA-256>",
+  "expected_history_head": "<current history head>",
+  "reservation_id": "<unresolved reservation ID>",
+  "charged_seconds": 123.5,
+  "reviewed_by": "<reviewer>",
+  "reason": "<termination and elapsed-time review record>",
+  "termination_confirmed": true,
+  "termination_evidence": [
+    {"path": "/archive/termination-evidence.txt", "sha256": "<reviewed evidence SHA-256>"}
+  ]
+}
+```
+
+```sh
+python3 -I tools/decode-performance/reconcile.py reconcile /archive/reviewed-reconciliation.json
+```
+
+The command verifies current ledger bytes, the exact history tip and each evidence file's
+reviewed hash while holding the same supervisor lock. It requires the named reservation to be
+unresolved and records the reviewer, reason, evidence hashes and reviewed prior ledger identity
+in a new event. The effective state becomes `reconciled` with the explicit reviewed charge;
+prior events and imported source bytes stay intact. Reviewers attest to termination and elapsed
+time: the tool does not infer them from a released lock or a reused PID. Evidence hashes are
+checked on application and retained as provenance; later journal replay does not reopen paths
+on the verifier's machine. Archive those evidence bytes alongside the receipt.
+
+Commands return JSON inspection/receipt records on success (exit 0) and fail with exit 1 for
+invalid, stale or locked inputs. Archive successful receipts and their hashes. A filesystem
+error after atomic replacement can mean the operation became visible before the error;
+inspect again before preparing any retry. Reapplying a stale spec or reconciling a resolved
+reservation is refused. Migration preserves the version 1 source as historical evidence;
+replay verifies its structure and charges but cannot reconstruct audit history that never
+existed before migration. Model qualification and the remaining WP0 freeze gates are unchanged.

@@ -59,6 +59,12 @@ class LauncherTest(unittest.TestCase):
                      'artifact_dirs': {case['name']: str(self.root)
                                        for case in protocol.load_protocol()[1]['text_cases']}}
 
+    def finish_after(self, journal, seconds):
+        # Completed-duration fixtures use the real transition rather than editing ledger history.
+        journal.started = 0.0  # Exact fixture origin for budget-boundary assertions.
+        with patch.object(budget.time, 'monotonic', return_value=seconds):
+            journal.finish()
+
     def fake_worker(self, path, deadline):
         job = protocol.read_json(path)
         legacy = job['legacy_job']
@@ -357,8 +363,7 @@ class LauncherTest(unittest.TestCase):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
         with budget.Budget(self.spec['budget_ledger'], limits) as journal:
             journal.reserve('shared_other', limits['shared_other'] - 1859, 'previous')
-            journal.entry['state'] = 'finished'
-            budget.atomic_json(journal.path, journal.document)
+            self.finish_after(journal, limits['shared_other'] - 1859)
         with self.assertRaisesRegex(ValueError, 'insufficient for one worker'):
             launcher.launch(self.spec, starter=self.fake_worker)
         self.assertFalse(Path(self.spec['output']).exists())
@@ -383,8 +388,7 @@ class LauncherTest(unittest.TestCase):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
         with budget.Budget(self.spec['budget_ledger'], limits) as journal:
             journal.reserve('shared_other', limits['shared_other'], 'previous')
-            journal.entry['state'] = 'finished'
-            budget.atomic_json(journal.path, journal.document)
+            self.finish_after(journal, limits['shared_other'])
         with self.assertRaisesRegex(ValueError, 'exhausted'):
             launcher.launch(self.spec, starter=self.fake_worker)
         self.assertFalse(Path(self.spec['output']).exists())
@@ -413,6 +417,9 @@ class LauncherTest(unittest.TestCase):
                          report['budget_ledger_id'])
         self.assertEqual(worker.digest(Path(self.spec['budget_ledger'])),
                          report['budget_ledger_sha256'])
+        document = protocol.read_json(Path(self.spec['budget_ledger']))
+        self.assertEqual(document['history_head'], report['budget_history_head'])
+        budget.journal.extends(document, report['budget_reservation_history_head'])
 
     def test_abandoned_reservation_and_lock(self):
         limits = protocol.load_protocol()[0]['reservation_budget_seconds']
@@ -436,11 +443,8 @@ class LauncherTest(unittest.TestCase):
         ledger = self.root / 'exhausted.json'
         with budget.Budget(ledger, limits) as journal:
             for bucket, charge in (('baseline', 6), ('comparison', 5), ('shared_other', 4)):
-                # Completed-run fixtures; one previous teardown ran a second over its allowance.
-                journal.document['entries'].append({'bucket': bucket, 'state': 'finished',
-                                                    'reserved_seconds': 5,
-                                                    'charged_seconds': charge})
-            budget.atomic_json(ledger, journal.document)
+                journal.reserve(bucket, 5, 'previous-' + bucket)
+                self.finish_after(journal, charge)
         with budget.Budget(ledger, limits) as journal:
             with self.assertRaisesRegex(ValueError, 'exhausted'):
                 journal.reserve('shared_other', 1, 'retry')
@@ -458,8 +462,7 @@ class LauncherTest(unittest.TestCase):
         with budget.Budget(ledger, limits) as journal:
             journal.reserve('shared_other', limits['shared_other'] - 1860, 'earlier-run')
             # Fixture for a previous normally completed long reservation, without waiting hours.
-            journal.entry['state'] = 'finished'
-            budget.atomic_json(ledger, journal.document)
+            self.finish_after(journal, limits['shared_other'] - 1860)
         deadlines = []
 
         def observe(path, deadline):

@@ -2,13 +2,13 @@
 
 import fcntl
 import json
-import math
 import os
 from pathlib import Path
 import time
 import uuid
 
-from protocol import check, read_json
+import journal
+from protocol import check
 
 
 def atomic_json(path, value):
@@ -41,6 +41,8 @@ class Budget:
         self.entry = None
 
     def __enter__(self):
+        check(self.lock is None or self.lock.closed, 'budget context is already open')
+        self.entry = None
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = self.path.with_suffix(self.path.suffix + '.lock').open('a')
         try:
@@ -49,32 +51,28 @@ class Budget:
             except BlockingIOError as exc:
                 raise BlockingIOError('another supervisor holds the budget ledger lock') from exc
             if self.path.exists():
-                self.document = read_json(self.path)
-                check(self.document['schema'] == 'jmlx-decode-performance-budget-1',
-                      'budget schema')
-                check(self.document['limits_seconds'] == self.limits, 'budget limits changed')
-                check(self.document['experiment_id'] == self.identity, 'budget identity changed')
-                for entry in self.document['entries']:
-                    check(entry['bucket'] in ('baseline', 'comparison', 'shared_other'),
-                          'budget bucket')
-                    for key in ('reserved_seconds', 'charged_seconds'):
-                        value = entry[key]
-                        check(type(value) in (int, float) and math.isfinite(value) and value >= 0,
-                              'invalid budget duration')
-                    check(entry['state'] in ('reserved', 'finished'), 'budget entry state')
-                    check(entry['state'] != 'reserved' or
-                          entry['charged_seconds'] == entry['reserved_seconds'],
-                          'abandoned reservation charge changed')
+                self.document = journal.decode(self.path.read_bytes())
+                if self.document['schema'] == journal.LEGACY_SCHEMA:
+                    journal.legacy(self.document, self.limits, self.identity)
+                else:
+                    journal.replay(self.document, self.limits, self.identity)
             else:
-                self.document = {'schema': 'jmlx-decode-performance-budget-1',
-                                 'experiment_id': self.identity,
-                                 'limits_seconds': self.limits, 'entries': []}
+                self.document = journal.empty(self.limits, self.identity)
+            self.pending_finish = None
             return self
         except BaseException:
             self.lock.close()
             raise
 
+    def require_open(self):
+        check(self.lock is not None and not self.lock.closed,
+              'budget operation requires a locked context')
+
     def reserve(self, bucket, maximum, output, minimum=0):
+        self.require_open()
+        check(self.document['schema'] == journal.SCHEMA,
+              'legacy budget requires explicit reviewed migration with reconcile.py migrate')
+        journal.replay(self.document, self.limits, self.identity)
         entries = self.document['entries']
         check(not any(entry['state'] == 'reserved' for entry in entries),
               'unresolved reservation: prior worker termination and accounting require review')
@@ -87,19 +85,58 @@ class Budget:
         self.entry = {'id': uuid.uuid4().hex, 'bucket': bucket, 'output': str(output),
                       'started_unix': time.time(), 'state': 'reserved',
                       'reserved_seconds': available, 'charged_seconds': available}
-        entries.append(self.entry)
+        self.document = journal.append(self.document, 'reserve', self.entry,
+                                       self.entry['started_unix'])
+        self.entry = self.document['entries'][-1]
         atomic_json(self.path, self.document)
         return self.entry
 
     def finish(self):
+        self.require_open()
         check(self.entry is not None and self.entry['state'] == 'reserved', 'no active reservation')
-        entry = {**self.entry, 'charged_seconds': time.monotonic() - self.started,
-                 'state': 'finished', 'finished_unix': time.time()}
-        entries = [entry if previous is self.entry else previous
-                   for previous in self.document['entries']]
-        # Keep the active reservation retryable until durable publication succeeds.
-        atomic_json(self.path, {**self.document, 'entries': entries})
-        self.document['entries'], self.entry = entries, entry
+        if self.pending_finish is None:
+            self.pending_finish = journal.append(
+                self.document, 'finish', {'reservation_id': self.entry['id'],
+                                         'charged_seconds': time.monotonic() - self.started},
+                time.time())
+        else:
+            charged = time.monotonic() - self.started
+            if charged > self.pending_finish['entries'][-1]['charged_seconds']:
+                # Preserve even an ambiguously published finish, then add elapsed retry time.
+                self.pending_finish = journal.append(
+                    self.pending_finish, 'finish-adjustment',
+                    {'reservation_id': self.entry['id'], 'charged_seconds': charged}, time.time())
+        # Publication retries preserve the event prefix, including post-replace failures.
+        atomic_json(self.path, self.pending_finish)
+        self.document = self.pending_finish
+        self.entry = self.document['entries'][-1]
+        self.pending_finish = None
+
+    def migrate(self, source, reviewed_by, reason):
+        self.require_open()
+        check(self.document['schema'] == journal.LEGACY_SCHEMA, 'ledger is not legacy')
+        check(source == self.path.read_bytes() and journal.decode(source) == self.document,
+              'legacy source differs from locked ledger')
+        candidate = journal.append(journal.empty(self.limits, self.identity), 'migrate',
+                                   {'source_text': source.decode('utf-8'),
+                                    'source_sha256': journal.sha256(source),
+                                    'reviewed_by': reviewed_by, 'reason': reason}, time.time())
+        atomic_json(self.path, candidate)
+        self.document = candidate
+
+    def reconcile(self, payload):
+        self.require_open()
+        check(self.entry is None, 'reconcile requires a separate locked recovery session')
+        check(self.document['schema'] == journal.SCHEMA, 'legacy budget requires migration')
+        check(journal.sha256(self.path.read_bytes()) == payload['reviewed_ledger_sha256'],
+              'stale reconciliation ledger digest')
+        journal.evidence_records(payload['termination_evidence'])
+        for evidence in payload['termination_evidence']:
+            check(journal.sha256(Path(evidence['path']).read_bytes()) == evidence['sha256'],
+                  'termination evidence digest differs')
+        candidate = journal.append(self.document, 'reconcile', payload, time.time())
+        atomic_json(self.path, candidate)
+        self.document = candidate
 
     def __exit__(self, exc_type, exc_value, traceback):
         # Never refund in __exit__: an uncertain shutdown must keep the full reservation.

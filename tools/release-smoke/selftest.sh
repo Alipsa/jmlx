@@ -3,6 +3,7 @@
 # subshells against disposable fixtures (JMLX_SMOKE_TUPLE_FILE, JMLX_SMOKE_PRODUCER_VERSIONS).
 # One test runs the real 8.4 candidate path against checkout versions with a failing override
 # and a disposable JMLX_SMOKE_REPO_DIR. Producer versions and tuple files are never modified.
+# A real offline Gradle fixture also exercises unresolved-dependency diagnostics.
 # Run it with ./tools/release-smoke/selftest.sh; CI's Java job runs it as a step.
 set -euo pipefail
 
@@ -170,6 +171,23 @@ for needle in "inputs.property('mode'" "inputs.property('profile'" "inputs.prope
     fail=1
   fi
 done
+
+# Exercise the real traversal without repositories, producer builds or external dependencies.
+# Isolate Gradle user state so local init scripts/credentials cannot affect the fixture.
+fixture="$tmp/unresolved-dependency"
+mkdir -p "$fixture"
+printf "rootProject.name = 'smoke-resolution-fixture'\n" > "$fixture/settings.gradle"
+cp "$here/tests/unresolved-dependency.gradle" "$fixture/build.gradle"
+if "$here/../../gradlew" -p "$fixture" --offline --no-daemon --no-configuration-cache \
+    --no-build-cache --gradle-user-home "$tmp/gradle-home" \
+    "-PsmokeConventions=$here/smoke-conventions.gradle" verifyUnresolvedDependency \
+    >"$tmp/unresolved-dependency.log" 2>&1; then
+  echo "ok: unresolved dependency reports concise diagnostics and preserves the resolver cause"
+else
+  echo "FAIL: unresolved dependency diagnostics"
+  cat "$tmp/unresolved-dependency.log"
+  fail=1
+fi
 
 if [ "$fail" -ne 0 ]; then
   echo "selftest FAILED" >&2

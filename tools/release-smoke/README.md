@@ -84,8 +84,8 @@ normalization. It never configures the native app or requires a native runtime.
 - `fixtures/pure-java/PROVENANCE.md`: hand-computed tokenizer and digest-pinned image-oracle case.
 - `goldens/mistral-sampled.properties`: seeded full-profile generation reference.
 
-Run `bash tools/release-smoke/selftest.sh` for parser/preflight regressions and
-`bash tools/release-all/selftest.sh` for manifest/native validation and real Gradle repository/
+Run `bash tools/release-smoke/selftest.sh` for parser/preflight regressions and an offline
+Gradle unresolved-dependency diagnostic check. Run `bash tools/release-all/selftest.sh` for manifest/native validation and real Gradle repository/
 collector regressions. Portable CI runs both. Native CI separately asserts the required suites
 using the shared release inventory; a skipped native suite is a failure there.
 

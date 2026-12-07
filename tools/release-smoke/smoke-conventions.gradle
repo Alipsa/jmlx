@@ -51,7 +51,7 @@ ext.smokeTraverse = { configuration ->
         component.dependencies.each { dep ->
             if (dep instanceof org.gradle.api.artifacts.result.UnresolvedDependencyResult) {
                 throw new GradleException(
-                        "Unresolved dependency in ${configuration.name}: ${dep.attempted}: ${dep.failure}",
+                        "Unresolved dependency in ${configuration.name}: ${dep.attempted}: ${dep.failure.message}",
                         dep.failure)
             }
             if (dep instanceof org.gradle.api.artifacts.result.ResolvedDependencyResult) {

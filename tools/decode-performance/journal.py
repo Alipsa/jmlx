@@ -54,6 +54,17 @@ def digest_text(value):
     check(type(value) is str and SHA.fullmatch(value), 'invalid SHA-256')
 
 
+def charged_total(entries, bucket=None):
+    """Sum in entry order with binary64 additions, preserving pre-3.12 ledger accounting."""
+    # Python 3.12 changed float sum() to compensated addition. Never let the interpreter's
+    # sum algorithm decide whether an already-recorded boundary reservation can replay.
+    total = 0
+    for entry in entries:
+        if bucket is None or entry['bucket'] == bucket:
+            total += entry['charged_seconds']
+    return total
+
+
 def validate_limits(limits):
     check(type(limits) is dict and
           set(limits) == {'baseline', 'comparison', 'shared_other', 'total'}, 'budget limit fields')
@@ -167,8 +178,8 @@ def _replay(document, limits, identity, expected_head=None, *, snapshot=True):
                   'reservation state/timestamp')
             check(payload['id'] not in ids, 'duplicate reservation ID')
             check(not any(e['state'] == 'reserved' for e in entries), 'unresolved reservation')
-            total = sum(e['charged_seconds'] for e in entries)
-            used = sum(e['charged_seconds'] for e in entries if e['bucket'] == payload['bucket'])
+            total = charged_total(entries)
+            used = charged_total(entries, payload['bucket'])
             check(payload['reserved_seconds'] <= min(limits[payload['bucket']] - used,
                                                        limits['total'] - total),
                   'reservation exceeds remaining budget')
@@ -212,7 +223,7 @@ def _replay(document, limits, identity, expected_head=None, *, snapshot=True):
         else:
             raise ValueError(f'unknown history event: {kind}')
         previous = event['sha256']
-    duration(sum(entry['charged_seconds'] for entry in entries), 'cumulative charged duration')
+    duration(charged_total(entries), 'cumulative charged duration')
     check(document['history_head'] == previous, 'history head mismatch')
     if expected_head is not None:
         check(expected_head == previous, 'history differs from trusted head')

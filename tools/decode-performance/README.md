@@ -335,6 +335,30 @@ retains its full charge and blocks the next launch. A finish must immediately fo
 reserve event; imported legacy reservations require reconciliation. These transition checks
 validate structure, not the identity or authorization of the writer.
 
+Reservation creation, replay and inspection sum charges with explicit left-to-right additions
+in entry order. This preserves the pre-Python-3.12 accounting arithmetic across supported
+interpreters; Python's built-in float `sum()` changed in 3.12. Fractional boundary reservations
+therefore replay against the same remaining allowance, without rounding or a tolerance that
+would permit spending above it.
+
+This is not full compatibility with every earlier v2 ledger. A `-budget-2` ledger written by
+Python 3.12+ before this change may contain a boundary reservation based on a compensated sum
+that exceeds the allowance under left-to-right addition. Such a ledger is deliberately
+rejected by replay, budget open and inspection with `reservation exceeds remaining budget`.
+The committed synthetic `budget2-python315-boundary.json` fixture records this case.
+No v2 arithmetic migration or compatibility command is provided. If this affects a real
+ledger, preserve its original bytes, trusted anchors and evidence, and require an explicit
+review of its accounting and recovery procedure before further use. Do not edit the charges
+or recreate an empty ledger to restore allowance. No affected real ledger is known locally;
+archives on other hosts have not been checked.
+
+The compatibility decision for this preparatory change is to retain strict rejection and
+ship without a v2 arithmetic recovery command. Cross-host archive verification remains
+unverified; it is not a claim that no affected ledger exists. A discovered affected ledger
+blocks further use of that account until its recovery has been separately reviewed against
+the retained evidence. Designing that procedure requires the actual ledger and accounting
+review; it is not an automatic conversion or an allowance reset.
+
 Finalization publishes its new history before updating committed memory. On a publication
 failure, its retry preserves the prior attempted prefix and appends a nondecreasing
 `finish-adjustment` event for elapsed retry time. Charges are sampled just before each write;

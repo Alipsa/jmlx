@@ -44,11 +44,10 @@ def inspect_source(source, protocol, expected_head=None, contains_head=None):
             'history_events': len(document.get('history', [])),
             'legacy_migration_required': legacy, 'entries': document['entries'],
             'limits_seconds': limits,
-            'remaining_seconds': {bucket: limit - sum(
-                entry['charged_seconds'] for entry in document['entries']
-                if bucket == 'total' or entry['bucket'] == bucket)
+            'remaining_seconds': {bucket: limit - journal.charged_total(
+                document['entries'], None if bucket == 'total' else bucket)
                 for bucket, limit in limits.items()},
-            'charged_seconds': sum(entry['charged_seconds'] for entry in document['entries'])}
+            'charged_seconds': journal.charged_total(document['entries'])}
 
 
 def apply(path, kind):

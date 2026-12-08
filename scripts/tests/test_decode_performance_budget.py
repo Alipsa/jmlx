@@ -84,6 +84,8 @@ class BudgetHistoryTest(unittest.TestCase):
         return source, entries
 
     def test_fractional_budget_boundary_is_independent_of_python_sum(self):
+        # Replacing charged_total with sum() fails this regression on Python 3.12+.
+        # CI pins Python 3.12; on 3.9-3.11 it checks the historical arithmetic contract.
         for total_limited in (False, True):
             with self.subTest(total_limited=total_limited):
                 self.path.unlink(missing_ok=True)
@@ -117,10 +119,34 @@ class BudgetHistoryTest(unittest.TestCase):
                 prefix['history'].pop()
                 prefix['entries'].pop()
                 prefix['history_head'] = prefix['history'][-1]['sha256']
-                too_large = {**entry, 'reserved_seconds': math.nextafter(expected_remaining, math.inf),
-                             'charged_seconds': math.nextafter(expected_remaining, math.inf)}
+                above_remaining = math.nextafter(expected_remaining, math.inf)
+                too_large = {**entry, 'reserved_seconds': above_remaining,
+                             'charged_seconds': above_remaining}
                 with self.assertRaisesRegex(ValueError, 'remaining budget'):
                     journal.append(prefix, 'reserve', too_large, entry['started_unix'])
+
+    def test_pre_change_compensated_boundary_ledger_is_rejected_without_writes(self):
+        fixture = ROOT / 'scripts/tests/fixtures/decode-performance/budget2-python315-boundary.json'
+        source = fixture.read_bytes()
+        self.assertEqual('4c0b84bd051139dc75c82bfe660f158c85c7d8064d7ada643b4c15de3c852a0b',
+                         journal.sha256(source))
+        document = journal.decode(source)
+        self.assertEqual(43322.373717, document['entries'][-1]['reserved_seconds'])
+        path = self.root / 'incompatible-archive.json'
+        path.write_bytes(source)
+        with self.assertRaisesRegex(ValueError, 'reservation exceeds remaining budget'):
+            journal.replay(document, self.limits, self.identity)
+        with self.assertRaisesRegex(ValueError, 'reservation exceeds remaining budget'):
+            with budget.Budget(path, self.limits, self.identity):
+                pass
+        with self.assertRaisesRegex(ValueError, 'reservation exceeds remaining budget'):
+            reconcile.inspect(path)
+        result = subprocess.run([sys.executable, '-I', '-O', str(protocol.HERE / 'reconcile.py'),
+                                 'inspect', str(path)], capture_output=True, text=True)
+        self.assertEqual(1, result.returncode)
+        self.assertEqual('FAILED: reservation exceeds remaining budget\n', result.stderr)
+        self.assertNotIn('Traceback', result.stderr)
+        self.assertEqual(source, path.read_bytes())
 
     def test_normal_completion_preserves_reservation_events_and_prefixes(self):
         with self.open() as log:

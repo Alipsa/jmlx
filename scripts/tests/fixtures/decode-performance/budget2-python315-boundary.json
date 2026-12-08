@@ -1,0 +1,225 @@
+{
+  "schema": "jmlx-decode-performance-budget-2",
+  "experiment_id": "jmlx-phase9-1-budget-1",
+  "limits_seconds": {
+    "baseline": 172800,
+    "comparison": 345600,
+    "shared_other": 57600,
+    "total": 576000
+  },
+  "entries": [
+    {
+      "id": "python315-0",
+      "bucket": "shared_other",
+      "output": "synthetic-output-0",
+      "started_unix": 100,
+      "state": "finished",
+      "reserved_seconds": 5000,
+      "charged_seconds": 1729.156373,
+      "finished_unix": 101
+    },
+    {
+      "id": "python315-1",
+      "bucket": "shared_other",
+      "output": "synthetic-output-1",
+      "started_unix": 102,
+      "state": "finished",
+      "reserved_seconds": 5000,
+      "charged_seconds": 1094.6864,
+      "finished_unix": 103
+    },
+    {
+      "id": "python315-2",
+      "bucket": "shared_other",
+      "output": "synthetic-output-2",
+      "started_unix": 104,
+      "state": "finished",
+      "reserved_seconds": 5000,
+      "charged_seconds": 4761.3,
+      "finished_unix": 105
+    },
+    {
+      "id": "python315-3",
+      "bucket": "shared_other",
+      "output": "synthetic-output-3",
+      "started_unix": 106,
+      "state": "finished",
+      "reserved_seconds": 5000,
+      "charged_seconds": 2081.48351,
+      "finished_unix": 107
+    },
+    {
+      "id": "python315-4",
+      "bucket": "shared_other",
+      "output": "synthetic-output-4",
+      "started_unix": 108,
+      "state": "finished",
+      "reserved_seconds": 5000,
+      "charged_seconds": 4611.0,
+      "finished_unix": 109
+    },
+    {
+      "id": "python315-5",
+      "bucket": "shared_other",
+      "output": "synthetic-output-5",
+      "started_unix": 110,
+      "state": "reserved",
+      "reserved_seconds": 43322.373717,
+      "charged_seconds": 43322.373717
+    }
+  ],
+  "history": [
+    {
+      "index": 1,
+      "kind": "reserve",
+      "unix": 100,
+      "payload": {
+        "id": "python315-0",
+        "bucket": "shared_other",
+        "output": "synthetic-output-0",
+        "started_unix": 100,
+        "state": "reserved",
+        "reserved_seconds": 5000,
+        "charged_seconds": 5000
+      },
+      "previous_sha256": "34809a870ab4025a7a586f77ce7ee051483e44080fc7344680fc6f18b2cf01bb",
+      "sha256": "e8842fc9be4a9156241b90c6e5ce94e85be9b74344566825a17162c58ed2dffc"
+    },
+    {
+      "index": 2,
+      "kind": "finish",
+      "unix": 101,
+      "payload": {
+        "reservation_id": "python315-0",
+        "charged_seconds": 1729.156373
+      },
+      "previous_sha256": "e8842fc9be4a9156241b90c6e5ce94e85be9b74344566825a17162c58ed2dffc",
+      "sha256": "aaa8482600fc630b370533849fafda5dab52cda9d470ea3e812a09ef018a1961"
+    },
+    {
+      "index": 3,
+      "kind": "reserve",
+      "unix": 102,
+      "payload": {
+        "id": "python315-1",
+        "bucket": "shared_other",
+        "output": "synthetic-output-1",
+        "started_unix": 102,
+        "state": "reserved",
+        "reserved_seconds": 5000,
+        "charged_seconds": 5000
+      },
+      "previous_sha256": "aaa8482600fc630b370533849fafda5dab52cda9d470ea3e812a09ef018a1961",
+      "sha256": "b62ded53e4e6fa42c3d0e4d1f8991bb52b24cc9aa471fd6a8492381f6c404fc0"
+    },
+    {
+      "index": 4,
+      "kind": "finish",
+      "unix": 103,
+      "payload": {
+        "reservation_id": "python315-1",
+        "charged_seconds": 1094.6864
+      },
+      "previous_sha256": "b62ded53e4e6fa42c3d0e4d1f8991bb52b24cc9aa471fd6a8492381f6c404fc0",
+      "sha256": "940508ac01a1137fff6a11f048141edcc2e3360974900e466429c0910bc42321"
+    },
+    {
+      "index": 5,
+      "kind": "reserve",
+      "unix": 104,
+      "payload": {
+        "id": "python315-2",
+        "bucket": "shared_other",
+        "output": "synthetic-output-2",
+        "started_unix": 104,
+        "state": "reserved",
+        "reserved_seconds": 5000,
+        "charged_seconds": 5000
+      },
+      "previous_sha256": "940508ac01a1137fff6a11f048141edcc2e3360974900e466429c0910bc42321",
+      "sha256": "d9d06e4e84b5ad2c89526f23355807759bd8219c0f45c98ea9f49c4040b9c39a"
+    },
+    {
+      "index": 6,
+      "kind": "finish",
+      "unix": 105,
+      "payload": {
+        "reservation_id": "python315-2",
+        "charged_seconds": 4761.3
+      },
+      "previous_sha256": "d9d06e4e84b5ad2c89526f23355807759bd8219c0f45c98ea9f49c4040b9c39a",
+      "sha256": "9c7514d2512718fc8c275ac4df25713828246b97b09a2c0406e23a0afd5d52ea"
+    },
+    {
+      "index": 7,
+      "kind": "reserve",
+      "unix": 106,
+      "payload": {
+        "id": "python315-3",
+        "bucket": "shared_other",
+        "output": "synthetic-output-3",
+        "started_unix": 106,
+        "state": "reserved",
+        "reserved_seconds": 5000,
+        "charged_seconds": 5000
+      },
+      "previous_sha256": "9c7514d2512718fc8c275ac4df25713828246b97b09a2c0406e23a0afd5d52ea",
+      "sha256": "c989237edf886d1d7021f0836fad86c4da05e5028c1670a1a59759354042cbd7"
+    },
+    {
+      "index": 8,
+      "kind": "finish",
+      "unix": 107,
+      "payload": {
+        "reservation_id": "python315-3",
+        "charged_seconds": 2081.48351
+      },
+      "previous_sha256": "c989237edf886d1d7021f0836fad86c4da05e5028c1670a1a59759354042cbd7",
+      "sha256": "5226a636faaad6b06b0bbc1d4eaac9f91d517a12559c051dafd23fd43e94e321"
+    },
+    {
+      "index": 9,
+      "kind": "reserve",
+      "unix": 108,
+      "payload": {
+        "id": "python315-4",
+        "bucket": "shared_other",
+        "output": "synthetic-output-4",
+        "started_unix": 108,
+        "state": "reserved",
+        "reserved_seconds": 5000,
+        "charged_seconds": 5000
+      },
+      "previous_sha256": "5226a636faaad6b06b0bbc1d4eaac9f91d517a12559c051dafd23fd43e94e321",
+      "sha256": "b3a803a1fb36a73bcf43ae2b35bc22611e55b4d4738ce813100b1a8efef736d4"
+    },
+    {
+      "index": 10,
+      "kind": "finish",
+      "unix": 109,
+      "payload": {
+        "reservation_id": "python315-4",
+        "charged_seconds": 4611.0
+      },
+      "previous_sha256": "b3a803a1fb36a73bcf43ae2b35bc22611e55b4d4738ce813100b1a8efef736d4",
+      "sha256": "e034299c0d9a2e9f687dd1418ef9c741aa3161082d911240a33592cd3e075489"
+    },
+    {
+      "index": 11,
+      "kind": "reserve",
+      "unix": 110,
+      "payload": {
+        "id": "python315-5",
+        "bucket": "shared_other",
+        "output": "synthetic-output-5",
+        "started_unix": 110,
+        "state": "reserved",
+        "reserved_seconds": 43322.373717,
+        "charged_seconds": 43322.373717
+      },
+      "previous_sha256": "e034299c0d9a2e9f687dd1418ef9c741aa3161082d911240a33592cd3e075489",
+      "sha256": "18514c311994b1b1bd9730031ff8a21628a40f31d18a229de234d827dabc62db"
+    }
+  ],
+  "history_head": "18514c311994b1b1bd9730031ff8a21628a40f31d18a229de234d827dabc62db"
+}

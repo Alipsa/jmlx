@@ -341,6 +341,17 @@ interpreters; Python's built-in float `sum()` changed in 3.12. Fractional bounda
 therefore replay against the same remaining allowance, without rounding or a tolerance that
 would permit spending above it.
 
+This is not full compatibility with every earlier v2 ledger. A `-budget-2` ledger written by
+Python 3.12+ before this change may contain a boundary reservation based on a compensated sum
+that exceeds the allowance under left-to-right addition. Such a ledger is deliberately
+rejected by replay, budget open and inspection with `reservation exceeds remaining budget`.
+The committed synthetic `budget2-python315-boundary.json` fixture records this case.
+No v2 arithmetic migration or compatibility command is provided. If this affects a real
+ledger, preserve its original bytes, trusted anchors and evidence, and require an explicit
+review of its accounting and recovery procedure before further use. Do not edit the charges
+or recreate an empty ledger to restore allowance. No affected real ledger is known locally;
+archives on other hosts have not been checked.
+
 Finalization publishes its new history before updating committed memory. On a publication
 failure, its retry preserves the prior attempted prefix and appends a nondecreasing
 `finish-adjustment` event for elapsed retry time. Charges are sampled just before each write;

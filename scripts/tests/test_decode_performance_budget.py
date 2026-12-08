@@ -131,6 +131,10 @@ class BudgetHistoryTest(unittest.TestCase):
         self.assertEqual('4c0b84bd051139dc75c82bfe660f158c85c7d8064d7ada643b4c15de3c852a0b',
                          journal.sha256(source))
         document = journal.decode(source)
+        fixture_update = ('Protocol changed: regenerate the historical boundary fixture with '
+                          'reviewed provenance and update its pinned digest.')
+        self.assertEqual(document['limits_seconds'], self.limits, fixture_update)
+        self.assertEqual(document['experiment_id'], self.identity, fixture_update)
         self.assertEqual(43322.373717, document['entries'][-1]['reserved_seconds'])
         path = self.root / 'incompatible-archive.json'
         path.write_bytes(source)

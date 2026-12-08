@@ -352,6 +352,13 @@ review of its accounting and recovery procedure before further use. Do not edit 
 or recreate an empty ledger to restore allowance. No affected real ledger is known locally;
 archives on other hosts have not been checked.
 
+The compatibility decision for this preparatory change is to retain strict rejection and
+ship without a v2 arithmetic recovery command. Cross-host archive verification remains
+unverified; it is not a claim that no affected ledger exists. A discovered affected ledger
+blocks further use of that account until its recovery has been separately reviewed against
+the retained evidence. Designing that procedure requires the actual ledger and accounting
+review; it is not an automatic conversion or an allowance reset.
+
 Finalization publishes its new history before updating committed memory. On a publication
 failure, its retry preserves the prior attempted prefix and appends a nondecreasing
 `finish-adjustment` event for elapsed retry time. Charges are sampled just before each write;

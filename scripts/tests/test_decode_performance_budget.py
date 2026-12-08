@@ -1,6 +1,8 @@
 """Offline reservation-history, migration and reviewed-reconciliation regressions (POSIX)."""
 
+from contextlib import redirect_stderr
 import copy
+import io
 import json
 from pathlib import Path
 import subprocess
@@ -442,6 +444,36 @@ class BudgetHistoryTest(unittest.TestCase):
         document = journal.decode(self.path.read_bytes())
         records = document['history'][-1]['payload']['termination_evidence']
         self.assertEqual([str(self.proof), str(other)], [record['path'] for record in records])
+
+    def test_evidence_symlink_loop_is_a_cli_failure_without_ledger_changes(self):
+        self.start()
+        source = self.path.read_bytes()
+        loop = self.root / 'evidence-loop'
+        loop.symlink_to(loop)
+        spec = self.spec()
+        spec['termination_evidence'][0]['path'] = str(loop)
+        spec_path = self.root / 'reviewed-spec.json'
+        budget.atomic_json(spec_path, spec)
+        original_resolve = Path.resolve
+        for simulate_older_python in (False, True):
+            def resolve(path, *args, **kwargs):
+                if simulate_older_python and path == loop:
+                    raise RuntimeError('Symlink loop')
+                return original_resolve(path, *args, **kwargs)
+
+            stderr = io.StringIO()
+            with self.subTest(simulate_older_python=simulate_older_python), \
+                    patch.object(Path, 'resolve', resolve), \
+                    patch.object(sys, 'argv', ['reconcile.py', 'reconcile', str(spec_path)]), \
+                    redirect_stderr(stderr):
+                with self.assertRaises(SystemExit) as failure:
+                    reconcile.main()
+            self.assertEqual(1, failure.exception.code)
+            self.assertTrue(stderr.getvalue().startswith('FAILED: '), stderr.getvalue())
+            self.assertNotIn('Traceback', stderr.getvalue())
+            if simulate_older_python:
+                self.assertIn(f'unresolvable evidence path: {loop}', stderr.getvalue())
+            self.assertEqual(source, self.path.read_bytes())
 
     def test_evidence_is_stored_with_resolved_paths(self):
         self.start()

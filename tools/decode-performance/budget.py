@@ -131,9 +131,14 @@ class Budget:
               'stale reconciliation ledger digest')
         # Resolve symlinks before deduplicating: lexical '..' removal can alias distinct files.
         journal.evidence_records(payload['termination_evidence'], deduplicate=False)
-        payload = {**payload, 'termination_evidence': [
-            {**record, 'path': str(Path(record['path']).resolve())}
-            for record in payload['termination_evidence']]}
+        records = []
+        for record in payload['termination_evidence']:
+            try:
+                resolved = str(Path(record['path']).resolve())
+            except RuntimeError as exc:  # Python 3.9-3.12 report symlink loops this way.
+                raise ValueError(f'unresolvable evidence path: {record["path"]}') from exc
+            records.append({**record, 'path': resolved})
+        payload = {**payload, 'termination_evidence': records}
         journal.evidence_records(payload['termination_evidence'])
         for evidence in payload['termination_evidence']:
             check(journal.sha256(Path(evidence['path']).read_bytes()) == evidence['sha256'],

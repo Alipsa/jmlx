@@ -415,10 +415,10 @@ permitted to account for an overrun. Neither value is inferred automatically. Th
 must justify the charge in the reason and retained evidence; uncertain accounting keeps the
 full reservation. The effective state becomes `reconciled` with the explicit reviewed charge;
 prior events and imported source bytes stay intact. Reviewers attest to termination and elapsed
-time: the tool does not infer them from a released lock or a reused PID. Evidence paths are
-resolved to absolute paths (including symlinks) and deduplicated before their hashes are checked
-on application. The paths and hashes are retained as provenance; later journal replay does not
-reopen paths on the verifier's machine. Archive those evidence bytes alongside the receipt.
+time: the tool does not infer them from a released lock or a reused PID. Evidence paths must
+be absolute; symlinks and `..` segments are resolved and deduplicated before their hashes are
+checked on application. The paths and hashes are retained as provenance; later journal replay
+does not reopen paths on the verifier's machine. Archive those evidence bytes alongside the receipt.
 
 Commands return JSON inspection/receipt records on success (exit 0) and fail with exit 1 for
 invalid, stale or locked inputs. Archive successful receipts and their hashes. A filesystem

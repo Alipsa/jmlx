@@ -110,7 +110,7 @@ def legacy(document, limits, identity):
     return copy.deepcopy(document['entries'])
 
 
-def evidence_records(records):
+def evidence_records(records, *, deduplicate=True):
     check(type(records) is list and records, 'termination evidence is required')
     paths = set()
     for record in records:
@@ -119,9 +119,10 @@ def evidence_records(records):
         text(record['path'], 'evidence path')
         check(record['path'].startswith('/'), 'evidence path must be absolute')
         digest_text(record['sha256'])
-        normalized = posixpath.normpath('/' + record['path'].lstrip('/'))
-        check(normalized not in paths, 'duplicate evidence path')
-        paths.add(normalized)
+        if deduplicate:
+            normalized = posixpath.normpath('/' + record['path'].lstrip('/'))
+            check(normalized not in paths, 'duplicate evidence path')
+            paths.add(normalized)
 
 
 def _replay(document, limits, identity, expected_head=None, *, snapshot=True):

@@ -426,6 +426,23 @@ class BudgetHistoryTest(unittest.TestCase):
                 self.apply(spec)
             self.assertEqual(source, self.path.read_bytes())
 
+    def test_evidence_symlink_parent_segments_can_name_distinct_files(self):
+        self.start()
+        target = self.root / 'elsewhere' / 'nested'
+        target.mkdir(parents=True)
+        other = target.parent / self.proof.name
+        other.write_text('Distinct termination evidence.\n')
+        alias = self.root / 'directory-link'
+        alias.symlink_to(target, target_is_directory=True)
+        spec = self.spec()
+        spec['termination_evidence'].append({
+            'path': str(alias / '..' / self.proof.name),
+            'sha256': journal.sha256(other.read_bytes())})
+        self.apply(spec)
+        document = journal.decode(self.path.read_bytes())
+        records = document['history'][-1]['payload']['termination_evidence']
+        self.assertEqual([str(self.proof), str(other)], [record['path'] for record in records])
+
     def test_evidence_is_stored_with_resolved_paths(self):
         self.start()
         alias = self.root / 'proof-link'

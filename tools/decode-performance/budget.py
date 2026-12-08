@@ -129,7 +129,8 @@ class Budget:
         check(self.document['schema'] == journal.SCHEMA, 'legacy budget requires migration')
         check(journal.sha256(self.path.read_bytes()) == payload['reviewed_ledger_sha256'],
               'stale reconciliation ledger digest')
-        journal.evidence_records(payload['termination_evidence'])
+        # Resolve symlinks before deduplicating: lexical '..' removal can alias distinct files.
+        journal.evidence_records(payload['termination_evidence'], deduplicate=False)
         payload = {**payload, 'termination_evidence': [
             {**record, 'path': str(Path(record['path']).resolve())}
             for record in payload['termination_evidence']]}

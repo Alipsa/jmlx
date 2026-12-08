@@ -75,8 +75,8 @@ class Budget:
         entries = self.document['entries']
         check(not any(entry['state'] == 'reserved' for entry in entries),
               'unresolved reservation: prior worker termination and accounting require review')
-        total = sum(e['charged_seconds'] for e in entries)
-        used = sum(e['charged_seconds'] for e in entries if e['bucket'] == bucket)
+        total = journal.charged_total(entries)
+        used = journal.charged_total(entries, bucket)
         available = min(maximum, self.limits[bucket] - used, self.limits['total'] - total)
         check(available > 0 and available >= minimum,
               'reservation budget exhausted or insufficient for one worker')

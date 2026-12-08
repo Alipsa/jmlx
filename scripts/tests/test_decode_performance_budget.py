@@ -4,6 +4,7 @@ from contextlib import redirect_stderr
 import copy
 import io
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -81,6 +82,45 @@ class BudgetHistoryTest(unittest.TestCase):
         source = json.dumps(document, indent=2).replace('\n', '\r\n').encode() + b'\r\n'
         self.path.write_bytes(source)
         return source, entries
+
+    def test_fractional_budget_boundary_is_independent_of_python_sum(self):
+        for total_limited in (False, True):
+            with self.subTest(total_limited=total_limited):
+                self.path.unlink(missing_ok=True)
+                self.limits = {'baseline': 1, 'comparison': 1, 'shared_other': 57600,
+                               'total': 57602}
+                with self.open() as log:
+                    for index in range(10):
+                        log.reserve('shared_other', 5000, f'fractional-{index}')
+                        self.finish_after(log, 4000.1)
+                    if total_limited:
+                        log.reserve('baseline', 1, 'overrun')
+                        self.finish_after(log, 3)
+                    # Fixed binary64 left-to-right goldens, not the interpreter's sum().
+                    expected_charge = 40003.99999999999 if total_limited else 40000.99999999999
+                    expected_remaining = 17598.000000000007 if total_limited else 17599.000000000007
+                    config, _ = protocol.load_protocol()
+                    config = {**config, 'reservation_budget_seconds': self.limits}
+                    state = reconcile.inspect_source(self.path.read_bytes(), config)
+                    self.assertEqual(expected_charge, state['charged_seconds'])
+                    self.assertEqual(expected_remaining, min(
+                        state['remaining_seconds']['shared_other'],
+                        state['remaining_seconds']['total']))
+                    entry = log.reserve('shared_other', self.limits['shared_other'], 'boundary')
+                    self.assertEqual(expected_remaining, entry['reserved_seconds'])
+                source = self.path.read_bytes()
+                document = journal.decode(source)
+                journal.replay(document, self.limits, self.identity)
+                self.assertEqual('reserved', document['entries'][-1]['state'])
+                # Even one representable step above the remaining allowance is rejected.
+                prefix = copy.deepcopy(document)
+                prefix['history'].pop()
+                prefix['entries'].pop()
+                prefix['history_head'] = prefix['history'][-1]['sha256']
+                too_large = {**entry, 'reserved_seconds': math.nextafter(expected_remaining, math.inf),
+                             'charged_seconds': math.nextafter(expected_remaining, math.inf)}
+                with self.assertRaisesRegex(ValueError, 'remaining budget'):
+                    journal.append(prefix, 'reserve', too_large, entry['started_unix'])
 
     def test_normal_completion_preserves_reservation_events_and_prefixes(self):
         with self.open() as log:

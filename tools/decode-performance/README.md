@@ -335,6 +335,12 @@ retains its full charge and blocks the next launch. A finish must immediately fo
 reserve event; imported legacy reservations require reconciliation. These transition checks
 validate structure, not the identity or authorization of the writer.
 
+Reservation creation, replay and inspection sum charges with explicit left-to-right additions
+in entry order. This preserves the pre-Python-3.12 accounting arithmetic across supported
+interpreters; Python's built-in float `sum()` changed in 3.12. Fractional boundary reservations
+therefore replay against the same remaining allowance, without rounding or a tolerance that
+would permit spending above it.
+
 Finalization publishes its new history before updating committed memory. On a publication
 failure, its retry preserves the prior attempted prefix and appends a nondecreasing
 `finish-adjustment` event for elapsed retry time. Charges are sampled just before each write;

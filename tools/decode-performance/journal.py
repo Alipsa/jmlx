@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import math
+import posixpath
 import re
 
 from protocol import check
@@ -118,8 +119,9 @@ def evidence_records(records):
         text(record['path'], 'evidence path')
         check(record['path'].startswith('/'), 'evidence path must be absolute')
         digest_text(record['sha256'])
-        check(record['path'] not in paths, 'duplicate evidence path')
-        paths.add(record['path'])
+        normalized = posixpath.normpath('/' + record['path'].lstrip('/'))
+        check(normalized not in paths, 'duplicate evidence path')
+        paths.add(normalized)
 
 
 def _replay(document, limits, identity, expected_head=None, *, snapshot=True):
@@ -181,8 +183,12 @@ def _replay(document, limits, identity, expected_head=None, *, snapshot=True):
             check(len(matches) == 1, f'{kind} requires an existing reservation')
             entry = matches[0]
             duration(payload['charged_seconds'], 'final charge')
+            prior = document['history'][index - 2] if index > 1 else None
+            if kind == 'finish':
+                check(prior is not None and prior['kind'] == 'reserve' and
+                      prior['payload']['id'] == entry['id'],
+                      'finish requires its immediately preceding reserve event')
             if kind == 'finish-adjustment':
-                prior = document['history'][index - 2] if index > 1 else None
                 check(entry['state'] == 'finished' and prior is not None and
                       prior['kind'] in ('finish', 'finish-adjustment') and
                       prior['payload']['reservation_id'] == entry['id'] and

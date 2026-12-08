@@ -213,7 +213,11 @@ reserved journal and `budget_ledger_sha256` for the journal after normal finaliz
 Version 2 history and reviewed reconciliation are described below. Keep trusted history heads
 with the evidence archive: local hash links detect broken history and snapshot edits, while a
 retained trusted head also detects deletion/rewriting of history through that head. Hash links
-are not signatures; a party able to rewrite all copies and trusted anchors can forge history.
+are not signatures. A writer can append a forged finish immediately after an unresolved
+reserve, or append a forged reconciliation, without rewriting any existing event. These
+appends cannot be distinguished from tool-written events without an external trusted anchor
+covering the completion or reconciliation. An anchor taken at or before the reservation,
+including `--contains-head` against that anchor, cannot authenticate its later release.
 
 
 Session reports record inherited `MLX_*`, `JMLX_*`, `JAVA_*`, `PYTHON*`, `MTL_*`, `METAL_*`,
@@ -327,7 +331,9 @@ The initial link hashes the schema, experiment identity and reviewed ceilings.
 The original reservation event keeps its full charge; the `entries` array is a materialized
 view reconstructed from the entire history. Every open verifies event ordering, hashes,
 legal state transitions, budgets and exact agreement of that view. An unresolved reservation
-retains its full charge and blocks the next launch.
+retains its full charge and blocks the next launch. A finish must immediately follow its own
+reserve event; imported legacy reservations require reconciliation. These transition checks
+validate structure, not the identity or authorization of the writer.
 
 Finalization publishes its new history before updating committed memory. On a publication
 failure, its retry preserves the prior attempted prefix and appends a nondecreasing
@@ -347,8 +353,10 @@ python3 -I tools/decode-performance/reconcile.py inspect /archive/reservation-bu
 prior session report or recovery receipt. `--expect-head` instead requires an exact current tip.
 Preserve the latest trusted heads separately from the mutable ledger; checking an older anchor
 cannot detect the loss of later history that the anchor never covered. The journal and these
-anchors require the same durable evidence retention as the raw measurements. Inspection takes
-the supervisor's lock, so it refuses while a live supervisor holds it.
+anchors require the same durable evidence retention as the raw measurements. Inspection of the
+canonical live ledger takes the supervisor's lock and refuses while a live supervisor holds it.
+Other paths are read as one byte snapshot without creating directories or lock files, including
+read-only archives. Inspect stable archived copies to avoid a concurrent external writer.
 
 A version 1 ledger is inspectable but cannot accept new reservations until explicit migration.
 Prepare a reviewed migration spec using the current inspection's byte digest:
@@ -401,11 +409,16 @@ python3 -I tools/decode-performance/reconcile.py reconcile /archive/reviewed-rec
 The command verifies current ledger bytes, the exact history tip and each evidence file's
 reviewed hash while holding the same supervisor lock. It requires the named reservation to be
 unresolved and records the reviewer, reason, evidence hashes and reviewed prior ledger identity
-in a new event. The effective state becomes `reconciled` with the explicit reviewed charge;
+in a new event. The reviewed charge must be finite and nonnegative. Zero is permitted when
+the reviewer can substantiate zero consumed time; a charge above the reserved allowance is
+permitted to account for an overrun. Neither value is inferred automatically. The reviewer
+must justify the charge in the reason and retained evidence; uncertain accounting keeps the
+full reservation. The effective state becomes `reconciled` with the explicit reviewed charge;
 prior events and imported source bytes stay intact. Reviewers attest to termination and elapsed
-time: the tool does not infer them from a released lock or a reused PID. Evidence hashes are
-checked on application and retained as provenance; later journal replay does not reopen paths
-on the verifier's machine. Archive those evidence bytes alongside the receipt.
+time: the tool does not infer them from a released lock or a reused PID. Evidence paths are
+resolved to absolute paths (including symlinks) and deduplicated before their hashes are checked
+on application. The paths and hashes are retained as provenance; later journal replay does not
+reopen paths on the verifier's machine. Archive those evidence bytes alongside the receipt.
 
 Commands return JSON inspection/receipt records on success (exit 0) and fail with exit 1 for
 invalid, stale or locked inputs. Archive successful receipts and their hashes. A filesystem

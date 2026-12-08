@@ -330,6 +330,112 @@ class BudgetHistoryTest(unittest.TestCase):
                                 capture_output=True, text=True)
         self.assertEqual(0, result.returncode, result.stderr)
         self.assertFalse(json.loads(result.stdout)['legacy_migration_required'])
+        self.assertFalse(archive.with_suffix('.json.lock').exists())
+
+    def test_archived_inspection_never_requests_a_write_or_lock(self):
+        for legacy in (False, True):
+            with self.subTest(legacy=legacy):
+                if legacy:
+                    self.legacy_source()
+                else:
+                    self.start()
+                archive_dir = self.root / ('legacy-archive' if legacy else 'archive')
+                archive_dir.mkdir()
+                archive = archive_dir / 'budget.json'
+                source = self.path.read_bytes()
+                archive.write_bytes(source)
+                archive.chmod(0o444)
+                archive_dir.chmod(0o555)
+                try:
+                    # Reject write attempts even on hosts/users that bypass mode bits.
+                    with patch.object(reconcile, 'Budget', side_effect=AssertionError('lock')), \
+                            patch.object(Path, 'mkdir', side_effect=AssertionError('mkdir')):
+                        result = reconcile.inspect(archive)
+                    self.assertEqual(legacy, result['legacy_migration_required'])
+                    self.assertEqual(journal.sha256(source), result['ledger_sha256'])
+                    self.assertEqual([archive], list(archive_dir.iterdir()))
+                    self.assertEqual(source, archive.read_bytes())
+                finally:
+                    archive_dir.chmod(0o755)
+                    archive.chmod(0o644)
+
+    def test_live_inspection_still_requires_the_supervisor_lock(self):
+        self.start()
+        with self.open():
+            with self.assertRaisesRegex(BlockingIOError, 'another supervisor holds'):
+                reconcile.inspect(self.path)
+
+    def test_failed_reservation_validation_does_not_claim_ownership(self):
+        with self.open() as log:
+            with self.assertRaisesRegex(ValueError, 'reservation output'):
+                log.reserve('shared_other', 10, '')
+            self.assertIsNone(log.entry)
+            self.assertEqual([], log.document['history'])
+            self.assertFalse(self.path.exists())
+            log.reserve('shared_other', 10, 'valid-output')
+            self.finish_after(log, 1)
+
+    def test_migrated_reservation_cannot_be_finished_by_appending(self):
+        self.legacy_source()
+        self.apply(self.spec('migrate'), 'migrate')
+        document = journal.decode(self.path.read_bytes())
+        payload = {'reservation_id': 'old-reserved', 'charged_seconds': 0}
+        with self.assertRaisesRegex(ValueError, 'immediately preceding reserve'):
+            journal.append(document, 'finish', payload, 100)
+        # Also test raw replay, independent of append's writer-side checks.
+        event = {'index': 2, 'kind': 'finish', 'unix': 100, 'payload': payload,
+                 'previous_sha256': document['history_head']}
+        event['sha256'] = journal.sha256(journal.canonical(event))
+        document['history'].append(event)
+        document['history_head'] = event['sha256']
+        document['entries'][-1].update(state='finished', charged_seconds=0, finished_unix=100)
+        with self.assertRaisesRegex(ValueError, 'immediately preceding reserve'):
+            journal.replay(document, self.limits, self.identity)
+
+    def test_finish_requires_its_own_immediately_preceding_reserve(self):
+        with self.open() as log:
+            first = log.reserve('shared_other', 10, 'one')
+            self.finish_after(log, 1)
+            log.reserve('shared_other', 10, 'two')
+            with self.assertRaisesRegex(ValueError, 'immediately preceding reserve'):
+                journal.append(log.document, 'finish',
+                               {'reservation_id': first['id'], 'charged_seconds': 0}, 100)
+
+    def test_reviewed_charge_can_be_zero_or_an_overrun(self):
+        for charge in (0, 20):
+            with self.subTest(charge=charge):
+                self.start()
+                self.apply({**self.spec(), 'charged_seconds': charge})
+                state = reconcile.inspect(self.path)
+                self.assertEqual(charge, state['entries'][-1]['charged_seconds'])
+                self.assertEqual('reconciled', state['entries'][-1]['state'])
+
+    def test_evidence_aliases_are_rejected_without_changing_the_ledger(self):
+        self.start()
+        source = self.path.read_bytes()
+        alias = self.root / 'proof-link'
+        alias.symlink_to(self.proof)
+        aliases = [str(alias), '/' + str(self.proof),
+                   str(self.root / 'missing' / '..' / self.proof.name)]
+        for path in aliases:
+            spec = self.spec()
+            record = spec['termination_evidence'][0]
+            spec['termination_evidence'].append({**record, 'path': path})
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError,
+                                                                 'duplicate evidence path'):
+                self.apply(spec)
+            self.assertEqual(source, self.path.read_bytes())
+
+    def test_evidence_is_stored_with_resolved_paths(self):
+        self.start()
+        alias = self.root / 'proof-link'
+        alias.symlink_to(self.proof)
+        spec = self.spec()
+        spec['termination_evidence'][0]['path'] = str(alias)
+        self.apply(spec)
+        document = journal.decode(self.path.read_bytes())
+        records = document['history'][-1]['payload']['termination_evidence']
+        self.assertEqual(str(self.proof), records[0]['path'])
 
     def test_duplicate_keys_and_nonfinite_data_are_rejected(self):
         for source in ('{"a":1,"a":2}', '{"a":NaN}', '{"a":1e999}'):

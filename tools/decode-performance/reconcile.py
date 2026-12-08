@@ -14,29 +14,41 @@ from protocol import check, load_protocol
 
 def inspect(path, expected_head=None, contains_head=None):
     protocol, _ = load_protocol()
-    check(Path(path).is_file(), 'budget ledger does not exist')
-    with Budget(path, protocol['reservation_budget_seconds'],
-                protocol['budget_ledger']['id']) as log:
-        legacy = log.document['schema'] == journal.LEGACY_SCHEMA
-        if expected_head is not None:
-            check(not legacy, 'legacy ledger has no verifiable history head')
-            journal.replay(log.document, log.limits, log.identity, expected_head)
+    path = Path(path).expanduser().resolve()
+    check(path.is_file(), 'budget ledger does not exist')
+    if path == canonical_ledger(protocol):
+        with Budget(path, protocol['reservation_budget_seconds'],
+                    protocol['budget_ledger']['id']):
+            return inspect_source(path.read_bytes(), protocol, expected_head, contains_head)
+    return inspect_source(path.read_bytes(), protocol, expected_head, contains_head)
+
+
+def inspect_source(source, protocol, expected_head=None, contains_head=None):
+    """Validate one byte snapshot without touching the ledger or its directory."""
+    document = journal.decode(source)
+    limits = protocol['reservation_budget_seconds']
+    identity = protocol['budget_ledger']['id']
+    legacy = document['schema'] == journal.LEGACY_SCHEMA
+    if legacy:
+        journal.legacy(document, limits, identity)
+        check(expected_head is None and contains_head is None,
+              'legacy ledger has no verifiable history head')
+    else:
+        journal.replay(document, limits, identity, expected_head)
         if contains_head is not None:
-            check(not legacy, 'legacy ledger has no verifiable history head')
-            journal.extends(log.document, contains_head)
-        return {'schema': 'jmlx-decode-performance-budget-inspection-1',
-                'ledger_schema': log.document['schema'], 'experiment_id': log.identity,
-                'ledger_sha256': journal.sha256(log.path.read_bytes()),
-                'history_head': log.document.get('history_head'),
-                'history_events': len(log.document.get('history', [])),
-                'legacy_migration_required': legacy, 'entries': log.document['entries'],
-                'limits_seconds': log.limits,
-                'remaining_seconds': {bucket: limit - sum(
-                    entry['charged_seconds'] for entry in log.document['entries']
-                    if bucket == 'total' or entry['bucket'] == bucket)
-                    for bucket, limit in log.limits.items()},
-                'charged_seconds': sum(entry['charged_seconds']
-                                       for entry in log.document['entries'])}
+            journal.extends(document, contains_head)
+    return {'schema': 'jmlx-decode-performance-budget-inspection-1',
+            'ledger_schema': document['schema'], 'experiment_id': identity,
+            'ledger_sha256': journal.sha256(source),
+            'history_head': document.get('history_head'),
+            'history_events': len(document.get('history', [])),
+            'legacy_migration_required': legacy, 'entries': document['entries'],
+            'limits_seconds': limits,
+            'remaining_seconds': {bucket: limit - sum(
+                entry['charged_seconds'] for entry in document['entries']
+                if bucket == 'total' or entry['bucket'] == bucket)
+                for bucket, limit in limits.items()},
+            'charged_seconds': sum(entry['charged_seconds'] for entry in document['entries'])}
 
 
 def apply(path, kind):

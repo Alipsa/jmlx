@@ -72,7 +72,6 @@ class Budget:
         self.require_open()
         check(self.document['schema'] == journal.SCHEMA,
               'legacy budget requires explicit reviewed migration with reconcile.py migrate')
-        journal.replay(self.document, self.limits, self.identity)
         entries = self.document['entries']
         check(not any(entry['state'] == 'reserved' for entry in entries),
               'unresolved reservation: prior worker termination and accounting require review')
@@ -82,11 +81,11 @@ class Budget:
         check(available > 0 and available >= minimum,
               'reservation budget exhausted or insufficient for one worker')
         self.started = time.monotonic()
-        self.entry = {'id': uuid.uuid4().hex, 'bucket': bucket, 'output': str(output),
-                      'started_unix': time.time(), 'state': 'reserved',
-                      'reserved_seconds': available, 'charged_seconds': available}
-        self.document = journal.append(self.document, 'reserve', self.entry,
-                                       self.entry['started_unix'])
+        entry = {'id': uuid.uuid4().hex, 'bucket': bucket, 'output': str(output),
+                 'started_unix': time.time(), 'state': 'reserved',
+                 'reserved_seconds': available, 'charged_seconds': available}
+        self.document = journal.append(self.document, 'reserve', entry,
+                                       entry['started_unix'])
         self.entry = self.document['entries'][-1]
         atomic_json(self.path, self.document)
         return self.entry
@@ -130,6 +129,10 @@ class Budget:
         check(self.document['schema'] == journal.SCHEMA, 'legacy budget requires migration')
         check(journal.sha256(self.path.read_bytes()) == payload['reviewed_ledger_sha256'],
               'stale reconciliation ledger digest')
+        journal.evidence_records(payload['termination_evidence'])
+        payload = {**payload, 'termination_evidence': [
+            {**record, 'path': str(Path(record['path']).resolve())}
+            for record in payload['termination_evidence']]}
         journal.evidence_records(payload['termination_evidence'])
         for evidence in payload['termination_evidence']:
             check(journal.sha256(Path(evidence['path']).read_bytes()) == evidence['sha256'],

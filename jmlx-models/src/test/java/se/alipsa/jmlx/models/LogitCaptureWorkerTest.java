@@ -370,19 +370,22 @@ class LogitCaptureWorkerTest {
             "a padded, capitalized draft reviewed_by must be refused");
     assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
 
-    // The no-break-space prefix must be refused like plain whitespace: Python's str.strip()
-    // and the Java stripForGuard helper agree on exactly this character set.
-    ObjectNode nbsp = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
-    nbsp.put("reviewed_by", "\u00a0pending - late attestation");
-    nbsp.put("reason", "fixture reason");
-    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(nbsp));
-    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
-    error =
-        assertThrows(
-            LogitCaptureWorker.WorkerError.class,
-            () -> LogitCaptureWorker.validate(valid),
-            "a no-break-space-prefixed draft reviewed_by must be refused");
-    assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
+    // Every character Python's str.strip() removes but Java's trim()/isWhitespace() alone
+    // would not must be refused too: U+00A0 (no-break space), U+0085 (next line),
+    // U+2007 (figure space) and U+202F (narrow no-break space).
+    for (char c : new char[] {'\u00a0', '\u0085', '\u2007', '\u202f'}) {
+      ObjectNode exotic = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+      exotic.put("reviewed_by", c + "pending - late attestation");
+      exotic.put("reason", "fixture reason");
+      Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(exotic));
+      valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+      LogitCaptureWorker.WorkerError exoticError =
+          assertThrows(
+              LogitCaptureWorker.WorkerError.class,
+              () -> LogitCaptureWorker.validate(valid),
+              "a U+" + Integer.toHexString(c) + "-prefixed draft reviewed_by must be refused");
+      assertTrue(exoticError.getMessage().contains("draft attestation"), exoticError.getMessage());
+    }
   }
 
   @Test

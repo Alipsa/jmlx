@@ -387,9 +387,12 @@ public final class LogitCaptureWorker {
 
   /**
    * Strips exactly the characters Python's {@code str.strip()} removes, so the Java and Python
-   * guards agree character for character. Java's {@link String#trim()} stops at U+0020 and {@link
-   * Character#isWhitespace(char)} covers every Python whitespace character except U+00A0 (no-break
-   * space), which Python counts as whitespace; the union matches {@code str.isspace()} exactly.
+   * guards agree character for character. Java's {@link String#trim()} stops at U+0020, and {@link
+   * Character#isWhitespace(char)} misses four of Python's whitespace characters — U+00A0 (no-break
+   * space), U+0085 (next line), U+2007 (figure space) and U+202F (narrow no-break space) — as
+   * confirmed by a full Basic Multilingual Plane comparison in review; the union in {@link
+   * #isPythonWhitespace(char)} is Python's {@code str.isspace()} set. No astral character is
+   * whitespace in either language, so the char-wise comparison is complete.
    */
   private static String stripForGuard(String value) {
     int start = 0;
@@ -404,7 +407,11 @@ public final class LogitCaptureWorker {
   }
 
   private static boolean isPythonWhitespace(char c) {
-    return Character.isWhitespace(c) || c == '\u00a0';
+    return Character.isWhitespace(c)
+        || c == '\u00a0' // no-break space
+        || c == '\u0085' // next line
+        || c == '\u2007' // figure space
+        || c == '\u202f'; // narrow no-break space
   }
 
   /**

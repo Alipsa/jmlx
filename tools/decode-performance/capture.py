@@ -84,10 +84,17 @@ def git_blob(repo_root, code_sha, rel_path):
     verify. ``repo_root`` must be a git work tree whose history contains
     ``code_sha``; its own HEAD and working-tree state are irrelevant. Raises
     ValueError otherwise.
+
+    The read uses ``git cat-file blob``, the guaranteed-raw form of a blob
+    (``git show`` is not guaranteed conversion-free). The committed blob and
+    the file the workers hash in their checkout are then the same bytes as
+    long as no checkout-time conversion touches the path — this repository
+    has no ``.gitattributes`` rules for the ``.py``/``.java`` producer sources
+    and ``core.autocrlf`` is unset (recorded as an assumption in the README).
     """
     try:
         result = subprocess.run(
-            ['git', '-C', str(repo_root), 'show', f'{code_sha}:{rel_path}'],
+            ['git', '-C', str(repo_root), 'cat-file', 'blob', f'{code_sha}:{rel_path}'],
             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     except OSError as exc:
         raise ValueError(
@@ -224,9 +231,12 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     check(type(precision) is int and precision == policy['precision'],
           'job precision must be the integer the reviewed policy binds')
     context = qualification.context(case)
-    verify_artifact(case['files'], artifact_dir, case['expected_dtype_histogram'])
+    # The producer pin is resolved before the artifact is verified: a repo
+    # whose history lacks the bound code_sha is refused by name immediately,
+    # instead of after hashing the multi-GB checkpoint.
     producer_rel = PRODUCER_SOURCES[runtime]
     producer_bytes = git_blob(root, policy['code_sha'], producer_rel)
+    verify_artifact(case['files'], artifact_dir, case['expected_dtype_histogram'])
     return {
         'schema': JOB_SCHEMA,
         'runtime': runtime,

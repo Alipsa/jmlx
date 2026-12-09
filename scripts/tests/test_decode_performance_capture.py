@@ -167,6 +167,8 @@ class CaptureTest(unittest.TestCase):
                  'draft attestation'),
                 ('reviewed_by', '  PENDING - late attestation', 'draft attestation'),
                 ('reviewed_by', '\u00a0pending - late attestation', 'draft attestation'),
+                ('reviewed_by', '\u0085\u2007\u202fpending - late attestation',
+                 'draft attestation'),
                 ('reason', 'Draft for review - not yet human-reviewed', 'draft marker'),
                 ('reason', ' draft for review', 'draft marker')):
             draft = dict(self.policy)
@@ -195,6 +197,13 @@ class CaptureTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'not found at'):
             capture.build_job('synthetic', 1, 'python', unknown_path,
                               self.root / 'artifact', self.root / 'job.json',
+                              repo_root=repo)
+        # The producer pin resolves before the artifact is verified: a repo
+        # missing code_sha is refused by name without hashing the checkpoint,
+        # even when the artifact directory is also absent.
+        with self.assertRaisesRegex(ValueError, 'not found at'):
+            capture.build_job('synthetic', 1, 'python', unknown_path,
+                              self.root / 'no-such-artifact', self.root / 'job.json',
                               repo_root=repo)
         # A modified working tree does not change the pin: the job names the
         # committed blob's digest, the bytes the workers re-hash from their

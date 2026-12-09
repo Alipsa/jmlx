@@ -383,15 +383,19 @@ whose `reviewed_by` (after stripping whitespace, case-insensitive) still starts 
 Captures run from a clean checkout at the policy's bound `code_sha` (both workers enforce
 it at capture time), and the job builder makes the matching rule self-enforcing: it hashes
 the producer source as the blob committed at the policy's `code_sha` (`git -C <repo-root>
-show`), never from a working tree, so the pinned `producer_source_sha256` is by
-construction the bytes the workers re-hash from their clean capture checkout — a builder
-run from a checkout at the wrong commit, or with modified worker files, still pins the
-correct digest. The builder's repository (or `--repo-root`) must therefore be a git
-checkout whose history contains `code_sha`; its own HEAD and working-tree state are
-irrelevant. The approved policy file itself must never be placed inside
-that capture checkout — the approved bytes are produced by the approval commit, and
-copying them in dirties the tree, which the workers refuse. It is passed by path from
-the evidence archive, whose copy must hash to the reviewed policy's exact SHA-256.
+cat-file blob`, the guaranteed-raw form, never a working tree), so the pinned
+`producer_source_sha256` is the bytes the workers re-hash from their clean capture
+checkout — a builder run from a checkout at the wrong commit, or with modified worker
+files, still pins the correct digest. One recorded assumption closes the remaining gap:
+the committed blob is what the workers see in their checkout as long as no checkout-time
+conversion touches the path — this repository has no `.gitattributes` rules for the
+`.py`/`.java` producer sources and `core.autocrlf` is unset. The builder's repository (or
+`--repo-root`) must therefore be a git checkout whose history contains `code_sha`; its own
+HEAD and working-tree state are irrelevant. The approved policy file itself must never be
+placed inside that capture checkout — the approved bytes are produced by the approval
+commit, and copying them in dirties the tree, which the workers refuse. It is passed by
+path from the evidence archive, whose copy must hash to the reviewed policy's exact
+SHA-256.
 
 A capture has schema `jmlx-decode-performance-logit-capture-1` and exactly these fields:
 

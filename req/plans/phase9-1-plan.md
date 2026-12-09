@@ -10,7 +10,13 @@
   reservation journal and explicit reviewed migration/reconciliation tooling are prepared;
   no actual ledger has been migrated or reconciled. Preparatory full-logit capture/policy
   schemas and an offline comparison verifier now check fixed-context/greedy evidence links
-  and numerical boundaries; native capture workers and real qualification remain pending.
+  and numerical boundaries. The two native capture workers (Python reference under the
+  frozen venv and Java from the models test classpath) are implemented with offline
+  regression tests plus a native-gated end-to-end protocol test against the tiny fixture
+  artifact; their job builder, policy/plan binding, artifact verification, producer
+  attestation and exclusive capture writes are covered by those tests. Real qualification
+  remains pending: it still needs a reviewed tolerance policy and the checkpoint
+  downloads.
   WP0 model qualification, comparison workers, memory/startup metrics, default-decision
   verification, pilots, WP1 async/compile probes and performance runs remain pending.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].

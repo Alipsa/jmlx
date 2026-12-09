@@ -74,9 +74,9 @@ device reservations because it executes no measurements.
 
 The digest-pinned `v1/metrics.json` now defines the implemented controlled-headline metrics.
 The offline summary tool recomputes B/P metrics and baseline repeatability, while the paired
-comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas
-and an offline comparison verifier are available below. Native qualification capture workers,
-comparison-worker integration, memory/compilation measurements and the full default-decision
+comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas,
+the offline comparison verifier and the two native capture workers are available below.
+Comparison-worker integration, memory/compilation measurements and the full default-decision
 verifier remain freeze gates. These preparatory statistics cannot qualify a model or
 enable an optimization.
 
@@ -329,10 +329,12 @@ pairing recheck and freeze review remain required before accepted baseline colle
 ## Preparatory logit qualification evidence
 
 `qualification.py` plans and checks offline evidence for WP0's next qualification step.
-It imports no native runtime and launches no processes or model work. Capture workers are
-not yet implemented: ordinary historical headline reports cannot supply full logit rows.
-All outputs retain `qualification_status: pending`, `baseline_eligible: false` (comparisons),
-and `default_enablement: false`, even when every numerical check passes.
+The verifier itself imports no native runtime and launches no processes or model work;
+the native capture producers are the separate workers documented below. Ordinary
+historical headline reports cannot supply full logit rows, so captures come only from
+those workers. All outputs retain `qualification_status: pending`,
+`baseline_eligible: false` (comparisons), and `default_enablement: false`, even when
+every numerical check passes.
 
 ```sh
 python3 -I tools/decode-performance/qualification.py plan
@@ -393,6 +395,136 @@ source and compile environment are producer attestations checked for consistency
 independent proof that the running process consumed those bytes or used that native pair.
 A policy reviewer field is also an attestation, not a signature. Native workers must still
 capture and verify that provenance before real model qualification can be accepted.
+
+### Native capture workers
+
+Two workers implement the capture contract, one per runtime, consuming the same job file.
+The job (schema `jmlx-decode-performance-capture-job-1`) is built offline by `capture.py`
+and binds the run to the reviewed policy file and the repository's pinned plan:
+
+```sh
+python3 -I tools/decode-performance/capture.py job \
+  --case <case-name> --precision <0|1> --runtime <java|python> \
+  --policy /archive/reviewed-policy.json \
+  --artifact-dir <checkpoint-dir> \
+  --output /archive/capture-job.json
+```
+
+| Job field | Meaning |
+| --- | --- |
+| `schema`, `runtime` | `jmlx-decode-performance-capture-job-1`; `java` or `python` — each worker refuses the other runtime's job. |
+| `case`, `precision` | One planned case name and integer precision, both also bound in the policy. |
+| `policy_path`, `policy_sha256` | The reviewed policy file and the SHA-256 of its exact bytes. |
+| `code_sha`, `protocol_sha256`, `workloads_sha256` | Clean-checkout SHA and the plan's two digests. |
+| `model_revision`, `model_files`, `expected_dtype_histogram`, `vocab_size` | Plan-derived checkpoint identity. |
+| `prompt_ids`, `fixed_continuation_ids` | The planned 32 prompt and 32 continuation IDs. |
+| `artifact_dir`, `output_path` | Checkpoint directory and the new, exclusive capture output path. |
+| `producer_source_path`, `producer_source_sha256` | The worker's own source, re-hashed from the anchored checkout at capture time. |
+
+Job building verifies the artifact against the plan (per-file digest and size, exact
+safetensors set, recomputed dtype histogram), derives the plan context (revision, file
+inventory, expected histogram, vocabulary size, prompt IDs and the `prefix512[32:64]`
+continuation slice), and writes exclusively to a new path. Both workers then run the same
+pre-native validation chain: job shape, policy binding (the job must equal the policy field
+for field, and the policy must pass the inherited tolerance checks), plan re-derivation
+from the repository's own `v1` copies, producer attestation, a clean checkout at the
+policy's `code_sha`, and artifact verification. Evidence documents (policy, protocol,
+workloads) are each read exactly once — symlink-checked and opened without following
+symlinks — so the SHA-256 pin and the enforced fields come from the same bytes, and
+duplicate JSON keys are refused wherever a document is parsed, mirroring the frozen
+journal rule. A checkpoint size pin is compared as a 64-bit integer whenever present (the
+real plans pin multi-gigabyte files), and a non-integer pin is refused rather than
+ignored.
+
+The capture loop is identical on both sides: one evaluated prefill shared by both
+sequences (row 0 is the same host read-back, so the capture's two prefill rows are
+bit-identical by construction), then the post-prefill cache is forked; 32 fixed steps
+advance the original cache feeding the pinned IDs, and 15 greedy steps advance the fork
+feeding the first-maximum (lowest index) of each prior read-back row. `greedy_tokens` is
+the first maximum over all 16 greedy rows, matching the verifier's own recomputation.
+Every step evaluates its logits and cache state before the row is read back.
+
+Python worker, under the frozen reference venv in isolated mode:
+
+```sh
+tools/decode-baseline/.venv/bin/python -I \
+  tools/decode-performance/logit_capture_worker.py /archive/capture-job.json
+```
+
+The Python worker sets `MLX_ENABLE_TF32` from the job before any mlx import, requires the
+GPU default device, re-checks the venv pins and the full installed `mlx_lm` source freeze,
+and re-validates its assembled capture with the frozen `qualification.validate_capture`
+before writing.
+
+Java worker, from the same clean checkout; the classpath task of the launcher section above
+also serves it:
+
+```sh
+./gradlew :jmlx-models:writeDecodePerformanceClasspath
+MLX_ENABLE_TF32=<0|1> java --enable-native-access=ALL-UNNAMED \
+  -Djmlx.library.path="$PWD/native/install/lib" \
+  -cp "$(cat build/decode-performance/models-test-classpath.txt)" \
+  se.alipsa.jmlx.models.LogitCaptureWorker /archive/capture-job.json
+```
+
+JDK 25 removed `System.setenv`, so the launcher owns the worker's process environment: the
+Java worker verifies (not sets) that `MLX_DISABLE_COMPILE` is absent and `MLX_ENABLE_TF32`
+equals the job precision, before any native initialization. Its capture drives the same
+`DecoderModel` seam entries as the historical controlled adapter (`stepLogits` prefill,
+one-token `decode` steps, `stepCacheArrays` evaluation), forks the post-prefill cache with
+`KVCache.fork`, and attests its runtime identity from the staged native pin file it
+actually runs against.
+
+The Java worker asserts the process default device is the GPU — through the committed mlx-c
+binding (`mlx_device_get_type` against `MLX.defaultDevice()`) — mirroring the Python
+worker's requirement, so both runtimes' evidence is GPU-comparable. One documented
+asymmetry against the Python worker: the Java worker's producer attestation hashes its
+*source* in the pinned checkout while the JVM runs compiled classes from the build output —
+the documented launcher flow recompiles from the same clean checkout, but a stale build
+directory from a foreign checkout is not detectable from source hashes alone, so the
+attestation is source provenance, not a binary hash. The Python worker runs its source
+directly and has no such gap.
+
+Both workers write the capture exclusively: fully serialized to a per-process temp file
+created exclusively (an existing temp name or a pre-placed symlink is refused without
+being written through or deleted — only this call's own temp file is ever removed),
+fsynced before it is hard-linked into place (failing if the target exists, so a capture is
+never overwritten), the link's directory entry fsynced afterwards (best effort), and temp
+removed afterwards — a killed worker leaves no capture and a partial capture cannot exist.
+A SIGKILLed worker cannot run the cleanup at all, so it can leave a stale `.capture.json.tmp.*`
+file next to the output; stale temp files from killed runs are safe to delete, and only a
+rerun whose process happens to reuse the killed worker's PID is refused until then.
+A plain fsync does not flush the drive's write cache on macOS (that would need
+F_FULLFSYNC), so the guarantee is flush-to-the-OS, not flush-to-the-drive. The offline
+regression suites cover both sides:
+`scripts/tests/test_decode_performance_capture.py` (Python, synthetic fixtures),
+`LogitCaptureWorkerTest` (Java, offline validation matrix) and the native-gated
+`LogitCaptureWorkerProtocolTest` (Java, end-to-end against the tiny vocab-4 fixture
+artifact, including a seeded non-degenerate checkpoint whose rows are compared bit-for-bit
+against an independent fresh-cache replay). The greedy cache's fork independence — the
+`astype` copies that keep the fork from aliasing the original's slot buffers — is pinned
+by an opt-in probe under the frozen venv:
+
+```sh
+tools/decode-baseline/.venv/bin/python -I tools/decode-performance/fork_check.py
+```
+
+It checks, for float32 and bfloat16, that advancing the fork leaves the original cache's
+bytes untouched and — the worker-order direction — that advancing the original afterwards
+leaves the fork's bytes untouched, with an aliasing negative control proving the check
+detects the bug it guards against. Neither worker's self-check is the binding gate:
+`qualification.compare_files` re-validates every capture at comparison time.
+
+Two accepted limitations of the replay oracle are documented rather than closed here. The
+independent fresh-cache replay reuses the same model-code seam entries the worker drives
+(`stepLogits`, `decode`, `stepCacheArrays`), so it catches loop, cache, fork and
+token-feeding bugs — a swapped sequence or an aliased cache diverges immediately — but not
+a projection bug inside those shared entries; a wrong output-head projection would be
+reproduced identically by the replay. And the artifact files are read more than once on the
+capture path (the inventory hash, the safetensors header histogram and the model load each
+open the files separately); the window between those reads is not closed by re-verification
+alone — it could only be closed by loading the model from the already-verified bytes, which
+the current `DecoderModel` load path does not support.
 
 For every comparable row the verifier derives the lowest-index first-maximum argmax and
 top-2 margin from the complete vocabulary. Per row it records the count of elements

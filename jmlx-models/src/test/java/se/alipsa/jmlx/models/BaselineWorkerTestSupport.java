@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Random;
 import se.alipsa.jmlx.core.DType;
 import se.alipsa.jmlx.core.MLX;
 import se.alipsa.jmlx.core.MLXArray;
@@ -180,6 +181,11 @@ final class BaselineWorkerTestSupport {
 
   /** The tiny llama checkpoint with a custom {@code tokenizer.json}. */
   static void writeTinyArtifact(Path artifactDir, String tokenizerJson) throws Exception {
+    writeTinyArtifact(artifactDir, tokenizerJson, BaselineWorkerTestSupport::zeros);
+  }
+
+  private static void writeTinyArtifact(Path artifactDir, String tokenizerJson, TinyWeights weights)
+      throws Exception {
     Files.createDirectories(artifactDir);
     Files.writeString(
         artifactDir.resolve("config.json"),
@@ -199,20 +205,38 @@ final class BaselineWorkerTestSupport {
     Files.writeString(artifactDir.resolve("tokenizer.json"), tokenizerJson, StandardCharsets.UTF_8);
     try (MLXScope saveScope = new MLXScope()) {
       Map<String, MLXArray> tensors = new LinkedHashMap<>();
-      tensors.put("model.embed_tokens.weight", zeros(saveScope, 4, 4));
-      tensors.put("model.norm.weight", zeros(saveScope, 4));
+      tensors.put("model.embed_tokens.weight", weights.create(saveScope, 4, 4));
+      tensors.put("model.norm.weight", weights.create(saveScope, 4));
       String p = "model.layers.0.";
-      tensors.put(p + "input_layernorm.weight", zeros(saveScope, 4));
-      tensors.put(p + "post_attention_layernorm.weight", zeros(saveScope, 4));
-      tensors.put(p + "self_attn.q_proj.weight", zeros(saveScope, 4, 4));
-      tensors.put(p + "self_attn.k_proj.weight", zeros(saveScope, 4, 4));
-      tensors.put(p + "self_attn.v_proj.weight", zeros(saveScope, 4, 4));
-      tensors.put(p + "self_attn.o_proj.weight", zeros(saveScope, 4, 4));
-      tensors.put(p + "mlp.gate_proj.weight", zeros(saveScope, 8, 4));
-      tensors.put(p + "mlp.up_proj.weight", zeros(saveScope, 8, 4));
-      tensors.put(p + "mlp.down_proj.weight", zeros(saveScope, 4, 8));
+      tensors.put(p + "input_layernorm.weight", weights.create(saveScope, 4));
+      tensors.put(p + "post_attention_layernorm.weight", weights.create(saveScope, 4));
+      tensors.put(p + "self_attn.q_proj.weight", weights.create(saveScope, 4, 4));
+      tensors.put(p + "self_attn.k_proj.weight", weights.create(saveScope, 4, 4));
+      tensors.put(p + "self_attn.v_proj.weight", weights.create(saveScope, 4, 4));
+      tensors.put(p + "self_attn.o_proj.weight", weights.create(saveScope, 4, 4));
+      tensors.put(p + "mlp.gate_proj.weight", weights.create(saveScope, 8, 4));
+      tensors.put(p + "mlp.up_proj.weight", weights.create(saveScope, 8, 4));
+      tensors.put(p + "mlp.down_proj.weight", weights.create(saveScope, 4, 8));
       MLXIO.saveSafetensors(artifactDir.resolve("model.safetensors").toString(), tensors, Map.of());
     }
+  }
+
+  /** How {@link #writeTinyArtifact} fills each weight tensor. */
+  private interface TinyWeights {
+    MLXArray create(MLXScope scope, int... shape);
+  }
+
+  /**
+   * The tiny llama checkpoint with seeded, non-degenerate weights: the same structure and the same
+   * 11 FLOAT32 tensors, but with values drawn from a fixed seed, so the logit rows differ by
+   * position and no greedy selection is a tie-break artifact. Used to compare a capture's rows
+   * against an independent fresh-cache replay — the all-zero artifact cannot tell a correct capture
+   * loop from a fork-aliased or never-advanced one, because every row is 0.0.
+   */
+  static void writeSeededTinyArtifact(Path artifactDir, long seed) throws Exception {
+    final Random random = new Random(seed);
+    writeTinyArtifact(
+        artifactDir, DEFAULT_TOKENIZER_JSON, (scope, shape) -> seeded(scope, random, shape));
   }
 
   /** Deterministic frozen-prompt ids (a repeat of the four-token vocabulary). */
@@ -249,5 +273,18 @@ final class BaselineWorkerTestSupport {
 
   private static MLXArray zeros(MLXScope scope, int... shape) {
     return MLX.zeros(scope, shape, DType.FLOAT32);
+  }
+
+  /** Seeded values in [-0.3, 0.3): nonzero, finite and deterministic for a fixed seed. */
+  private static MLXArray seeded(MLXScope scope, Random random, int... shape) {
+    int count = 1;
+    for (int dimension : shape) {
+      count *= dimension;
+    }
+    float[] values = new float[count];
+    for (int index = 0; index < count; index++) {
+      values[index] = (float) ((random.nextDouble() - 0.5) * 0.6);
+    }
+    return MLX.array(scope, values, 0, values.length, shape);
   }
 }

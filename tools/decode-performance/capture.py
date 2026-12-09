@@ -91,11 +91,13 @@ def git_blob(repo_root, code_sha, rel_path):
     long as no checkout-time conversion touches the path. Two conditions,
     one per side of that gap: the repository has no ``.gitattributes`` rules
     for the ``.py``/``.java`` producer sources (a repository fact), and the
-    capture checkout must not set ``core.autocrlf`` — a per-user/per-clone
-    setting no repository can guarantee, so it is a requirement on the capture
-    host; a host with ``autocrlf=true`` would check out CRLF bytes the workers
-    hash and refuse (a safe failure, but a confusing cause). Recorded in the
-    README.
+    capture host must not apply checkout-side conversion to those paths — a
+    per-user/per-clone requirement no repository can guarantee. ``core.autocrlf=true``
+    (or ``core.eol=crlf``) would check out CRLF bytes the workers hash and
+    refuse (a safe failure, but a confusing cause); ``core.autocrlf=input``
+    does not touch checkout bytes — it normalizes only on commit — and was
+    verified benign on the capture host, whose ``cat-file`` blobs equalled
+    every producer source's working-tree file. Recorded in the README.
     """
     try:
         result = subprocess.run(

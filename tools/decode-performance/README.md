@@ -390,10 +390,12 @@ files, still pins the correct digest. One recorded assumption closes the remaini
 the committed blob is what the workers see in their checkout as long as no checkout-time
 conversion touches the path. Two conditions, one per side of that gap: the repository has
 no `.gitattributes` rules for the `.py`/`.java` producer sources (a repository fact), and
-the capture checkout must not set `core.autocrlf` — a per-user/per-clone setting no
-repository can guarantee, so it is a requirement on the capture host; a host with
-`autocrlf=true` would check out CRLF bytes the workers hash and refuse (a safe failure,
-but a confusing cause). The builder's repository (or
+the capture host must not apply checkout-side conversion to those paths — a per-user/per-clone
+requirement no repository can guarantee. `core.autocrlf=true` (or `core.eol=crlf`) would
+check out CRLF bytes the workers hash and refuse (a safe failure, but a confusing cause);
+`core.autocrlf=input` does not touch checkout bytes — it normalizes only on commit — and was
+verified benign on the capture host, whose `cat-file` blobs equalled every producer source's
+working-tree file. The builder's repository (or
 `--repo-root`) must therefore be a git checkout whose history contains `code_sha`; its own
 HEAD and working-tree state are irrelevant. The approved policy file itself must never be
 placed inside that capture checkout — the approved bytes are produced by the approval

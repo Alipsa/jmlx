@@ -42,8 +42,9 @@ Frozen contracts enforced here:
   own source must hash to the job's ``producer_source_sha256``;
 - the assembled capture is re-validated with the frozen
   ``qualification.validate_capture`` before it is written, and the write is
-  exclusive (serialized first, hard-linked into place, never overwriting):
-  a killed worker leaves no capture and a partial capture cannot exist.
+  exclusive (serialized first, temp file created with O_EXCL|O_NOFOLLOW and
+  fsynced, hard-linked into place, never overwriting): a killed worker leaves
+  no capture and a partial capture cannot exist.
 
 The capture is producer attestation evidence, not WP0 acceptance: every
 downstream output keeps ``qualification_status: pending``.
@@ -61,12 +62,23 @@ import sys
 # offline modules must be importable either way. Appended (not prepended) so a
 # stray module file next to the worker can never shadow stdlib or installed
 # packages.
-sys.path.append(str(Path(__file__).resolve().parent))
+_TOOL_DIR = str(Path(__file__).resolve().parent)
+sys.path.append(_TOOL_DIR)
 
 import capture
 import journal
 import qualification
 from protocol import check
+
+# capture.py and qualification.py prepend the tool directory to sys.path when
+# they are imported (that is how they find each other), and git status does
+# not list ignored files — a stray ignored module there (say, numpy.py) would
+# shadow real packages for the native imports that follow. Drop every
+# tool-directory entry once the siblings are imported: nothing after this
+# point imports from the tool directory by name (load_controlled loads
+# controlled.py by explicit path).
+while _TOOL_DIR in sys.path:
+    sys.path.remove(_TOOL_DIR)
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -84,11 +96,10 @@ def repo_identity(repo_dir):
             ['git', '-C', str(repo_dir), *args], capture_output=True, text=True, check=True
         ).stdout.strip()
 
-    dirty = bool(
-        subprocess.run(
-            ['git', '-C', str(repo_dir), 'status', '--porcelain'], capture_output=True, text=True
-        ).stdout.strip()
-    )
+    # git status runs with check=True like every other git call: a failed
+    # status must never read as a clean tree — an empty stdout from a crashed
+    # or locked-index git would otherwise pass the clean-tree check.
+    dirty = bool(git('status', '--porcelain'))
     return {'sha': git('rev-parse', 'HEAD'), 'dirty': dirty}
 
 
@@ -304,15 +315,25 @@ def capture_rows(model, prompt_ids, continuation_ids, greedy_steps):
 def write_capture(capture_document, output_path):
     """Serialize before creating the file; exclusive hard-link, no overwrite.
 
-    A failed or interrupted write leaves the partial temp file removed and no
-    capture at the final path, so a rerun is never blocked and a killed worker
-    can never present partial evidence.
+    The temp file is created with O_EXCL|O_NOFOLLOW, so a pre-placed file or
+    symlink at the temp name can never be written through or deleted by this
+    call, and it is fsynced before the link, so the linked capture is durable
+    bytes, not merely written ones. A failed or interrupted write leaves the
+    partial temp file removed and no capture at the final path, so a rerun is
+    never blocked and a killed worker can never present partial evidence.
     """
     payload = json.dumps(capture_document, separators=(',', ':'), allow_nan=False) + '\n'
     tmp = output_path.with_name(f'.{output_path.name}.tmp.{os.getpid()}')
     try:
-        with open(tmp, 'w', encoding='utf-8') as stream:
+        descriptor = os.open(
+            tmp,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0),
+            0o644,
+        )
+        with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
             stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
         try:
             os.link(tmp, output_path)
         except FileExistsError:

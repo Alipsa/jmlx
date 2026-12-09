@@ -428,7 +428,13 @@ continuation slice), and writes exclusively to a new path. Both workers then run
 pre-native validation chain: job shape, policy binding (the job must equal the policy field
 for field, and the policy must pass the inherited tolerance checks), plan re-derivation
 from the repository's own `v1` copies, producer attestation, a clean checkout at the
-policy's `code_sha`, and artifact verification.
+policy's `code_sha`, and artifact verification. Evidence documents (policy, protocol,
+workloads) are each read exactly once — symlink-checked and opened without following
+symlinks — so the SHA-256 pin and the enforced fields come from the same bytes, and
+duplicate JSON keys are refused wherever a document is parsed, mirroring the frozen
+journal rule. A checkpoint size pin is compared as a 64-bit integer whenever present (the
+real plans pin multi-gigabyte files), and a non-integer pin is refused rather than
+ignored.
 
 The capture loop is identical on both sides: one evaluated prefill shared by both
 sequences (row 0 is the same host read-back, so the capture's two prefill rows are
@@ -469,13 +475,36 @@ one-token `decode` steps, `stepCacheArrays` evaluation), forks the post-prefill 
 `KVCache.fork`, and attests its runtime identity from the staged native pin file it
 actually runs against.
 
-Both workers write the capture exclusively: fully serialized to a temp file, hard-linked
-into place (failing if the target exists, so a capture is never overwritten), temp removed
-afterwards — a killed worker leaves no capture and a partial capture cannot exist. The
-offline regression suites cover both sides: `scripts/tests/test_decode_performance_capture.py`
-(Python, synthetic fixtures), `LogitCaptureWorkerTest` (Java, offline validation matrix)
-and the native-gated `LogitCaptureWorkerProtocolTest` (Java, end-to-end against the tiny
-vocab-4 fixture artifact). Neither worker's self-check is the binding gate:
+The Java worker asserts the process default device is the GPU — through the committed mlx-c
+binding (`mlx_device_get_type` against `MLX.defaultDevice()`) — mirroring the Python
+worker's requirement, so both runtimes' evidence is GPU-comparable. One documented
+asymmetry against the Python worker: the Java worker's producer attestation hashes its
+*source* in the pinned checkout while the JVM runs compiled classes from the build output —
+the documented launcher flow recompiles from the same clean checkout, but a stale build
+directory from a foreign checkout is not detectable from source hashes alone, so the
+attestation is source provenance, not a binary hash. The Python worker runs its source
+directly and has no such gap.
+
+Both workers write the capture exclusively: fully serialized to a per-process temp file
+created exclusively (an existing temp name or a pre-placed symlink is refused) and fsynced
+before it is hard-linked into place (failing if the target exists, so a capture is never
+overwritten), temp removed afterwards — a killed worker leaves no capture and a partial
+capture cannot exist. The offline regression suites cover both sides:
+`scripts/tests/test_decode_performance_capture.py` (Python, synthetic fixtures),
+`LogitCaptureWorkerTest` (Java, offline validation matrix) and the native-gated
+`LogitCaptureWorkerProtocolTest` (Java, end-to-end against the tiny vocab-4 fixture
+artifact, including a seeded non-degenerate checkpoint whose rows are compared bit-for-bit
+against an independent fresh-cache replay). The greedy cache's fork independence — the
+`astype` copies that keep the fork from aliasing the original's slot buffers — is pinned
+by an opt-in probe under the frozen venv:
+
+```sh
+tools/decode-baseline/.venv/bin/python -I tools/decode-performance/fork_check.py
+```
+
+It checks, for float32 and bfloat16, that advancing the fork leaves the original cache's
+bytes untouched, with an aliasing negative control proving the check detects the bug it
+guards against. Neither worker's self-check is the binding gate:
 `qualification.compare_files` re-validates every capture at comparison time.
 
 For every comparable row the verifier derives the lowest-index first-maximum argmax and

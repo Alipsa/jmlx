@@ -11,6 +11,7 @@ import copy
 import json
 from pathlib import Path
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -64,6 +65,10 @@ class CaptureTest(unittest.TestCase):
         self.policy_path.write_bytes(journal.canonical(self.policy))
         self.policy_digest = journal.sha256(self.policy_path.read_bytes())
         self.context = qualification.context(self.case)
+        # build_job verifies the pinned inventory itself, so every job built
+        # against this fixture needs a real artifact directory; artifact()
+        # re-pins the case's file inventory to it.
+        self.artifact()
 
     # -- job building -------------------------------------------------------
 
@@ -137,6 +142,50 @@ class CaptureTest(unittest.TestCase):
             capture.build_job('synthetic', 1, 'python', self.policy_path,
                               self.root / 'artifact', self.root / 'job.json',
                               repo_root=empty)
+
+    def test_build_job_verifies_the_artifact_against_the_pinned_inventory(self):
+        # The job builder verifies the pinned inventory itself (the workers
+        # re-verify it at capture time), so a job can never be built for a
+        # missing, wrong or drifted checkpoint.
+        with self.assertRaisesRegex(ValueError, 'artifact_dir does not exist'):
+            capture.build_job('synthetic', 1, 'python', self.policy_path,
+                              self.root / 'no-such-artifact', self.root / 'job.json',
+                              repo_root=self.fake_repo())
+        empty = self.root / 'empty-artifact'
+        empty.mkdir()
+        with self.assertRaisesRegex(ValueError, 'checkpoint file missing'):
+            capture.build_job('synthetic', 1, 'python', self.policy_path,
+                              empty, self.root / 'job.json',
+                              repo_root=self.fake_repo())
+        directory = self.artifact(count=1)
+        # Drift after the pin was recorded: the digest no longer matches.
+        (directory / 'model.safetensors').write_bytes(b'tampered payload')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            capture.build_job('synthetic', 1, 'python', self.policy_path,
+                              directory, self.root / 'job.json',
+                              repo_root=self.fake_repo())
+
+    def test_worker_import_leaves_no_tool_directory_on_sys_path(self):
+        # capture.py and qualification.py prepend the tool directory when they
+        # are imported, and git status does not list ignored files: a stray
+        # ignored module there (say, numpy.py) would shadow real packages for
+        # the worker's native imports. The worker removes every tool-directory
+        # entry once the siblings are loaded. Checked in a fresh isolated
+        # interpreter, because the test process itself has the tool directory
+        # on sys.path for unrelated reasons.
+        worker = Path(capture.__file__).resolve().parent / 'logit_capture_worker.py'
+        script = (
+            'import importlib.util, pathlib, sys\n'
+            f'spec = importlib.util.spec_from_file_location("logit_capture_worker", {str(worker)!r})\n'
+            'module = importlib.util.module_from_spec(spec)\n'
+            'sys.modules["logit_capture_worker"] = module\n'
+            'spec.loader.exec_module(module)\n'
+            'tool = str(pathlib.Path(module.__file__).resolve().parent)\n'
+            'print("CLEAN" if tool not in sys.path else "LEAKED: " + tool)\n'
+        )
+        result = subprocess.run([sys.executable, '-I', '-c', script],
+                                capture_output=True, text=True, check=True)
+        self.assertEqual('CLEAN', result.stdout.strip(), result.stderr)
 
     # -- artifact verification ------------------------------------------------
 

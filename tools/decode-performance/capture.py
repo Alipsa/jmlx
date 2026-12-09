@@ -144,8 +144,11 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     vocab size, prompt and continuation ids, protocol/workload pins) is read
     from ``qualification.inputs()`` and the reviewed policy — never retyped.
     The policy must fully validate (``qualification.validate_policy``), so a
-    job cannot be built for an unreviewed or stale-bound policy. Raises
-    ValueError on any inconsistency.
+    job cannot be built for an unreviewed or stale-bound policy, and the
+    artifact directory must verify against the case's pinned inventory (the
+    workers re-verify it at capture time), so a job can never be built for a
+    missing, wrong or drifted checkpoint. Raises ValueError on any
+    inconsistency.
     """
     check(runtime in RUNTIMES, f'runtime must be one of {RUNTIMES}')
     root = Path(repo_root) if repo_root is not None else ROOT
@@ -159,6 +162,7 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     check(type(precision) is int and precision == policy['precision'],
           'job precision must be the integer the reviewed policy binds')
     context = qualification.context(case)
+    verify_artifact(case['files'], artifact_dir, case['expected_dtype_histogram'])
     producer_rel = PRODUCER_SOURCES[runtime]
     producer_path = root / producer_rel
     check(producer_path.is_file(), f'producer source missing: {producer_path}')

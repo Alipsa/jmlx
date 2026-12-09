@@ -1,10 +1,13 @@
 package se.alipsa.jmlx.models;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -298,6 +301,107 @@ class LogitCaptureWorkerTest {
   }
 
   @Test
+  void validateRefusesANonIntegerPolicyPrecision(@TempDir Path temp) throws Exception {
+    Workspace workspace = buildWorkspace(temp);
+    ObjectNode valid = (ObjectNode) job(temp);
+    // The frozen validate_policy requires a true integer precision; the old asInt(-1)
+    // coercion accepted a string "1" or 1.9 as precision 1. The policy file is rewritten
+    // and its digest pin updated so the refusal can only come from the precision check.
+    List<JsonNode> coerced =
+        List.of(MAPPER.getNodeFactory().textNode("1"), MAPPER.getNodeFactory().numberNode(1.9));
+    for (JsonNode precision : coerced) {
+      ObjectNode policy = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+      policy.set("precision", precision);
+      Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(policy));
+      valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+      LogitCaptureWorker.WorkerError error =
+          assertThrows(
+              LogitCaptureWorker.WorkerError.class,
+              () -> LogitCaptureWorker.validate(valid),
+              "coerced precision must be refused: " + precision);
+      assertTrue(
+          error.getMessage().contains("policy precision must be an integer"), error.getMessage());
+    }
+  }
+
+  @Test
+  void checkArtifactComparesEveryIntegerSizePin(@TempDir Path temp) throws Exception {
+    Path artifact = temp.resolve("artifact");
+    Files.createDirectories(artifact);
+    final byte[] payload = safetensorsBytes("F32");
+    Files.write(artifact.resolve("model.safetensors"), payload);
+    ObjectNode job = MAPPER.createObjectNode();
+    job.put("artifact_dir", artifact.toString());
+    ObjectNode entry =
+        job.putObject("model_files")
+            .putObject("model.safetensors")
+            .put("sha256", LogitCaptureWorker.sha256File(artifact.resolve("model.safetensors")));
+    job.putObject("expected_dtype_histogram").put("F32", 1);
+    // The real plans pin multi-gigabyte safetensors files whose byte counts exceed an int;
+    // the old isInt() gate silently skipped exactly those pins. A long-valued pin is now
+    // compared against the real size, so a mismatch is refused instead of ignored.
+    entry.put("bytes", 4_012_327_872L);
+    LogitCaptureWorker.WorkerError mismatch =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class, () -> LogitCaptureWorker.checkArtifact(job));
+    assertTrue(mismatch.getMessage().contains("checkpoint size mismatch"), mismatch.getMessage());
+    // A matching long-valued pin passes.
+    entry.put("bytes", (long) payload.length);
+    assertEquals(Map.of("F32", 1), LogitCaptureWorker.checkArtifact(job));
+    // A non-integer pin is refused rather than ignored.
+    entry.put("bytes", "123");
+    LogitCaptureWorker.WorkerError nonInteger =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class, () -> LogitCaptureWorker.checkArtifact(job));
+    assertTrue(
+        nonInteger.getMessage().contains("checkpoint size pin must be an integer"),
+        nonInteger.getMessage());
+    // A missing size pin stays allowed: the digest pin carries the verification.
+    entry.remove("bytes");
+    assertEquals(Map.of("F32", 1), LogitCaptureWorker.checkArtifact(job));
+  }
+
+  @Test
+  void duplicateJsonKeysAreRefusedWhereverADocumentIsRead(@TempDir Path temp) throws Exception {
+    final Workspace workspace = buildWorkspace(temp);
+    // The job document itself, read through the worker's main entry: a duplicated key must
+    // fail the strict evidence mapper instead of silently keeping the last duplicate (the
+    // frozen journal.decode rule), which could bind the run to fields the verifier rejects.
+    String jobJson = Files.readString(temp.resolve("job.json"), StandardCharsets.UTF_8);
+    Path duplicateJob = temp.resolve("duplicate-job.json");
+    Files.writeString(
+        duplicateJob,
+        jobJson.substring(0, jobJson.lastIndexOf('}')) + ",\"case\":\"synthetic\"}",
+        StandardCharsets.UTF_8);
+    List<Integer> codes = new ArrayList<>();
+    LogitCaptureWorker.setExitHookForTest(codes::add);
+    ByteArrayOutputStream err = new ByteArrayOutputStream();
+    PrintStream originalErr = System.err;
+    try {
+      System.setErr(new PrintStream(err, true, StandardCharsets.UTF_8));
+      LogitCaptureWorker.main(new String[] {duplicateJob.toString()});
+    } finally {
+      System.setErr(originalErr);
+    }
+    assertEquals(List.of(LogitCaptureWorker.EXIT_FAILED), codes);
+    assertTrue(
+        err.toString(StandardCharsets.UTF_8).contains("worker validation failed"),
+        err.toString(StandardCharsets.UTF_8));
+    // The same strictness applies inside the worker's own reads: a policy file with a
+    // duplicated key is refused at parse time, before its digest pin is even consulted.
+    String policyJson = Files.readString(workspace.policyPath(), StandardCharsets.UTF_8);
+    Files.writeString(
+        workspace.policyPath(),
+        policyJson.substring(0, policyJson.lastIndexOf('}')) + ",\"case\":\"synthetic\"}",
+        StandardCharsets.UTF_8);
+    LogitCaptureWorker.WorkerError policyError =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate((ObjectNode) job(temp)));
+    assertTrue(policyError.getMessage().contains("unreadable JSON"), policyError.getMessage());
+  }
+
+  @Test
   void checkEnvironmentBindsTheProcessToTheJobPrecision() {
     LogitCaptureWorker.setProcessEnvironmentForTest(Map.of("MLX_ENABLE_TF32", "1"));
     LogitCaptureWorker.checkEnvironment(1);
@@ -423,14 +527,12 @@ class LogitCaptureWorkerTest {
     expectedCompile.put("present", false);
     expectedCompile.put("value", null);
     assertEquals(expectedCompile, asMap(capture.get("compile_environment")));
-    @SuppressWarnings("unchecked")
-    List<List<Double>> fixed = (List<List<Double>>) capture.get("fixed_logits");
-    @SuppressWarnings("unchecked")
-    List<List<Double>> greedy = (List<List<Double>>) capture.get("greedy_logits");
-    assertEquals(33, fixed.size());
-    assertEquals(16, greedy.size());
+    double[][] fixed = (double[][]) capture.get("fixed_logits");
+    double[][] greedy = (double[][]) capture.get("greedy_logits");
+    assertEquals(33, fixed.length);
+    assertEquals(16, greedy.length);
     // The same host row feeds both sequences' row 0, so they cannot differ.
-    assertEquals(fixed.get(0), greedy.get(0));
+    assertArrayEquals(fixed[0], greedy[0]);
     @SuppressWarnings("unchecked")
     List<Integer> tokens = (List<Integer>) capture.get("greedy_tokens");
     assertEquals(16, tokens.size());
@@ -479,7 +581,7 @@ class LogitCaptureWorkerTest {
     assertThrows(
         LogitCaptureWorker.WorkerError.class,
         () -> LogitCaptureWorker.writeCapture(capture, output));
-    assertEquals(before.length, Files.readAllBytes(output).length);
+    assertArrayEquals(before, Files.readAllBytes(output));
     try (var listing = Files.list(temp)) {
       assertEquals(
           List.of("capture.json"),

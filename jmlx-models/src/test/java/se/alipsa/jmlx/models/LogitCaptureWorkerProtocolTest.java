@@ -1,28 +1,41 @@
 package se.alipsa.jmlx.models;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import se.alipsa.jmlx.core.MLX;
+import se.alipsa.jmlx.core.MLXArray;
 import se.alipsa.jmlx.ffi.EnabledIfNativeAvailable;
+import se.alipsa.jmlx.memory.MLXScope;
+import se.alipsa.jmlx.nn.KVCache;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Phase 9.1 WP0 native gate: runs the Java capture worker end to end in-process against the tiny
- * all-zero llama artifact (vocab 4 — every logit is 0.0, so every greedy selection is token 0,
- * first-maximum tie-break). The plan binding, repository identity and process environment are
- * seam-injected so the run is deterministic on any native host; the offline validation matrix lives
- * in {@link LogitCaptureWorkerTest}.
+ * llama artifact. The all-zero artifact (vocab 4 — every logit is 0.0, so every greedy selection is
+ * token 0, first-maximum tie-break) pins the frozen shape and the tie-break rule; a seeded,
+ * non-degenerate variant of the same checkpoint pins the capture's semantics against an independent
+ * fresh-cache replay, which an all-zero artifact cannot do (every row is 0.0 either way). The plan
+ * binding, repository identity and process environment are seam-injected so the run is
+ * deterministic on any native host; the offline validation matrix lives in {@link
+ * LogitCaptureWorkerTest}.
  */
 @EnabledIfNativeAvailable
 class LogitCaptureWorkerProtocolTest {
@@ -199,11 +212,225 @@ class LogitCaptureWorkerProtocolTest {
       }
     }
 
-    // A second run refuses the existing capture and leaves the first one untouched.
+    // A second run refuses the existing capture and leaves the first one untouched, byte for
+    // byte.
     byte[] before = Files.readAllBytes(capturePath);
     assertThrows(
         LogitCaptureWorker.WorkerError.class, () -> LogitCaptureWorker.run(job.deepCopy()));
-    assertEquals(before.length, Files.readAllBytes(capturePath).length);
+    assertArrayEquals(before, Files.readAllBytes(capturePath));
+  }
+
+  /**
+   * The seeded artifact produces position-dependent, non-zero logits, so this is the capture's
+   * semantic gate: every captured row must equal a row of an independent fresh-cache replay fed the
+   * same tokens (a second model load, the test's own copy of the projection contract, no shared
+   * cache state whatsoever). A fork-aliased cache, a never-advanced cache or swapped sequences all
+   * diverge here, and none of them is detectable with the all-zero artifact, where every row is 0.0
+   * either way.
+   */
+  @Test
+  void theSeededArtifactCaptureMatchesAnIndependentFreshCacheReplay(@TempDir Path temp)
+      throws Exception {
+    Path artifact = temp.resolve("artifact");
+    BaselineWorkerTestSupport.writeSeededTinyArtifact(artifact, 20261209L);
+    ObjectNode job = job(temp, artifact);
+    assertEquals(LogitCaptureWorker.EXIT_OK, LogitCaptureWorker.run(job));
+    JsonNode capture = MAPPER.readTree(temp.resolve("capture.json").toFile());
+    JsonNode fixed = capture.path("fixed_logits");
+    JsonNode greedy = capture.path("greedy_logits");
+    final JsonNode tokens = capture.path("greedy_tokens");
+    assertEquals(LogitCaptureWorker.FIXED_LOGIT_ROWS, fixed.size());
+    assertEquals(LogitCaptureWorker.GREEDY_LOGIT_ROWS, greedy.size());
+
+    // The capture's own non-degeneracy: the seeded weights produce non-zero logits, the two
+    // sequences diverge after the shared prefill, and the fixed rows are not one repeated row
+    // (a cache that never advanced would repeat rows).
+    double[] prefill = row(fixed.get(0));
+    assertTrue(anyNonZero(prefill), "the seeded artifact produced an all-zero prefill row");
+    Set<List<Double>> distinctFixed = new HashSet<>();
+    for (int index = 1; index < fixed.size(); index++) {
+      distinctFixed.add(boxed(row(fixed.get(index))));
+    }
+    assertTrue(
+        distinctFixed.size() > 1, "every fixed row is identical: the cache may never advance");
+    assertFalse(
+        Arrays.equals(row(fixed.get(1)), row(greedy.get(1))),
+        "the two sequences did not diverge after the shared prefill");
+
+    // Independent replays: fresh caches, a second model load, the same tokens. The greedy replay
+    // is fed the capture's own recorded tokens, so it proves the captured rows are what a clean
+    // loop produces — not merely self-consistent.
+    int[] promptIds = BaselineWorkerTestSupport.promptIds(LogitCaptureWorker.PROMPT_LENGTH);
+    int[] continuation =
+        Arrays.copyOfRange(
+            BaselineWorkerTestSupport.promptIds(512),
+            LogitCaptureWorker.PROMPT_LENGTH,
+            LogitCaptureWorker.PROMPT_LENGTH + LogitCaptureWorker.FIXED_LOGIT_ROWS - 1);
+    List<double[]> oracleFixed = replayFixed(artifact, promptIds, continuation);
+    List<Integer> capturedTokens = new ArrayList<>();
+    for (JsonNode token : tokens) {
+      capturedTokens.add(token.asInt());
+    }
+    List<double[]> oracleGreedy =
+        replayGreedy(
+            artifact, promptIds, capturedTokens.subList(0, LogitCaptureWorker.GREEDY_STEPS));
+
+    // Both sequences share the single evaluated prefill row...
+    assertArrayEquals(oracleFixed.get(0), prefill);
+    assertArrayEquals(oracleGreedy.get(0), row(greedy.get(0)));
+    // ...and every post-prefill row equals its fresh-cache replay, bit for bit.
+    for (int index = 0; index < continuation.length; index++) {
+      assertArrayEquals(
+          oracleFixed.get(index + 1),
+          row(fixed.get(index + 1)),
+          "fixed row " + (index + 1) + " differs from the fresh-cache replay");
+    }
+    for (int index = 0; index < LogitCaptureWorker.GREEDY_STEPS; index++) {
+      assertArrayEquals(
+          oracleGreedy.get(index + 1),
+          row(greedy.get(index + 1)),
+          "greedy row " + (index + 1) + " differs from the fresh-cache replay");
+    }
+    // The recorded greedy tokens are the first-maximum rule over the recorded rows, recomputed
+    // with the test's own argmax.
+    assertEquals(LogitCaptureWorker.GREEDY_LOGIT_ROWS, tokens.size());
+    for (int index = 0; index < greedy.size(); index++) {
+      assertEquals(
+          firstMaximum(row(greedy.get(index))), tokens.get(index).asInt(), "greedy token " + index);
+    }
+  }
+
+  // --- The replay side of the oracle: the test's own copy of the projection contract. ---
+
+  /** A fresh-cache replay of the fixed sequence: the prefill, then the continuation steps. */
+  private static List<double[]> replayFixed(Path artifact, int[] promptIds, int[] continuation)
+      throws Exception {
+    try (MLXScope scope = new MLXScope()) {
+      DecoderModel model = loadDecoder(scope, artifact);
+      MLXScope request = scope.newChild();
+      try {
+        List<KVCache> caches = BaselineAdapters.freshCaches(model, request);
+        List<double[]> rows = new ArrayList<>();
+        rows.add(prefillRow(model, caches, request, promptIds));
+        for (int fed : continuation) {
+          rows.add(stepRow(model, caches, request, fed));
+        }
+        return rows;
+      } finally {
+        request.close();
+      }
+    }
+  }
+
+  /**
+   * A fresh-cache replay of the greedy sequence: the prefill, then one step per fed token. The
+   * tokens come from the capture itself, so this proves the captured rows are what a clean loop
+   * produces.
+   */
+  private static List<double[]> replayGreedy(
+      Path artifact, int[] promptIds, List<Integer> fedTokens) throws Exception {
+    try (MLXScope scope = new MLXScope()) {
+      DecoderModel model = loadDecoder(scope, artifact);
+      MLXScope request = scope.newChild();
+      try {
+        List<KVCache> caches = BaselineAdapters.freshCaches(model, request);
+        List<double[]> rows = new ArrayList<>();
+        rows.add(prefillRow(model, caches, request, promptIds));
+        for (int fed : fedTokens) {
+          rows.add(stepRow(model, caches, request, fed));
+        }
+        return rows;
+      } finally {
+        request.close();
+      }
+    }
+  }
+
+  private static DecoderModel loadDecoder(MLXScope scope, Path artifact) throws Exception {
+    TextGenerationModel loaded = TextGenerationModels.load(scope, artifact);
+    assertTrue(loaded instanceof DecoderModel, "the tiny artifact must load as a DecoderModel");
+    return (DecoderModel) loaded;
+  }
+
+  /** The prefill projection: the evaluated last-position row over the whole prompt. */
+  private static double[] prefillRow(
+      DecoderModel model, List<KVCache> caches, MLXScope request, int[] ids) {
+    MLXScope activation = request.newChild();
+    try {
+      MLXArray tokens = MLX.array(activation, ids, new int[] {1, ids.length});
+      MLXArray logits = model.stepLogits(tokens, caches, new int[] {ids.length}, null);
+      evaluate(logits, caches);
+      return toDoubleRow(logits.toFloatArray());
+    } finally {
+      activation.close();
+    }
+  }
+
+  /** One cached one-token step; the evaluated last-position row read back. */
+  private static double[] stepRow(
+      DecoderModel model, List<KVCache> caches, MLXScope request, int fed) {
+    MLXScope activation = request.newChild();
+    try {
+      MLXArray tokens = MLX.array(activation, new int[] {fed}, new int[] {1, 1});
+      MLXArray logits = model.decode(tokens, caches, null, null);
+      evaluate(logits, caches);
+      return toDoubleRow(logits.toFloatArray());
+    } finally {
+      activation.close();
+    }
+  }
+
+  /** Evaluates the lazy logits together with the cache arrays the step advanced. */
+  private static void evaluate(MLXArray logits, List<KVCache> caches) {
+    MLXArray[] cacheArrays = DecoderModel.stepCacheArrays(caches);
+    MLXArray[] all = new MLXArray[cacheArrays.length + 1];
+    all[0] = logits;
+    System.arraycopy(cacheArrays, 0, all, 1, cacheArrays.length);
+    MLX.eval(all);
+  }
+
+  private static double[] row(JsonNode node) {
+    double[] out = new double[node.size()];
+    for (int index = 0; index < node.size(); index++) {
+      out[index] = node.get(index).asDouble();
+    }
+    return out;
+  }
+
+  private static List<Double> boxed(double[] values) {
+    List<Double> out = new ArrayList<>(values.length);
+    for (double value : values) {
+      out.add(value);
+    }
+    return out;
+  }
+
+  private static double[] toDoubleRow(float[] values) {
+    double[] out = new double[values.length];
+    for (int index = 0; index < values.length; index++) {
+      out[index] = values[index];
+    }
+    return out;
+  }
+
+  private static boolean anyNonZero(double[] row) {
+    for (double value : row) {
+      if (value != 0.0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** The first-maximum rule with lowest-index ties, the test's own copy. */
+  private static int firstMaximum(double[] row) {
+    int best = 0;
+    for (int index = 1; index < row.length; index++) {
+      if (row[index] > row[best]) {
+        best = index;
+      }
+    }
+    return best;
   }
 
   @Test

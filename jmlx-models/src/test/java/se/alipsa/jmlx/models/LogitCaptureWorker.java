@@ -2,10 +2,17 @@ package se.alipsa.jmlx.models;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -22,11 +29,14 @@ import java.util.TreeSet;
 import java.util.function.IntConsumer;
 import se.alipsa.jmlx.core.MLX;
 import se.alipsa.jmlx.core.MLXArray;
+import se.alipsa.jmlx.ffi.mlx_h;
 import se.alipsa.jmlx.memory.MLXScope;
 import se.alipsa.jmlx.nn.KVCache;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Phase 9.1 WP0 native logit-capture worker (Java runtime side).
@@ -68,11 +78,21 @@ import tools.jackson.databind.ObjectMapper;
  *       producer_source_sha256};
  *   <li>{@code MLX_DISABLE_COMPILE} must be absent and {@code MLX_ENABLE_TF32} must equal the job
  *       precision before any native initialization;
- *   <li>the capture write is exclusive: fully serialized to a per-process temp file, hard-linked
- *       into place ({@link Files#createLink} fails on an existing target, so no capture is ever
- *       overwritten), temp removed afterwards — a killed worker leaves no capture and a partial
- *       capture cannot exist.
+ *   <li>the process default device must be the GPU, mirroring the Python worker's {@code
+ *       mx.default_device() == mx.gpu} requirement, so both runtimes' evidence is GPU-comparable;
+ *   <li>the capture write is exclusive: fully serialized to a per-process temp file created
+ *       exclusively (refusing an existing name or a pre-placed symlink) and fsynced before it is
+ *       hard-linked into place ({@link Files#createLink} fails on an existing target, so no capture
+ *       is ever overwritten), temp removed afterwards — a killed worker leaves no capture and a
+ *       partial capture cannot exist.
  * </ul>
+ *
+ * <p>One documented asymmetry against the Python worker: the producer attestation hashes this
+ * worker's <em>source</em> in the pinned checkout, while the JVM runs compiled classes from the
+ * build output. The documented launcher flow recompiles from the same clean checkout, but a stale
+ * build directory from a foreign checkout is not detectable from source hashes alone — the
+ * attestation is source provenance, not a binary hash. The Python worker runs its source directly
+ * and has no such gap.
  *
  * <p>The Python worker re-validates its assembled capture with the frozen {@code
  * qualification.validate_capture} before writing; this worker runs the mirror structural checks
@@ -169,7 +189,14 @@ public final class LogitCaptureWorker {
           "reviewed_by",
           "reason");
 
-  private static final ObjectMapper MAPPER = new ObjectMapper();
+  /**
+   * Strict evidence-document mapper: duplicate JSON keys are refused, mirroring the frozen {@code
+   * journal.decode} rule the Python worker's documents pass through. Without it, a document like
+   * {@code {"case": "a", "case": "b"}} would silently keep the last duplicate and could bind the
+   * job to fields the verifier later rejects.
+   */
+  private static final ObjectMapper MAPPER =
+      JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
 
   /** Plan facts re-derived from the repository's own v1 copies (seam-overridable for tests). */
   record PlanBinding(
@@ -298,21 +325,24 @@ public final class LogitCaptureWorker {
   /** The job must equal the reviewed policy file field for field, plus the plan pins. */
   static String checkPolicyFile(JsonNode job) {
     Path policyPath = Path.of(job.path("policy_path").asString());
-    require(Files.isRegularFile(policyPath), "policy file missing: " + policyPath);
-    require(!Files.isSymbolicLink(policyPath), "evidence symlink: " + policyPath.getFileName());
-    String policySha = sha256File(policyPath);
+    // Hash and parse the same bytes: a document whose digest was verified but whose fields were
+    // read from a swapped file can never bind this run.
+    SourceDocument source = readSource(policyPath);
     require(
-        policySha.equals(job.path("policy_sha256").asString()),
+        source.sha256().equals(job.path("policy_sha256").asString()),
         "policy SHA-256 differs from the job pin");
-    JsonNode policy = readJson(policyPath);
+    JsonNode policy = source.document();
     require(POLICY_FIELDS.equals(fieldSet(policy)), "qualification policy fields");
     require(
         POLICY_SCHEMA.equals(policy.path("schema").asString(null)), "qualification policy schema");
+    // The frozen validate_policy requires a true integer precision; the lax asInt coercion would
+    // have accepted a string "1" or 1.9 as precision 1.
+    require(policy.path("precision").isInt(), "policy precision must be an integer");
     String policyCase = policy.path("case").asString(null);
     require(
         policyCase != null
             && policyCase.equals(job.path("case").asString(null))
-            && policy.path("precision").asInt(-1) == job.path("precision").asInt()
+            && policy.path("precision").asInt() == job.path("precision").asInt()
             && job.path("code_sha").asString(null).equals(policy.path("code_sha").asString(null)),
         "job differs from the reviewed policy");
     for (String key : new String[] {"protocol_sha256", "workloads_sha256"}) {
@@ -335,7 +365,7 @@ public final class LogitCaptureWorker {
       String value = policy.path(key).asString(null);
       require(value != null && !value.isBlank(), "policy " + key);
     }
-    return policySha;
+    return source.sha256();
   }
 
   /**
@@ -350,14 +380,13 @@ public final class LogitCaptureWorker {
     }
     Path repoRoot = currentAnchors().canonicalRepo();
     Path protocolPath = repoRoot.resolve("tools/decode-performance/v1/protocol.json");
-    Path workloadsPath = repoRoot.resolve("tools/decode-performance/v1/workloads.json");
-    require(Files.isRegularFile(protocolPath), "plan protocol missing: " + protocolPath);
-    require(Files.isRegularFile(workloadsPath), "plan workloads missing: " + workloadsPath);
-    String protocolSha = sha256File(protocolPath);
+    final Path workloadsPath = repoRoot.resolve("tools/decode-performance/v1/workloads.json");
+    // Both plan documents are hashed and parsed from the same bytes, like the policy file.
+    SourceDocument protocolSource = readSource(protocolPath);
     require(
-        protocolSha.equals(job.path("protocol_sha256").asString(null)),
+        protocolSource.sha256().equals(job.path("protocol_sha256").asString(null)),
         "job protocol_sha256 differs from the repository plan");
-    JsonNode protocol = readJson(protocolPath);
+    JsonNode protocol = protocolSource.document();
     require(
         "jmlx-decode-performance-protocol-1".equals(protocol.path("schema").asString(null)),
         "protocol schema");
@@ -372,12 +401,12 @@ public final class LogitCaptureWorker {
     String inheritedSha =
         protocol.path("inherited_inputs").path("workloads.json").path("sha256").asString(null);
     require(inheritedSha != null, "protocol inherited workloads pin missing");
-    String workloadsSha = sha256File(workloadsPath);
+    SourceDocument workloadsSource = readSource(workloadsPath);
     require(
-        workloadsSha.equals(inheritedSha)
-            && workloadsSha.equals(job.path("workloads_sha256").asString(null)),
+        workloadsSource.sha256().equals(inheritedSha)
+            && workloadsSource.sha256().equals(job.path("workloads_sha256").asString(null)),
         "job workloads_sha256 differs from the repository plan");
-    JsonNode workloads = readJson(workloadsPath);
+    JsonNode workloads = workloadsSource.document();
     String caseName = job.path("case").asString(null);
     JsonNode caseNode = null;
     for (JsonNode candidate : workloads.path("text_cases")) {
@@ -500,11 +529,23 @@ public final class LogitCaptureWorker {
       require(
           sha256File(file).equals(entry.getValue().path("sha256").asString(null)),
           "checkpoint digest mismatch for " + entry.getKey());
+      // The size pin is compared whenever present: the real plans carry multi-gigabyte
+      // safetensors files whose byte counts exceed an int, so an isInt() gate here silently
+      // skipped exactly those two cases. A non-integer pin (string, float, null) is refused
+      // rather than ignored.
       JsonNode bytes = entry.getValue().path("bytes");
-      if (bytes.isInt()) {
+      if (!bytes.isMissingNode()) {
         require(
-            bytes.asInt() == file.toFile().length(),
-            "checkpoint size mismatch for " + entry.getKey());
+            bytes.isIntegralNumber() && bytes.canConvertToLong(),
+            "checkpoint size pin must be an integer: " + entry.getKey());
+        long actual;
+        try {
+          actual = Files.size(file);
+        } catch (IOException e) {
+          throw new WorkerError(
+              "checkpoint size unreadable for " + entry.getKey() + ": " + e.getMessage());
+        }
+        require(actual == bytes.asLong(), "checkpoint size mismatch for " + entry.getKey());
       }
       if (entry.getKey().endsWith(".safetensors")) {
         presentSt.add(entry.getKey());
@@ -579,6 +620,7 @@ public final class LogitCaptureWorker {
 
   private static void captureAndWrite(Validated v) {
     try (MLXScope scope = new MLXScope()) {
+      checkDefaultDeviceIsGpu();
       TextGenerationModel loaded;
       try {
         loaded = TextGenerationModels.load(scope, v.artifactDir());
@@ -635,6 +677,26 @@ public final class LogitCaptureWorker {
             + " precision "
             + v.precision()
             + " runtime java");
+  }
+
+  /**
+   * Asserts the process default device is the GPU, mirroring the Python worker's {@code
+   * mx.default_device() == mx.gpu} requirement: capture evidence is only comparable across runtimes
+   * when both ran on the same device class. The Java slice exposes no device switching, so this can
+   * only fail if the native runtime itself defaults elsewhere — and then the capture must be
+   * refused rather than silently recorded as GPU evidence.
+   */
+  private static void checkDefaultDeviceIsGpu() {
+    try (Arena arena = Arena.ofConfined()) {
+      MemorySegment type = arena.allocate(ValueLayout.JAVA_INT);
+      int status = (int) mlx_h.mlx_device_get_type$handle().invoke(type, MLX.defaultDevice());
+      require(status == 0, "mlx_device_get_type failed for the default device");
+      require(
+          type.get(ValueLayout.JAVA_INT, 0) == mlx_h.MLX_GPU(),
+          "the default device is not the GPU; the capture would not be GPU-comparable");
+    } catch (Throwable t) {
+      throw new WorkerError("default device check failed: " + t);
+    }
   }
 
   /** One cached one-token step on the given caches; the evaluated last-position row read back. */
@@ -717,9 +779,9 @@ public final class LogitCaptureWorker {
     capture.put("compile_environment", compileEnvironment);
     capture.put("prompt_ids", boxed(v.promptIds()));
     capture.put("fixed_continuation_ids", boxed(v.continuationIds()));
-    capture.put("fixed_logits", rows(allFixed));
+    capture.put("fixed_logits", matrix(allFixed));
     capture.put("greedy_tokens", greedyTokens);
-    capture.put("greedy_logits", rows(allGreedy));
+    capture.put("greedy_logits", matrix(allGreedy));
     require(CAPTURE_FIELDS.equals(fieldSet(capture)), "capture field set");
     return capture;
   }
@@ -788,10 +850,12 @@ public final class LogitCaptureWorker {
   }
 
   /**
-   * Writes the capture exclusively: fully serialized to a per-process temp file, hard-linked into
-   * place ({@code createLink} fails on an existing target, so an existing capture is never
-   * overwritten), and the temp removed afterwards. A failed or interrupted write leaves the partial
-   * temp removed and no capture at the final path.
+   * Writes the capture exclusively: fully serialized to a per-process temp file created exclusively
+   * ({@code CREATE_NEW} fails on any existing temp name, {@code NOFOLLOW_LINKS} refuses to write
+   * through a pre-placed symlink) and fsynced before it is hard-linked into place ({@code
+   * createLink} fails on an existing target, so an existing capture is never overwritten), and the
+   * temp removed afterwards. A failed or interrupted write leaves the partial temp removed and no
+   * capture at the final path.
    */
   static void writeCapture(Map<String, Object> capture, Path outputPath) {
     byte[] payload;
@@ -804,12 +868,23 @@ public final class LogitCaptureWorker {
         outputPath.resolveSibling(
             "." + outputPath.getFileName() + ".tmp." + ProcessHandle.current().pid());
     try {
-      Files.write(tmp, payload);
+      try (FileChannel channel =
+          FileChannel.open(
+              tmp,
+              StandardOpenOption.WRITE,
+              StandardOpenOption.CREATE_NEW,
+              LinkOption.NOFOLLOW_LINKS)) {
+        channel.write(ByteBuffer.wrap(payload));
+        // fsync before the link: the linked capture is durable bytes, not merely written ones.
+        channel.force(true);
+      }
       try {
         Files.createLink(outputPath, tmp);
       } catch (FileAlreadyExistsException e) {
         throw new WorkerError("refusing to overwrite an existing capture: " + outputPath);
       }
+    } catch (FileAlreadyExistsException e) {
+      throw new WorkerError("refusing to write through an existing temp path: " + tmp);
     } catch (IOException e) {
       throw new UncheckedIOException("capture write failed for " + outputPath, e);
     } finally {
@@ -864,16 +939,13 @@ public final class LogitCaptureWorker {
     return out;
   }
 
-  private static List<List<Double>> rows(List<double[]> rows) {
-    List<List<Double>> out = new ArrayList<>(rows.size());
-    for (double[] row : rows) {
-      List<Double> boxed = new ArrayList<>(row.length);
-      for (double value : row) {
-        boxed.add(value);
-      }
-      out.add(boxed);
-    }
-    return out;
+  /**
+   * The captured rows as primitive arrays: Jackson serializes {@code double[][]} without boxing,
+   * which matters at a 151,936-entry vocabulary where 49 rows boxed into {@code Double} objects
+   * would cost hundreds of megabytes of heap.
+   */
+  private static double[][] matrix(List<double[]> rows) {
+    return rows.toArray(new double[rows.size()][]);
   }
 
   private static Set<String> setDiff(Set<String> a, Set<String> b) {
@@ -889,7 +961,9 @@ public final class LogitCaptureWorker {
         "cannot resolve the checkout HEAD; the capture must run from a git "
             + "checkout at the policy code SHA");
     String status = git(repoDir, "status", "--porcelain");
-    boolean dirty = status != null && !status.isEmpty();
+    // A failed git status must never read as a clean tree: only an empty status proves it.
+    require(status != null, "cannot run git status; the checkout identity is unverified");
+    boolean dirty = !status.isEmpty();
     return Map.of("sha", sha, "dirty", dirty);
   }
 
@@ -897,7 +971,10 @@ public final class LogitCaptureWorker {
     try {
       List<String> command = new ArrayList<>(List.of("git", "-C", dir.toString()));
       command.addAll(Arrays.asList(args));
-      Process process = new ProcessBuilder(command).redirectErrorStream(false).start();
+      // stderr is drained (discarded) so a chatty git failure can never block the worker; the
+      // caller turns any non-zero exit (null result) into a refusal.
+      Process process =
+          new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
       String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
       if (process.waitFor() != 0) {
         return null;
@@ -989,6 +1066,42 @@ public final class LogitCaptureWorker {
     } catch (JacksonException e) {
       throw new WorkerError("unreadable JSON " + path + ": " + e.getMessage());
     }
+  }
+
+  /** A document read exactly once: the digest and the parsed fields come from the same bytes. */
+  private record SourceDocument(JsonNode document, String sha256) {}
+
+  /**
+   * Reads an evidence document exactly once, the way the frozen {@code qualification.read_source}
+   * does on the Python side: symlink-checked, opened without following symlinks, and the SHA-256
+   * and the parsed JSON derived from those same bytes, so a file cannot change between the digest
+   * check and the field checks.
+   */
+  private static SourceDocument readSource(Path path) {
+    require(Files.isRegularFile(path), "input file missing: " + path);
+    require(!Files.isSymbolicLink(path), "evidence symlink: " + path.getFileName());
+    byte[] bytes;
+    try (var in = Files.newInputStream(path, LinkOption.NOFOLLOW_LINKS)) {
+      bytes = in.readAllBytes();
+    } catch (IOException e) {
+      throw new WorkerError("unreadable input " + path + ": " + e.getMessage());
+    }
+    String sha;
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      digest.update(bytes);
+      sha = HexFormat.of().formatHex(digest.digest());
+    } catch (NoSuchAlgorithmException e) {
+      throw new WorkerError("SHA-256 unavailable: " + e);
+    }
+    JsonNode document;
+    try {
+      document = MAPPER.readTree(bytes);
+    } catch (JacksonException e) {
+      throw new WorkerError("unreadable JSON " + path + ": " + e.getMessage());
+    }
+    require(document != null && document.isObject(), "JSON document is not an object: " + path);
+    return new SourceDocument(document, sha);
   }
 
   private static void require(boolean condition, String reason) {

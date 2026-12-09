@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,8 +38,10 @@ from protocol import ROOT, check
 JOB_SCHEMA = 'jmlx-decode-performance-capture-job-1'
 RUNTIMES = ('java', 'python')
 # The producer source each runtime's capture attests to, repo-relative. The job
-# builder hashes these files; each native worker re-hashes its own source at
-# runtime and refuses a mismatch, so the attestation names the code that ran.
+# builder hashes these files as the blobs committed at the policy's bound
+# code_sha (git_blob); each native worker re-hashes its own source from its
+# clean capture checkout at that commit and refuses a mismatch, so the
+# attestation names the code that ran.
 PRODUCER_SOURCES = {
     'java': 'jmlx-models/src/test/java/se/alipsa/jmlx/models/LogitCaptureWorker.java',
     'python': 'tools/decode-performance/logit_capture_worker.py',
@@ -67,6 +70,50 @@ def sha256_file(path):
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def git_blob(repo_root, code_sha, rel_path):
+    """The bytes of ``rel_path`` as committed at ``code_sha`` in ``repo_root``'s history.
+
+    The job pins the producer-source digest the capture workers re-hash from
+    their own clean checkout at the policy's bound ``code_sha``, so the builder
+    must hash the committed blob at that exact commit — never the working tree
+    of an arbitrary checkout. This makes the documented builder rule
+    self-enforcing: a builder run from a checkout at the wrong commit, or with
+    modified worker files, still pins the ``code_sha`` bytes the workers
+    verify. ``repo_root`` must be a git work tree whose history contains
+    ``code_sha``; its own HEAD and working-tree state are irrelevant. Raises
+    ValueError otherwise.
+
+    The read uses ``git cat-file blob``, the guaranteed-raw form of a blob
+    (``git show`` is not guaranteed conversion-free). The committed blob and
+    the file the workers hash in their checkout are then the same bytes as
+    long as no checkout-time conversion touches the path. Two conditions,
+    one per side of that gap: the repository has no ``.gitattributes`` rules
+    for the ``.py``/``.java`` producer sources (a repository fact), and the
+    capture host must not check those paths out with CRLF conversion, a
+    per-user/per-clone requirement no repository can guarantee.
+    ``core.autocrlf=true`` is the setting that converts; ``core.eol=crlf``
+    alone does not (it applies only where git treats a path as text, via a
+    text attribute or ``autocrlf=true``, and ``git check-attr`` reports the
+    text and eol attributes unspecified for the producers).
+    ``core.autocrlf=input`` and unset both leave checkout bytes untouched.
+    A converting host would check out CRLF bytes the workers hash and
+    refuse — a safe failure, but a confusing cause. Recorded in the README.
+    """
+    try:
+        result = subprocess.run(
+            ['git', '-C', str(repo_root), 'cat-file', 'blob', f'{code_sha}:{rel_path}'],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError as exc:
+        raise ValueError(
+            f'git is required to hash the producer source at {code_sha}: {exc}') from exc
+    if result.returncode != 0:
+        message = result.stderr.decode('utf-8', 'replace').strip()
+        check(False,
+              f'producer source {rel_path} not found at {code_sha} in '
+              f'{repo_root} git history: {message}')
+    return result.stdout
 
 
 def first_maximum(row):
@@ -140,6 +187,28 @@ def verify_artifact(model_files, artifact_dir, expected_histogram):
     return histogram
 
 
+def require_reviewed_attestation(policy):
+    """Refuse a draft attestation, making the approval step enforced, not convention.
+
+    ``qualification.validate_policy`` only requires non-empty ``reviewed_by``
+    and ``reason`` text, so the frozen validator alone would let a job be
+    built for a draft policy. Approval is its own commit that rewrites both
+    fields — changing the bytes and therefore the ``policy_sha256`` every
+    capture binds — and until that commit is merged both fields carry their
+    draft markers, which this guard rejects. The comparison strips
+    surrounding whitespace and ignores case, so ``" Pending"``, ``"PENDING"``
+    and ``" draft …"`` are refused like the exact markers. The capture workers
+    call the same guard through ``check_job_matches_policy`` / their policy
+    bindings, so a hand-written job cannot bypass the builder either.
+    """
+    check(not policy['reviewed_by'].strip().lower().startswith('pending'),
+          'policy reviewed_by still carries the draft attestation; no job may be '
+          'built until the approval commit replaces it')
+    check(not policy['reason'].strip().lower().startswith('draft'),
+          'policy reason still carries the draft marker; no job may be built '
+          'until the approval commit rewrites it')
+
+
 def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_path,
               repo_root=None):
     """Build one native capture worker job from the pinned plan and the policy.
@@ -147,12 +216,16 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     Every planned value (case, revision, file inventory, expected histogram,
     vocab size, prompt and continuation ids, protocol/workload pins) is read
     from ``qualification.inputs()`` and the reviewed policy — never retyped.
-    The policy must fully validate (``qualification.validate_policy``), so a
-    job cannot be built for an unreviewed or stale-bound policy, and the
-    artifact directory must verify against the case's pinned inventory (the
-    workers re-verify it at capture time), so a job can never be built for a
-    missing, wrong or drifted checkpoint. Raises ValueError on any
-    inconsistency.
+    The policy must fully validate (``qualification.validate_policy``) and
+    carry no draft attestation (``require_reviewed_attestation``), so a job
+    cannot be built for an unreviewed or stale-bound policy, and the artifact
+    directory must verify against the case's pinned inventory (the workers
+    re-verify it at capture time), so a job can never be built for a missing,
+    wrong or drifted checkpoint. The producer source is hashed as the blob
+    committed at the policy's ``code_sha`` in ``repo_root``'s git history
+    (``git_blob``), so the job pins the exact bytes the workers re-hash from
+    their clean capture checkout regardless of this builder's own checkout.
+    Raises ValueError on any inconsistency.
     """
     check(runtime in RUNTIMES, f'runtime must be one of {RUNTIMES}')
     root = Path(repo_root) if repo_root is not None else ROOT
@@ -161,15 +234,18 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     check(not policy_path.is_symlink(), f'policy must not be a symlink: {policy_path}')
     policy, policy_digest = qualification.read_source(policy_path)
     case = qualification.validate_policy(policy, protocol, workloads, pins)
+    require_reviewed_attestation(policy)
     check(case['name'] == case_name,
           f'job case {case_name!r} differs from the policy case {case["name"]!r}')
     check(type(precision) is int and precision == policy['precision'],
           'job precision must be the integer the reviewed policy binds')
     context = qualification.context(case)
-    verify_artifact(case['files'], artifact_dir, case['expected_dtype_histogram'])
+    # The producer pin is resolved before the artifact is verified: a repo
+    # whose history lacks the bound code_sha is refused by name immediately,
+    # instead of after hashing the multi-GB checkpoint.
     producer_rel = PRODUCER_SOURCES[runtime]
-    producer_path = root / producer_rel
-    check(producer_path.is_file(), f'producer source missing: {producer_path}')
+    producer_bytes = git_blob(root, policy['code_sha'], producer_rel)
+    verify_artifact(case['files'], artifact_dir, case['expected_dtype_histogram'])
     return {
         'schema': JOB_SCHEMA,
         'runtime': runtime,
@@ -189,7 +265,7 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
         'artifact_dir': str(Path(artifact_dir).resolve()),
         'output_path': str(Path(output_path).resolve()),
         'producer_source_path': producer_rel,
-        'producer_source_sha256': sha256_file(producer_path),
+        'producer_source_sha256': journal.sha256(producer_bytes),
     }
 
 
@@ -290,10 +366,17 @@ def main():
     job.add_argument('--policy', type=Path, required=True)
     job.add_argument('--artifact-dir', type=Path, required=True)
     job.add_argument('--output', type=Path, required=True)
+    job.add_argument(
+        '--repo-root', type=Path, default=None,
+        help="git repository whose history must contain the policy's bound "
+             "code_sha (default: this tool's own repository). The producer "
+             "source is hashed as the blob committed at that commit, never "
+             "from a working tree, so this checkout's own HEAD and state are "
+             "irrelevant.")
     args = parser.parse_args()
     try:
         built = build_job(args.case, args.precision, args.runtime, args.policy,
-                          args.artifact_dir, args.output)
+                          args.artifact_dir, args.output, repo_root=args.repo_root)
         write_job(built, args.output)
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')

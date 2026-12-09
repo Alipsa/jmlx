@@ -370,6 +370,40 @@ required by the Phase 8.2 qualification contract carried into 9.1. A policy has 
 | `minimum_greedy_margin` | Explicit finite number at least the inherited 0.05 bound. |
 | `reviewed_by`, `reason` | Nonempty review identity and rationale for the numerical policy. |
 
+The six WP0 qualification policies live in `tools/decode-performance/policies/` — one per
+case per TF32 mode — committed for review rather than invented at run time. The tolerance
+values, their derivation and the draft status live in each file's `reason`: the reviewer
+signs off on that text, it is part of the hashed policy bytes, and approval is its own
+commit — rewriting a reason changes the bytes and therefore the `policy_sha256` every
+capture binds, so jobs are built only from the merged, approved file. That is enforced,
+not a convention: `capture.py`'s job builder and both capture workers refuse a policy
+whose `reviewed_by` (after stripping whitespace, case-insensitive) still starts with
+`pending` or whose `reason` still starts with `draft`.
+
+Captures run from a clean checkout at the policy's bound `code_sha` (both workers enforce
+it at capture time), and the job builder makes the matching rule self-enforcing: it hashes
+the producer source as the blob committed at the policy's `code_sha` (`git -C <repo-root>
+cat-file blob`, the guaranteed-raw form, never a working tree), so the pinned
+`producer_source_sha256` is the bytes the workers re-hash from their clean capture
+checkout — a builder run from a checkout at the wrong commit, or with modified worker
+files, still pins the correct digest. One recorded assumption closes the remaining gap:
+the committed blob is what the workers see in their checkout as long as no checkout-time
+conversion touches the path. Two conditions, one per side of that gap: the repository has
+no `.gitattributes` rules for the `.py`/`.java` producer sources (a repository fact), and
+the capture host must not check those paths out with CRLF conversion, a per-user/per-clone
+requirement no repository can guarantee. `core.autocrlf=true` is the setting that
+converts; `core.eol=crlf` alone does not (it applies only where git treats a path as
+text, via a text attribute or `autocrlf=true`, and `git check-attr` reports the text
+and eol attributes unspecified for the producers). `core.autocrlf=input` and unset both
+leave checkout bytes untouched. A converting host would check out CRLF bytes the workers
+hash and refuse (a safe failure, but a confusing cause). The builder's repository (or
+`--repo-root`) must therefore be a git checkout whose history contains `code_sha`; its
+own HEAD and working-tree state are irrelevant. The approved policy file itself must
+never be placed inside that capture checkout — the approved bytes are produced by the
+approval commit, and copying them in dirties the tree, which the workers refuse. It is
+passed by path from the evidence archive, whose copy must hash to the reviewed policy's
+exact SHA-256.
+
 A capture has schema `jmlx-decode-performance-logit-capture-1` and exactly these fields:
 
 | Fields | Required content |

@@ -326,6 +326,69 @@ class LogitCaptureWorkerTest {
   }
 
   @Test
+  void validateRefusesADraftPolicyAttestation(@TempDir Path temp) throws Exception {
+    Workspace workspace = buildWorkspace(temp);
+    ObjectNode valid = (ObjectNode) job(temp);
+    // The frozen validate_policy only requires non-empty reviewed_by/reason text, so a draft
+    // policy would otherwise build jobs and captures. The draft markers are enforced by the
+    // worker's own policy binding; the policy file is rewritten and its digest pin updated so
+    // the refusal can only come from the draft guard.
+    ObjectNode policy = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    policy.put("reviewed_by", "pending - someone attests in the approval commit");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(policy));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    LogitCaptureWorker.WorkerError error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a draft reviewed_by must be refused");
+    assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
+
+    ObjectNode draftReason = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    draftReason.put("reviewed_by", "fixture reviewer");
+    draftReason.put("reason", "Draft for review - not yet human-reviewed");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(draftReason));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a draft reason must be refused");
+    assertTrue(error.getMessage().contains("draft marker"), error.getMessage());
+
+    // The guard trims and ignores case, and strips exactly Python's str.strip() character set,
+    // so capitalized, padded and no-break-space-prefixed variants are refused too.
+    ObjectNode padded = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    padded.put("reviewed_by", " \u00a0PENDING - late attestation");
+    padded.put("reason", "fixture reason");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(padded));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a padded, capitalized draft reviewed_by must be refused");
+    assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
+
+    // Every character Python's str.strip() removes but Java's trim()/isWhitespace() alone
+    // would not must be refused too: U+00A0 (no-break space), U+0085 (next line),
+    // U+2007 (figure space) and U+202F (narrow no-break space).
+    for (char c : new char[] {'\u00a0', '\u0085', '\u2007', '\u202f'}) {
+      ObjectNode exotic = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+      exotic.put("reviewed_by", c + "pending - late attestation");
+      exotic.put("reason", "fixture reason");
+      Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(exotic));
+      valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+      LogitCaptureWorker.WorkerError exoticError =
+          assertThrows(
+              LogitCaptureWorker.WorkerError.class,
+              () -> LogitCaptureWorker.validate(valid),
+              "a U+" + Integer.toHexString(c) + "-prefixed draft reviewed_by must be refused");
+      assertTrue(exoticError.getMessage().contains("draft attestation"), exoticError.getMessage());
+    }
+  }
+
+  @Test
   void checkArtifactComparesEveryIntegerSizePin(@TempDir Path temp) throws Exception {
     Path artifact = temp.resolve("artifact");
     Files.createDirectories(artifact);

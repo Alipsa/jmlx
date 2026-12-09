@@ -315,21 +315,33 @@ def capture_rows(model, prompt_ids, continuation_ids, greedy_steps):
 def write_capture(capture_document, output_path):
     """Serialize before creating the file; exclusive hard-link, no overwrite.
 
-    The temp file is created with O_EXCL|O_NOFOLLOW, so a pre-placed file or
-    symlink at the temp name can never be written through or deleted by this
-    call, and it is fsynced before the link, so the linked capture is durable
-    bytes, not merely written ones. A failed or interrupted write leaves the
-    partial temp file removed and no capture at the final path, so a rerun is
-    never blocked and a killed worker can never present partial evidence.
+    The exclusive temp creation (O_EXCL|O_NOFOLLOW) sits outside the failure
+    cleanup, the same rule as ``capture.write_job``: a pre-placed file or
+    symlink at the temp name raises a refusal without being written through
+    or deleted by this call, while a failed or interrupted write removes only
+    this call's own partial temp file. Either way no capture exists at the
+    final path, so a rerun is never blocked and a killed worker can never
+    present partial evidence.
+
+    The temp file is fsynced before the link, and the link's directory entry
+    is fsynced afterwards (best effort — the capture is already linked and
+    readable if a filesystem refuses a directory fsync). A plain fsync does
+    not flush the drive's write cache on macOS (that would need F_FULLFSYNC),
+    so the guarantee is flush-to-the-OS, not flush-to-the-drive.
     """
     payload = json.dumps(capture_document, separators=(',', ':'), allow_nan=False) + '\n'
     tmp = output_path.with_name(f'.{output_path.name}.tmp.{os.getpid()}')
+    created = False
     try:
-        descriptor = os.open(
-            tmp,
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0),
-            0o644,
-        )
+        try:
+            descriptor = os.open(
+                tmp,
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0),
+                0o644,
+            )
+        except FileExistsError:
+            raise ValueError(f'refusing to write through an existing temp path: {tmp}')
+        created = True
         with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
             stream.write(payload)
             stream.flush()
@@ -338,11 +350,23 @@ def write_capture(capture_document, output_path):
             os.link(tmp, output_path)
         except FileExistsError:
             raise ValueError(f'refusing to overwrite an existing capture: {output_path}')
-    finally:
+        # Best effort: persist the link's directory entry after a system crash.
         try:
-            os.unlink(tmp)
+            directory = os.open(str(output_path.parent), os.O_RDONLY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
         except OSError:
             pass
+    finally:
+        # Only this call's own temp file is ever removed; a pre-placed file or
+        # symlink at the temp name survives a refused call untouched.
+        if created:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def main():

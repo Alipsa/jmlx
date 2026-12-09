@@ -486,10 +486,14 @@ attestation is source provenance, not a binary hash. The Python worker runs its 
 directly and has no such gap.
 
 Both workers write the capture exclusively: fully serialized to a per-process temp file
-created exclusively (an existing temp name or a pre-placed symlink is refused) and fsynced
-before it is hard-linked into place (failing if the target exists, so a capture is never
-overwritten), temp removed afterwards — a killed worker leaves no capture and a partial
-capture cannot exist. The offline regression suites cover both sides:
+created exclusively (an existing temp name or a pre-placed symlink is refused without
+being written through or deleted — only this call's own temp file is ever removed),
+fsynced before it is hard-linked into place (failing if the target exists, so a capture is
+never overwritten), the link's directory entry fsynced afterwards (best effort), and temp
+removed afterwards — a killed worker leaves no capture and a partial capture cannot exist.
+A plain fsync does not flush the drive's write cache on macOS (that would need
+F_FULLFSYNC), so the guarantee is flush-to-the-OS, not flush-to-the-drive. The offline
+regression suites cover both sides:
 `scripts/tests/test_decode_performance_capture.py` (Python, synthetic fixtures),
 `LogitCaptureWorkerTest` (Java, offline validation matrix) and the native-gated
 `LogitCaptureWorkerProtocolTest` (Java, end-to-end against the tiny vocab-4 fixture
@@ -503,9 +507,21 @@ tools/decode-baseline/.venv/bin/python -I tools/decode-performance/fork_check.py
 ```
 
 It checks, for float32 and bfloat16, that advancing the fork leaves the original cache's
-bytes untouched, with an aliasing negative control proving the check detects the bug it
-guards against. Neither worker's self-check is the binding gate:
+bytes untouched and — the worker-order direction — that advancing the original afterwards
+leaves the fork's bytes untouched, with an aliasing negative control proving the check
+detects the bug it guards against. Neither worker's self-check is the binding gate:
 `qualification.compare_files` re-validates every capture at comparison time.
+
+Two accepted limitations of the replay oracle are documented rather than closed here. The
+independent fresh-cache replay reuses the same model-code seam entries the worker drives
+(`stepLogits`, `decode`, `stepCacheArrays`), so it catches loop, cache, fork and
+token-feeding bugs — a swapped sequence or an aliased cache diverges immediately — but not
+a projection bug inside those shared entries; a wrong output-head projection would be
+reproduced identically by the replay. And the artifact files are read more than once on the
+capture path (the inventory hash, the safetensors header histogram and the model load each
+open the files separately); the window between those reads is not closed by re-verification
+alone — it could only be closed by loading the model from the already-verified bytes, which
+the current `DecoderModel` load path does not support.
 
 For every comparable row the verifier derives the lowest-index first-maximum argmax and
 top-2 margin from the complete vocabulary. Per row it records the count of elements

@@ -253,6 +253,11 @@ class LogitCaptureWorkerProtocolTest {
     }
     assertTrue(
         distinctFixed.size() > 1, "every fixed row is identical: the cache may never advance");
+    // Seed-dependent: the fixed sequence's first continuation token is
+    // promptIds[32] = 32 % 4 = 0, so this divergence assertion holds only while
+    // argmax(prefill) != 0 for seed 20261209 — if a future seed made the greedy
+    // continuation feed the same token 0 first, both rows would coincide without
+    // any worker bug. The replay comparisons below are seed-independent.
     assertFalse(
         Arrays.equals(row(fixed.get(1)), row(greedy.get(1))),
         "the two sequences did not diverge after the shared prefill");

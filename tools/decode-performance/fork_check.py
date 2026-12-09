@@ -21,7 +21,10 @@ It checks, for float32 and bfloat16:
 2. independence — advancing the fork in place (two single-token steps, which
    land in place because the slot buffer has capacity) leaves the original's
    bytes untouched;
-3. a negative control — an aliasing ``from_state`` without the copies DOES
+3. the worker-order direction — advancing the ORIGINAL in place afterwards
+   (the worker's fixed-step pass runs on the original) leaves the fork's bytes
+   untouched, so the fork is independent in both directions;
+4. a negative control — an aliasing ``from_state`` without the copies DOES
    corrupt the original, proving check 2 detects the bug it guards against.
 
 Exits 0 after printing ``FORK OK``, 1 on any violation.
@@ -78,9 +81,29 @@ def main():
             (cache.keys.tolist(), cache.values.tolist(), cache.offset) == snapshot,
             f'{name}: the original cache was mutated through the fork',
         )
+        forked_advanced = (forked.keys.tolist(), forked.values.tolist(), forked.offset)
 
-        # 3. Negative control: the same advance on an aliasing fork (no
+        # 3. The worker-order direction: the worker's fixed-step pass advances
+        #    the ORIGINAL after the fork exists; the fork (the greedy reader)
+        #    must be untouched by it. Compared against the fork's own state
+        #    after check 2 — the fork has legitimately advanced by then.
+        for step in range(2):
+            cache.update_and_fetch(
+                mx.full((1, 2, 1, 8), float(step + 1), dtype=dtype),
+                mx.full((1, 2, 1, 8), float(-step - 1), dtype=dtype),
+            )
+        mx.eval(cache.keys, cache.values)
+        check(cache.offset == snapshot[2] + 2, f'{name}: original offset did not advance')
+        check(
+            (forked.keys.tolist(), forked.values.tolist(), forked.offset) == forked_advanced,
+            f'{name}: the fork was mutated through the original',
+        )
+
+        # 4. Negative control: the same advance on an aliasing fork (no
         #    copies) must corrupt the original — otherwise check 2 is vacuous.
+        #    Compared against the original's state just before this update:
+        #    check 3 already advanced it legitimately.
+        before_alias = (cache.keys.tolist(), cache.values.tolist())
         aliased = KVCache.from_state((cache.keys, cache.values, cache.offset))
         aliased.update_and_fetch(
             mx.full((1, 2, 1, 8), 99.0, dtype=dtype),
@@ -88,7 +111,7 @@ def main():
         )
         mx.eval(cache.keys, cache.values)
         check(
-            cache.keys.tolist() != snapshot[0],
+            (cache.keys.tolist(), cache.values.tolist()) != before_alias,
             f'{name}: the aliasing control was not detected — the check is vacuous',
         )
 

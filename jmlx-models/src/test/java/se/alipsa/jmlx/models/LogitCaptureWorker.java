@@ -689,13 +689,18 @@ public final class LogitCaptureWorker {
   private static void checkDefaultDeviceIsGpu() {
     try (Arena arena = Arena.ofConfined()) {
       MemorySegment type = arena.allocate(ValueLayout.JAVA_INT);
-      int status = (int) mlx_h.mlx_device_get_type$handle().invoke(type, MLX.defaultDevice());
+      int status;
+      try {
+        status = (int) mlx_h.mlx_device_get_type$handle().invoke(type, MLX.defaultDevice());
+      } catch (Throwable t) {
+        // Only the native invoke is wrapped here: the checks below throw WorkerError directly, and
+        // re-wrapping that would double the message and swallow Errors like OOM.
+        throw new WorkerError("default device check failed: " + t);
+      }
       require(status == 0, "mlx_device_get_type failed for the default device");
       require(
           type.get(ValueLayout.JAVA_INT, 0) == mlx_h.MLX_GPU(),
           "the default device is not the GPU; the capture would not be GPU-comparable");
-    } catch (Throwable t) {
-      throw new WorkerError("default device check failed: " + t);
     }
   }
 
@@ -853,9 +858,12 @@ public final class LogitCaptureWorker {
    * Writes the capture exclusively: fully serialized to a per-process temp file created exclusively
    * ({@code CREATE_NEW} fails on any existing temp name, {@code NOFOLLOW_LINKS} refuses to write
    * through a pre-placed symlink) and fsynced before it is hard-linked into place ({@code
-   * createLink} fails on an existing target, so an existing capture is never overwritten), and the
-   * temp removed afterwards. A failed or interrupted write leaves the partial temp removed and no
-   * capture at the final path.
+   * createLink} fails on an existing target, so an existing capture is never overwritten). Only
+   * this call's own temp file is ever removed — a pre-placed file or symlink at the temp name
+   * survives a refused call untouched — and the link's directory entry is fsynced afterwards (best
+   * effort). A plain fsync does not flush the drive's write cache on macOS (that would need
+   * F_FULLFSYNC), so the guarantee is flush-to-the-OS, not flush-to-the-drive. A failed or
+   * interrupted write leaves the partial temp removed and no capture at the final path.
    */
   static void writeCapture(Map<String, Object> capture, Path outputPath) {
     byte[] payload;
@@ -867,6 +875,7 @@ public final class LogitCaptureWorker {
     Path tmp =
         outputPath.resolveSibling(
             "." + outputPath.getFileName() + ".tmp." + ProcessHandle.current().pid());
+    boolean created = false;
     try {
       try (FileChannel channel =
           FileChannel.open(
@@ -874,8 +883,9 @@ public final class LogitCaptureWorker {
               StandardOpenOption.WRITE,
               StandardOpenOption.CREATE_NEW,
               LinkOption.NOFOLLOW_LINKS)) {
+        created = true;
         channel.write(ByteBuffer.wrap(payload));
-        // fsync before the link: the linked capture is durable bytes, not merely written ones.
+        // fsync before the link: the bytes are flushed to the OS before the link exists.
         channel.force(true);
       }
       try {
@@ -883,15 +893,27 @@ public final class LogitCaptureWorker {
       } catch (FileAlreadyExistsException e) {
         throw new WorkerError("refusing to overwrite an existing capture: " + outputPath);
       }
+      // Best effort: persist the link's directory entry after a system crash. The capture is
+      // already linked and readable if a filesystem refuses the directory fsync.
+      try (FileChannel directory =
+          FileChannel.open(outputPath.getParent(), StandardOpenOption.READ)) {
+        directory.force(true);
+      } catch (IOException ignored) {
+        // best effort, as above
+      }
     } catch (FileAlreadyExistsException e) {
       throw new WorkerError("refusing to write through an existing temp path: " + tmp);
     } catch (IOException e) {
       throw new UncheckedIOException("capture write failed for " + outputPath, e);
     } finally {
-      try {
-        Files.deleteIfExists(tmp);
-      } catch (IOException ignored) {
-        // the link consumed the temp file's second name, or it never existed
+      // Only this call's own temp file is ever removed; a pre-placed file or
+      // symlink at the temp name survives a refused call untouched.
+      if (created) {
+        try {
+          Files.deleteIfExists(tmp);
+        } catch (IOException ignored) {
+          // the link consumed the temp file's second name
+        }
       }
     }
   }

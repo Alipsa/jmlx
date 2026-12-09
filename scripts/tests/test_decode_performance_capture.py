@@ -9,6 +9,7 @@ artifact runs stay gated behind the native suites and a reviewed policy.
 
 import copy
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -223,6 +224,13 @@ class CaptureTest(unittest.TestCase):
             capture.verify_artifact({'model.safetensors': {**pins['model.safetensors'],
                                                            'bytes': 99}},
                                     directory, {'F32': 2})
+        # Strict int parity with the Java worker's 64-bit size comparison: a
+        # float or bool size pin is a malformed pin, not a coerced comparison.
+        for coerced in (float(pins['model.safetensors']['bytes']), True):
+            with self.assertRaisesRegex(ValueError, 'size pin must be an integer'):
+                capture.verify_artifact({'model.safetensors': {
+                    **pins['model.safetensors'], 'bytes': coerced}},
+                    directory, {'F32': 2})
         with self.assertRaisesRegex(ValueError, 'checkpoint file missing'):
             capture.verify_artifact({'model-00001-of-00001.safetensors': {
                 'bytes': 1, 'sha256': '0' * 64}}, directory, {'F32': 2})
@@ -354,6 +362,35 @@ class CaptureTest(unittest.TestCase):
             logit_capture_worker.write_capture(document, output)
         self.assertEqual(before, output.read_bytes())
         self.assertEqual([], list(self.root.glob('.capture.json.tmp.*')))
+
+    def test_write_capture_refuses_a_preplaced_temp_file_and_leaves_it_intact(self):
+        document = self.assemble()
+        output = self.root / 'capture.json'
+        temp = self.root / f'.capture.json.tmp.{os.getpid()}'
+        # A pre-placed symlink at the predictable temp name: the refused call
+        # must neither write through it nor delete it, and its target must keep
+        # its own content.
+        target = self.root / 'symlink-target.json'
+        target.write_text('sentinel', encoding='utf-8')
+        temp.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, 'refusing to write through an existing temp path'):
+            logit_capture_worker.write_capture(document, output)
+        self.assertTrue(temp.is_symlink())
+        self.assertEqual(target, temp.readlink())
+        self.assertEqual('sentinel', target.read_text(encoding='utf-8'))
+        self.assertFalse(output.exists())
+        # Same refusal for a pre-placed regular file at the temp name.
+        temp.unlink()
+        temp.write_text('preplaced', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'refusing to write through an existing temp path'):
+            logit_capture_worker.write_capture(document, output)
+        self.assertEqual('preplaced', temp.read_text(encoding='utf-8'))
+        self.assertFalse(output.exists())
+        # The rerun to the same output path is still possible once the temp
+        # name is free again.
+        temp.unlink()
+        logit_capture_worker.write_capture(document, output)
+        self.assertEqual(document, json.loads(output.read_text(encoding='utf-8')))
 
     # -- worker job validation helpers ------------------------------------------
 

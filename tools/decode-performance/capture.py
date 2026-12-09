@@ -123,6 +123,10 @@ def verify_artifact(model_files, artifact_dir, expected_histogram):
         check(path.is_file(), f'checkpoint file missing: {name}')
         check(sha256_file(path) == pin['sha256'], f'checkpoint digest mismatch for {name}')
         if 'bytes' in pin:
+            # Strict int parity with the Java worker's 64-bit size-pin comparison:
+            # ``==`` alone would accept 12.0 or True for a size pin.
+            check(type(pin['bytes']) is int,
+                  f'checkpoint size pin must be an integer: {name}')
             check(path.stat().st_size == pin['bytes'], f'checkpoint size mismatch for {name}')
     pinned_st = {name for name in model_files if name.endswith('.safetensors')}
     present_st = {path.name for path in artifact_dir.glob('*.safetensors')}

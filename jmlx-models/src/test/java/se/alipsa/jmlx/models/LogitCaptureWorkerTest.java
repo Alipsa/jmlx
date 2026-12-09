@@ -2,6 +2,7 @@ package se.alipsa.jmlx.models;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -587,6 +588,44 @@ class LogitCaptureWorkerTest {
           List.of("capture.json"),
           listing.map(path -> path.getFileName().toString()).sorted().toList());
     }
+  }
+
+  @Test
+  void writeCaptureRefusesAPrePlacedTempFileAndLeavesItIntact(@TempDir Path temp) throws Exception {
+    Map<String, Object> capture = new LinkedHashMap<>();
+    capture.put("schema", LogitCaptureWorker.CAPTURE_SCHEMA);
+    Path output = temp.resolve("capture.json");
+    // The temp name is PID-based and therefore predictable; a refused call
+    // must neither write through a pre-placed file or symlink at it nor
+    // delete it — only this call's own temp file is ever removed.
+    Path tmp = temp.resolve(".capture.json.tmp." + ProcessHandle.current().pid());
+    Path target = temp.resolve("symlink-target.json");
+    Files.writeString(target, "sentinel");
+    Files.createSymbolicLink(tmp, target);
+    LogitCaptureWorker.WorkerError symlinkRefusal =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.writeCapture(capture, output));
+    assertTrue(
+        symlinkRefusal.getMessage().contains("refusing to write through an existing temp path"),
+        symlinkRefusal.getMessage());
+    assertTrue(Files.isSymbolicLink(tmp));
+    assertEquals(target, Files.readSymbolicLink(tmp));
+    assertEquals("sentinel", Files.readString(target));
+    assertFalse(Files.exists(output));
+    Files.delete(tmp);
+    Files.writeString(tmp, "preplaced");
+    assertThrows(
+        LogitCaptureWorker.WorkerError.class,
+        () -> LogitCaptureWorker.writeCapture(capture, output));
+    assertEquals("preplaced", Files.readString(tmp));
+    assertFalse(Files.exists(output));
+    // The rerun to the same output path is still possible once the temp name
+    // is free again.
+    Files.delete(tmp);
+    LogitCaptureWorker.writeCapture(capture, output);
+    assertTrue(Files.exists(output));
+    assertFalse(Files.exists(tmp));
   }
 
   @Test

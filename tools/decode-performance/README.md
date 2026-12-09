@@ -29,6 +29,7 @@ python3 tools/decode-performance/protocol.py
 python3 scripts/tests/test_decode_performance_protocol.py
 python3 scripts/tests/test_decode_performance_launcher.py  # POSIX host; synthetic workers only
 python3 scripts/tests/test_decode_performance_budget.py
+python3 scripts/tests/test_decode_performance_qualification.py
 python3 scripts/tests/test_decode_performance_metrics.py
 ```
 
@@ -73,9 +74,11 @@ device reservations because it executes no measurements.
 
 The digest-pinned `v1/metrics.json` now defines the implemented controlled-headline metrics.
 The offline summary tool recomputes B/P metrics and baseline repeatability, while the paired
-comparison arithmetic has analytic regression tests. Qualification schemas, comparison-worker
-integration, memory/compilation measurements and the full default-decision verifier remain
-freeze gates. These preparatory statistics cannot qualify a model or enable an optimization.
+comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas
+and an offline comparison verifier are available below. Native qualification capture workers,
+comparison-worker integration, memory/compilation measurements and the full default-decision
+verifier remain freeze gates. These preparatory statistics cannot qualify a model or
+enable an optimization.
 
 Before baseline collection, WP0 still needs dense/quantized/MoE qualification under both
 requested precision settings; separate stock divergence records; the remaining metric and
@@ -321,6 +324,123 @@ reference per block. This arithmetic does not supply comparison workers or make 
 choices. All summary schemas retain `qualification_status: pending` and
 `default_enablement: false`. Review of the recovery workflow, model qualification, the final
 pairing recheck and freeze review remain required before accepted baseline collection.
+
+
+## Preparatory logit qualification evidence
+
+`qualification.py` plans and checks offline evidence for WP0's next qualification step.
+It imports no native runtime and launches no processes or model work. Capture workers are
+not yet implemented: ordinary historical headline reports cannot supply full logit rows.
+All outputs retain `qualification_status: pending`, `baseline_eligible: false` (comparisons),
+and `default_enablement: false`, even when every numerical check passes.
+
+```sh
+python3 -I tools/decode-performance/qualification.py plan
+python3 -I tools/decode-performance/qualification.py compare \
+  /archive/reviewed-policy.json /archive/java-capture.json /archive/python-capture.json \
+  --output /archive/logit-comparison.json
+python3 -I tools/decode-performance/qualification.py verify \
+  /archive/reviewed-policy.json /archive/java-capture.json /archive/python-capture.json \
+  /archive/logit-comparison.json
+```
+
+The plan names all three cases and both precisions, the current protocol/workload pins,
+model revisions/file inventories/stored dtype counts, and the actual prompt and continuation
+IDs. Its scope is the inherited 32-token qualification prompt, 33 fixed-context logit rows
+(prefill plus the 32 IDs from `prefix512[32:64]`) and 16 actual greedy tokens/logit rows.
+This scope does not establish 512/2048-prompt qualification or the 128-token headline contract.
+Native capture coverage, effective dtypes/casts, loaded runtime identity, stock divergence,
+longer-prompt coverage review and the remaining WP0 gates stay pending.
+
+Each comparison requires one explicit policy, bound to one case, precision and clean code SHA.
+The inherited workload contains historical observations, not machine-readable absolute and
+relative tolerance limits; the tool invents no defaults and does not infer a limit from a
+new observed error. Freeze reviewed, dtype-appropriate values before capturing evidence, as
+required by the Phase 8.2 qualification contract carried into 9.1. A policy has exactly:
+
+| Field | Meaning |
+| --- | --- |
+| `schema` | `jmlx-decode-performance-qualification-policy-1` |
+| `case`, `precision` | One planned case and integer `0` or `1`. |
+| `code_sha` | Full 40-character clean capture checkout SHA, common to both runtimes. |
+| `protocol_sha256`, `workloads_sha256` | Exact pins emitted by `plan`. |
+| `absolute_tolerance`, `relative_tolerance` | Explicit finite, nonnegative numbers; no defaults. |
+| `minimum_greedy_margin` | Explicit finite number at least the inherited 0.05 bound. |
+| `reviewed_by`, `reason` | Nonempty review identity and rationale for the numerical policy. |
+
+A capture has schema `jmlx-decode-performance-logit-capture-1` and exactly these fields:
+
+| Fields | Required content |
+| --- | --- |
+| `runtime`, `adapter` | `java` then `python`; adapter `historical-controlled`. Stock captures are refused. |
+| `case`, `precision`, `code_sha`, `protocol_sha256`, `workloads_sha256` | Identical to the reviewed policy. Precision must be an integer. |
+| `policy_sha256`, `dirty` | SHA-256 of the policy's exact bytes, and boolean `false`. |
+| `model_revision`, `model_files`, `stored_dtype_histogram` | Exact planned revision, full manifest file inventory and stored dtype counts. Counts must retain integer JSON types. |
+| `runtime_version`, `producer_source_sha256` | Nonempty reported runtime version and full SHA-256 of the capture producer source. |
+| `compile_environment` | Exactly `{"present": false, "value": null}`, attesting `MLX_DISABLE_COMPILE` was absent in the capture process. |
+| `prompt_ids`, `fixed_continuation_ids` | Exact planned 32 prompt IDs and 32 continuation IDs. |
+| `fixed_logits` | 33 arrays of evaluated, finite, full-vocabulary logits, one row before any continuation ID is fed and one after each fed ID. |
+| `greedy_tokens`, `greedy_logits` | 16 selected token IDs and their 16 full-vocabulary evaluated logit rows, starting at prefill and then feeding each prior selected token through a fresh per-request cache. |
+
+Both fixed and greedy captures use a fresh full-retention cache and the same own-head,
+last-position-only projection contract as the historical controlled adapter. The capture
+contract requires one evaluated prefill result shared by both sequences: the fixed and
+greedy prefill rows must be bit-identical within each capture and the verifier refuses a
+capture whose two prefill rows differ. A producer must reuse that single prefill result
+instead of running a second prefill pass; repeated independent prefills are not assumed to
+be bit-identical under either precision mode. Model files, dtypes, clean state, producer
+source and compile environment are producer attestations checked for consistency, not
+independent proof that the running process consumed those bytes or used that native pair.
+A policy reviewer field is also an attestation, not a signature. Native workers must still
+capture and verify that provenance before real model qualification can be accepted.
+
+For every comparable row the verifier derives the lowest-index first-maximum argmax and
+top-2 margin from the complete vocabulary. Per row it records the count of elements
+violating `abs(java - python) <= absolute_tolerance + relative_tolerance * abs(python)`,
+a SHA-256 over the canonical JSON of the complete violating-element list in index order,
+and at most eight worst elements by error (token ID breaking ties), each with both values,
+the absolute error and the allowed bound, plus the row's maximum absolute error and both
+argmax/margin facts. The capped detail keeps a widely failing capture's report small and
+its verification cheap; `verify` recomputes every element, the count, the digest and the
+retained detail from the captures. The Python value is the relative-error reference and a
+negative reference uses its magnitude; a zero reference leaves only the absolute tolerance.
+Fixed-continuation rows remain comparable after an argmax mismatch because both runtimes
+feed the pinned IDs. Greedy logit comparisons include the first divergent decision and
+stop there, since later contexts differ. All 16 selected IDs, every positional token
+mismatch and each runtime's own argmax/margin facts for all 16 greedy rows remain in the
+report (`greedy_runtime_facts`); only the cross-runtime logit comparison stops at the
+divergence. Exact top-2 ties obey the first-maximum rule and withhold
+`matched_greedy_checks_passed`. Fixed argmax follows the inherited Phase 8.2 §2.4 rule: a
+fixed-continuation step whose top-2 gap is below the inherited 0.05 bound is tie-eligible
+and its argmax flip is not a hard mismatch. The bound applies to both runtimes' own gaps
+(the larger of the two): a flip against a clearly separated top two is a hard mismatch
+even when the other runtime's gap is small. The source never recorded per-runtime margins
+for this classification — section 16.3's largest cross-runtime margin difference was
+8.9e-4, far below the bound — so this is a deliberate conservative reading. Each row
+retains its `tie_eligible` fact and its `below_margin_bound` fact against the policy
+margin; the report keeps `fixed_argmax_hard_matched`, `fixed_argmax_tie_eligible_mismatches`
+and the `fixed_continuation_identity_matches` verdict (hard matches plus tie-eligible
+mismatches only), alongside the stricter `fixed_argmax_exact`. `matched_greedy_checks_passed`
+additionally requires all fixed logits within tolerance, that identity verdict, 16 equal
+greedy IDs, and all greedy rows within tolerance and at or above the margin bound. It
+neither upgrades the historical 4-bit fixed-continuation claim nor accepts timing ratios.
+Stock observations remain explicitly unavailable in this report and require separate evidence.
+
+The comparison pins all three exact input byte digests and the SHA-256 of each of the three
+verifier source files (`qualification.py`, `journal.py` and `protocol.py`), because the
+verification arithmetic spans all three; a change to any of them invalidates a recorded
+comparison on recomputation. `verify` recomputes the whole result, including those pins;
+even a whitespace-only input edit invalidates the recorded comparison. Duplicate JSON keys,
+nonfinite data, malformed shapes, wrong model/context/precision/policy links and
+evidence-file symlinks are refused; the symlink rule covers the evidence file itself,
+opened with `O_NOFOLLOW`, while symlinked parent directories are resolved by the OS and
+are not themselves refused. Inputs are read without locks or writes, including read-only
+archives. Output uses exclusive creation; it must differ from the evidence inputs and
+cannot overwrite a prior report. The report is serialized before the file is created, and
+a write that fails partway removes the partial file so a rerun to the same path is not
+blocked. Exit 0 means the descriptive comparison was written or verified, including any
+recorded numerical failures; exit 1 means invalid input, changed evidence or an output
+error. It never means WP0 acceptance.
 
 
 ## Reservation history and reviewed recovery

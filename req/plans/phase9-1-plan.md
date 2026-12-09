@@ -8,9 +8,11 @@
   A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
   baseline statistics, with analytic tests for paired comparison arithmetic. An append-only
   reservation journal and explicit reviewed migration/reconciliation tooling are prepared;
-  no actual ledger has been migrated or reconciled. WP0 model
-  qualification, comparison workers, memory/startup metrics, default-decision verification,
-  pilots, WP1 async/compile probes and performance runs remain pending.
+  no actual ledger has been migrated or reconciled. Preparatory full-logit capture/policy
+  schemas and an offline comparison verifier now check fixed-context/greedy evidence links
+  and numerical boundaries; native capture workers and real qualification remain pending.
+  WP0 model qualification, comparison workers, memory/startup metrics, default-decision
+  verification, pilots, WP1 async/compile probes and performance runs remain pending.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision and 2026-12-06 refresh][runtime] retain the released pair, with

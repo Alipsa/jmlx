@@ -388,8 +388,12 @@ cat-file blob`, the guaranteed-raw form, never a working tree), so the pinned
 checkout — a builder run from a checkout at the wrong commit, or with modified worker
 files, still pins the correct digest. One recorded assumption closes the remaining gap:
 the committed blob is what the workers see in their checkout as long as no checkout-time
-conversion touches the path — this repository has no `.gitattributes` rules for the
-`.py`/`.java` producer sources and `core.autocrlf` is unset. The builder's repository (or
+conversion touches the path. Two conditions, one per side of that gap: the repository has
+no `.gitattributes` rules for the `.py`/`.java` producer sources (a repository fact), and
+the capture checkout must not set `core.autocrlf` — a per-user/per-clone setting no
+repository can guarantee, so it is a requirement on the capture host; a host with
+`autocrlf=true` would check out CRLF bytes the workers hash and refuse (a safe failure,
+but a confusing cause). The builder's repository (or
 `--repo-root`) must therefore be a git checkout whose history contains `code_sha`; its own
 HEAD and working-tree state are irrelevant. The approved policy file itself must never be
 placed inside that capture checkout — the approved bytes are produced by the approval

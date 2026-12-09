@@ -88,9 +88,14 @@ def git_blob(repo_root, code_sha, rel_path):
     The read uses ``git cat-file blob``, the guaranteed-raw form of a blob
     (``git show`` is not guaranteed conversion-free). The committed blob and
     the file the workers hash in their checkout are then the same bytes as
-    long as no checkout-time conversion touches the path — this repository
-    has no ``.gitattributes`` rules for the ``.py``/``.java`` producer sources
-    and ``core.autocrlf`` is unset (recorded as an assumption in the README).
+    long as no checkout-time conversion touches the path. Two conditions,
+    one per side of that gap: the repository has no ``.gitattributes`` rules
+    for the ``.py``/``.java`` producer sources (a repository fact), and the
+    capture checkout must not set ``core.autocrlf`` — a per-user/per-clone
+    setting no repository can guarantee, so it is a requirement on the capture
+    host; a host with ``autocrlf=true`` would check out CRLF bytes the workers
+    hash and refuse (a safe failure, but a confusing cause). Recorded in the
+    README.
     """
     try:
         result = subprocess.run(

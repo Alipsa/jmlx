@@ -226,6 +226,10 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertIn('existing capture', stderr)
         self.assertFalse((self.root / 'job2.json').exists())
+        # run_cli's fake_repo() rewrites policy.json immediately before the
+        # CLI runs (rebinding the policy's code_sha to the fixture repo's
+        # HEAD), so this assertion pins only that the builder left the
+        # freshly written file untouched after reading it.
         self.assertEqual(journal.canonical(self.policy), self.policy_path.read_bytes())
 
         missing_parent = self.root / 'no-such-dir' / 'capture.json'
@@ -242,17 +246,73 @@ class CaptureTest(unittest.TestCase):
         self.assertFalse((self.root / 'capture.json').exists())
 
     def test_cli_refuses_a_symlink_alias_of_the_job_file(self):
-        # resolve() follows symlinks, so a capture-output symlink naming the
-        # job-file path is refused before any work; the operator's symlink
-        # itself is not the builder's to remove.
+        # A capture-output symlink naming the job-file path is refused
+        # before any work by the is_symlink() guard - exists() alone would
+        # read the dangling link as absent - and the operator's symlink
+        # itself is not the builder's to remove. The resolve() comparison
+        # still catches non-symlink spellings of one path.
         job_file = self.root / 'job.json'
         alias = self.root / 'capture-alias.json'
         alias.symlink_to(job_file)
         code, stderr = self.run_cli(job_file, alias)
         self.assertEqual(1, code)
-        self.assertIn('--capture-output', stderr)
+        self.assertIn('existing capture', stderr)
         self.assertFalse(job_file.exists())
         self.assertTrue(alias.is_symlink())
+
+    def test_cli_refuses_dangling_symlinks_before_any_build_work(self):
+        # exists() follows symlinks, so a symlink whose target is missing
+        # reads as absent: without the is_symlink() guards a dangling
+        # --capture-output would build a job whose worker fails only at
+        # link() time - after the whole capture - and a dangling --output
+        # would fail only in write_job's exclusive open, after the artifact
+        # verification had hashed the checkpoint. Both refusals must happen
+        # before any work; the exploding verify_artifact makes a reordering
+        # fail the test, and the operator's symlinks are not the builder's
+        # to remove.
+        exploding = patch.object(
+            capture, 'verify_artifact',
+            side_effect=AssertionError('build work ran before the refusals'))
+        exploding.start()
+        self.addCleanup(exploding.stop)
+
+        capture_link = self.root / 'capture-link.json'
+        capture_link.symlink_to(self.root / 'elsewhere' / 'nowhere.json')
+        code, stderr = self.run_cli(self.root / 'job.json', capture_link)
+        self.assertEqual(1, code)
+        self.assertIn('existing capture', stderr)
+        self.assertFalse((self.root / 'job.json').exists())
+        self.assertTrue(capture_link.is_symlink())
+
+        job_link = self.root / 'job-link.json'
+        job_link.symlink_to(self.root / 'elsewhere' / 'nowhere-job.json')
+        code, stderr = self.run_cli(job_link, self.root / 'capture.json')
+        self.assertEqual(1, code)
+        self.assertIn('existing job file', stderr)
+        self.assertFalse((self.root / 'capture.json').exists())
+        self.assertTrue(job_link.is_symlink())
+
+    def test_builder_reports_a_concurrently_appeared_capture_as_such(self):
+        # The post-write check must confirm the alias before naming it: a
+        # capture file another process creates between the pre-checks and
+        # write_job is not a volume alias. The job is dead on arrival either
+        # way (every worker refuses an existing output_path), so the builder
+        # removes its own job file, leaves the other process's file
+        # untouched, and reports which of the two happened.
+        capture_file = self.root / 'capture.json'
+        real_write_job = capture.write_job
+
+        def write_then_race(job, output_path):
+            real_write_job(job, output_path)
+            capture_file.write_text('another process', encoding='utf-8')
+
+        job_file = self.root / 'job.json'
+        with patch.object(capture, 'write_job', side_effect=write_then_race):
+            code, stderr = self.run_cli(job_file, capture_file)
+        self.assertEqual(1, code)
+        self.assertIn('concurrently', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertEqual('another process', capture_file.read_text(encoding='utf-8'))
 
     def test_cli_refuses_a_case_only_alias_of_the_job_file(self):
         # APFS (the capture platform's default volume) is

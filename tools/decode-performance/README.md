@@ -449,15 +449,23 @@ python3 -I tools/decode-performance/capture.py job \
 worker writes its capture to (the job's `output_path` field). The two must name
 different, new paths: both workers refuse an existing `output_path`, and the job file
 necessarily exists at `--output` by the time a worker reads it, so a same-path job would
-be dead on arrival. The builder refuses every such condition before its artifact
+be dead on arrival. The builder refuses nearly every such condition before its artifact
 verification: an existing job file, a missing parent directory, an existing capture
-output, and — via `resolve()`, which follows symlinks — any alias of the job file that
-string comparison can see. A case- or Unicode-variant spelling of the job file is
-invisible to that comparison on a case-/normalization-insensitive volume (APFS is both),
-so the alias is checked again immediately after the job file is written, which is
-removed again on refusal. The workers re-check all of these at capture time regardless;
-the pre-checks exist to fail a mistaken invocation before minutes of checkpoint hashing,
-not to add a boundary the workers do not already enforce.
+output (`exists()` follows symlinks, so `is_symlink()` catches the dangling ones too),
+and — via `resolve()`, which normalizes both paths — any alias of the job file that
+comparison can see. A case- or Unicode-variant spelling of the job file is invisible to
+that comparison on a case-/normalization-insensitive volume (the default,
+case-insensitive APFS is both; case-sensitive APFS volumes exist), so the capture path
+is checked again immediately after the job file is written. There, a volume alias — or
+a capture path that appeared concurrently during the build — refuses the job and
+removes the job file again: on an alias that is the capture path's own file, leaving
+the volume as the pre-checks found it; on a concurrent creation only this builder's
+file is removed, and the other process's file stays untouched. The workers re-check all
+of these at capture time regardless; the pre-checks exist to fail a mistaken invocation
+before minutes of checkpoint hashing, not to add a boundary the workers do not already
+enforce. The workers' own existence checks share the dangling-symlink blind spot (they
+refuse an occupied path only at link() time, after a full capture), but they are pinned
+producer sources, so fixing them would rebind every policy — a deliberate follow-up.
 
 Run the builder from any checkout that contains the `--capture-output` fix — it need
 not be at the policy's `code_sha`, because the producer pin is hashed from the

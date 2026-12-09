@@ -148,14 +148,16 @@ def require_reviewed_attestation(policy):
     built for a draft policy. Approval is its own commit that rewrites both
     fields — changing the bytes and therefore the ``policy_sha256`` every
     capture binds — and until that commit is merged both fields carry their
-    draft markers, which this guard rejects. The capture workers call the
-    same guard through ``check_job_matches_policy`` / their policy bindings,
-    so a hand-written job cannot bypass the builder either.
+    draft markers, which this guard rejects. The comparison strips
+    surrounding whitespace and ignores case, so ``" Pending"``, ``"PENDING"``
+    and ``" draft …"`` are refused like the exact markers. The capture workers
+    call the same guard through ``check_job_matches_policy`` / their policy
+    bindings, so a hand-written job cannot bypass the builder either.
     """
-    check(not policy['reviewed_by'].startswith('pending'),
+    check(not policy['reviewed_by'].strip().lower().startswith('pending'),
           'policy reviewed_by still carries the draft attestation; no job may be '
           'built until the approval commit replaces it')
-    check(not policy['reason'].startswith('Draft'),
+    check(not policy['reason'].strip().lower().startswith('draft'),
           'policy reason still carries the draft marker; no job may be built '
           'until the approval commit rewrites it')
 
@@ -311,10 +313,17 @@ def main():
     job.add_argument('--policy', type=Path, required=True)
     job.add_argument('--artifact-dir', type=Path, required=True)
     job.add_argument('--output', type=Path, required=True)
+    job.add_argument(
+        '--repo-root', type=Path, default=None,
+        help="checkout whose producer sources are hashed into the job (default: "
+             "this tool's own repository). Both workers re-hash the producer "
+             "source from the capture checkout at the policy's bound code_sha, "
+             "so this must be a checkout whose producer sources match that "
+             "code_sha - in practice the same commit.")
     args = parser.parse_args()
     try:
         built = build_job(args.case, args.precision, args.runtime, args.policy,
-                          args.artifact_dir, args.output)
+                          args.artifact_dir, args.output, repo_root=args.repo_root)
         write_job(built, args.output)
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')

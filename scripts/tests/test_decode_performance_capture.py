@@ -139,11 +139,14 @@ class CaptureTest(unittest.TestCase):
     def test_build_job_refuses_a_draft_policy_attestation(self):
         # The frozen validate_policy only requires non-empty reviewed_by/reason text, so the
         # draft markers are the builder's own guard: until the approval commit rewrites both
-        # fields (changing the bytes and the policy_sha256), no job may be built.
+        # fields (changing the bytes and the policy_sha256), no job may be built. The check
+        # strips whitespace and ignores case, so capitalized/padded variants are refused too.
         for field, value, pattern in (
                 ('reviewed_by', 'pending - someone attests in the approval commit',
                  'draft attestation'),
-                ('reason', 'Draft for review - not yet human-reviewed', 'draft marker')):
+                ('reviewed_by', '  PENDING - late attestation', 'draft attestation'),
+                ('reason', 'Draft for review - not yet human-reviewed', 'draft marker'),
+                ('reason', ' draft for review', 'draft marker')):
             draft = dict(self.policy)
             draft[field] = value
             path = self.root / f'draft-{field}.json'

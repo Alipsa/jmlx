@@ -377,13 +377,19 @@ signs off on that text, it is part of the hashed policy bytes, and approval is i
 commit — rewriting a reason changes the bytes and therefore the `policy_sha256` every
 capture binds, so jobs are built only from the merged, approved file. That is enforced,
 not a convention: `capture.py`'s job builder and both capture workers refuse a policy
-whose `reviewed_by` still starts with `pending` or whose `reason` still starts with
-`Draft`. Captures run from a
-clean checkout at the policy's bound `code_sha` (both workers enforce it at capture time),
-and the policy file must never be placed inside that capture checkout — the policies
-postdate the bound SHA and copying them in dirties the tree, which the workers refuse. It
-is passed by path from the evidence archive, whose copy must hash to the reviewed policy's
-exact SHA-256.
+whose `reviewed_by` (after stripping whitespace, case-insensitive) still starts with
+`pending` or whose `reason` still starts with `draft`.
+
+Captures run from a clean checkout at the policy's bound `code_sha` (both workers enforce
+it at capture time), and the job builder must hash its producer sources from a checkout
+whose worker bytes match that `code_sha`: the builder hashes the runtime's worker source
+from its own checkout (or `--repo-root`), while both workers re-hash it from the capture
+checkout and refuse any mismatch — a builder run from a checkout with different worker
+bytes would pin a `producer_source_sha256` the workers reject. Run the builder from the
+same commit the policy binds. The approved policy file itself must never be placed inside
+that capture checkout — the approved bytes are produced by the approval commit, and
+copying them in dirties the tree, which the workers refuse. It is passed by path from
+the evidence archive, whose copy must hash to the reviewed policy's exact SHA-256.
 
 A capture has schema `jmlx-decode-performance-logit-capture-1` and exactly these fields:
 

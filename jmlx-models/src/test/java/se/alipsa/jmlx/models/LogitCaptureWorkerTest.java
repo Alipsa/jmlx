@@ -355,6 +355,19 @@ class LogitCaptureWorkerTest {
             () -> LogitCaptureWorker.validate(valid),
             "a draft reason must be refused");
     assertTrue(error.getMessage().contains("draft marker"), error.getMessage());
+
+    // The guard trims and ignores case, so capitalized and padded variants are refused too.
+    ObjectNode padded = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    padded.put("reviewed_by", "  PENDING - late attestation");
+    padded.put("reason", "fixture reason");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(padded));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a padded, capitalized draft reviewed_by must be refused");
+    assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
   }
 
   @Test

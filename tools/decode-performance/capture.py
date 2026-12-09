@@ -450,8 +450,8 @@ def main():
                       'must name a different, new path: '
                       f'{args.capture_output}')
             check(False, '--capture-output changed during the build '
-                  '(appeared concurrently, or could not be confirmed); the '
-                  'job would be dead on arrival, so the job file was removed: '
+                  '(appeared concurrently, or could not be confirmed); '
+                  'the job file was removed: '
                   f'{args.capture_output}')
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')

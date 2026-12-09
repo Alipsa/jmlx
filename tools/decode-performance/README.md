@@ -370,18 +370,17 @@ required by the Phase 8.2 qualification contract carried into 9.1. A policy has 
 | `minimum_greedy_margin` | Explicit finite number at least the inherited 0.05 bound. |
 | `reviewed_by`, `reason` | Nonempty review identity and rationale for the numerical policy. |
 
-The six drafted WP0 qualification policies live in `tools/decode-performance/policies/`
-(one per case per TF32 mode), committed for review rather than invented at run time:
-dense and MoE use absolute 0.001 with TF32 off and 0.005 with TF32 on (the Tier-B
-qwen35-08b predeclared 0.001 and the Qwen35 default-precision bound), 4-bit uses 0.101
-in both modes (the Tier-B qwen38-27b-4bit epsilon 0.1006), relative tolerance is 0 and
-the greedy margin is the inherited 0.05 floor everywhere. Every draft is bound to
-`code_sha` `756710e11f03f3c91faff4aae44ff3a1883215b3` — the WP0 merge commit whose
-decode path is qualified — and each draft's `reason` says so until a human reviewer
-approves it and replaces the draft attestation. Captures run from a clean checkout at
-the bound SHA (both workers enforce it at capture time); the policy file itself is
-passed by path, and the evidence archive's copy must hash to the reviewed policy's
-exact SHA-256 (`policy_sha256` in every capture).
+The six WP0 qualification policies live in `tools/decode-performance/policies/` — one per
+case per TF32 mode — committed for review rather than invented at run time. The tolerance
+values, their derivation and the draft status live in each file's `reason`: the reviewer
+signs off on that text, it is part of the hashed policy bytes, and approval is its own
+commit — rewriting a reason changes the bytes and therefore the `policy_sha256` every
+capture binds, so jobs are built only from the merged, approved file. Captures run from a
+clean checkout at the policy's bound `code_sha` (both workers enforce it at capture time),
+and the policy file must never be placed inside that capture checkout — the policies
+postdate the bound SHA and copying them in dirties the tree, which the workers refuse. It
+is passed by path from the evidence archive, whose copy must hash to the reviewed policy's
+exact SHA-256.
 
 A capture has schema `jmlx-decode-performance-logit-capture-1` and exactly these fields:
 

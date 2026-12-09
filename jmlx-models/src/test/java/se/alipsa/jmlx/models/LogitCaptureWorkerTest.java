@@ -356,9 +356,10 @@ class LogitCaptureWorkerTest {
             "a draft reason must be refused");
     assertTrue(error.getMessage().contains("draft marker"), error.getMessage());
 
-    // The guard trims and ignores case, so capitalized and padded variants are refused too.
+    // The guard trims and ignores case, and strips exactly Python's str.strip() character set,
+    // so capitalized, padded and no-break-space-prefixed variants are refused too.
     ObjectNode padded = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
-    padded.put("reviewed_by", "  PENDING - late attestation");
+    padded.put("reviewed_by", " \u00a0PENDING - late attestation");
     padded.put("reason", "fixture reason");
     Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(padded));
     valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
@@ -367,6 +368,20 @@ class LogitCaptureWorkerTest {
             LogitCaptureWorker.WorkerError.class,
             () -> LogitCaptureWorker.validate(valid),
             "a padded, capitalized draft reviewed_by must be refused");
+    assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
+
+    // The no-break-space prefix must be refused like plain whitespace: Python's str.strip()
+    // and the Java stripForGuard helper agree on exactly this character set.
+    ObjectNode nbsp = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    nbsp.put("reviewed_by", "\u00a0pending - late attestation");
+    nbsp.put("reason", "fixture reason");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(nbsp));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a no-break-space-prefixed draft reviewed_by must be refused");
     assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
   }
 

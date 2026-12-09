@@ -368,26 +368,43 @@ public final class LogitCaptureWorker {
     // Draft-attestation guard, mirroring capture.require_reviewed_attestation: the field rules
     // above only require non-empty text, so without this a job could be built for a draft
     // policy. Approval is its own commit that rewrites both fields, changing the bytes and
-    // therefore the policy_sha256 every capture binds. The comparison trims and ignores case
-    // (regionMatches with ignoreCase, locale-independent), so " Pending" or "DRAFT ..." are
-    // refused like the exact markers.
+    // therefore the policy_sha256 every capture binds. The comparison strips the same
+    // characters Python's str.strip() removes (stripForGuard) and ignores case (regionMatches
+    // with ignoreCase, locale-independent), so " Pending", "DRAFT ..." and a no-break-space
+    // prefixed marker are refused like the exact markers, identically on both sides.
     require(
-        !policy
-            .path("reviewed_by")
-            .asString("")
-            .trim()
+        !stripForGuard(policy.path("reviewed_by").asString(""))
             .regionMatches(true, 0, "pending", 0, "pending".length()),
         "policy reviewed_by still carries the draft attestation; no job may be built until "
             + "the approval commit replaces it");
     require(
-        !policy
-            .path("reason")
-            .asString("")
-            .trim()
+        !stripForGuard(policy.path("reason").asString(""))
             .regionMatches(true, 0, "draft", 0, "draft".length()),
         "policy reason still carries the draft marker; no job may be built until the approval "
             + "commit rewrites it");
     return source.sha256();
+  }
+
+  /**
+   * Strips exactly the characters Python's {@code str.strip()} removes, so the Java and Python
+   * guards agree character for character. Java's {@link String#trim()} stops at U+0020 and {@link
+   * Character#isWhitespace(char)} covers every Python whitespace character except U+00A0 (no-break
+   * space), which Python counts as whitespace; the union matches {@code str.isspace()} exactly.
+   */
+  private static String stripForGuard(String value) {
+    int start = 0;
+    int end = value.length();
+    while (start < end && isPythonWhitespace(value.charAt(start))) {
+      start++;
+    }
+    while (end > start && isPythonWhitespace(value.charAt(end - 1))) {
+      end--;
+    }
+    return value.substring(start, end);
+  }
+
+  private static boolean isPythonWhitespace(char c) {
+    return Character.isWhitespace(c) || c == '\u00a0';
   }
 
   /**

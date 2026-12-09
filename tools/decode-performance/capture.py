@@ -27,6 +27,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,8 +38,10 @@ from protocol import ROOT, check
 JOB_SCHEMA = 'jmlx-decode-performance-capture-job-1'
 RUNTIMES = ('java', 'python')
 # The producer source each runtime's capture attests to, repo-relative. The job
-# builder hashes these files; each native worker re-hashes its own source at
-# runtime and refuses a mismatch, so the attestation names the code that ran.
+# builder hashes these files as the blobs committed at the policy's bound
+# code_sha (git_blob); each native worker re-hashes its own source from its
+# clean capture checkout at that commit and refuses a mismatch, so the
+# attestation names the code that ran.
 PRODUCER_SOURCES = {
     'java': 'jmlx-models/src/test/java/se/alipsa/jmlx/models/LogitCaptureWorker.java',
     'python': 'tools/decode-performance/logit_capture_worker.py',
@@ -67,6 +70,34 @@ def sha256_file(path):
         for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b''):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def git_blob(repo_root, code_sha, rel_path):
+    """The bytes of ``rel_path`` as committed at ``code_sha`` in ``repo_root``'s history.
+
+    The job pins the producer-source digest the capture workers re-hash from
+    their own clean checkout at the policy's bound ``code_sha``, so the builder
+    must hash the committed blob at that exact commit — never the working tree
+    of an arbitrary checkout. This makes the documented builder rule
+    self-enforcing: a builder run from a checkout at the wrong commit, or with
+    modified worker files, still pins the ``code_sha`` bytes the workers
+    verify. ``repo_root`` must be a git work tree whose history contains
+    ``code_sha``; its own HEAD and working-tree state are irrelevant. Raises
+    ValueError otherwise.
+    """
+    try:
+        result = subprocess.run(
+            ['git', '-C', str(repo_root), 'show', f'{code_sha}:{rel_path}'],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError as exc:
+        raise ValueError(
+            f'git is required to hash the producer source at {code_sha}: {exc}') from exc
+    if result.returncode != 0:
+        message = result.stderr.decode('utf-8', 'replace').strip()
+        check(False,
+              f'producer source {rel_path} not found at {code_sha} in '
+              f'{repo_root} git history: {message}')
+    return result.stdout
 
 
 def first_maximum(row):
@@ -174,7 +205,11 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     cannot be built for an unreviewed or stale-bound policy, and the artifact
     directory must verify against the case's pinned inventory (the workers
     re-verify it at capture time), so a job can never be built for a missing,
-    wrong or drifted checkpoint. Raises ValueError on any inconsistency.
+    wrong or drifted checkpoint. The producer source is hashed as the blob
+    committed at the policy's ``code_sha`` in ``repo_root``'s git history
+    (``git_blob``), so the job pins the exact bytes the workers re-hash from
+    their clean capture checkout regardless of this builder's own checkout.
+    Raises ValueError on any inconsistency.
     """
     check(runtime in RUNTIMES, f'runtime must be one of {RUNTIMES}')
     root = Path(repo_root) if repo_root is not None else ROOT
@@ -191,8 +226,7 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     context = qualification.context(case)
     verify_artifact(case['files'], artifact_dir, case['expected_dtype_histogram'])
     producer_rel = PRODUCER_SOURCES[runtime]
-    producer_path = root / producer_rel
-    check(producer_path.is_file(), f'producer source missing: {producer_path}')
+    producer_bytes = git_blob(root, policy['code_sha'], producer_rel)
     return {
         'schema': JOB_SCHEMA,
         'runtime': runtime,
@@ -212,7 +246,7 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
         'artifact_dir': str(Path(artifact_dir).resolve()),
         'output_path': str(Path(output_path).resolve()),
         'producer_source_path': producer_rel,
-        'producer_source_sha256': sha256_file(producer_path),
+        'producer_source_sha256': journal.sha256(producer_bytes),
     }
 
 
@@ -315,11 +349,11 @@ def main():
     job.add_argument('--output', type=Path, required=True)
     job.add_argument(
         '--repo-root', type=Path, default=None,
-        help="checkout whose producer sources are hashed into the job (default: "
-             "this tool's own repository). Both workers re-hash the producer "
-             "source from the capture checkout at the policy's bound code_sha, "
-             "so this must be a checkout whose producer sources match that "
-             "code_sha - in practice the same commit.")
+        help="git repository whose history must contain the policy's bound "
+             "code_sha (default: this tool's own repository). The producer "
+             "source is hashed as the blob committed at that commit, never "
+             "from a working tree, so this checkout's own HEAD and state are "
+             "irrelevant.")
     args = parser.parse_args()
     try:
         built = build_job(args.case, args.precision, args.runtime, args.policy,

@@ -3,8 +3,11 @@
 Mirrors the mocked-``qualification.inputs`` pattern of
 ``test_decode_performance_qualification.py``: a tiny vocab-4 case exercises
 ``capture.py``'s job builder and assembler and ``logit_capture_worker.py``'s
-pure validation helpers. Nothing here runs a model, a venv or git; the real
-artifact runs stay gated behind the native suites and a reviewed policy.
+pure validation helpers. Nothing here runs a model or a venv; the fixture
+repository is a throwaway git repo inside the test's temp directory, because
+the builder pins the producer source as the blob committed at the policy's
+``code_sha``. The real artifact runs stay gated behind the native suites and a
+reviewed policy.
 """
 
 import copy
@@ -73,12 +76,30 @@ class CaptureTest(unittest.TestCase):
 
     # -- job building -------------------------------------------------------
 
+    def git(self, repo, *arguments):
+        result = subprocess.run(['git', '-C', str(repo), *arguments],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, check=True)
+        return result.stdout.strip()
+
     def fake_repo(self, producer_contents=('worker java', 'worker python')):
         repo = self.root / 'repo'
         for rel, content in zip(capture.PRODUCER_SOURCES.values(), producer_contents):
             path = repo / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding='utf-8')
+        if not (repo / '.git').exists():
+            self.git(repo, 'init', '-q')
+            self.git(repo, 'add', '-A')
+            self.git(repo, '-c', 'user.name=fixture', '-c', 'user.email=fixture@invalid',
+                     '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'fixture sources')
+        # The builder hashes the producer blob at the policy's code_sha, so the
+        # fixture policy must bind this repository's real HEAD. Repeated calls
+        # reuse the existing commit (the files are rewritten byte-identically),
+        # keeping the digest stable across builds.
+        self.policy['code_sha'] = self.git(repo, 'rev-parse', 'HEAD')
+        self.policy_path.write_bytes(journal.canonical(self.policy))
+        self.policy_digest = journal.sha256(self.policy_path.read_bytes())
         return repo
 
     def build(self, **overrides):
@@ -103,7 +124,7 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(1, job['precision'])
         self.assertEqual(str(self.policy_path.resolve()), job['policy_path'])
         self.assertEqual(self.policy_digest, job['policy_sha256'])
-        self.assertEqual('a' * 40, job['code_sha'])
+        self.assertEqual(self.policy['code_sha'], job['code_sha'])
         self.assertEqual(self.pins['protocol_sha256'], job['protocol_sha256'])
         self.assertEqual(self.pins['workloads_sha256'], job['workloads_sha256'])
         self.assertEqual('b' * 40, job['model_revision'])
@@ -145,6 +166,7 @@ class CaptureTest(unittest.TestCase):
                 ('reviewed_by', 'pending - someone attests in the approval commit',
                  'draft attestation'),
                 ('reviewed_by', '  PENDING - late attestation', 'draft attestation'),
+                ('reviewed_by', '\u00a0pending - late attestation', 'draft attestation'),
                 ('reason', 'Draft for review - not yet human-reviewed', 'draft marker'),
                 ('reason', ' draft for review', 'draft marker')):
             draft = dict(self.policy)
@@ -154,13 +176,35 @@ class CaptureTest(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, pattern):
                 self.build(policy_path=path)
 
-    def test_build_job_requires_the_runtime_producer_source(self):
+    def test_build_job_hashes_the_producer_source_at_the_policy_code_sha(self):
+        # The builder pins the blob committed at the policy's code_sha, so the
+        # documented rule is self-enforcing: repo_root must be a git checkout
+        # whose history contains that commit, and the builder's own working
+        # tree never enters the pin.
         empty = self.root / 'empty-repo'
         empty.mkdir()
-        with self.assertRaisesRegex(ValueError, 'producer source missing'):
+        with self.assertRaisesRegex(ValueError, 'not found at'):
             capture.build_job('synthetic', 1, 'python', self.policy_path,
                               self.root / 'artifact', self.root / 'job.json',
                               repo_root=empty)
+        repo = self.fake_repo()
+        # A commit absent from the history is refused by name.
+        unknown = dict(self.policy, code_sha='0' * 40)
+        unknown_path = self.root / 'unknown-sha.json'
+        unknown_path.write_bytes(journal.canonical(unknown))
+        with self.assertRaisesRegex(ValueError, 'not found at'):
+            capture.build_job('synthetic', 1, 'python', unknown_path,
+                              self.root / 'artifact', self.root / 'job.json',
+                              repo_root=repo)
+        # A modified working tree does not change the pin: the job names the
+        # committed blob's digest, the bytes the workers re-hash from their
+        # clean capture checkout at code_sha.
+        (repo / capture.PRODUCER_SOURCES['python']).write_text(
+            'drifted worker', encoding='utf-8')
+        job = capture.build_job('synthetic', 1, 'python', self.policy_path,
+                                self.root / 'artifact', self.root / 'job.json',
+                                repo_root=repo)
+        self.assertEqual(journal.sha256(b'worker python'), job['producer_source_sha256'])
 
     def test_build_job_verifies_the_artifact_against_the_pinned_inventory(self):
         # The job builder verifies the pinned inventory itself (the workers

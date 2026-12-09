@@ -365,7 +365,13 @@ def main():
     job.add_argument('--runtime', required=True, choices=RUNTIMES)
     job.add_argument('--policy', type=Path, required=True)
     job.add_argument('--artifact-dir', type=Path, required=True)
-    job.add_argument('--output', type=Path, required=True)
+    job.add_argument('--output', type=Path, required=True,
+                     help='the new job file to write')
+    job.add_argument('--capture-output', type=Path, required=True,
+                     help='the new, exclusive capture output path bound into '
+                          'the job (its output_path field); both workers '
+                          'refuse an existing file there, so it must differ '
+                          'from --output, which receives the job file itself')
     job.add_argument(
         '--repo-root', type=Path, default=None,
         help="git repository whose history must contain the policy's bound "
@@ -375,8 +381,17 @@ def main():
              "irrelevant.")
     args = parser.parse_args()
     try:
+        # The job file and the capture output are distinct paths: both
+        # workers refuse an existing output_path (their no-overwrite rule),
+        # and the job file necessarily exists at --output by the time a
+        # worker reads it. Binding one path to both roles would make every
+        # built job dead on arrival, so the collision is refused here.
+        check(args.output.resolve() != args.capture_output.resolve(),
+              '--output (the job file) and --capture-output (the capture the '
+              'worker writes) must be different paths; both workers refuse an '
+              'existing output_path')
         built = build_job(args.case, args.precision, args.runtime, args.policy,
-                          args.artifact_dir, args.output, repo_root=args.repo_root)
+                          args.artifact_dir, args.capture_output, repo_root=args.repo_root)
         write_job(built, args.output)
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')

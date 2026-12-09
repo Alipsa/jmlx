@@ -11,8 +11,10 @@ reviewed policy.
 """
 
 import copy
+import io
 import json
 import os
+from contextlib import redirect_stderr
 from pathlib import Path
 import struct
 import subprocess
@@ -140,6 +142,39 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(capture.sha256_file(repo / job['producer_source_path']),
                          job['producer_source_sha256'])
         self.assertEqual(set(job), capture.JOB_FIELDS)
+
+    def cli(self, output, capture_output):
+        argv = ['capture.py', 'job', '--case', 'synthetic', '--precision', '1',
+                '--runtime', 'python', '--policy', str(self.policy_path),
+                '--artifact-dir', str(self.root / 'artifact'),
+                '--output', str(output), '--capture-output', str(capture_output),
+                '--repo-root', str(self.fake_repo())]
+        with patch.object(sys, 'argv', argv):
+            capture.main()
+
+    def test_cli_writes_the_job_and_a_distinct_capture_output(self):
+        # Regression: the builder once bound the job file's own path as the
+        # job's output_path field, and both workers refuse an existing
+        # output_path, so every same-path job was dead on arrival.
+        job_file = self.root / 'capture-job.json'
+        capture_file = self.root / 'capture.json'
+        self.cli(job_file, capture_file)
+        self.assertTrue(job_file.is_file())
+        job = journal.decode(job_file.read_bytes())
+        self.assertEqual(str(capture_file.resolve()), job['output_path'])
+        # The capture output must not exist yet: the worker's no-overwrite
+        # rule refuses an existing output_path, and the job file necessarily
+        # exists at --output by the time the worker reads it.
+        self.assertFalse(capture_file.exists())
+
+    def test_cli_refuses_the_same_path_for_job_and_capture_output(self):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as exited:
+                self.cli(self.root / 'job.json', self.root / 'job.json')
+        self.assertEqual(1, exited.exception.code)
+        self.assertIn('--capture-output', stderr.getvalue())
+        self.assertFalse((self.root / 'job.json').exists())
 
     def test_build_job_refuses_runtime_case_precision_and_policy_mismatches(self):
         for overrides, pattern in (

@@ -441,8 +441,15 @@ python3 -I tools/decode-performance/capture.py job \
   --case <case-name> --precision <0|1> --runtime <java|python> \
   --policy /archive/reviewed-policy.json \
   --artifact-dir <checkpoint-dir> \
-  --output /archive/capture-job.json
+  --output /archive/capture-job.json \
+  --capture-output /archive/capture.json
 ```
+
+`--output` receives the job file; `--capture-output` is the new, exclusive path the
+worker writes its capture to (the job's `output_path` field). The two must differ: both
+workers refuse an existing `output_path`, and the job file necessarily exists at
+`--output` by the time a worker reads it, so a same-path job would be dead on arrival —
+the builder refuses the collision by name before doing any work.
 
 | Job field | Meaning |
 | --- | --- |
@@ -452,7 +459,7 @@ python3 -I tools/decode-performance/capture.py job \
 | `code_sha`, `protocol_sha256`, `workloads_sha256` | Clean-checkout SHA and the plan's two digests. |
 | `model_revision`, `model_files`, `expected_dtype_histogram`, `vocab_size` | Plan-derived checkpoint identity. |
 | `prompt_ids`, `fixed_continuation_ids` | The planned 32 prompt and 32 continuation IDs. |
-| `artifact_dir`, `output_path` | Checkpoint directory and the new, exclusive capture output path. |
+| `artifact_dir`, `output_path` | Checkpoint directory and the new, exclusive capture output path, set by `--capture-output` (distinct from `--output`, which receives the job file itself). |
 | `producer_source_path`, `producer_source_sha256` | The worker's own source, re-hashed from the anchored checkout at capture time. |
 
 Job building verifies the artifact against the plan (per-file digest and size, exact

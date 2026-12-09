@@ -341,9 +341,10 @@ class CaptureTest(unittest.TestCase):
         # if the capture path disappears before samefile() runs, samefile()
         # raises FileNotFoundError, and without the guard the general
         # handler would exit 1 with a bare errno and leave the job file
-        # behind. The vanished path reads as "not a confirmable alias";
-        # the job file is still removed, so the README's removal promise
-        # holds in every case.
+        # behind. The refusal is neutral - the path "changed during the
+        # build (appeared concurrently, or could not be confirmed)" - and
+        # names no file that is not there; the job file is still removed,
+        # so the README's removal promise holds in every case.
         capture_file = self.root / 'capture.json'
         real_write_job = capture.write_job
         real_samefile = type(capture_file).samefile
@@ -361,7 +362,8 @@ class CaptureTest(unittest.TestCase):
                 patch.object(type(capture_file), 'samefile', vanish):
             code, stderr = self.run_cli(job_file, capture_file)
         self.assertEqual(1, code)
-        self.assertIn('concurrently', stderr)
+        self.assertIn('changed during the build', stderr)
+        self.assertNotIn('untouched', stderr)
         self.assertFalse(job_file.exists())
         self.assertFalse(capture_file.exists())
 

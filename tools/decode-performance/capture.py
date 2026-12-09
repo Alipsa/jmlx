@@ -433,10 +433,12 @@ def main():
             # creation it removes only this builder's file and leaves the
             # other process's file untouched. samefile() follows symlinks, so
             # a dangling link - or a path that vanished in the window between
-            # this check and the stat - raises; the cause is then simply
-            # unconfirmable, which reads as "not a volume alias" and still
-            # removes this builder's file, so the removal promise holds
-            # whatever the window did.
+            # this check and the stat - raises; the cause is then
+            # unconfirmable (the path may even be free again - refusing
+            # anyway is the safer choice, and the workers re-check at capture
+            # time), so the neutral refusal wording names both possibilities
+            # and this builder's file is still removed: the removal promise
+            # holds whatever the window did.
             try:
                 alias = args.output.samefile(args.capture_output)
             except OSError:
@@ -447,10 +449,9 @@ def main():
                       'volume (a case- or normalization-insensitive spelling); it '
                       'must name a different, new path: '
                       f'{args.capture_output}')
-            check(False, '--capture-output appeared concurrently during the '
-                  'build; it is not a volume alias of the job file. The job '
-                  'would be dead on arrival, so the job file was removed and '
-                  'the concurrent file left untouched: '
+            check(False, '--capture-output changed during the build '
+                  '(appeared concurrently, or could not be confirmed); the '
+                  'job would be dead on arrival, so the job file was removed: '
                   f'{args.capture_output}')
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')

@@ -491,6 +491,9 @@ being written through or deleted — only this call's own temp file is ever remo
 fsynced before it is hard-linked into place (failing if the target exists, so a capture is
 never overwritten), the link's directory entry fsynced afterwards (best effort), and temp
 removed afterwards — a killed worker leaves no capture and a partial capture cannot exist.
+A SIGKILLed worker cannot run the cleanup at all, so it can leave a stale `.capture.json.tmp.*`
+file next to the output; stale temp files from killed runs are safe to delete, and only a
+rerun whose process happens to reuse the killed worker's PID is refused until then.
 A plain fsync does not flush the drive's write cache on macOS (that would need
 F_FULLFSYNC), so the guarantee is flush-to-the-OS, not flush-to-the-drive. The offline
 regression suites cover both sides:

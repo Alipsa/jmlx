@@ -863,7 +863,8 @@ public final class LogitCaptureWorker {
    * survives a refused call untouched — and the link's directory entry is fsynced afterwards (best
    * effort). A plain fsync does not flush the drive's write cache on macOS (that would need
    * F_FULLFSYNC), so the guarantee is flush-to-the-OS, not flush-to-the-drive. A failed or
-   * interrupted write leaves the partial temp removed and no capture at the final path.
+   * interrupted write leaves the partial temp removed and no capture at the final path; a SIGKILL
+   * skips the cleanup, leaving a stale temp file that is safe to delete.
    */
   static void writeCapture(Map<String, Object> capture, Path outputPath) {
     byte[] payload;

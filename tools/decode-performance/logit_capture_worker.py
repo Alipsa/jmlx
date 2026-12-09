@@ -315,13 +315,16 @@ def capture_rows(model, prompt_ids, continuation_ids, greedy_steps):
 def write_capture(capture_document, output_path):
     """Serialize before creating the file; exclusive hard-link, no overwrite.
 
-    The exclusive temp creation (O_EXCL|O_NOFOLLOW) sits outside the failure
-    cleanup, the same rule as ``capture.write_job``: a pre-placed file or
-    symlink at the temp name raises a refusal without being written through
-    or deleted by this call, while a failed or interrupted write removes only
-    this call's own partial temp file. Either way no capture exists at the
-    final path, so a rerun is never blocked and a killed worker can never
-    present partial evidence.
+    The exclusive temp creation (O_EXCL|O_NOFOLLOW) sits inside the failure
+    cleanup but is guarded by a ``created`` flag, giving the same effect as
+    ``capture.write_job``'s open-outside-cleanup structure: a pre-placed file
+    or symlink at the temp name raises a refusal without being written through
+    or deleted by this call, and a write that fails or is interrupted removes
+    only this call's own partial temp file. Either way no capture exists at
+    the final path, so a killed worker can never present partial evidence. A
+    SIGKILL skips the cleanup entirely, so it can leave a stale temp file
+    behind; it is safe to delete, and only a rerun reusing the killed worker's
+    PID is refused until it is removed.
 
     The temp file is fsynced before the link, and the link's directory entry
     is fsynced afterwards (best effort — the capture is already linked and
@@ -340,7 +343,9 @@ def write_capture(capture_document, output_path):
                 0o644,
             )
         except FileExistsError:
-            raise ValueError(f'refusing to write through an existing temp path: {tmp}')
+            # from None: the message is self-contained; the FileExistsError
+            # context would only add a confusing chained traceback.
+            raise ValueError(f'refusing to write through an existing temp path: {tmp}') from None
         created = True
         with os.fdopen(descriptor, 'w', encoding='utf-8') as stream:
             stream.write(payload)
@@ -349,7 +354,7 @@ def write_capture(capture_document, output_path):
         try:
             os.link(tmp, output_path)
         except FileExistsError:
-            raise ValueError(f'refusing to overwrite an existing capture: {output_path}')
+            raise ValueError(f'refusing to overwrite an existing capture: {output_path}') from None
         # Best effort: persist the link's directory entry after a system crash.
         try:
             directory = os.open(str(output_path.parent), os.O_RDONLY)

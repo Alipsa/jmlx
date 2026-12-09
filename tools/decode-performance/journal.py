@@ -38,12 +38,19 @@ def decode(data):
     return result
 
 
-def duration(value, name, positive=False):
+def numeric(value):
+    """True for JSON numbers (int/float, never bool) that survive the finite check.
+
+    A huge int raises OverflowError from math.isfinite(); that is not a number here.
+    """
     try:
-        valid = type(value) in (int, float) and math.isfinite(value)
+        return type(value) in (int, float) and math.isfinite(value)
     except OverflowError:
-        valid = False
-    check(valid and (value > 0 if positive else value >= 0), f'invalid {name}')
+        return False
+
+
+def duration(value, name, positive=False):
+    check(numeric(value) and (value > 0 if positive else value >= 0), f'invalid {name}')
 
 
 def text(value, name):

@@ -77,7 +77,8 @@ The offline summary tool recomputes B/P metrics and baseline repeatability, whil
 comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas
 and an offline comparison verifier are available below. Native qualification capture workers,
 comparison-worker integration, memory/compilation measurements and the full default-decision
-verifier remain freeze gates. These preparatory statistics cannot qualify a model or enable an optimization.
+verifier remain freeze gates. These preparatory statistics cannot qualify a model or
+enable an optimization.
 
 Before baseline collection, WP0 still needs dense/quantized/MoE qualification under both
 requested precision settings; separate stock divergence records; the remaining metric and
@@ -382,35 +383,60 @@ A capture has schema `jmlx-decode-performance-logit-capture-1` and exactly these
 | `greedy_tokens`, `greedy_logits` | 16 selected token IDs and their 16 full-vocabulary evaluated logit rows, starting at prefill and then feeding each prior selected token through a fresh per-request cache. |
 
 Both fixed and greedy captures use a fresh full-retention cache and the same own-head,
-last-position-only projection contract as the historical controlled adapter. Their prefill
-logits must agree within each capture. Model files, dtypes, clean state, producer source and
-compile environment are producer attestations checked for consistency, not independent proof
-that the running process consumed those bytes or used that native pair. A policy reviewer
-field is also an attestation, not a signature. Native workers must still capture and verify
-that provenance before real model qualification can be accepted.
+last-position-only projection contract as the historical controlled adapter. The capture
+contract requires one evaluated prefill result shared by both sequences: the fixed and
+greedy prefill rows must be bit-identical within each capture and the verifier refuses a
+capture whose two prefill rows differ. A producer must reuse that single prefill result
+instead of running a second prefill pass; repeated independent prefills are not assumed to
+be bit-identical under either precision mode. Model files, dtypes, clean state, producer
+source and compile environment are producer attestations checked for consistency, not
+independent proof that the running process consumed those bytes or used that native pair.
+A policy reviewer field is also an attestation, not a signature. Native workers must still
+capture and verify that provenance before real model qualification can be accepted.
 
 For every comparable row the verifier derives the lowest-index first-maximum argmax and
-top-2 margin from the complete vocabulary. It records every element violating
-`abs(java - python) <= absolute_tolerance + relative_tolerance * abs(python)`, plus each row's
-maximum absolute error and both argmax/margin facts. The Python value is the relative-error
-reference; a zero reference leaves only the absolute tolerance. Fixed-continuation rows
-remain comparable after an argmax mismatch because both runtimes feed the pinned IDs.
-Greedy logit comparisons include the first divergent decision and stop there, since later
-contexts differ. All 16 selected IDs and every positional token mismatch remain in the report.
-Exact top-2 ties obey the first-maximum rule and withhold `matched_greedy_checks_passed`.
-That field additionally requires all fixed logits within tolerance, exact fixed argmax IDs,
-16 equal greedy IDs, and all greedy rows within tolerance and at or above the margin bound.
-It neither upgrades the historical 4-bit fixed-continuation claim nor accepts timing ratios.
+top-2 margin from the complete vocabulary. Per row it records the count of elements
+violating `abs(java - python) <= absolute_tolerance + relative_tolerance * abs(python)`,
+a SHA-256 over the canonical JSON of the complete violating-element list in index order,
+and at most eight worst elements by error (token ID breaking ties), each with both values,
+the absolute error and the allowed bound, plus the row's maximum absolute error and both
+argmax/margin facts. The capped detail keeps a widely failing capture's report small and
+its verification cheap; `verify` recomputes every element, the count, the digest and the
+retained detail from the captures. The Python value is the relative-error reference and a
+negative reference uses its magnitude; a zero reference leaves only the absolute tolerance.
+Fixed-continuation rows remain comparable after an argmax mismatch because both runtimes
+feed the pinned IDs. Greedy logit comparisons include the first divergent decision and
+stop there, since later contexts differ. All 16 selected IDs, every positional token
+mismatch and each runtime's own argmax/margin facts for all 16 greedy rows remain in the
+report (`greedy_runtime_facts`); only the cross-runtime logit comparison stops at the
+divergence. Exact top-2 ties obey the first-maximum rule and withhold
+`matched_greedy_checks_passed`. Fixed argmax follows the inherited Phase 8.2 §2.4 rule: a
+fixed-continuation step whose top-2 gap is below the inherited 0.05 bound is tie-eligible
+and its argmax flip is not a hard mismatch. Each row retains its `tie_eligible` fact and
+its `below_margin_bound` fact against the policy margin; the report keeps
+`fixed_argmax_hard_matched`, `fixed_argmax_tie_eligible_mismatches` and the
+`fixed_continuation_identity_matches` verdict (hard matches plus tie-eligible mismatches
+only), alongside the stricter `fixed_argmax_exact`. `matched_greedy_checks_passed`
+additionally requires all fixed logits within tolerance, that identity verdict, 16 equal
+greedy IDs, and all greedy rows within tolerance and at or above the margin bound. It
+neither upgrades the historical 4-bit fixed-continuation claim nor accepts timing ratios.
 Stock observations remain explicitly unavailable in this report and require separate evidence.
 
-The comparison pins all three exact input byte digests and the verifier source SHA-256.
-`verify` recomputes the whole result, including those pins; even a whitespace-only input edit
-invalidates the recorded comparison. Duplicate JSON keys, nonfinite data, malformed shapes,
-wrong model/context/precision/policy links and evidence-file symlinks are refused. Inputs are
-read without locks or writes, including read-only archives. Output uses exclusive creation;
-it must differ from the evidence inputs and cannot overwrite a prior report. Exit 0 means
-the descriptive comparison was written or verified, including any recorded numerical failures;
-exit 1 means invalid input, changed evidence or an output error. It never means WP0 acceptance.
+The comparison pins all three exact input byte digests and the SHA-256 of each of the three
+verifier source files (`qualification.py`, `journal.py` and `protocol.py`), because the
+verification arithmetic spans all three; a change to any of them invalidates a recorded
+comparison on recomputation. `verify` recomputes the whole result, including those pins;
+even a whitespace-only input edit invalidates the recorded comparison. Duplicate JSON keys,
+nonfinite data, malformed shapes, wrong model/context/precision/policy links and
+evidence-file symlinks are refused; the symlink rule covers the evidence file itself,
+opened with `O_NOFOLLOW`, while symlinked parent directories are resolved by the OS and
+are not themselves refused. Inputs are read without locks or writes, including read-only
+archives. Output uses exclusive creation; it must differ from the evidence inputs and
+cannot overwrite a prior report. The report is serialized before the file is created, and
+a write that fails partway removes the partial file so a rerun to the same path is not
+blocked. Exit 0 means the descriptive comparison was written or verified, including any
+recorded numerical failures; exit 1 means invalid input, changed evidence or an output
+error. It never means WP0 acceptance.
 
 
 ## Reservation history and reviewed recovery

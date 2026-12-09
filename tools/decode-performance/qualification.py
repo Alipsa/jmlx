@@ -1,8 +1,10 @@
 """Offline, preparatory logit evidence checks; never runs a model or accepts a baseline."""
 
 import argparse
+import errno
+import hashlib
 import json
-import math
+import os
 from pathlib import Path
 import re
 import sys
@@ -14,15 +16,24 @@ from protocol import HERE, check, load_protocol
 CAPTURE_SCHEMA = 'jmlx-decode-performance-logit-capture-1'
 POLICY_SCHEMA = 'jmlx-decode-performance-qualification-policy-1'
 CODE_SHA = re.compile(r'[0-9a-f]{40}')
+# phase8-2 findings §2.4: a fixed-continuation step whose top-2 gap is below this
+# inherited bound is tie-eligible; an argmax flip there is not a hard mismatch.
+INHERITED_TIE_BOUND = .05
+# Per-row out-of-bound detail is capped so a widely failing capture cannot put one
+# record per element into the report; verify recomputes every element.
+MISMATCH_DETAIL_LIMIT = 8
+# Verification arithmetic spans all three files, so the report pins all three.
+VERIFIER_SOURCES = ('qualification.py', 'journal.py', 'protocol.py')
 
 
 def finite(value, name, nonnegative=False):
-    try:
-        valid = type(value) in (int, float) and math.isfinite(value)
-    except OverflowError:
-        valid = False
-    check(valid and (not nonnegative or value >= 0), f'invalid {name}')
+    check(journal.numeric(value) and (not nonnegative or value >= 0), f'invalid {name}')
     return value
+
+
+def verifier_sources():
+    """SHA-256 of every source file whose code decides what passes verification."""
+    return {name: journal.sha256((HERE / name).read_bytes()) for name in VERIFIER_SOURCES}
 
 
 def code_sha(value):
@@ -54,7 +65,7 @@ def plan():
     return {'schema': 'jmlx-decode-performance-qualification-plan-1',
             'status': 'preparatory-unfrozen', 'executable': False,
             'qualification_status': 'pending', 'default_enablement': False,
-            **pins, 'verifier_source_sha256': journal.sha256(Path(__file__).read_bytes()),
+            **pins, 'verifier_sources_sha256': verifier_sources(),
             'adapter': 'historical-controlled',
             'precision_modes': protocol['precision_modes'],
             'cases': [{key: case[key] for key in ('name', 'role', 'revision', 'identity_claim')}
@@ -159,8 +170,14 @@ def compare_rows(java, python, java_facts, python_facts, policy):
     rows = []
     for index, (left, right, left_fact, right_fact) in enumerate(
             zip(java, python, java_facts, python_facts)):
-        mismatches = []
+        # Retain a bounded detail set: the count and the digest of the complete
+        # out-of-bound list (index order, canonical JSON) plus the worst elements.
+        # verify recomputes every element from the captures.
+        mismatch_count = 0
         max_absolute_error = 0
+        worst = []
+        digest = hashlib.sha256(b'[')
+        first = True
         for token_id, (actual, reference) in enumerate(zip(left, right)):
             error = finite(abs(actual - reference), 'absolute logit error', nonnegative=True)
             bound = finite(policy['absolute_tolerance'] +
@@ -168,17 +185,41 @@ def compare_rows(java, python, java_facts, python_facts, policy):
                            nonnegative=True)
             max_absolute_error = max(max_absolute_error, error)
             if error > bound:
-                mismatches.append({'token_id': token_id, 'java': actual, 'python': reference,
-                                   'absolute_error': error, 'allowed_error': bound})
+                mismatch_count += 1
+                entry = {'token_id': token_id, 'java': actual, 'python': reference,
+                         'absolute_error': error, 'allowed_error': bound}
+                if not first:
+                    digest.update(b',')
+                digest.update(journal.canonical(entry))
+                first = False
+                if (len(worst) < MISMATCH_DETAIL_LIMIT or
+                        (error, -token_id) > (-worst[-1]['absolute_error'],
+                                              worst[-1]['token_id'])):
+                    worst.append(entry)
+                    worst.sort(key=lambda item: (-item['absolute_error'], item['token_id']))
+                    del worst[MISMATCH_DETAIL_LIMIT:]
+        digest.update(b']')
+        margin = min(left_fact['top2_margin'], right_fact['top2_margin'])
         rows.append({'row': index, 'java': left_fact, 'python': right_fact,
                      'argmax_match': left_fact['argmax_id'] == right_fact['argmax_id'],
-                     'below_margin_bound': min(left_fact['top2_margin'], right_fact['top2_margin'])
-                     < policy['minimum_greedy_margin'],
-                     'max_absolute_error': max_absolute_error, 'mismatches': mismatches})
+                     'below_margin_bound': margin < policy['minimum_greedy_margin'],
+                     'tie_eligible': margin < INHERITED_TIE_BOUND,
+                     'max_absolute_error': max_absolute_error,
+                     'mismatch_count': mismatch_count,
+                     'mismatches_sha256': digest.hexdigest(),
+                     'worst_mismatches': worst})
     return rows
 
 
 def compare(policy, java, python, policy_digest):
+    """Recompute the comparison result from validated captures.
+
+    `policy_digest` must be the digest both captures bound to in their `policy_sha256`
+    field; `compare_files` derives it from the policy file's exact bytes, so a CLI
+    run cannot compare under a digest other than the reviewed policy file's. The
+    function cannot re-derive the digest from the parsed policy dict (byte order and
+    whitespace are lost), so direct callers own that binding.
+    """
     protocol, workloads, pins = inputs()
     case = validate_policy(policy, protocol, workloads, pins)
     java_fixed, java_greedy = validate_capture(java, 'java', case, policy, policy_digest)
@@ -190,27 +231,38 @@ def compare(policy, java, python, policy_digest):
         zip(java['greedy_tokens'], python['greedy_tokens'])) if left != right), 16)
     greedy = compare_rows(java['greedy_logits'][:comparable], python['greedy_logits'][:comparable],
                           java_greedy[:comparable], python_greedy[:comparable], policy)
-    fixed_close = not any(row['mismatches'] for row in fixed)
+    fixed_close = not any(row['mismatch_count'] for row in fixed)
     greedy_exact = java['greedy_tokens'] == python['greedy_tokens']
+    hard_matched = sum(row['argmax_match'] for row in fixed)
+    tie_eligible_mismatches = sum(not row['argmax_match'] and row['tie_eligible']
+                                  for row in fixed)
+    # Inherited phase 8.2 §2.4 rule: a fixed-continuation argmax flip is allowed only
+    # where the step was tie-eligible; the strict exact flag stays available separately.
+    fixed_identity = hard_matched + tie_eligible_mismatches == len(fixed)
     return {'schema': 'jmlx-decode-performance-logit-comparison-1',
             'qualification_status': 'pending', 'baseline_eligible': False,
             'default_enablement': False, **pins,
-            'verifier_source_sha256': journal.sha256(Path(__file__).read_bytes()),
+            'verifier_sources_sha256': verifier_sources(),
             'case': case['name'],
             'precision': policy['precision'], 'code_sha': policy['code_sha'],
             'historical_identity_claim': case['identity_claim'], 'policy': policy,
             'fixed_logits_within_tolerance': fixed_close,
-            'fixed_argmax_exact': all(row['argmax_match'] for row in fixed),
+            'fixed_argmax_exact': hard_matched == len(fixed),
+            'fixed_argmax_hard_matched': hard_matched,
+            'fixed_argmax_tie_eligible_mismatches': tie_eligible_mismatches,
+            'fixed_continuation_identity_matches': fixed_identity,
             'greedy_tokens_exact': greedy_exact,
             'greedy_tokens': {'java': java['greedy_tokens'], 'python': python['greedy_tokens']},
             'greedy_token_mismatches': [
                 {'index': index, 'java': left, 'python': right}
                 for index, (left, right) in enumerate(
                     zip(java['greedy_tokens'], python['greedy_tokens'])) if left != right],
-            'matched_greedy_checks_passed': greedy_exact and fixed_close and
-            all(row['argmax_match'] for row in fixed) and
-            not any(row['mismatches'] or row['below_margin_bound'] for row in greedy),
+            'matched_greedy_checks_passed': greedy_exact and fixed_close and fixed_identity and
+            not any(row['mismatch_count'] or row['below_margin_bound'] for row in greedy),
             'fixed_rows': fixed, 'greedy_rows': greedy,
+            # Per-runtime argmax/margin facts for all 16 greedy rows: only the
+            # cross-runtime logit comparison stops at the divergence, not these facts.
+            'greedy_runtime_facts': {'java': java_greedy, 'python': python_greedy},
             'greedy_rows_not_compared_after_divergence': 16 - comparable,
             'runtime_versions': {'java': java['runtime_version'],
                                  'python': python['runtime_version']},
@@ -222,7 +274,16 @@ def compare(policy, java, python, policy_digest):
 
 def read_source(path):
     check(not path.is_symlink(), f'evidence symlink: {path.name}')
-    source = path.read_bytes()
+    try:
+        # O_NOFOLLOW closes the swap window between the check above and the read;
+        # the fallback keeps non-POSIX hosts at the pre-check's behavior.
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0))
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError(f'evidence symlink: {path.name}') from exc
+        raise
+    with os.fdopen(descriptor, 'rb') as stream:
+        source = stream.read()
     return journal.decode(source), journal.sha256(source)
 
 
@@ -264,9 +325,16 @@ def main():
         else:
             check(args.output.resolve() not in {path.resolve() for path in paths},
                   'comparison output must differ from evidence inputs')
-            with args.output.open('x', encoding='utf-8') as stream:
-                json.dump(result, stream, indent=2, allow_nan=False)
-                stream.write('\n')
+            # Serialize before creating the file, and remove a partial file when the
+            # write fails, so a failed run cannot block a rerun to the same path.
+            payload = json.dumps(result, indent=2, allow_nan=False) + '\n'
+            stream = args.output.open('x', encoding='utf-8')
+            try:
+                with stream:
+                    stream.write(payload)
+            except BaseException:
+                args.output.unlink(missing_ok=True)
+                raise
     except (ValueError, KeyError, TypeError, OSError, RuntimeError) as exc:
         parser.exit(1, f'FAILED: {exc}\n')
 

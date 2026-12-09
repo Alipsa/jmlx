@@ -390,15 +390,16 @@ files, still pins the correct digest. One recorded assumption closes the remaini
 the committed blob is what the workers see in their checkout as long as no checkout-time
 conversion touches the path. Two conditions, one per side of that gap: the repository has
 no `.gitattributes` rules for the `.py`/`.java` producer sources (a repository fact), and
-the capture host must not apply checkout-side conversion to those paths — a per-user/per-clone
-requirement no repository can guarantee. `core.autocrlf=true` (or `core.eol=crlf`) would
-check out CRLF bytes the workers hash and refuse (a safe failure, but a confusing cause);
-`core.autocrlf=input` does not touch checkout bytes — it normalizes only on commit — and was
-verified benign on the capture host, whose `cat-file` blobs equalled every producer source's
-working-tree file. The builder's repository (or
-`--repo-root`) must therefore be a git checkout whose history contains `code_sha`; its own
-HEAD and working-tree state are irrelevant. The approved policy file itself must never be
-placed inside that capture checkout — the approved bytes are produced by the approval
+the capture host must not check those paths out with CRLF conversion, a per-user/per-clone
+requirement no repository can guarantee. `core.autocrlf=true` is the setting that
+converts; `core.eol=crlf` alone does not (it applies only where git treats a path as
+text, via a text attribute or `autocrlf=true`, and `git check-attr` reports both
+unspecified for the producers). `core.autocrlf=input` and unset both leave checkout
+bytes untouched. A converting host would check out CRLF bytes the workers hash and
+refuse (a safe failure, but a confusing cause). The builder's repository (or
+`--repo-root`) must therefore be a git checkout whose history contains `code_sha`; its
+own HEAD and working-tree state are irrelevant. The approved policy file itself must never
+be placed inside that capture checkout — the approved bytes are produced by the approval
 commit, and copying them in dirties the tree, which the workers refuse. It is passed by
 path from the evidence archive, whose copy must hash to the reviewed policy's exact
 SHA-256.

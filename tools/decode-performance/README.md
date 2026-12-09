@@ -446,10 +446,28 @@ python3 -I tools/decode-performance/capture.py job \
 ```
 
 `--output` receives the job file; `--capture-output` is the new, exclusive path the
-worker writes its capture to (the job's `output_path` field). The two must differ: both
-workers refuse an existing `output_path`, and the job file necessarily exists at
-`--output` by the time a worker reads it, so a same-path job would be dead on arrival —
-the builder refuses the collision by name before doing any work.
+worker writes its capture to (the job's `output_path` field). The two must name
+different, new paths: both workers refuse an existing `output_path`, and the job file
+necessarily exists at `--output` by the time a worker reads it, so a same-path job would
+be dead on arrival. The builder refuses every such condition before its artifact
+verification: an existing job file, a missing parent directory, an existing capture
+output, and — via `resolve()`, which follows symlinks — any alias of the job file that
+string comparison can see. A case- or Unicode-variant spelling of the job file is
+invisible to that comparison on a case-/normalization-insensitive volume (APFS is both),
+so the alias is checked again immediately after the job file is written, which is
+removed again on refusal. The workers re-check all of these at capture time regardless;
+the pre-checks exist to fail a mistaken invocation before minutes of checkpoint hashing,
+not to add a boundary the workers do not already enforce.
+
+Run the builder from any checkout that contains the `--capture-output` fix — it need
+not be at the policy's `code_sha`, because the producer pin is hashed from the
+repository history via `--repo-root`. The workers, by contrast, run from the separate
+clean checkout at the `code_sha`; a builder older than this fix rejects the example's
+`--capture-output` as an unrecognized argument. Both paths must live outside the
+workers' capture checkout: the clean-tree rule reads plain `git status --porcelain`,
+so the job file (which must exist before a worker runs) would already dirty the tree,
+and a capture output written inside it would dirty the checkout for every subsequent
+run from it — the same "outside the checkout" rule the launcher spec follows.
 
 | Job field | Meaning |
 | --- | --- |

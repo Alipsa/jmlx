@@ -381,11 +381,27 @@ def main():
              "irrelevant.")
     args = parser.parse_args()
     try:
-        # The job file and the capture output are distinct paths: both
-        # workers refuse an existing output_path (their no-overwrite rule),
-        # and the job file necessarily exists at --output by the time a
-        # worker reads it. Binding one path to both roles would make every
-        # built job dead on arrival, so the collision is refused here.
+        # Refuse every dead-on-arrival condition before build_job's artifact
+        # verification (minutes of checkpoint hashing on real plans): both
+        # workers re-check the same output conditions at capture time, so
+        # these pre-checks exist to fail a mistaken invocation early, not to
+        # add a boundary the workers do not already enforce. The job file and
+        # the capture output are distinct paths: the job file necessarily
+        # exists at --output by the time a worker reads it, and every worker
+        # refuses an existing output_path.
+        check(not args.output.exists(),
+              f'refusing to overwrite an existing job file: {args.output}')
+        check(args.output.parent.is_dir(),
+              f'job file parent directory missing: {args.output.parent}')
+        check(args.capture_output.parent.is_dir(),
+              f'output parent directory missing: {args.capture_output.parent}')
+        check(not args.capture_output.exists(),
+              f'refusing to overwrite an existing capture: {args.capture_output}')
+        # resolve() follows symlinks, so this catches symlink and path-
+        # spelling aliases of the one path. A case- or Unicode-variant
+        # spelling of the job file is invisible to that string comparison on
+        # an insensitive volume, so the alias is checked again after
+        # write_job below, when the job file makes it observable.
         check(args.output.resolve() != args.capture_output.resolve(),
               '--output (the job file) and --capture-output (the capture the '
               'worker writes) must be different paths; both workers refuse an '
@@ -393,6 +409,17 @@ def main():
         built = build_job(args.case, args.precision, args.runtime, args.policy,
                           args.artifact_dir, args.capture_output, repo_root=args.repo_root)
         write_job(built, args.output)
+        if args.capture_output.exists():
+            # The job file is an alias of the capture path on this volume
+            # (a case- or normalization-insensitive spelling): remove the
+            # job file again, leaving the volume as the pre-checks found it,
+            # and refuse. The workers would refuse this job anyway; failing
+            # here keeps the dead-on-arrival job out of the evidence trail.
+            args.output.unlink(missing_ok=True)
+            check(False, '--capture-output is an alias of the job file on this '
+                  'volume (a case- or normalization-insensitive spelling); it '
+                  'must name a different, new path: '
+                  f'{args.capture_output}')
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')
     except (ValueError, KeyError, TypeError, OSError) as exc:

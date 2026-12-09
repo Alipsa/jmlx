@@ -314,6 +314,79 @@ class CaptureTest(unittest.TestCase):
         self.assertFalse(job_file.exists())
         self.assertEqual('another process', capture_file.read_text(encoding='utf-8'))
 
+    def test_builder_refuses_a_dangling_symlink_created_during_the_build(self):
+        # The post-write check must look at is_symlink() too, not just
+        # exists(): a symlink to a missing file created at the capture path
+        # during the build reads as absent, and the builder would exit 0,
+        # the workers' validation would pass, and they would fail only at
+        # link() time - after the whole capture. The job file is removed
+        # and the operator's symlink is left in place.
+        capture_link = self.root / 'capture.json'
+        real_write_job = capture.write_job
+
+        def write_then_race(job, output_path):
+            real_write_job(job, output_path)
+            capture_link.symlink_to(self.root / 'nowhere.json')
+
+        job_file = self.root / 'job.json'
+        with patch.object(capture, 'write_job', side_effect=write_then_race):
+            code, stderr = self.run_cli(job_file, capture_link)
+        self.assertEqual(1, code)
+        self.assertIn('concurrently', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertTrue(capture_link.is_symlink())
+
+    def test_builder_removes_the_job_file_when_the_capture_path_vanishes(self):
+        # The microsecond window between the post-write check and its stat:
+        # if the capture path disappears before samefile() runs, samefile()
+        # raises FileNotFoundError, and without the guard the general
+        # handler would exit 1 with a bare errno and leave the job file
+        # behind. The vanished path reads as "not a confirmable alias";
+        # the job file is still removed, so the README's removal promise
+        # holds in every case.
+        capture_file = self.root / 'capture.json'
+        real_write_job = capture.write_job
+        real_samefile = type(capture_file).samefile
+
+        def write_then_race(job, output_path):
+            real_write_job(job, output_path)
+            capture_file.write_text('x', encoding='utf-8')
+
+        def vanish(self_, other):
+            capture_file.unlink()
+            return real_samefile(self_, other)
+
+        job_file = self.root / 'job.json'
+        with patch.object(capture, 'write_job', side_effect=write_then_race), \
+                patch.object(type(capture_file), 'samefile', vanish):
+            code, stderr = self.run_cli(job_file, capture_file)
+        self.assertEqual(1, code)
+        self.assertIn('concurrently', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertFalse(capture_file.exists())
+
+    def test_cli_refuses_different_spellings_of_the_same_path(self):
+        # The resolve() comparison still has to catch aliases that are
+        # neither leaf symlinks (refused earlier by is_symlink()) nor
+        # case/Unicode variants: a '..' spelling and a symlinked parent
+        # directory both normalize to one path that string comparison
+        # cannot see.
+        (self.root / 'sub').mkdir()
+        code, stderr = self.run_cli(self.root / 'job.json',
+                                    self.root / 'sub' / '..' / 'job.json')
+        self.assertEqual(1, code)
+        self.assertIn('--capture-output', stderr)
+        self.assertFalse((self.root / 'job.json').exists())
+
+        realdir = self.root / 'realdir'
+        realdir.mkdir()
+        linkdir = self.root / 'linkdir'
+        linkdir.symlink_to(realdir)
+        code, stderr = self.run_cli(linkdir / 'job.json', realdir / 'job.json')
+        self.assertEqual(1, code)
+        self.assertIn('--capture-output', stderr)
+        self.assertFalse((realdir / 'job.json').exists())
+
     def test_cli_refuses_a_case_only_alias_of_the_job_file(self):
         # APFS (the capture platform's default volume) is
         # case-insensitive: two spellings differing only in case name one

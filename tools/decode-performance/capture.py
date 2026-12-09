@@ -416,7 +416,11 @@ def main():
         built = build_job(args.case, args.precision, args.runtime, args.policy,
                           args.artifact_dir, args.capture_output, repo_root=args.repo_root)
         write_job(built, args.output)
-        if args.capture_output.exists():
+        # The is_symlink() mirrors the pre-checks: a symlink created at the
+        # capture path during the build - including one pointing at a
+        # missing file, which exists() alone reads as absent - occupies the
+        # path the same way, and the workers would refuse it at link() time.
+        if args.capture_output.exists() or args.capture_output.is_symlink():
             # The capture path is occupied now. Confirm why before naming
             # it: either it is an alias of the job file on this volume (a
             # case- or normalization-insensitive spelling the resolve()
@@ -427,8 +431,16 @@ def main():
             # on an alias that removal is the capture path's own file,
             # leaving the volume as the pre-checks found it; on a concurrent
             # creation it removes only this builder's file and leaves the
-            # other process's file untouched.
-            alias = args.output.samefile(args.capture_output)
+            # other process's file untouched. samefile() follows symlinks, so
+            # a dangling link - or a path that vanished in the window between
+            # this check and the stat - raises; the cause is then simply
+            # unconfirmable, which reads as "not a volume alias" and still
+            # removes this builder's file, so the removal promise holds
+            # whatever the window did.
+            try:
+                alias = args.output.samefile(args.capture_output)
+            except OSError:
+                alias = False
             args.output.unlink(missing_ok=True)
             if alias:
                 check(False, '--capture-output is an alias of the job file on this '

@@ -162,7 +162,13 @@ class CaptureTest(unittest.TestCase):
         probe = self.root / 'CaseAliasProbe.txt'
         probe.write_text('x', encoding='utf-8')
         try:
-            return (self.root / 'casealiasprobe.txt').samefile(probe)
+            alias = self.root / 'casealiasprobe.txt'
+            # The exists() guard is the case-sensitive-volume answer: on
+            # those volumes the differently-cased name never resolves, and
+            # samefile() would raise FileNotFoundError instead of reporting
+            # the volume as insensitive (CI's Linux java job hit exactly
+            # that). Same shape as the normalization probe below.
+            return alias.exists() and alias.samefile(probe)
         finally:
             probe.unlink(missing_ok=True)
 

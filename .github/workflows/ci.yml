@@ -65,6 +65,7 @@ jobs:
           python3 scripts/tests/test_decode_performance_launcher.py
           python3 scripts/tests/test_decode_performance_budget.py
           python3 scripts/tests/test_decode_performance_qualification.py
+          python3 scripts/tests/test_decode_performance_capture.py
           python3 scripts/tests/test_decode_performance_metrics.py
 
       # node-version-file rather than a literal: jmlx-jinja/.nvmrc is the same file a

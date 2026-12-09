@@ -1,0 +1,366 @@
+"""Synthetic offline capture job/assembly checks; no native imports.
+
+Mirrors the mocked-``qualification.inputs`` pattern of
+``test_decode_performance_qualification.py``: a tiny vocab-4 case exercises
+``capture.py``'s job builder and assembler and ``logit_capture_worker.py``'s
+pure validation helpers. Nothing here runs a model, a venv or git; the real
+artifact runs stay gated behind the native suites and a reviewed policy.
+"""
+
+import copy
+import json
+from pathlib import Path
+import struct
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools/decode-performance'))
+import capture
+import journal
+import logit_capture_worker
+import qualification
+
+
+def safetensors_bytes(entries):
+    """One fake safetensors file: u64-LE header length plus the JSON header.
+
+    ``entries`` maps tensor name to dtype; data offsets are nominal because
+    only the header is ever parsed.
+    """
+    header = {name: {'dtype': dtype, 'shape': [2], 'data_offsets': [0, 8]}
+              for name, dtype in entries.items()}
+    header['__metadata__'] = {'format': 'pt'}
+    payload = json.dumps(header).encode('utf-8')
+    return struct.pack('<Q', len(payload)) + payload
+
+
+class CaptureTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        # Tiny synthetic vocabulary tests the job builder and assembler, not
+        # any real model's qualification.
+        self.case = {'name': 'synthetic', 'role': 'dense-unquantized',
+                     'revision': 'b' * 40, 'identity_claim': 'greedy',
+                     'files': {'model.safetensors': {'bytes': 12, 'sha256': '1' * 64}},
+                     'expected_dtype_histogram': {'F32': 1},
+                     'prompts': {'vocab_size': 4, 'per_length': {
+                         '32': {'ids': [0, 1] * 16}, '512': {'ids': [0, 1] * 256}}}}
+        self.pins = {'protocol_sha256': '3' * 64, 'workloads_sha256': '4' * 64}
+        mocked = patch.object(qualification, 'inputs', return_value=(
+            {'precision_modes': [1, 0]}, {'text_cases': [self.case]}, self.pins))
+        mocked.start()
+        self.addCleanup(mocked.stop)
+        self.policy = {'schema': qualification.POLICY_SCHEMA, 'case': 'synthetic',
+                       'precision': 1, 'code_sha': 'a' * 40, **self.pins,
+                       'absolute_tolerance': .125, 'relative_tolerance': 0,
+                       'minimum_greedy_margin': .05, 'reviewed_by': 'fixture reviewer',
+                       'reason': 'analytic test policy, not a model tolerance'}
+        self.policy_path = self.root / 'policy.json'
+        self.policy_path.write_bytes(journal.canonical(self.policy))
+        self.policy_digest = journal.sha256(self.policy_path.read_bytes())
+        self.context = qualification.context(self.case)
+
+    # -- job building -------------------------------------------------------
+
+    def fake_repo(self, producer_contents=('worker java', 'worker python')):
+        repo = self.root / 'repo'
+        for rel, content in zip(capture.PRODUCER_SOURCES.values(), producer_contents):
+            path = repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding='utf-8')
+        return repo
+
+    def build(self, **overrides):
+        arguments = {'case': 'synthetic', 'precision': 1, 'runtime': 'python',
+                     'policy_path': self.policy_path,
+                     'artifact_dir': self.root / 'artifact',
+                     'output_path': self.root / 'job.json', 'repo_root': self.fake_repo()}
+        arguments.update(overrides)
+        return capture.build_job(arguments['case'], arguments['precision'],
+                                 arguments['runtime'], arguments['policy_path'],
+                                 arguments['artifact_dir'], arguments['output_path'],
+                                 repo_root=arguments['repo_root'])
+
+    def test_build_job_derives_every_field_from_the_plan_and_policy(self):
+        repo = self.fake_repo()
+        job = capture.build_job('synthetic', 1, 'java', self.policy_path,
+                                self.root / 'artifact', self.root / 'job.json',
+                                repo_root=repo)
+        self.assertEqual(capture.JOB_SCHEMA, job['schema'])
+        self.assertEqual('java', job['runtime'])
+        self.assertEqual('synthetic', job['case'])
+        self.assertEqual(1, job['precision'])
+        self.assertEqual(str(self.policy_path.resolve()), job['policy_path'])
+        self.assertEqual(self.policy_digest, job['policy_sha256'])
+        self.assertEqual('a' * 40, job['code_sha'])
+        self.assertEqual(self.pins['protocol_sha256'], job['protocol_sha256'])
+        self.assertEqual(self.pins['workloads_sha256'], job['workloads_sha256'])
+        self.assertEqual('b' * 40, job['model_revision'])
+        self.assertEqual(self.case['files'], job['model_files'])
+        self.assertEqual({'F32': 1}, job['expected_dtype_histogram'])
+        self.assertEqual(4, job['vocab_size'])
+        self.assertEqual([0, 1] * 16, job['prompt_ids'])
+        self.assertEqual([0, 1] * 16, job['fixed_continuation_ids'])
+        self.assertEqual(str((self.root / 'artifact').resolve()), job['artifact_dir'])
+        self.assertEqual(str((self.root / 'job.json').resolve()), job['output_path'])
+        self.assertEqual('jmlx-models/src/test/java/se/alipsa/jmlx/models/'
+                         'LogitCaptureWorker.java', job['producer_source_path'])
+        self.assertEqual(capture.sha256_file(repo / job['producer_source_path']),
+                         job['producer_source_sha256'])
+        self.assertEqual(set(job), capture.JOB_FIELDS)
+
+    def test_build_job_refuses_runtime_case_precision_and_policy_mismatches(self):
+        for overrides, pattern in (
+                ({'runtime': 'rust'}, 'runtime must be one of'),
+                ({'case': 'other'}, 'differs from the policy case'),
+                ({'precision': 0}, 'integer the reviewed policy binds'),
+                ({'precision': True}, 'integer the reviewed policy binds'),
+                ({'policy_path': self.root / 'missing.json'}, 'No such file'),
+        ):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(
+                    (ValueError, OSError), pattern):
+                self.build(**overrides)
+        symlink = self.root / 'policy-link.json'
+        symlink.symlink_to(self.policy_path)
+        with self.assertRaisesRegex(ValueError, 'symlink'):
+            self.build(policy_path=symlink)
+
+    def test_build_job_requires_the_runtime_producer_source(self):
+        empty = self.root / 'empty-repo'
+        empty.mkdir()
+        with self.assertRaisesRegex(ValueError, 'producer source missing'):
+            capture.build_job('synthetic', 1, 'python', self.policy_path,
+                              self.root / 'artifact', self.root / 'job.json',
+                              repo_root=empty)
+
+    # -- artifact verification ------------------------------------------------
+
+    def artifact(self, dtype='F32', count=1):
+        directory = self.root / 'artifact'
+        directory.mkdir(exist_ok=True)
+        payload = safetensors_bytes({f'layer.{index}.weight': dtype
+                                     for index in range(count)})
+        (directory / 'model.safetensors').write_bytes(payload)
+        self.case['files'] = {'model.safetensors': {
+            'bytes': len(payload), 'sha256': journal.sha256(payload)}}
+        return directory
+
+    def test_verify_artifact_accepts_the_pinned_inventory(self):
+        directory = self.artifact(count=2)
+        self.assertEqual({'F32': 2},
+                         capture.verify_artifact(self.case['files'], directory,
+                                                 {'F32': 2}))
+
+    def test_verify_artifact_refuses_digest_size_set_and_histogram_drift(self):
+        directory = self.artifact(count=2)
+        pins = self.case['files']
+        payload = (directory / 'model.safetensors').read_bytes()
+        (directory / 'model.safetensors').write_bytes(payload[:-1] + b'\x00')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            capture.verify_artifact(pins, directory, {'F32': 2})
+        (directory / 'model.safetensors').write_bytes(payload)
+        (directory / 'extra.safetensors').write_bytes(safetensors_bytes({'x': 'F32'}))
+        with self.assertRaisesRegex(ValueError, 'safetensors set differs'):
+            capture.verify_artifact(pins, directory, {'F32': 2})
+        (directory / 'extra.safetensors').unlink()
+        with self.assertRaisesRegex(ValueError, 'dtype histogram'):
+            capture.verify_artifact(pins, directory, {'U32': 2})
+        with self.assertRaisesRegex(ValueError, 'size mismatch'):
+            capture.verify_artifact({'model.safetensors': {**pins['model.safetensors'],
+                                                           'bytes': 99}},
+                                    directory, {'F32': 2})
+        with self.assertRaisesRegex(ValueError, 'checkpoint file missing'):
+            capture.verify_artifact({'model-00001-of-00001.safetensors': {
+                'bytes': 1, 'sha256': '0' * 64}}, directory, {'F32': 2})
+
+    # -- capture assembly ------------------------------------------------------
+
+    def row(self, winner):
+        # One clear winner per row: first-maximum is unambiguous and the
+        # top-2 margin is always 2.0, far above the inherited 0.05 bound.
+        return [1.0 if index == winner else -1.0 for index in range(4)]
+
+    def rows(self, count, start):
+        return [self.row((start + index) % 4) for index in range(count)]
+
+    def attestation(self, **overrides):
+        value = {'model_revision': self.case['revision'],
+                 'model_files': copy.deepcopy(self.case['files']),
+                 'stored_dtype_histogram': {'F32': 1},
+                 'runtime_version': 'fixture version',
+                 'producer_source_sha256': '2' * 64, 'dirty': False}
+        value.update(overrides)
+        return value
+
+    def assemble(self, **overrides):
+        arguments = {'runtime': 'java', 'case': self.case, 'policy': self.policy,
+                     'policy_digest': self.policy_digest, 'attestation': self.attestation(),
+                     'context': self.context, 'prefill_row': self.row(0),
+                     'fixed_step_rows': self.rows(32, 1),
+                     'greedy_step_rows': self.rows(15, 2)}
+        arguments.update(overrides)
+        return capture.assemble_capture(arguments['runtime'], arguments['case'],
+                                        arguments['policy'], arguments['policy_digest'],
+                                        arguments['attestation'], arguments['context'],
+                                        arguments['prefill_row'], arguments['fixed_step_rows'],
+                                        arguments['greedy_step_rows'])
+
+    def test_assembled_capture_passes_the_frozen_verifier(self):
+        document = self.assemble()
+        # The frozen verifier's own rules, including the prefill-equality and
+        # first-maximum recomputation.
+        qualification.validate_capture(document, 'java', self.case, self.policy,
+                                       self.policy_digest)
+        self.assertIs(document['fixed_logits'][0], document['greedy_logits'][0])
+        self.assertEqual([capture.first_maximum(row) for row in document['greedy_logits']],
+                         document['greedy_tokens'])
+        self.assertEqual({'argmax_id': 0, 'top2_margin': 2},
+                         qualification.logit_rows(document['greedy_logits'], 16, 4)[0])
+        # A matching python capture compares exactly, and the comparison never
+        # accepts a baseline.
+        other = self.assemble(runtime='python')
+        result = qualification.compare(self.policy, document, other, self.policy_digest)
+        self.assertTrue(result['fixed_logits_within_tolerance'])
+        self.assertTrue(result['greedy_tokens_exact'])
+        self.assertTrue(result['matched_greedy_checks_passed'])
+        self.assertEqual('pending', result['qualification_status'])
+        self.assertFalse(result['baseline_eligible'])
+        self.assertFalse(result['default_enablement'])
+
+    def test_assemble_capture_refuses_wrong_shapes_and_attestations(self):
+        for overrides, pattern in (
+                ({'runtime': 'rust'}, 'runtime must be one of'),
+                ({'fixed_step_rows': self.rows(31, 1)}, '32 post-prefill rows'),
+                ({'greedy_step_rows': self.rows(14, 2)}, '15 post-prefill rows'),
+                ({'prefill_row': [4.0, 1.0, -1.0]}, 'vocabulary row required'),
+                ({'fixed_step_rows': [[1.0, 2.0, float('nan'), 4.0]] + self.rows(31, 1)},
+                 'non-finite logit'),
+                ({'attestation': self.attestation(dirty=True)}, 'clean'),
+                ({'attestation': self.attestation(model_revision='0' * 40)}, 'model revision'),
+                ({'attestation': self.attestation(model_files={})}, 'file inventory'),
+                ({'attestation': self.attestation(stored_dtype_histogram={'U32': 1})},
+                 'dtype inventory'),
+                ({'attestation': self.attestation(runtime_version='')}, 'runtime version'),
+                ({'attestation': self.attestation(producer_source_sha256='bad')}, 'SHA-256'),
+        ):
+            with self.subTest(overrides=sorted(overrides)), self.assertRaisesRegex(
+                    ValueError, pattern):
+                self.assemble(**overrides)
+
+    # -- job/capture writing ---------------------------------------------------
+
+    def test_write_job_is_exclusive_and_leaves_no_partial_file(self):
+        job = self.build()
+        output = self.root / 'job.json'
+        capture.write_job(job, output)
+        self.assertEqual(job, json.loads(output.read_text(encoding='utf-8')))
+        before = output.read_bytes()
+        with self.assertRaises(FileExistsError):
+            capture.write_job(job, output)
+        self.assertEqual(before, output.read_bytes())
+
+        original = Path.open
+
+        class PartialStream:
+            def __init__(self, stream):
+                self.stream = stream
+
+            def write(self, data):
+                self.stream.write(data[:8])
+                self.stream.flush()
+                raise OSError(28, 'No space left on device')
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                self.stream.close()
+                return False
+
+        def patched_open(path, mode='r', *args, **kwargs):
+            stream = original(path, mode, *args, **kwargs)
+            return PartialStream(stream) if mode == 'x' and path == output else stream
+
+        output.unlink()
+        with patch.object(Path, 'open', patched_open):
+            with self.assertRaises(OSError):
+                capture.write_job(job, output)
+        self.assertFalse(output.exists())
+        # The rerun to the same path is no longer blocked by a leftover file.
+        capture.write_job(job, output)
+        self.assertTrue(output.exists())
+
+    def test_write_capture_is_exclusive_and_cleans_up_its_temp_file(self):
+        document = self.assemble()
+        output = self.root / 'capture.json'
+        logit_capture_worker.write_capture(document, output)
+        self.assertEqual(document, json.loads(output.read_text(encoding='utf-8')))
+        before = output.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'refusing to overwrite'):
+            logit_capture_worker.write_capture(document, output)
+        self.assertEqual(before, output.read_bytes())
+        self.assertEqual([], list(self.root.glob('.capture.json.tmp.*')))
+
+    # -- worker job validation helpers ------------------------------------------
+
+    def test_worker_shape_check_accepts_the_built_job_and_refuses_mutations(self):
+        job = self.build()
+        self.assertEqual(1, logit_capture_worker.check_job_shape(job))
+        mutations = [
+            lambda j: j.__setitem__('schema', 'other'),
+            lambda j: j.__setitem__('runtime', 'java'),
+            lambda j: j.pop('output_path'),
+            lambda j: j.__setitem__('extra', 1),
+            lambda j: j.__setitem__('precision', True),
+            lambda j: j.__setitem__('precision', 2),
+            lambda j: j['prompt_ids'].__setitem__(0, 4),
+            lambda j: j['prompt_ids'].__setitem__(0, True),
+            lambda j: j['fixed_continuation_ids'].pop(),
+            lambda j: j.__setitem__('vocab_size', 0),
+            lambda j: j.__setitem__('model_files', {}),
+            lambda j: j['expected_dtype_histogram'].__setitem__('F32', True),
+            lambda j: j.__setitem__('code_sha', ''),
+        ]
+        for mutation in mutations:
+            mutated = copy.deepcopy(job)
+            mutation(mutated)
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                logit_capture_worker.check_job_shape(mutated)
+
+    def test_worker_policy_binding_refuses_drift(self):
+        job = self.build()
+        logit_capture_worker.check_job_matches_policy(job, self.policy, self.pins)
+        for key, value in (('case', 'other'), ('precision', 0), ('code_sha', '0' * 40),
+                           ('workloads_sha256', '0' * 64), ('protocol_sha256', '0' * 64)):
+            mutated = {**job, key: value}
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                logit_capture_worker.check_job_matches_policy(mutated, self.policy, self.pins)
+
+    def test_worker_plan_binding_refuses_drift(self):
+        job = self.build()
+        logit_capture_worker.check_job_matches_plan(job, self.case, self.context)
+        for mutation in ({'prompt_ids': [0, 2] * 16}, {'vocab_size': 8},
+                         {'model_revision': '0' * 40}, {'model_files': {}},
+                         {'expected_dtype_histogram': {'U32': 1}},
+                         {'fixed_continuation_ids': [1, 0] * 16}):
+            mutated = {**job, **mutation}
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                logit_capture_worker.check_job_matches_plan(mutated, self.case, self.context)
+
+    def test_first_maximum_matches_the_verifier_expression(self):
+        # qualification.logit_rows keeps the lowest index on exact ties via
+        # max(range(vocab), key=row.__getitem__); first_maximum must agree.
+        rows = [[4, 1, -1, 0], [1, 4, 4, 0], [0, 0, 0, 0], [-2, -2, 3, -2],
+                [1.5, 2.5, 2.5, 2.4999999], [-1.0, -1.0, -1.0, -1.0]]
+        for row in rows:
+            self.assertEqual(max(range(len(row)), key=row.__getitem__),
+                             capture.first_maximum(row))
+
+
+if __name__ == '__main__':
+    unittest.main()

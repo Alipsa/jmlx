@@ -365,7 +365,13 @@ def main():
     job.add_argument('--runtime', required=True, choices=RUNTIMES)
     job.add_argument('--policy', type=Path, required=True)
     job.add_argument('--artifact-dir', type=Path, required=True)
-    job.add_argument('--output', type=Path, required=True)
+    job.add_argument('--output', type=Path, required=True,
+                     help='the new job file to write')
+    job.add_argument('--capture-output', type=Path, required=True,
+                     help='the new, exclusive capture output path bound into '
+                          'the job (its output_path field); both workers '
+                          'refuse an existing file there, so it must differ '
+                          'from --output, which receives the job file itself')
     job.add_argument(
         '--repo-root', type=Path, default=None,
         help="git repository whose history must contain the policy's bound "
@@ -375,9 +381,78 @@ def main():
              "irrelevant.")
     args = parser.parse_args()
     try:
+        # Refuse every dead-on-arrival condition visible before build_job's
+        # artifact verification (minutes of checkpoint hashing on real plans):
+        # both workers re-check the same output conditions at capture time, so
+        # these pre-checks exist to fail a mistaken invocation early, not to
+        # add a boundary the workers do not already enforce. The job file and
+        # the capture output are distinct paths: the job file necessarily
+        # exists at --output by the time a worker reads it, and every worker
+        # refuses an existing output_path. exists() follows symlinks, so a
+        # dangling symlink would read as absent while its directory entry
+        # exists - and the workers refuse the occupied path at link() time,
+        # after a full capture - so is_symlink() is checked alongside it.
+        # Two conditions stay invisible until after the write (a volume alias
+        # of the job file, a capture path created concurrently); the
+        # post-write check below handles both.
+        check(not args.output.exists() and not args.output.is_symlink(),
+              f'refusing to overwrite an existing job file: {args.output}')
+        check(args.output.parent.is_dir(),
+              f'job file parent directory missing: {args.output.parent}')
+        check(args.capture_output.parent.is_dir(),
+              f'output parent directory missing: {args.capture_output.parent}')
+        check(not args.capture_output.exists() and not args.capture_output.is_symlink(),
+              f'refusing to overwrite an existing capture: {args.capture_output}')
+        # resolve() follows symlinks, so this catches path-spelling aliases
+        # of the one path (symlinks themselves are already refused above). A
+        # case- or Unicode-variant spelling of the job file is invisible to
+        # that string comparison on an insensitive volume, so the capture
+        # path is checked again after write_job below, when the job file
+        # makes it observable.
+        check(args.output.resolve() != args.capture_output.resolve(),
+              '--output (the job file) and --capture-output (the capture the '
+              'worker writes) must be different paths; both workers refuse an '
+              'existing output_path')
         built = build_job(args.case, args.precision, args.runtime, args.policy,
-                          args.artifact_dir, args.output, repo_root=args.repo_root)
+                          args.artifact_dir, args.capture_output, repo_root=args.repo_root)
         write_job(built, args.output)
+        # The is_symlink() mirrors the pre-checks: a symlink created at the
+        # capture path during the build - including one pointing at a
+        # missing file, which exists() alone reads as absent - occupies the
+        # path the same way, and the workers would refuse it at link() time.
+        if args.capture_output.exists() or args.capture_output.is_symlink():
+            # The capture path is occupied now. Confirm why before naming
+            # it: either it is an alias of the job file on this volume (a
+            # case- or normalization-insensitive spelling the resolve()
+            # comparison could not see), or another process created it
+            # concurrently. The job is dead on arrival either way - every
+            # worker refuses an existing output_path - so the job file is
+            # removed in both cases, keeping it out of the evidence trail:
+            # on an alias that removal is the capture path's own file,
+            # leaving the volume as the pre-checks found it; on a concurrent
+            # creation it removes only this builder's file and leaves the
+            # other process's file untouched. samefile() follows symlinks, so
+            # a dangling link - or a path that vanished in the window between
+            # this check and the stat - raises; the cause is then
+            # unconfirmable (the path may even be free again - refusing
+            # anyway is the safer choice, and the workers re-check at capture
+            # time), so the neutral refusal wording names both possibilities
+            # and this builder's file is still removed: the removal promise
+            # holds whatever the window did.
+            try:
+                alias = args.output.samefile(args.capture_output)
+            except OSError:
+                alias = False
+            args.output.unlink(missing_ok=True)
+            if alias:
+                check(False, '--capture-output is an alias of the job file on this '
+                      'volume (a case- or normalization-insensitive spelling); it '
+                      'must name a different, new path: '
+                      f'{args.capture_output}')
+            check(False, '--capture-output changed during the build '
+                  '(appeared concurrently, or could not be confirmed); '
+                  'the job file was removed: '
+                  f'{args.capture_output}')
         print(f'WROTE capture job {args.output} for case {built["case"]} '
               f'precision {built["precision"]} runtime {built["runtime"]}')
     except (ValueError, KeyError, TypeError, OSError) as exc:

@@ -11,8 +11,10 @@ reviewed policy.
 """
 
 import copy
+import io
 import json
 import os
+from contextlib import redirect_stderr
 from pathlib import Path
 import struct
 import subprocess
@@ -140,6 +142,278 @@ class CaptureTest(unittest.TestCase):
         self.assertEqual(capture.sha256_file(repo / job['producer_source_path']),
                          job['producer_source_sha256'])
         self.assertEqual(set(job), capture.JOB_FIELDS)
+
+    def run_cli(self, output, capture_output):
+        """Run the builder CLI; return its exit code and stderr."""
+        argv = ['capture.py', 'job', '--case', 'synthetic', '--precision', '1',
+                '--runtime', 'python', '--policy', str(self.policy_path),
+                '--artifact-dir', str(self.root / 'artifact'),
+                '--output', str(output), '--capture-output', str(capture_output),
+                '--repo-root', str(self.fake_repo())]
+        stderr = io.StringIO()
+        with patch.object(sys, 'argv', argv), redirect_stderr(stderr):
+            try:
+                capture.main()
+            except SystemExit as exit_:
+                return (exit_.code if exit_.code is not None else 0), stderr.getvalue()
+        return 0, stderr.getvalue()
+
+    def case_insensitive_volume(self):
+        probe = self.root / 'CaseAliasProbe.txt'
+        probe.write_text('x', encoding='utf-8')
+        try:
+            alias = self.root / 'casealiasprobe.txt'
+            # The exists() guard is the case-sensitive-volume answer: on
+            # those volumes the differently-cased name never resolves, and
+            # samefile() would raise FileNotFoundError instead of reporting
+            # the volume as insensitive (CI's Linux java job hit exactly
+            # that). Same shape as the normalization probe below.
+            return alias.exists() and alias.samefile(probe)
+        finally:
+            probe.unlink(missing_ok=True)
+
+    def normalization_insensitive_volume(self):
+        composed = self.root / 'caf\u00e9-probe.txt'
+        decomposed = self.root / 'cafe\u0301-probe.txt'
+        composed.write_text('x', encoding='utf-8')
+        try:
+            return decomposed.exists() and decomposed.samefile(composed)
+        finally:
+            composed.unlink(missing_ok=True)
+
+    def test_cli_writes_the_job_and_a_distinct_capture_output(self):
+        # Regression: the builder once bound the job file's own path as the
+        # job's output_path field, and both workers refuse an existing
+        # output_path, so every same-path job was dead on arrival.
+        job_file = self.root / 'capture-job.json'
+        capture_file = self.root / 'capture.json'
+        code, stderr = self.run_cli(job_file, capture_file)
+        self.assertEqual(0, code, stderr)
+        self.assertTrue(job_file.is_file())
+        job = journal.decode(job_file.read_bytes())
+        self.assertEqual(str(capture_file.resolve()), job['output_path'])
+        # The builder must not create the capture output itself: the
+        # workers' no-overwrite rule requires the path to be new at capture
+        # time, and the job file necessarily exists at --output by then.
+        self.assertFalse(capture_file.exists())
+
+    def test_cli_refuses_the_same_path_for_job_and_capture_output(self):
+        code, stderr = self.run_cli(self.root / 'job.json', self.root / 'job.json')
+        self.assertEqual(1, code)
+        self.assertIn('--capture-output', stderr)
+        self.assertFalse((self.root / 'job.json').exists())
+
+    def test_cli_refuses_existing_outputs_before_any_build_work(self):
+        # Every dead-on-arrival condition the workers also refuse must fail
+        # before build_job's artifact verification: patch it to explode, so
+        # a reordering of the checks fails the test rather than just
+        # slowing it down.
+        exploding = patch.object(
+            capture, 'verify_artifact',
+            side_effect=AssertionError('build work ran before the refusals'))
+        exploding.start()
+        self.addCleanup(exploding.stop)
+
+        job_file = self.root / 'job.json'
+        job_file.write_text('keep-job', encoding='utf-8')
+        code, stderr = self.run_cli(job_file, self.root / 'capture.json')
+        self.assertEqual(1, code)
+        self.assertIn('existing job file', stderr)
+        self.assertEqual('keep-job', job_file.read_text(encoding='utf-8'))
+        self.assertFalse((self.root / 'capture.json').exists())
+
+        code, stderr = self.run_cli(self.root / 'job2.json', self.policy_path)
+        self.assertEqual(1, code)
+        self.assertIn('existing capture', stderr)
+        self.assertFalse((self.root / 'job2.json').exists())
+        # run_cli's fake_repo() rewrites policy.json immediately before the
+        # CLI runs (rebinding the policy's code_sha to the fixture repo's
+        # HEAD), so this assertion pins only that the builder left the
+        # freshly written file untouched after reading it.
+        self.assertEqual(journal.canonical(self.policy), self.policy_path.read_bytes())
+
+        missing_parent = self.root / 'no-such-dir' / 'capture.json'
+        code, stderr = self.run_cli(self.root / 'job3.json', missing_parent)
+        self.assertEqual(1, code)
+        self.assertIn('output parent directory missing', stderr)
+        self.assertFalse((self.root / 'job3.json').exists())
+        self.assertFalse(missing_parent.exists())
+
+        missing_job_parent = self.root / 'no-such-dir' / 'job.json'
+        code, stderr = self.run_cli(missing_job_parent, self.root / 'capture.json')
+        self.assertEqual(1, code)
+        self.assertIn('job file parent directory missing', stderr)
+        self.assertFalse((self.root / 'capture.json').exists())
+
+    def test_cli_refuses_a_symlink_alias_of_the_job_file(self):
+        # A capture-output symlink naming the job-file path is refused
+        # before any work by the is_symlink() guard - exists() alone would
+        # read the dangling link as absent - and the operator's symlink
+        # itself is not the builder's to remove. The resolve() comparison
+        # still catches non-symlink spellings of one path.
+        job_file = self.root / 'job.json'
+        alias = self.root / 'capture-alias.json'
+        alias.symlink_to(job_file)
+        code, stderr = self.run_cli(job_file, alias)
+        self.assertEqual(1, code)
+        self.assertIn('existing capture', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertTrue(alias.is_symlink())
+
+    def test_cli_refuses_dangling_symlinks_before_any_build_work(self):
+        # exists() follows symlinks, so a symlink whose target is missing
+        # reads as absent: without the is_symlink() guards a dangling
+        # --capture-output would build a job whose worker fails only at
+        # link() time - after the whole capture - and a dangling --output
+        # would fail only in write_job's exclusive open, after the artifact
+        # verification had hashed the checkpoint. Both refusals must happen
+        # before any work; the exploding verify_artifact makes a reordering
+        # fail the test, and the operator's symlinks are not the builder's
+        # to remove.
+        exploding = patch.object(
+            capture, 'verify_artifact',
+            side_effect=AssertionError('build work ran before the refusals'))
+        exploding.start()
+        self.addCleanup(exploding.stop)
+
+        capture_link = self.root / 'capture-link.json'
+        capture_link.symlink_to(self.root / 'elsewhere' / 'nowhere.json')
+        code, stderr = self.run_cli(self.root / 'job.json', capture_link)
+        self.assertEqual(1, code)
+        self.assertIn('existing capture', stderr)
+        self.assertFalse((self.root / 'job.json').exists())
+        self.assertTrue(capture_link.is_symlink())
+
+        job_link = self.root / 'job-link.json'
+        job_link.symlink_to(self.root / 'elsewhere' / 'nowhere-job.json')
+        code, stderr = self.run_cli(job_link, self.root / 'capture.json')
+        self.assertEqual(1, code)
+        self.assertIn('existing job file', stderr)
+        self.assertFalse((self.root / 'capture.json').exists())
+        self.assertTrue(job_link.is_symlink())
+
+    def test_builder_reports_a_concurrently_appeared_capture_as_such(self):
+        # The post-write check must confirm the alias before naming it: a
+        # capture file another process creates between the pre-checks and
+        # write_job is not a volume alias. The job is dead on arrival either
+        # way (every worker refuses an existing output_path), so the builder
+        # removes its own job file, leaves the other process's file
+        # untouched, and reports which of the two happened.
+        capture_file = self.root / 'capture.json'
+        real_write_job = capture.write_job
+
+        def write_then_race(job, output_path):
+            real_write_job(job, output_path)
+            capture_file.write_text('another process', encoding='utf-8')
+
+        job_file = self.root / 'job.json'
+        with patch.object(capture, 'write_job', side_effect=write_then_race):
+            code, stderr = self.run_cli(job_file, capture_file)
+        self.assertEqual(1, code)
+        self.assertIn('concurrently', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertEqual('another process', capture_file.read_text(encoding='utf-8'))
+
+    def test_builder_refuses_a_dangling_symlink_created_during_the_build(self):
+        # The post-write check must look at is_symlink() too, not just
+        # exists(): a symlink to a missing file created at the capture path
+        # during the build reads as absent, and the builder would exit 0,
+        # the workers' validation would pass, and they would fail only at
+        # link() time - after the whole capture. The job file is removed
+        # and the operator's symlink is left in place.
+        capture_link = self.root / 'capture.json'
+        real_write_job = capture.write_job
+
+        def write_then_race(job, output_path):
+            real_write_job(job, output_path)
+            capture_link.symlink_to(self.root / 'nowhere.json')
+
+        job_file = self.root / 'job.json'
+        with patch.object(capture, 'write_job', side_effect=write_then_race):
+            code, stderr = self.run_cli(job_file, capture_link)
+        self.assertEqual(1, code)
+        self.assertIn('concurrently', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertTrue(capture_link.is_symlink())
+
+    def test_builder_removes_the_job_file_when_the_capture_path_vanishes(self):
+        # The microsecond window between the post-write check and its stat:
+        # if the capture path disappears before samefile() runs, samefile()
+        # raises FileNotFoundError, and without the guard the general
+        # handler would exit 1 with a bare errno and leave the job file
+        # behind. The refusal is neutral - the path "changed during the
+        # build (appeared concurrently, or could not be confirmed)" - and
+        # names no file that is not there; the job file is still removed,
+        # so the README's removal promise holds in every case.
+        capture_file = self.root / 'capture.json'
+        real_write_job = capture.write_job
+        real_samefile = type(capture_file).samefile
+
+        def write_then_race(job, output_path):
+            real_write_job(job, output_path)
+            capture_file.write_text('x', encoding='utf-8')
+
+        def vanish(self_, other):
+            capture_file.unlink()
+            return real_samefile(self_, other)
+
+        job_file = self.root / 'job.json'
+        with patch.object(capture, 'write_job', side_effect=write_then_race), \
+                patch.object(type(capture_file), 'samefile', vanish):
+            code, stderr = self.run_cli(job_file, capture_file)
+        self.assertEqual(1, code)
+        self.assertIn('changed during the build', stderr)
+        self.assertNotIn('untouched', stderr)
+        self.assertFalse(job_file.exists())
+        self.assertFalse(capture_file.exists())
+
+    def test_cli_refuses_different_spellings_of_the_same_path(self):
+        # The resolve() comparison still has to catch aliases that are
+        # neither leaf symlinks (refused earlier by is_symlink()) nor
+        # case/Unicode variants: a '..' spelling and a symlinked parent
+        # directory both normalize to one path that string comparison
+        # cannot see.
+        (self.root / 'sub').mkdir()
+        code, stderr = self.run_cli(self.root / 'job.json',
+                                    self.root / 'sub' / '..' / 'job.json')
+        self.assertEqual(1, code)
+        self.assertIn('--capture-output', stderr)
+        self.assertFalse((self.root / 'job.json').exists())
+
+        realdir = self.root / 'realdir'
+        realdir.mkdir()
+        linkdir = self.root / 'linkdir'
+        linkdir.symlink_to(realdir)
+        code, stderr = self.run_cli(linkdir / 'job.json', realdir / 'job.json')
+        self.assertEqual(1, code)
+        self.assertIn('--capture-output', stderr)
+        self.assertFalse((realdir / 'job.json').exists())
+
+    def test_cli_refuses_a_case_only_alias_of_the_job_file(self):
+        # APFS (the capture platform's default volume) is
+        # case-insensitive: two spellings differing only in case name one
+        # file, which resolve()'s string comparison cannot see. The
+        # post-write check must catch it and leave no job file behind.
+        if not self.case_insensitive_volume():
+            self.skipTest('volume is case-sensitive; the alias is not observable')
+        code, stderr = self.run_cli(self.root / 'Job.json', self.root / 'job.json')
+        self.assertEqual(1, code)
+        self.assertIn('alias', stderr)
+        self.assertFalse((self.root / 'Job.json').exists())
+        self.assertFalse((self.root / 'job.json').exists())
+
+    def test_cli_refuses_a_unicode_normalization_alias_of_the_job_file(self):
+        # An APFS volume may also be normalization-insensitive, where an
+        # NFC and an NFD spelling of one name find the same file.
+        if not self.normalization_insensitive_volume():
+            self.skipTest('volume is normalization-sensitive; the alias is not observable')
+        composed = self.root / 'caf\u00e9-alias.json'
+        decomposed = self.root / 'cafe\u0301-alias.json'
+        code, stderr = self.run_cli(composed, decomposed)
+        self.assertEqual(1, code)
+        self.assertIn('alias', stderr)
+        self.assertFalse(composed.exists())
+        self.assertFalse(decomposed.exists())
 
     def test_build_job_refuses_runtime_case_precision_and_policy_mismatches(self):
         for overrides, pattern in (

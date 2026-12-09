@@ -228,6 +228,32 @@ class QualificationTest(unittest.TestCase):
         self.assertFalse(result['matched_greedy_checks_passed'])
         self.assertFalse(result['fixed_rows'][3]['tie_eligible'])
 
+    def test_tie_eligibility_requires_both_runtimes_below_the_bound(self):
+        # phase8-2 §2.4 never recorded per-runtime margins for this
+        # classification (its §16.3 cross-runtime margin diffs were <= 8.9e-4),
+        # so the verifier applies the inherited bound to both runtimes' own
+        # gaps: a flip against a clearly separated top two is a hard mismatch
+        # even when the other runtime's gap is tiny.
+        self.policy['absolute_tolerance'] = 1.0
+        self.bind_policy()
+        # Java nearly ties tokens 0/1 (gap .001) and picks 0; the Python
+        # reference separates them by .2 and picks 1.
+        self.java['fixed_logits'][1] = [4, 3.999, -1, 0]
+        self.python['fixed_logits'][1] = [3.8, 4, -1, 0]
+        # The mirror direction: Java confidently picks 0; Python nearly ties.
+        self.java['fixed_logits'][2] = [4, 3.8, -1, 0]
+        self.python['fixed_logits'][2] = [3.999, 4, -1, 0]
+        result = self.compare()
+        self.assertTrue(result['fixed_logits_within_tolerance'])
+        for index in (1, 2):
+            row = result['fixed_rows'][index]
+            self.assertFalse(row['argmax_match'])
+            self.assertFalse(row['tie_eligible'], f'row {index}')
+        self.assertEqual(31, result['fixed_argmax_hard_matched'])
+        self.assertEqual(0, result['fixed_argmax_tie_eligible_mismatches'])
+        self.assertFalse(result['fixed_continuation_identity_matches'])
+        self.assertFalse(result['matched_greedy_checks_passed'])
+
     def test_greedy_near_tie_above_zero_withholds_matched_checks(self):
         # The inherited bound's real boundary: a positive margin below 0.05.
         for capture in (self.java, self.python):
@@ -427,8 +453,9 @@ class QualificationTest(unittest.TestCase):
         for row in result['fixed_rows'] + result['greedy_rows']:
             self.assertEqual(vocab, row['mismatch_count'])
             self.assertEqual(qualification.MISMATCH_DETAIL_LIMIT, len(row['worst_mismatches']))
-            self.assertLessEqual(row['worst_mismatches'][0]['absolute_error'],
-                                 row['max_absolute_error'])
+            # The retained worst entry is the global maximum whenever anything fails.
+            self.assertEqual(row['max_absolute_error'],
+                             row['worst_mismatches'][0]['absolute_error'])
         complete = [{'token_id': token, 'java': shifted[token], 'python': reference[token],
                      'absolute_error': abs(shifted[token] - reference[token]),
                      'allowed_error': .001} for token in range(vocab)]

@@ -412,11 +412,15 @@ report (`greedy_runtime_facts`); only the cross-runtime logit comparison stops a
 divergence. Exact top-2 ties obey the first-maximum rule and withhold
 `matched_greedy_checks_passed`. Fixed argmax follows the inherited Phase 8.2 §2.4 rule: a
 fixed-continuation step whose top-2 gap is below the inherited 0.05 bound is tie-eligible
-and its argmax flip is not a hard mismatch. Each row retains its `tie_eligible` fact and
-its `below_margin_bound` fact against the policy margin; the report keeps
-`fixed_argmax_hard_matched`, `fixed_argmax_tie_eligible_mismatches` and the
-`fixed_continuation_identity_matches` verdict (hard matches plus tie-eligible mismatches
-only), alongside the stricter `fixed_argmax_exact`. `matched_greedy_checks_passed`
+and its argmax flip is not a hard mismatch. The bound applies to both runtimes' own gaps
+(the larger of the two): a flip against a clearly separated top two is a hard mismatch
+even when the other runtime's gap is small. The source never recorded per-runtime margins
+for this classification — section 16.3's largest cross-runtime margin difference was
+8.9e-4, far below the bound — so this is a deliberate conservative reading. Each row
+retains its `tie_eligible` fact and its `below_margin_bound` fact against the policy
+margin; the report keeps `fixed_argmax_hard_matched`, `fixed_argmax_tie_eligible_mismatches`
+and the `fixed_continuation_identity_matches` verdict (hard matches plus tie-eligible
+mismatches only), alongside the stricter `fixed_argmax_exact`. `matched_greedy_checks_passed`
 additionally requires all fixed logits within tolerance, that identity verdict, 16 equal
 greedy IDs, and all greedy rows within tolerance and at or above the margin bound. It
 neither upgrades the historical 4-bit fixed-continuation claim nor accepts timing ratios.

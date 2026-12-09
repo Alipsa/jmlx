@@ -18,6 +18,9 @@ POLICY_SCHEMA = 'jmlx-decode-performance-qualification-policy-1'
 CODE_SHA = re.compile(r'[0-9a-f]{40}')
 # phase8-2 findings §2.4: a fixed-continuation step whose top-2 gap is below this
 # inherited bound is tie-eligible; an argmax flip there is not a hard mismatch.
+# §2.4 does not say whose gap counts, and the only cross-runtime margin comparison
+# (§16.3) showed differences <= 8.9e-4, far below the bound; applying the bound to
+# both runtimes' own gaps is this verifier's deliberate conservative reading.
 INHERITED_TIE_BOUND = .05
 # Per-row out-of-bound detail is capped so a widely failing capture cannot put one
 # record per element into the report; verify recomputes every element.
@@ -193,17 +196,26 @@ def compare_rows(java, python, java_facts, python_facts, policy):
                 digest.update(journal.canonical(entry))
                 first = False
                 if (len(worst) < MISMATCH_DETAIL_LIMIT or
-                        (error, -token_id) > (-worst[-1]['absolute_error'],
-                                              worst[-1]['token_id'])):
+                        # Admission is an optimization only; the sort-and-cut
+                        # below keeps the output right either way. The tuple
+                        # compares in the sort key's winning direction: a
+                        # higher error wins, an equal error the smaller id.
+                        (error, -token_id) > (worst[-1]['absolute_error'],
+                                              -worst[-1]['token_id'])):
                     worst.append(entry)
                     worst.sort(key=lambda item: (-item['absolute_error'], item['token_id']))
                     del worst[MISMATCH_DETAIL_LIMIT:]
         digest.update(b']')
-        margin = min(left_fact['top2_margin'], right_fact['top2_margin'])
+        # below_margin_bound gates the greedy claim: either runtime below the
+        # policy margin trips it. Tie eligibility excuses a fixed flip only
+        # when both runtimes' own gaps are below the inherited bound, so a
+        # flip against a clearly separated top two is never excused.
+        min_margin = min(left_fact['top2_margin'], right_fact['top2_margin'])
+        max_margin = max(left_fact['top2_margin'], right_fact['top2_margin'])
         rows.append({'row': index, 'java': left_fact, 'python': right_fact,
                      'argmax_match': left_fact['argmax_id'] == right_fact['argmax_id'],
-                     'below_margin_bound': margin < policy['minimum_greedy_margin'],
-                     'tie_eligible': margin < INHERITED_TIE_BOUND,
+                     'below_margin_bound': min_margin < policy['minimum_greedy_margin'],
+                     'tie_eligible': max_margin < INHERITED_TIE_BOUND,
                      'max_absolute_error': max_absolute_error,
                      'mismatch_count': mismatch_count,
                      'mismatches_sha256': digest.hexdigest(),

@@ -326,6 +326,38 @@ class LogitCaptureWorkerTest {
   }
 
   @Test
+  void validateRefusesADraftPolicyAttestation(@TempDir Path temp) throws Exception {
+    Workspace workspace = buildWorkspace(temp);
+    ObjectNode valid = (ObjectNode) job(temp);
+    // The frozen validate_policy only requires non-empty reviewed_by/reason text, so a draft
+    // policy would otherwise build jobs and captures. The draft markers are enforced by the
+    // worker's own policy binding; the policy file is rewritten and its digest pin updated so
+    // the refusal can only come from the draft guard.
+    ObjectNode policy = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    policy.put("reviewed_by", "pending - someone attests in the approval commit");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(policy));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    LogitCaptureWorker.WorkerError error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a draft reviewed_by must be refused");
+    assertTrue(error.getMessage().contains("draft attestation"), error.getMessage());
+
+    ObjectNode draftReason = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    draftReason.put("reviewed_by", "fixture reviewer");
+    draftReason.put("reason", "Draft for review - not yet human-reviewed");
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(draftReason));
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "a draft reason must be refused");
+    assertTrue(error.getMessage().contains("draft marker"), error.getMessage());
+  }
+
+  @Test
   void checkArtifactComparesEveryIntegerSizePin(@TempDir Path temp) throws Exception {
     Path artifact = temp.resolve("artifact");
     Files.createDirectories(artifact);

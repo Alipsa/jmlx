@@ -365,6 +365,18 @@ public final class LogitCaptureWorker {
       String value = policy.path(key).asString(null);
       require(value != null && !value.isBlank(), "policy " + key);
     }
+    // Draft-attestation guard, mirroring capture.require_reviewed_attestation: the field rules
+    // above only require non-empty text, so without this a job could be built for a draft
+    // policy. Approval is its own commit that rewrites both fields, changing the bytes and
+    // therefore the policy_sha256 every capture binds.
+    require(
+        !policy.path("reviewed_by").asString("").startsWith("pending"),
+        "policy reviewed_by still carries the draft attestation; no job may be built until "
+            + "the approval commit replaces it");
+    require(
+        !policy.path("reason").asString("").startsWith("Draft"),
+        "policy reason still carries the draft marker; no job may be built until the approval "
+            + "commit rewrites it");
     return source.sha256();
   }
 

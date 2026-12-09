@@ -375,7 +375,10 @@ case per TF32 mode — committed for review rather than invented at run time. Th
 values, their derivation and the draft status live in each file's `reason`: the reviewer
 signs off on that text, it is part of the hashed policy bytes, and approval is its own
 commit — rewriting a reason changes the bytes and therefore the `policy_sha256` every
-capture binds, so jobs are built only from the merged, approved file. Captures run from a
+capture binds, so jobs are built only from the merged, approved file. That is enforced,
+not a convention: `capture.py`'s job builder and both capture workers refuse a policy
+whose `reviewed_by` still starts with `pending` or whose `reason` still starts with
+`Draft`. Captures run from a
 clean checkout at the policy's bound `code_sha` (both workers enforce it at capture time),
 and the policy file must never be placed inside that capture checkout — the policies
 postdate the bound SHA and copying them in dirties the tree, which the workers refuse. It

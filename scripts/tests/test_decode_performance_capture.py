@@ -136,6 +136,21 @@ class CaptureTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'symlink'):
             self.build(policy_path=symlink)
 
+    def test_build_job_refuses_a_draft_policy_attestation(self):
+        # The frozen validate_policy only requires non-empty reviewed_by/reason text, so the
+        # draft markers are the builder's own guard: until the approval commit rewrites both
+        # fields (changing the bytes and the policy_sha256), no job may be built.
+        for field, value, pattern in (
+                ('reviewed_by', 'pending - someone attests in the approval commit',
+                 'draft attestation'),
+                ('reason', 'Draft for review - not yet human-reviewed', 'draft marker')):
+            draft = dict(self.policy)
+            draft[field] = value
+            path = self.root / f'draft-{field}.json'
+            path.write_bytes(journal.canonical(draft))
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, pattern):
+                self.build(policy_path=path)
+
     def test_build_job_requires_the_runtime_producer_source(self):
         empty = self.root / 'empty-repo'
         empty.mkdir()
@@ -426,6 +441,19 @@ class CaptureTest(unittest.TestCase):
             mutated = {**job, key: value}
             with self.subTest(key=key), self.assertRaises(ValueError):
                 logit_capture_worker.check_job_matches_policy(mutated, self.policy, self.pins)
+
+    def test_worker_policy_binding_refuses_a_draft_attestation(self):
+        # The worker enforces the same draft guard as the builder, so a hand-written job
+        # pointing at a draft policy file cannot capture either.
+        job = self.build()
+        for field, value, pattern in (
+                ('reviewed_by', 'pending - someone attests in the approval commit',
+                 'draft attestation'),
+                ('reason', 'Draft for review - not yet human-reviewed', 'draft marker')):
+            draft = dict(self.policy)
+            draft[field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, pattern):
+                logit_capture_worker.check_job_matches_policy(job, draft, self.pins)
 
     def test_worker_plan_binding_refuses_drift(self):
         job = self.build()

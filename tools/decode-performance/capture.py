@@ -140,6 +140,26 @@ def verify_artifact(model_files, artifact_dir, expected_histogram):
     return histogram
 
 
+def require_reviewed_attestation(policy):
+    """Refuse a draft attestation, making the approval step enforced, not convention.
+
+    ``qualification.validate_policy`` only requires non-empty ``reviewed_by``
+    and ``reason`` text, so the frozen validator alone would let a job be
+    built for a draft policy. Approval is its own commit that rewrites both
+    fields — changing the bytes and therefore the ``policy_sha256`` every
+    capture binds — and until that commit is merged both fields carry their
+    draft markers, which this guard rejects. The capture workers call the
+    same guard through ``check_job_matches_policy`` / their policy bindings,
+    so a hand-written job cannot bypass the builder either.
+    """
+    check(not policy['reviewed_by'].startswith('pending'),
+          'policy reviewed_by still carries the draft attestation; no job may be '
+          'built until the approval commit replaces it')
+    check(not policy['reason'].startswith('Draft'),
+          'policy reason still carries the draft marker; no job may be built '
+          'until the approval commit rewrites it')
+
+
 def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_path,
               repo_root=None):
     """Build one native capture worker job from the pinned plan and the policy.
@@ -147,12 +167,12 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     Every planned value (case, revision, file inventory, expected histogram,
     vocab size, prompt and continuation ids, protocol/workload pins) is read
     from ``qualification.inputs()`` and the reviewed policy — never retyped.
-    The policy must fully validate (``qualification.validate_policy``), so a
-    job cannot be built for an unreviewed or stale-bound policy, and the
-    artifact directory must verify against the case's pinned inventory (the
-    workers re-verify it at capture time), so a job can never be built for a
-    missing, wrong or drifted checkpoint. Raises ValueError on any
-    inconsistency.
+    The policy must fully validate (``qualification.validate_policy``) and
+    carry no draft attestation (``require_reviewed_attestation``), so a job
+    cannot be built for an unreviewed or stale-bound policy, and the artifact
+    directory must verify against the case's pinned inventory (the workers
+    re-verify it at capture time), so a job can never be built for a missing,
+    wrong or drifted checkpoint. Raises ValueError on any inconsistency.
     """
     check(runtime in RUNTIMES, f'runtime must be one of {RUNTIMES}')
     root = Path(repo_root) if repo_root is not None else ROOT
@@ -161,6 +181,7 @@ def build_job(case_name, precision, runtime, policy_path, artifact_dir, output_p
     check(not policy_path.is_symlink(), f'policy must not be a symlink: {policy_path}')
     policy, policy_digest = qualification.read_source(policy_path)
     case = qualification.validate_policy(policy, protocol, workloads, pins)
+    require_reviewed_attestation(policy)
     check(case['name'] == case_name,
           f'job case {case_name!r} differs from the policy case {case["name"]!r}')
     check(type(precision) is int and precision == policy['precision'],

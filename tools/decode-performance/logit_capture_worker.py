@@ -134,6 +134,10 @@ def check_job_shape(job):
 
 def check_job_matches_policy(job, policy, pins):
     """The job must equal the reviewed policy field for field, plus the plan pins."""
+    # The same draft-attestation guard the job builder enforces, so a
+    # hand-written job cannot bypass it either (the builder's job would fail
+    # here anyway; this makes the refusal explicit at capture time too).
+    capture.require_reviewed_attestation(policy)
     for key, value in pins.items():
         check(job.get(key) == value, f'job {key} differs from the current plan pins')
     check(job['case'] == policy['case'] and job['precision'] == policy['precision'] and

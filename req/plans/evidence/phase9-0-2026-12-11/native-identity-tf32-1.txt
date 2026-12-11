@@ -1,0 +1,9 @@
+java.version=25.0.4.1
+java.vendor=Eclipse Adoptium
+java.home=<jdk-home>
+MLX_ENABLE_TF32=1
+MLX_DISABLE_COMPILE=null
+probe.result=[2.0, 4.0, 6.0]
+loaded.image=<repo>/native/install/lib/libmlxc.dylib
+loaded.image=<repo>/native/install/lib/libmlx.dylib
+loaded.image=<repo>/native/install/lib/libjaccl.dylib

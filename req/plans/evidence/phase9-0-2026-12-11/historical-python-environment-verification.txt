@@ -1,0 +1,16 @@
+pinned mlx==0.32.4
+pinned mlx-lm==0.32.2
+pinned mlx-metal==0.32.4
+pinned numpy==2.5.3
+pinned pillow==12.3.0
+pinned safetensors==0.8.0
+pinned tokenizers==0.23.2
+pinned transformers==5.22.1
+checked 202 mlx_lm source digests against the WP0 freeze
+mlx_lm path: <repo>/tools/decode-baseline/.venv/lib/python3.12/site-packages/mlx_lm/__init__.py
+mlx core path: <repo>/tools/decode-baseline/.venv/lib/python3.12/site-packages/mlx/core.cpython-312-darwin.so
+mlx version: 0.32.4
+mlx-metal version: 0.32.4
+default device: Device(gpu, 0)
+device info: {"device_name": "Apple M5 Max", "max_recommended_working_set_size": "120259084288", "memory_size": "137438953472", "architecture": "applegpu_g17s", "max_buffer_length": "86586540032", "resource_limit": "499000"}
+VERIFIED

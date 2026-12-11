@@ -59,6 +59,7 @@ jobs:
       - name: Verify Phase 9 evidence and verifier regressions
         run: |
           python3 req/plans/evidence/phase9-0-2026-12-06/verify-evidence.py
+          python3 req/plans/evidence/phase9-0-2026-12-11/verify-evidence.py
           python3 scripts/tests/test_phase9_evidence.py
           python3 tools/decode-performance/protocol.py
           python3 scripts/tests/test_decode_performance_protocol.py

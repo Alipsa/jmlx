@@ -1,16 +1,18 @@
 # Phase 9.0 — Runtime baseline decision
 
-- **Status:** 9.0 remains **open**. Preparatory refresh recorded on 2026-12-06 in PR #130;
-  retain the current pair for WP0 preparation. WP0 must rerun the pairing check
-  unconditionally immediately before the baseline freeze; that final check closes 9.0
-  only through the decision rule in §3. The initial plan merged in PR #127 and its
-  checker prerequisite in PR #129.
+- **Status:** 9.0 remains **open** on the retained pair (mlx-metal 0.32.4 / mlx-c v0.8.0).
+  The 2026-12-11 unconditional pairing recheck ([record][refresh-2026-12-11]) is a second
+  preparatory refresh: resolution succeeded and no newer tagged pair exists, but the WP0
+  model-qualification gate is not yet accepted, so the baseline freeze is not imminent and
+  §3's closing check must be rerun immediately before that freeze. The 2026-12-06
+  preparatory refresh (PR #130) is the earlier observation. The initial plan merged in
+  PR #127 and its checker prerequisite in PR #129.
 - **Parent:** [Phase 9 and the upgrade policy][roadmap].
 - **Prerequisite:** Phase 8 publication, verification and development-version updates are
   complete in [the publication report][publication], merged through PR #126.
-- **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
-  no-optimization baseline before production changes. The current pair is retained for
-  preparation; final runtime selection, model qualification, measurements and WP1 probes
+- **Next:** [Phase 9.1 WP0][decode]: the owner-reviewed baseline freeze, then the complete
+  no-optimization baseline sessions on the retained pair. Closing 9.0 does not waive WP0's
+  compatibility or measurement gates; model qualification, measurements and WP1 probes
   remain outstanding.
 
 ## 1. Retained runtime decision
@@ -90,7 +92,8 @@ tag remains **v0.8.0**, peeled to `a26f2d584a14ec619ae8db9a09be03becd47598a`,
 which pins **0.32.4**. Unreleased main remains
 `663004b70284a9b0dae055bd7e6391224446d7d9`, pinning 0.32.5. Retain the released
 pair for WP0 preparation. No dedicated upgrade PR is needed on this observation;
-9.0 remains open until the unconditional check immediately before the baseline freeze.
+9.0 remained open after that refresh, and only the unconditional check immediately
+before the baseline freeze closes it.
 
 Unlike the initial summary, this refresh retains the full PyPI response and **every tag's
 CMake file**, plus raw tag/main refs and the dependency report. Each retained response is
@@ -125,6 +128,36 @@ both-mode controlled model qualification, the versioned schema and schedules, pi
 complete no-optimization baseline sessions. This refresh supports WP0 preparation;
 it does not close 9.0. WP0 reruns the pairing check unconditionally immediately before
 the baseline freeze, even if upstream appears unchanged.
+
+## 2b. Second preparatory refresh, 2026-12-11
+
+The unconditional recheck required by §3 ran on 2026-12-11 from clean commit
+`32d5e91e46a69d8015a515e15b3e3d271e1f8d71` (= `origin/main`), tree
+`f2c79f01bf441f4a7a5e520a5a6fcca959788d66`. The checker completed without warnings.
+Metal **0.32.5** remains the newest wheel; all **21** advertised mlx-c tags were fetched
+and inspected successfully, and none pins that version. The newest tag remains **v0.8.0**,
+peeled to `a26f2d584a14ec619ae8db9a09be03becd47598a`, which pins **0.32.4**. Unreleased
+main (`3a6834635226a4c3d72135ade8a5cbc8fd2cfd76`) names 0.32.5 and remains outside the
+tagged-pair policy.
+
+Resolution succeeded and no newer tagged pair exists, so the retained pair is reconfirmed.
+This is nevertheless a **preparatory refresh, not the §3 closing check**: the WP0
+model-qualification gate is not yet accepted (a reviewed tolerance policy is still
+required), so the baseline freeze is not imminent, and §3 requires this unconditional
+recheck to run immediately before that freeze. **9.0 therefore remains open.** The
+[refresh record][refresh-2026-12-11] retains the full PyPI response, every tag's CMake
+file, the raw tag/main refs, the dependency report, and the runtime identity (staged
+native hashes, JDK identity, 953 rebuilt class hashes, the tiny add under
+`MLX_ENABLE_TF32=0` and `1`, and the passing Phase 8.2 Python environment). The pairing
+query and the identity capture share one clean-tree baseline, and the staged runtime is
+unchanged from the 2026-12-06 refresh.
+
+This refresh records the retained pair for WP0 preparation; it does not waive WP0's
+compatibility or measurement gates. WP0 must complete its remaining qualification gates,
+then rerun this unconditional recheck immediately before the owner-reviewed baseline
+freeze; the complete no-optimization baseline sessions follow the freeze under [the Phase
+9.1 plan][decode]. No pin, generated binding, oracle fixture, release tag or published
+artifact changed.
 
 ## 3. Gate before 9.1 implementation
 
@@ -198,5 +231,7 @@ performance measurement has executed.
 [refresh-query]: evidence/phase9-0-2026-12-06/pairing-check.json
 [refresh-runtime]: evidence/phase9-0-2026-12-06/runtime-identity.json
 [refresh-notes]: evidence/phase9-0-2026-12-06/README.md
+
+[refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
 
 [normalization]: evidence/phase9-0-2026-12-06/normalization.json

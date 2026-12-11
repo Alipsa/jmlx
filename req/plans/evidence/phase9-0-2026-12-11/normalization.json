@@ -1,0 +1,134 @@
+{
+  "tokens": {
+    "<repo>": "repository root",
+    "<jdk-home>": "selected JDK home",
+    "<user-home>": "operator home"
+  },
+  "rawArchive": "~/jmlx-evidence-archive/phase9-0-2026-12-11/raw (operator-local archive outside the checkout)",
+  "note": "Text copies use UTF-8 and replace local path prefixes only, except where a file carries its own note below. Each original and committed representation is pinned below. Raw files remain in the local archive; they are not published or committed. pairing-check.json is a generated summary with no local paths and carries no original/normalized pair.",
+  "files": [
+    {
+      "path": "dependency-report.txt",
+      "original": {
+        "bytes": 875,
+        "sha256": "1fd258892ff4358f3ef34a32ec943b8fabc865934c4a68e684f73016efcb8879"
+      },
+      "normalized": {
+        "bytes": 850,
+        "sha256": "35523581778ea7d7b06c5844217cc03908ca553cb49e86d4adbd7245ba0e6f5a"
+      },
+      "note": "Committed copy drops the operator tee-appended \"checkDependencies_exit=0\" capture artifact; the exit code is recorded in pairing-check.json. All tool output is unchanged."
+    },
+    {
+      "path": "identity-build.txt",
+      "original": {
+        "bytes": 405,
+        "sha256": "7699d81cb9deeaababb281cb0765cd244733f8c992ccad8fe9a8be305900c94e"
+      },
+      "normalized": {
+        "bytes": 405,
+        "sha256": "7699d81cb9deeaababb281cb0765cd244733f8c992ccad8fe9a8be305900c94e"
+      }
+    },
+    {
+      "path": "compiled-classes.json",
+      "original": {
+        "bytes": 189265,
+        "sha256": "277132a556d512d3c768ba2f11d6a5c02c3265fa25d5f62fc527023e18a077cd"
+      },
+      "normalized": {
+        "bytes": 189265,
+        "sha256": "277132a556d512d3c768ba2f11d6a5c02c3265fa25d5f62fc527023e18a077cd"
+      }
+    },
+    {
+      "path": "jdk-release.txt",
+      "original": {
+        "bytes": 1615,
+        "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+      },
+      "normalized": {
+        "bytes": 1615,
+        "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+      }
+    },
+    {
+      "path": "git-status-before-build.txt",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "git-status-before-probe-tf32-0.txt",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "git-status-before-probe-tf32-1.txt",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "native-identity-tf32-0.txt",
+      "original": {
+        "bytes": 431,
+        "sha256": "9edbe9016cbc220acfe406dcecfb3c5b8d5689dccba71d5499f4790a1fb2ce86"
+      },
+      "normalized": {
+        "bytes": 303,
+        "sha256": "f3643af7d0dff7b3925f697dc65719ecc8ad2e6aba54e4e95b2dd5bdbe5fb8d2"
+      }
+    },
+    {
+      "path": "native-identity-tf32-1.txt",
+      "original": {
+        "bytes": 431,
+        "sha256": "b5b234e61a452256afb716a5aec67906ee46166e509afea7664ab037a4cefae7"
+      },
+      "normalized": {
+        "bytes": 303,
+        "sha256": "1086224861c61987b7024df1dadce3156eefcd7873bfffe731fb77c6716cee13"
+      }
+    },
+    {
+      "path": "historical-python-environment-verification.txt",
+      "original": {
+        "bytes": 796,
+        "sha256": "a9196393c34f5a424bb11348004bd33ded2a64c403a4b61eca895666b60daf39"
+      },
+      "normalized": {
+        "bytes": 762,
+        "sha256": "76415c9f60cffc87f8a856115ba13d50d1bb94b79c288e8a387efe54c0a3e83c"
+      }
+    },
+    {
+      "path": "runtime-identity.json",
+      "original": {
+        "bytes": 6886,
+        "sha256": "5e98c4f2bafe267413c8d1639ba94d5c4cee59eac50769c1f63ee5d9640022fb"
+      },
+      "normalized": {
+        "bytes": 6886,
+        "sha256": "5e98c4f2bafe267413c8d1639ba94d5c4cee59eac50769c1f63ee5d9640022fb"
+      },
+      "note": "Generated directly with normalized paths; no separate raw copy."
+    }
+  ]
+}

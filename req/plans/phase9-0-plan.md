@@ -2,8 +2,10 @@
 
 - **Status:** 9.0 remains **open** on the retained pair (mlx-metal 0.32.4 / mlx-c v0.8.0).
   The 2026-12-11 unconditional pairing recheck ([record][refresh-2026-12-11]) is a second
-  preparatory refresh: resolution succeeded and no newer tagged pair exists, but the WP0
-  model-qualification gate is not yet accepted, so the baseline freeze is not imminent and
+  preparatory refresh: resolution succeeded and no newer tagged pair exists. The WP0
+  model-qualification gate was not accepted at the time of this refresh (the owner
+  recorded the acceptance on 2026-12-11, after it), and the baseline freeze is still not
+  imminent — step 6's recheck, the freeze review and the remaining WP0 gates stand — so
   §3's closing check must be rerun immediately before that freeze. The 2026-12-06
   preparatory refresh (PR #130) is the earlier observation. The initial plan merged in
   PR #127 and its checker prerequisite in PR #129.
@@ -141,12 +143,15 @@ main (`3a6834635226a4c3d72135ade8a5cbc8fd2cfd76`) names 0.32.5 and remains outsi
 tagged-pair policy.
 
 Resolution succeeded and no newer tagged pair exists, so the retained pair is reconfirmed.
-This is nevertheless a **preparatory refresh, not the §3 closing check**: the WP0
-model-qualification gate is not yet accepted (the six tolerance policies are reviewed
-and approved, PR #139; the 2026-12-09 captures are verified, with report copies
-committed under `req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/`; owner
-acceptance is pending), so the baseline freeze is not imminent, and §3 requires this
-unconditional recheck to run immediately before that freeze. The parenthetical in the
+This is nevertheless a **preparatory refresh, not the §3 closing check**: at the time of
+this refresh the WP0 model-qualification gate was not yet accepted (the six tolerance
+policies were reviewed and approved, PR #139; the 2026-12-09 captures were verified,
+with report copies committed under
+`req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/`; owner acceptance was
+pending), so the baseline freeze was not imminent. The owner recorded the
+qualification-gate acceptance on 2026-12-11, after this refresh, but the freeze still
+awaits step 6's recheck and the freeze review, and §3 requires this unconditional
+recheck to run immediately before that freeze. The parenthetical in the
 pinned [refresh record][refresh-2026-12-11] README ("a reviewed tolerance policy is
 still required") is superseded by this sentence; the pinned evidence files stay
 byte-identical. **9.0 therefore remains open.** The

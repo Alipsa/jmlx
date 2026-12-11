@@ -85,7 +85,10 @@ Comparison-worker integration, memory/compilation measurements and the full defa
 verifier remain freeze gates. These preparatory statistics cannot qualify a model or
 enable an optimization.
 
-The WP0 qualification captures are complete and verified but not yet accepted: the six
+The WP0 qualification captures are complete, verified and accepted: the owner accepted
+step 4's controlled logit/greedy requalification on 2026-12-11, within its documented
+scope (the inherited 32-token prompt, not 512/2048-prompt or 128-token headline
+qualification). The six
 tolerance policies are reviewed and approved, the three text-case checkpoints are the
 locally present Phase 8.2 artifacts (artifact-verified at job build), and the 2026-12-09
 run produced 12 controlled captures (dense/quantized/MoE, both TF32 modes, both
@@ -100,9 +103,9 @@ inherited Phase 8.2 record, with no owner decision yet that it satisfies step 4.
 slowest-cell pilot is recorded and closed on owner decision (two attempts; budget review
 closed without a re-run); the dated scope amendment — recorded in
 `req/plans/phase9-1-plan.md` § "Scope amendment — 2026-12-09" — excludes
-qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. Owner acceptance of the
-qualification gate, the decision whether the inherited stock-divergence record satisfies
-step 4, the device-hour envelope validation for the eight in-scope cells, the deferred
+qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. The decision whether the
+inherited stock-divergence record satisfies step 4, the device-hour envelope
+validation for the eight in-scope cells, the deferred
 comparison-session scope decision, the remaining metric gates, the unconditional newly
 dated pairing recheck and the freeze still stand before baseline collection; 9.0 remains
 open. Freeze the final identities, schemas and schedules after those gates, then collect

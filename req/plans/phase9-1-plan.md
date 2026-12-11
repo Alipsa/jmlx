@@ -17,9 +17,13 @@
   regression tests plus a native-gated end-to-end protocol test against the tiny fixture
   artifact; their job builder, policy/plan binding, artifact verification, producer
   attestation and exclusive capture writes are covered by those tests. Real qualification
-  is captured and verified but not yet accepted: the six tolerance policies are reviewed
-  and approved (PR #139), the three text-case checkpoints are the locally present Phase
-  8.2 artifacts, artifact-verified at job build, and the 2026-12-09 run produced 12
+  is captured, verified and accepted: the owner accepted step 4's controlled logit/greedy
+  requalification on 2026-12-11 (see § Qualification acceptance — 2026-12-11), within
+  its documented scope (the inherited 32-token prompt — 33
+  fixed-context and 16 greedy rows per case; not 512/2048-prompt or 128-token headline
+  qualification). The six tolerance policies are reviewed and approved (PR #139), the
+  three text-case checkpoints are the locally present Phase 8.2 artifacts,
+  artifact-verified at job build, and the 2026-12-09 run produced 12
   controlled captures (dense/quantized/MoE, both TF32 modes, both runtimes) with six
   offline compare+verify reports, all VERIFIED — fixed logits within tolerance, 33/33
   fixed argmax rows exact, continuation identity and all 16 greedy tokens exact in every
@@ -35,9 +39,7 @@
   that it satisfies step 4. The slowest-cell pilot is recorded and closed on owner
   decision (two attempts; budget review closed without a re-run); the dated scope
   amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope.
-  Remaining pending: owner acceptance of the qualification gate (whose scope is the
-  inherited 32-token prompt, not 512/2048-prompt or 128-token headline
-  qualification); the owner decision whether the inherited Phase 8.2 stock-divergence
+  Remaining pending: the owner decision whether the inherited Phase 8.2 stock-divergence
   record satisfies step 4's separate stock record (it has stock 4bit/2048 blocked and
   five of nine stock cells diverging); device-hour envelope validation for the eight
   in-scope cells (the only pilot covered the now-excluded cell and timed out; either
@@ -608,6 +610,41 @@ comparison blocks (3,600 s worker limit: cold ~7,200 s > 3,600 s). Whether the e
 extends to the comparison sessions' scope is not decided by this amendment; it is
 deferred to the owner for a decision when comparison sessions enter scope (after the
 freeze review).
+
+## Qualification acceptance — 2026-12-11: accept step 4's controlled logit/greedy requalification
+
+Dated owner decision. The decision of record is the operator-local
+`~/jmlx-evidence-archive/phase9-1/qualification-acceptance-2026-12-11.md` (recorded
+2026-12-11, with the owner's scope clarification of the same date); this section is
+the repository-side record.
+
+**Decision.** The owner accepts the Phase 9.1 WP0 step-4 controlled logit/greedy
+requalification: the six offline compare+verify reports for `qwen3-0.6b` (dense),
+`qwen3-8b-4bit` (quantized) and `tinymistral-6x248m` (MoE) in both TF32 modes and both
+runtimes, under the six reviewed and approved tolerance policies (PR #139, bound to
+code_sha `6318c298`). The accepted scope is the inherited 32-token prompt per case —
+33 fixed-context logit rows and 16 greedy rows — as recorded by the 2026-12-09 capture
+run. The quantized case's greedy margin gate is false by design on its exact top-2 tie
+rows (greedy rows 6 and 10), as its approved policy reason records.
+
+**What this acceptance does not do.** It does not establish 512/2048-prompt
+qualification or the 128-token headline contract. It does not decide the separate
+step-4 stock-record question — whether the inherited Phase 8.2 stock-divergence record
+satisfies it (stock `qwen3-8b-4bit/2048` is blocked and five of nine stock cells
+diverge) — which remains an open owner decision. It does not validate the device-hour
+envelope for the eight in-scope cells (step 5); that owner decision is also open. It
+does not decide the comparison-session scope question the scope amendment above flags.
+And it does not by itself make any model baseline-eligible: the four baseline sessions
+still come after the step-6 unconditional recheck, the freeze review and the freeze, at
+the eight-cell scope.
+
+**Evidence.** The six comparison reports, the policy digests and the archive's 30-entry
+capture/job/report digest manifest are committed under
+`req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/` (PR #142, merged
+`09b6713`); the 643 MB captures are digest-pinned in the operator-local archive under
+`~/jmlx-evidence-archive/phase9-1/`. The reports' `qualification_status: pending` and
+`baseline_eligible: false` fields are hardcoded tool constants; the acceptance lives in
+this record, not in regenerated reports.
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

@@ -17,9 +17,12 @@
   regression tests plus a native-gated end-to-end protocol test against the tiny fixture
   artifact; their job builder, policy/plan binding, artifact verification, producer
   attestation and exclusive capture writes are covered by those tests. Real qualification
-  is captured and verified but not yet accepted: the six tolerance policies are reviewed
-  and approved (PR #139), the three text-case checkpoints are the locally present Phase
-  8.2 artifacts, artifact-verified at job build, and the 2026-12-09 run produced 12
+  is captured, verified and accepted: the owner accepted the step-4/5 qualification gate
+  on 2026-12-11, within its documented scope (the inherited 32-token prompt — 33
+  fixed-context and 16 greedy rows per case; not 512/2048-prompt or 128-token headline
+  qualification). The six tolerance policies are reviewed and approved (PR #139), the
+  three text-case checkpoints are the locally present Phase 8.2 artifacts,
+  artifact-verified at job build, and the 2026-12-09 run produced 12
   controlled captures (dense/quantized/MoE, both TF32 modes, both runtimes) with six
   offline compare+verify reports, all VERIFIED — fixed logits within tolerance, 33/33
   fixed argmax rows exact, continuation identity and all 16 greedy tokens exact in every
@@ -35,9 +38,7 @@
   that it satisfies step 4. The slowest-cell pilot is recorded and closed on owner
   decision (two attempts; budget review closed without a re-run); the dated scope
   amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope.
-  Remaining pending: owner acceptance of the qualification gate (whose scope is the
-  inherited 32-token prompt, not 512/2048-prompt or 128-token headline
-  qualification); the owner decision whether the inherited Phase 8.2 stock-divergence
+  Remaining pending: the owner decision whether the inherited Phase 8.2 stock-divergence
   record satisfies step 4's separate stock record (it has stock 4bit/2048 blocked and
   five of nine stock cells diverging); device-hour envelope validation for the eight
   in-scope cells (the only pilot covered the now-excluded cell and timed out; either

@@ -1,0 +1,13 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :buildSrc:compileJava
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes
+> Task :buildSrc:jar
+> Task :jmlx-core:processResources NO-SOURCE
+> Task :jmlx-ffi:compileJava
+> Task :jmlx-core:compileJava
+> Task :jmlx-core:classes
+
+BUILD SUCCESSFUL in 7s
+4 actionable tasks: 4 executed

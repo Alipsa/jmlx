@@ -1,0 +1,133 @@
+{
+  "tokens": {
+    "<repo>": "repository root",
+    "<jdk-home>": "selected JDK home",
+    "<user-home>": "operator home"
+  },
+  "rawArchive": "~/jmlx-evidence-archive/phase9-0-step6-recheck-2026-12-11/raw (operator-local archive outside the checkout)",
+  "note": "Text copies use UTF-8 and replace local path prefixes only, except where a file carries its own note below. Each original and committed representation is pinned below. Raw files remain in the local archive; they are not published or committed. pairing-check.json is a generated summary with no local paths and carries no original/normalized pair.",
+  "files": [
+    {
+      "path": "dependency-report.txt",
+      "original": {
+        "bytes": 850,
+        "sha256": "35523581778ea7d7b06c5844217cc03908ca553cb49e86d4adbd7245ba0e6f5a"
+      },
+      "normalized": {
+        "bytes": 850,
+        "sha256": "35523581778ea7d7b06c5844217cc03908ca553cb49e86d4adbd7245ba0e6f5a"
+      }
+    },
+    {
+      "path": "identity-build.txt",
+      "original": {
+        "bytes": 405,
+        "sha256": "0c9ef6d2152dc45e48dac6465dbb162c2a367801857e14f4308206013d6b6f59"
+      },
+      "normalized": {
+        "bytes": 405,
+        "sha256": "0c9ef6d2152dc45e48dac6465dbb162c2a367801857e14f4308206013d6b6f59"
+      }
+    },
+    {
+      "path": "compiled-classes.json",
+      "original": {
+        "bytes": 189266,
+        "sha256": "742f7c075692000309817ccf84bad333a1b7fa4cd792fd8e3adf7b15d45c7e09"
+      },
+      "normalized": {
+        "bytes": 189266,
+        "sha256": "742f7c075692000309817ccf84bad333a1b7fa4cd792fd8e3adf7b15d45c7e09"
+      }
+    },
+    {
+      "path": "jdk-release.txt",
+      "original": {
+        "bytes": 1615,
+        "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+      },
+      "normalized": {
+        "bytes": 1615,
+        "sha256": "e5e50f3c36e9ce7ac50ccbc499c8299880e8fb8fee57bb3a7a2b890477ce8498"
+      }
+    },
+    {
+      "path": "git-status-before-build.txt",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "git-status-before-probe-tf32-0.txt",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "git-status-before-probe-tf32-1.txt",
+      "original": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalized": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "path": "native-identity-tf32-0.txt",
+      "original": {
+        "bytes": 431,
+        "sha256": "9edbe9016cbc220acfe406dcecfb3c5b8d5689dccba71d5499f4790a1fb2ce86"
+      },
+      "normalized": {
+        "bytes": 303,
+        "sha256": "f3643af7d0dff7b3925f697dc65719ecc8ad2e6aba54e4e95b2dd5bdbe5fb8d2"
+      }
+    },
+    {
+      "path": "native-identity-tf32-1.txt",
+      "original": {
+        "bytes": 431,
+        "sha256": "b5b234e61a452256afb716a5aec67906ee46166e509afea7664ab037a4cefae7"
+      },
+      "normalized": {
+        "bytes": 303,
+        "sha256": "1086224861c61987b7024df1dadce3156eefcd7873bfffe731fb77c6716cee13"
+      }
+    },
+    {
+      "path": "historical-python-environment-verification.txt",
+      "original": {
+        "bytes": 796,
+        "sha256": "a9196393c34f5a424bb11348004bd33ded2a64c403a4b61eca895666b60daf39"
+      },
+      "normalized": {
+        "bytes": 762,
+        "sha256": "76415c9f60cffc87f8a856115ba13d50d1bb94b79c288e8a387efe54c0a3e83c"
+      }
+    },
+    {
+      "path": "runtime-identity.json",
+      "original": {
+        "bytes": 7303,
+        "sha256": "7626a10230770699dbc3a84d2ab3d758a95e06243e01f41002a7acac8f29ce82"
+      },
+      "normalized": {
+        "bytes": 7303,
+        "sha256": "7626a10230770699dbc3a84d2ab3d758a95e06243e01f41002a7acac8f29ce82"
+      },
+      "note": "Generated directly with normalized paths; no separate raw copy."
+    }
+  ]
+}

@@ -106,9 +106,11 @@ closed without a re-run); the dated scope amendment — recorded in
 qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. The decision whether the
 inherited stock-divergence record satisfies step 4, the device-hour envelope
 validation for the eight in-scope cells, the deferred
-comparison-session scope decision, the remaining metric gates, the unconditional newly
-dated pairing recheck and the freeze still stand before baseline collection; 9.0 remains
-open. Freeze the final identities, schemas and schedules after those gates, then collect
+comparison-session scope decision, the remaining metric gates, the freeze review and the
+freeze still stand before baseline collection; the unconditional newly dated pairing
+recheck ran on 2026-12-11 (step-6 closing recheck; 9.0 completed on the retained pair
+under its §3 first rule). Freeze the final identities, schemas and schedules after those
+gates, then collect
 all four no-change baseline sessions before WP3. Preparatory plans and pilots cannot
 substitute for acceptance sessions. Reuse compatible historical harness code only after
 preserving or explicitly versioning its measurement boundaries.
@@ -347,8 +349,9 @@ metric's direction, the descriptive `R[AC]/(R[A]*R[C])` interaction, and paired 
 medians. It rejects zero denominators and incomplete blocks. Python remains one shared
 reference per block. This arithmetic does not supply comparison workers or make default
 choices. All summary schemas retain `qualification_status: pending` and
-`default_enablement: false`. Review of the recovery workflow, model qualification, the final
-pairing recheck and freeze review remain required before accepted baseline collection.
+`default_enablement: false`. Review of the recovery workflow, model qualification and
+the freeze review remain required before accepted baseline collection; the final pairing
+recheck is recorded (the 2026-12-11 step-6 closing recheck).
 
 
 ## Preparatory logit qualification evidence

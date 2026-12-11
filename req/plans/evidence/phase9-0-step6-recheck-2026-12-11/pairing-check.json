@@ -1,0 +1,412 @@
+{
+  "schema": "jmlx-phase9-pairing-refresh-1",
+  "purpose": "step-6-closing-recheck",
+  "queryStartedAt": "2026-12-11T22:18:05+00:00",
+  "queryCompletedAt": "2026-12-11T22:18:53+00:00",
+  "repositoryBaseline": "e49e23c2652d378b61b28b1527edb3d22940c365",
+  "repositoryTree": "327e2ea8141c6278b4f9241fc18b6c8a4015560d",
+  "checkoutCleanAtStart": true,
+  "currentPair": {
+    "mlxMetalVersion": "0.32.4",
+    "mlxCCommit": "a26f2d584a14ec619ae8db9a09be03becd47598a"
+  },
+  "dependencyCheck": {
+    "command": "./scripts/checkDependencies.zsh",
+    "startedAt": "2026-12-11T22:18:16+00:00",
+    "completedAt": "2026-12-11T22:18:25+00:00",
+    "exitCode": 0,
+    "report": "dependency-report.txt"
+  },
+  "pypi": {
+    "source": "https://pypi.org/pypi/mlx-metal/json",
+    "latestVersion": "0.32.5",
+    "retainedFile": "pypi-mlx-metal.json",
+    "wheels": [
+      {
+        "filename": "mlx_metal-0.32.5-py3-none-macosx_14_0_arm64.whl",
+        "bytes": 45802982,
+        "sha256": "c662c3543b9c5da2cbe121269cdf099d14447a48dac2d4d3e96965df3629c787",
+        "url": "https://files.pythonhosted.org/packages/82/9f/de0f97f5f59cef6335c5a22ce9f262da0f1743f70e7ab080286f5fb3bdee/mlx_metal-0.32.5-py3-none-macosx_14_0_arm64.whl",
+        "uploadedAt": "2026-11-25T05:32:37.177468Z"
+      },
+      {
+        "filename": "mlx_metal-0.32.5-py3-none-macosx_15_0_arm64.whl",
+        "bytes": 45784509,
+        "sha256": "4d1803083d1d04092ebb0fdbc1e204bbc6c4c1ddce3732a2409b33ff3b04e26c",
+        "url": "https://files.pythonhosted.org/packages/28/1a/7c90ef75e831b9cc8ce01b8461d04b05ce9579318c77723131e1097ddfc6/mlx_metal-0.32.5-py3-none-macosx_15_0_arm64.whl",
+        "uploadedAt": "2026-11-25T05:32:41.636607Z"
+      },
+      {
+        "filename": "mlx_metal-0.32.5-py3-none-macosx_26_0_arm64.whl",
+        "bytes": 80318564,
+        "sha256": "b63657c86bcdce634536717b2415464da7b944ef09134cb96e90b3dc8ad043eb",
+        "url": "https://files.pythonhosted.org/packages/e7/a3/d8420d6f61fb704fd14be453eb1993baa01310155783c128739db3d7acd7/mlx_metal-0.32.5-py3-none-macosx_26_0_arm64.whl",
+        "uploadedAt": "2026-11-25T05:32:47.129224Z"
+      },
+      {
+        "filename": "mlx_metal-0.32.5-py3-none-macosx_27_0_arm64.whl",
+        "bytes": 80312622,
+        "sha256": "4dc95a2960b5431ceb8f6a1bd7621449c09b71c43a4b864c92dbbf7ec8e01570",
+        "url": "https://files.pythonhosted.org/packages/dc/a6/e139699af937908de4d570f2ab26c04be6aa16091da814c346186514c694/mlx_metal-0.32.5-py3-none-macosx_27_0_arm64.whl",
+        "uploadedAt": "2026-11-25T05:32:53.048135Z"
+      }
+    ]
+  },
+  "mlxC": {
+    "repository": "https://github.com/ml-explore/mlx-c.git",
+    "tagQuery": "git ls-remote --tags https://github.com/ml-explore/mlx-c.git",
+    "tagCount": 21,
+    "tagCMakeQueries": [
+      {
+        "tag": "v0.0.1",
+        "refObject": "3a23a7343f946ac2268b00d9a24377949dad837e",
+        "commit": "28959aecb41313d63f32b5ae9a8fd4d379f4fb2b",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/28959aecb41313d63f32b5ae9a8fd4d379f4fb2b/CMakeLists.txt",
+        "mlxVersion": "0.2.0",
+        "retainedFile": "tag-cmake/v0.0.1.txt",
+        "bytes": 3538,
+        "sha256": "341f4c16fd625b5c2f4ec33c848ebd7ead9901c1689d122c8f1a2052101ac029"
+      },
+      {
+        "tag": "v0.0.10",
+        "refObject": "36b74d3380e90c29ca984baabd8a7041a2746bdd",
+        "commit": "a1b66041f4ffdf2bcb8000f6f2919e7be19e1523",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/a1b66041f4ffdf2bcb8000f6f2919e7be19e1523/CMakeLists.txt",
+        "mlxVersion": "0.18.0",
+        "retainedFile": "tag-cmake/v0.0.10.txt",
+        "bytes": 3952,
+        "sha256": "68c0c6d47e426bd52d1ee272cb279146bfb031226f6cddf584ea43273e68f36c"
+      },
+      {
+        "tag": "v0.0.2",
+        "refObject": "0c8e2f7349369e70f133c54d9548bf0986ed4c32",
+        "commit": "19ea500ab2b6d8a77909aeb547831ecba961a4d7",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/19ea500ab2b6d8a77909aeb547831ecba961a4d7/CMakeLists.txt",
+        "mlxVersion": "0.3.0",
+        "retainedFile": "tag-cmake/v0.0.2.txt",
+        "bytes": 3631,
+        "sha256": "7d4521655a278cd9428c9bfcf10ad68cf267244f4ed0edaef10911d545f373d4"
+      },
+      {
+        "tag": "v0.0.3",
+        "refObject": "5b3ccbe438972f2bb60dbbadcd0dc17da9d5dfb0",
+        "commit": "abd1ca8732fd1a087097e7625125db9c8661afc0",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/abd1ca8732fd1a087097e7625125db9c8661afc0/CMakeLists.txt",
+        "mlxVersion": "0.5.1",
+        "retainedFile": "tag-cmake/v0.0.3.txt",
+        "bytes": 3677,
+        "sha256": "d102bcb96f8fbb005cb72220297b62df9bab10a755b6b9067d7260fd96791c05"
+      },
+      {
+        "tag": "v0.0.4",
+        "refObject": "60f21c945eca07127fe9adfb143fad2b3f29c91e",
+        "commit": "aa4eafd3ed539bfbabdeb7c78fca278d4c41b386",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/aa4eafd3ed539bfbabdeb7c78fca278d4c41b386/CMakeLists.txt",
+        "mlxVersion": "0.6.0",
+        "retainedFile": "tag-cmake/v0.0.4.txt",
+        "bytes": 3677,
+        "sha256": "0f6b2d2a83ced79a4fc964928048addb14f1d1a90a90b07a23794ba3b86c8bb6"
+      },
+      {
+        "tag": "v0.0.5",
+        "refObject": "1c3ebfa5120b5f6ebcd42c208a61941381832d9f",
+        "commit": "e20f68ae394458ffd1a5e6821901ee0388d65b8e",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/e20f68ae394458ffd1a5e6821901ee0388d65b8e/CMakeLists.txt",
+        "mlxVersion": "0.8.1",
+        "retainedFile": "tag-cmake/v0.0.5.txt",
+        "bytes": 3677,
+        "sha256": "4dfc697feb2382e1d0d6e05177f9e23797c5ddb552c679196cf08898f086d211"
+      },
+      {
+        "tag": "v0.0.6",
+        "refObject": "05db07137211eac21e968fa0707f9598aec32074",
+        "commit": "ed8ed451a9046084c868e5b83b91f655ad7a6c55",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/ed8ed451a9046084c868e5b83b91f655ad7a6c55/CMakeLists.txt",
+        "mlxVersion": "0.10.0",
+        "retainedFile": "tag-cmake/v0.0.6.txt",
+        "bytes": 3725,
+        "sha256": "52691c544c885463b62010e15060553cff39d2cf5bc0b2725c5d79b42ec3ce8d"
+      },
+      {
+        "tag": "v0.0.7",
+        "refObject": "d3e775a9c02b12678a9d021ef1b6430139696905",
+        "commit": "375ae037ba8d1095b692b4eea570009810088b64",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/375ae037ba8d1095b692b4eea570009810088b64/CMakeLists.txt",
+        "mlxVersion": "0.12.1",
+        "retainedFile": "tag-cmake/v0.0.7.txt",
+        "bytes": 3701,
+        "sha256": "7059ebad129a6d961abe5924fe4f9d5bcb12b830761c94987c9eedafa0e6a04b"
+      },
+      {
+        "tag": "v0.0.8",
+        "refObject": "44910a6117209ba3bb4db4398f6a9c0f15106d8d",
+        "commit": "44910a6117209ba3bb4db4398f6a9c0f15106d8d",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/44910a6117209ba3bb4db4398f6a9c0f15106d8d/CMakeLists.txt",
+        "mlxVersion": "0.14.0",
+        "retainedFile": "tag-cmake/v0.0.8.txt",
+        "bytes": 3701,
+        "sha256": "2ac8f9b945c1b452b19d106806cc85a9c4d2ea1ce305b5fc491590b733fb26d3"
+      },
+      {
+        "tag": "v0.0.9",
+        "refObject": "39c830717232c10ec954ed183e846497d5e6982e",
+        "commit": "82f176ac84ea3217e6b5fd11b4104f0b0e5a8166",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/82f176ac84ea3217e6b5fd11b4104f0b0e5a8166/CMakeLists.txt",
+        "mlxVersion": "0.15.2",
+        "retainedFile": "tag-cmake/v0.0.9.txt",
+        "bytes": 3857,
+        "sha256": "0207d1d46bf254fe55d61204c5547b84f20f82ab8a00254bda12b1e5f27013b9"
+      },
+      {
+        "tag": "v0.1.0",
+        "refObject": "0b4fbe6702d25331403ae05b7b7b93fd8feac755",
+        "commit": "e8889ddf56b3bd734eb79d5e5b13586a39c01403",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/e8889ddf56b3bd734eb79d5e5b13586a39c01403/CMakeLists.txt",
+        "mlxVersion": "0.21.0",
+        "retainedFile": "tag-cmake/v0.1.0.txt",
+        "bytes": 3971,
+        "sha256": "0ff5dc28044da18e5040ef06248d216b34fb22ffb3feff1b3951e6837b13b861"
+      },
+      {
+        "tag": "v0.1.1",
+        "refObject": "6610fc1a289548dceeb8d4e1f590dddce43373cd",
+        "commit": "774ad2548361b0b7d9f2b4d8565cca3700c96269",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/774ad2548361b0b7d9f2b4d8565cca3700c96269/CMakeLists.txt",
+        "mlxVersion": "0.23.1",
+        "retainedFile": "tag-cmake/v0.1.1.txt",
+        "bytes": 3971,
+        "sha256": "87f9392f94808b7d4fb1124a5783426b50abd546f95545dfeab13f038ef60373"
+      },
+      {
+        "tag": "v0.1.2",
+        "refObject": "fc6839b22f3ccbd79469929ceb2c2c4653eb32ab",
+        "commit": "6e5e13036532a513c37a84a29cb8a11dd915b7c9",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/6e5e13036532a513c37a84a29cb8a11dd915b7c9/CMakeLists.txt",
+        "mlxVersion": "0.23.1",
+        "retainedFile": "tag-cmake/v0.1.2.txt",
+        "bytes": 3971,
+        "sha256": "7e45ad1804a35f96f7f38dea51f21ce62c09a12f4f327bb471785a1975ee8897"
+      },
+      {
+        "tag": "v0.2.0",
+        "refObject": "349bbb5198f71758d92699ddb873b38553a7d74f",
+        "commit": "9ebe155864eab06d94ba18e01f9cb2666b2975a7",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/9ebe155864eab06d94ba18e01f9cb2666b2975a7/CMakeLists.txt",
+        "mlxVersion": "0.25.1",
+        "retainedFile": "tag-cmake/v0.2.0.txt",
+        "bytes": 4162,
+        "sha256": "fa049fe9f16c289e0ff5b4da4f38729a8f95ce121eef03cee9e088ae5525cfdd"
+      },
+      {
+        "tag": "v0.3.0",
+        "refObject": "11a4124f66ced6e1bb535242da85ca31b80441a1",
+        "commit": "d5b8715b8e540ea69a955b2d3812e67ccad4c79e",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/d5b8715b8e540ea69a955b2d3812e67ccad4c79e/CMakeLists.txt",
+        "mlxVersion": "0.29.1",
+        "retainedFile": "tag-cmake/v0.3.0.txt",
+        "bytes": 4162,
+        "sha256": "1fb1a4b3e7745e60a59151ae602243d70a415c4f81680ab4d237a0bcf00e15b1"
+      },
+      {
+        "tag": "v0.4.0",
+        "refObject": "9a41cca4bfc05430ca386b8a6499432ef5d2a652",
+        "commit": "0fd809867528589daba11c6a0b9ec26426067be9",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/0fd809867528589daba11c6a0b9ec26426067be9/CMakeLists.txt",
+        "mlxVersion": "0.30.0",
+        "retainedFile": "tag-cmake/v0.4.0.txt",
+        "bytes": 4162,
+        "sha256": "fd91680f4a69052380763b62445a720bfbb045ff26ae577e4dbbb8b0d75d701b"
+      },
+      {
+        "tag": "v0.4.1",
+        "refObject": "66b2b14da45a1c619a03029986fba19a2ec88280",
+        "commit": "d5e49a7078eb98b9afbc8e88d23ede6dec49fba5",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/d5e49a7078eb98b9afbc8e88d23ede6dec49fba5/CMakeLists.txt",
+        "mlxVersion": "0.30.1",
+        "retainedFile": "tag-cmake/v0.4.1.txt",
+        "bytes": 4162,
+        "sha256": "8d03283b8c2bc8e628840d1491af86a25c6e1eacdefc7b4d1cae4d08be94db17"
+      },
+      {
+        "tag": "v0.5.0",
+        "refObject": "cc6094ed60cb14b6da908c3644593c7d45b4d4e4",
+        "commit": "a1290d221f92bd020af805b7d14207eee4ec973b",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/a1290d221f92bd020af805b7d14207eee4ec973b/CMakeLists.txt",
+        "mlxVersion": "0.30.6",
+        "retainedFile": "tag-cmake/v0.5.0.txt",
+        "bytes": 4328,
+        "sha256": "e445cc0e92398b346f6f46d8ef1bbbb2142e7d696f967972a58fa2e68ab4d932"
+      },
+      {
+        "tag": "v0.6.0",
+        "refObject": "a0b5179b2a34f6441eb78efe39f3b36be757f5a6",
+        "commit": "0726ca922fc902c4c61ef9c27d94132be418e945",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/0726ca922fc902c4c61ef9c27d94132be418e945/CMakeLists.txt",
+        "mlxVersion": "0.31.1",
+        "retainedFile": "tag-cmake/v0.6.0.txt",
+        "bytes": 4328,
+        "sha256": "c313cbbc4db18909522ec65e57821d3c036d7d81df060eb3d8b52815febee9b7"
+      },
+      {
+        "tag": "v0.7.0",
+        "refObject": "fa74b25e1aa227517aa0431f109401d50a23c616",
+        "commit": "a341b4925024b88b2c593468f16e12f5e17315da",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/a341b4925024b88b2c593468f16e12f5e17315da/CMakeLists.txt",
+        "mlxVersion": "0.32.2",
+        "retainedFile": "tag-cmake/v0.7.0.txt",
+        "bytes": 4380,
+        "sha256": "041f446e7c0a0b481a66ceae508f675f3261066e955acc2c9eb3dd148ed10cc2"
+      },
+      {
+        "tag": "v0.8.0",
+        "refObject": "a994117ff1802ab05dfa6071004b50aafa27d83b",
+        "commit": "a26f2d584a14ec619ae8db9a09be03becd47598a",
+        "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/a26f2d584a14ec619ae8db9a09be03becd47598a/CMakeLists.txt",
+        "mlxVersion": "0.32.4",
+        "retainedFile": "tag-cmake/v0.8.0.txt",
+        "bytes": 4380,
+        "sha256": "11ef0ba482ab8a97c44e97342be6a233ada4e1e2821c746002231c1884b1ce1c"
+      }
+    ],
+    "matchingTagsForLatestWheel": [],
+    "main": {
+      "commit": "3a6834635226a4c3d72135ade8a5cbc8fd2cfd76",
+      "source": "https://raw.githubusercontent.com/ml-explore/mlx-c/3a6834635226a4c3d72135ade8a5cbc8fd2cfd76/CMakeLists.txt",
+      "mlxVersion": "0.32.5"
+    }
+  },
+  "decision": "retain-current-tagged-pair",
+  "representation": "Operator-generated extraction of live queries. Every source response and per-tag CMake file is retained byte-for-byte; retainedFiles excludes this summary. The 21 per-tag CMakeLists.txt fetches at immutable peeled commits followed the ls-remote/PyPI batch within the same 2026-12-11 session and all succeeded (0 failures). This is the Phase 9.1 WP0 step-6 unconditional closing recheck required immediately before the baseline freeze; the pairing queries are read-only and wrote nothing into the checkout, so the clean start is recorded as checkoutCleanAtStart (the raw capture-baseline.txt retains the empty status and the commit/tree identity). No upgrade or compatibility test is implied by upstream availability.",
+  "retainedFiles": [
+    {
+      "path": "dependency-report.txt",
+      "bytes": 850,
+      "sha256": "35523581778ea7d7b06c5844217cc03908ca553cb49e86d4adbd7245ba0e6f5a"
+    },
+    {
+      "path": "mlx-c-main-CMakeLists.txt",
+      "bytes": 4380,
+      "sha256": "0ddbd4a9f2883e16b31a278610b66ea4a416460e426a83763c462fe50c8a28df"
+    },
+    {
+      "path": "mlx-c-main-ref.txt",
+      "bytes": 57,
+      "sha256": "29efeb6834c037834c765aa19c128d1ca3eb7a2e51c681b426aad91cd1abb638"
+    },
+    {
+      "path": "mlx-c-tags.txt",
+      "bytes": 2440,
+      "sha256": "a4dbc0b88c0f57e3af8e9c86c7b3025a26468bfd366bbea99b95ea0dbbf5e016"
+    },
+    {
+      "path": "pypi-mlx-metal.json",
+      "bytes": 68103,
+      "sha256": "e29d5fcd31563ec1773daeb2e09ab278b1cc7a3f701fea740f0620839ee04147"
+    },
+    {
+      "path": "tag-cmake/v0.0.1.txt",
+      "bytes": 3538,
+      "sha256": "341f4c16fd625b5c2f4ec33c848ebd7ead9901c1689d122c8f1a2052101ac029"
+    },
+    {
+      "path": "tag-cmake/v0.0.10.txt",
+      "bytes": 3952,
+      "sha256": "68c0c6d47e426bd52d1ee272cb279146bfb031226f6cddf584ea43273e68f36c"
+    },
+    {
+      "path": "tag-cmake/v0.0.2.txt",
+      "bytes": 3631,
+      "sha256": "7d4521655a278cd9428c9bfcf10ad68cf267244f4ed0edaef10911d545f373d4"
+    },
+    {
+      "path": "tag-cmake/v0.0.3.txt",
+      "bytes": 3677,
+      "sha256": "d102bcb96f8fbb005cb72220297b62df9bab10a755b6b9067d7260fd96791c05"
+    },
+    {
+      "path": "tag-cmake/v0.0.4.txt",
+      "bytes": 3677,
+      "sha256": "0f6b2d2a83ced79a4fc964928048addb14f1d1a90a90b07a23794ba3b86c8bb6"
+    },
+    {
+      "path": "tag-cmake/v0.0.5.txt",
+      "bytes": 3677,
+      "sha256": "4dfc697feb2382e1d0d6e05177f9e23797c5ddb552c679196cf08898f086d211"
+    },
+    {
+      "path": "tag-cmake/v0.0.6.txt",
+      "bytes": 3725,
+      "sha256": "52691c544c885463b62010e15060553cff39d2cf5bc0b2725c5d79b42ec3ce8d"
+    },
+    {
+      "path": "tag-cmake/v0.0.7.txt",
+      "bytes": 3701,
+      "sha256": "7059ebad129a6d961abe5924fe4f9d5bcb12b830761c94987c9eedafa0e6a04b"
+    },
+    {
+      "path": "tag-cmake/v0.0.8.txt",
+      "bytes": 3701,
+      "sha256": "2ac8f9b945c1b452b19d106806cc85a9c4d2ea1ce305b5fc491590b733fb26d3"
+    },
+    {
+      "path": "tag-cmake/v0.0.9.txt",
+      "bytes": 3857,
+      "sha256": "0207d1d46bf254fe55d61204c5547b84f20f82ab8a00254bda12b1e5f27013b9"
+    },
+    {
+      "path": "tag-cmake/v0.1.0.txt",
+      "bytes": 3971,
+      "sha256": "0ff5dc28044da18e5040ef06248d216b34fb22ffb3feff1b3951e6837b13b861"
+    },
+    {
+      "path": "tag-cmake/v0.1.1.txt",
+      "bytes": 3971,
+      "sha256": "87f9392f94808b7d4fb1124a5783426b50abd546f95545dfeab13f038ef60373"
+    },
+    {
+      "path": "tag-cmake/v0.1.2.txt",
+      "bytes": 3971,
+      "sha256": "7e45ad1804a35f96f7f38dea51f21ce62c09a12f4f327bb471785a1975ee8897"
+    },
+    {
+      "path": "tag-cmake/v0.2.0.txt",
+      "bytes": 4162,
+      "sha256": "fa049fe9f16c289e0ff5b4da4f38729a8f95ce121eef03cee9e088ae5525cfdd"
+    },
+    {
+      "path": "tag-cmake/v0.3.0.txt",
+      "bytes": 4162,
+      "sha256": "1fb1a4b3e7745e60a59151ae602243d70a415c4f81680ab4d237a0bcf00e15b1"
+    },
+    {
+      "path": "tag-cmake/v0.4.0.txt",
+      "bytes": 4162,
+      "sha256": "fd91680f4a69052380763b62445a720bfbb045ff26ae577e4dbbb8b0d75d701b"
+    },
+    {
+      "path": "tag-cmake/v0.4.1.txt",
+      "bytes": 4162,
+      "sha256": "8d03283b8c2bc8e628840d1491af86a25c6e1eacdefc7b4d1cae4d08be94db17"
+    },
+    {
+      "path": "tag-cmake/v0.5.0.txt",
+      "bytes": 4328,
+      "sha256": "e445cc0e92398b346f6f46d8ef1bbbb2142e7d696f967972a58fa2e68ab4d932"
+    },
+    {
+      "path": "tag-cmake/v0.6.0.txt",
+      "bytes": 4328,
+      "sha256": "c313cbbc4db18909522ec65e57821d3c036d7d81df060eb3d8b52815febee9b7"
+    },
+    {
+      "path": "tag-cmake/v0.7.0.txt",
+      "bytes": 4380,
+      "sha256": "041f446e7c0a0b481a66ceae508f675f3261066e955acc2c9eb3dd148ed10cc2"
+    },
+    {
+      "path": "tag-cmake/v0.8.0.txt",
+      "bytes": 4380,
+      "sha256": "11ef0ba482ab8a97c44e97342be6a233ada4e1e2821c746002231c1884b1ce1c"
+    }
+  ]
+}

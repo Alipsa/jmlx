@@ -75,6 +75,9 @@ req/plans/evidence/phase9-0-2026-12-06/** -text
 # Preserve the Phase 9.0 final pairing-check source responses and normalized evidence bytes.
 req/plans/evidence/phase9-0-2026-12-11/** -text
 
+# Preserve the Phase 9.0 step-6 closing-recheck source responses and normalized evidence bytes.
+req/plans/evidence/phase9-0-step6-recheck-2026-12-11/** -text
+
 # Preserve the Phase 9.1 WP0 qualification report copies and manifest bytes.
 req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/** -text
 

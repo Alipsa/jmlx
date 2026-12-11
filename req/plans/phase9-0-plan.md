@@ -1,21 +1,25 @@
 # Phase 9.0 — Runtime baseline decision
 
-- **Status:** 9.0 remains **open** on the retained pair (mlx-metal 0.32.4 / mlx-c v0.8.0).
-  The 2026-12-11 unconditional pairing recheck ([record][refresh-2026-12-11]) is a second
-  preparatory refresh: resolution succeeded and no newer tagged pair exists. The WP0
-  model-qualification gate was not accepted at the time of this refresh (the owner
-  recorded the acceptance on 2026-12-11, after it), and the baseline freeze is still not
-  imminent — step 6's recheck, the freeze review and the remaining WP0 gates stand — so
-  §3's closing check must be rerun immediately before that freeze. The 2026-12-06
-  preparatory refresh (PR #130) is the earlier observation. The initial plan merged in
+- **Status:** 9.0 is **complete** on the retained pair (mlx-metal 0.32.4 / mlx-c v0.8.0).
+  The 2026-12-11 step-6 closing recheck ([record][step6-recheck]) reran §3's procedure
+  unconditionally and freshly dated from clean commit `e49e23c` (= `origin/main`):
+  resolution succeeded, all 21 advertised mlx-c tags were fetched and inspected
+  successfully, none pins the newest wheel (0.32.5), and the newest tag remains v0.8.0,
+  which pins 0.32.4. Under §3's first rule this record selects the retained pair and
+  completes 9.0; that does not waive WP0's compatibility or measurement gates. The Phase
+  9.1 WP0 baseline freeze (schema, metrics, schedules and environment) follows the owner's
+  freeze review of the record, and the complete no-optimization baseline sessions follow
+  the freeze. The 2026-12-05 initial query, the 2026-12-06 preparatory refresh (PR #130)
+  and the first 2026-12-11 refresh ([record][refresh-2026-12-11]) were earlier
+  observations; this is the closing check they anticipated. The initial plan merged in
   PR #127 and its checker prerequisite in PR #129.
 - **Parent:** [Phase 9 and the upgrade policy][roadmap].
 - **Prerequisite:** Phase 8 publication, verification and development-version updates are
   complete in [the publication report][publication], merged through PR #126.
 - **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
-  no-optimization baseline before production changes. The current pair is retained for
-  preparation; final runtime selection, model qualification, measurements and WP1 probes
-  remain outstanding.
+  no-optimization baseline before production changes. Runtime selection is final on the
+  retained pair; the owner's freeze review and the baseline freeze, the complete
+  no-optimization baseline sessions, measurements and WP1 probes remain outstanding.
 
 ## 1. Retained runtime decision
 
@@ -169,6 +173,40 @@ freeze; the complete no-optimization baseline sessions follow the freeze under [
 9.1 plan][decode]. No pin, generated binding, oracle fixture, release tag or published
 artifact changed.
 
+## 2c. Step-6 closing recheck, 2026-12-11
+
+The Phase 9.1 WP0 step-6 unconditional closing recheck ran on 2026-12-11 from clean
+commit `e49e23c2652d378b61b28b1527edb3d22940c365` (= `origin/main`), tree
+`327e2ea8141c6278b4f9241fc18b6c8a4015560d`, using the §3 procedure. The dependency
+checker completed with exit 0 and without warnings. Metal **0.32.5** remains the newest
+wheel; all **21** advertised mlx-c tags were fetched and inspected successfully, and
+none pins that version. The newest tag remains **v0.8.0**, peeled to
+`a26f2d584a14ec619ae8db9a09be03becd47598a`, which pins **0.32.4**. Unreleased main
+(`3a6834635226a4c3d72135ade8a5cbc8fd2cfd76`) names 0.32.5 and remains outside the
+tagged-pair policy. The query window ran 22:18:05Z–22:18:53Z; the identity capture
+completed 22:20:20Z.
+
+Resolution succeeded and no newer tagged pair exists, so under §3's first rule this
+record selects the retained pair and **completes 9.0**. The runtime/environment identity
+was refreshed for that final selection: the staged native hashes, the java executable,
+the libjvm and the JDK release file are byte-identical to the 2026-12-06 and the first
+2026-12-11 captures (macOS **27.2.1 / 26B131**, Apple M5 Max / 128 GiB, **Java
+25.0.4.1**, Eclipse Adoptium); **953** rebuilt class files were hashed; fresh Java
+processes ran the tiny add `[1, 2, 3] + [1, 2, 3] = [2, 4, 6]` under
+`MLX_ENABLE_TF32=0` and `1`, with dyld confirming the three staged images (startup and
+a simple add, not TF32 arithmetic behavior); and the unchanged Phase 8.2 Python
+environment passed `tools/decode-baseline/verify.sh` (**202** mlx_lm source digests,
+GPU selected). The complete record, its offline verifier and the reproduction commands
+are under [req/plans/evidence/phase9-0-step6-recheck-2026-12-11/][step6-recheck].
+
+This completion does not waive WP0's compatibility or measurement gates, and it does not
+freeze anything by itself: the baseline freeze — schema, metrics, schedules and
+environment — follows the owner's freeze review of this record, then the complete
+no-optimization baseline sessions under [the Phase 9.1 plan][decode]. If the owner's
+freeze review stretches far enough that this recheck is no longer immediately before the
+freeze, §3 requires rerunning it; the record's timestamps make any staleness visible. No
+pin, generated binding, oracle fixture, release tag or published artifact changed.
+
 ## 3. Gate before 9.1 implementation
 
 **Policy amendment reviewed in PR #127, 2026-12-05 (Phase 9 only).** The original
@@ -243,5 +281,7 @@ performance measurement has executed.
 [refresh-notes]: evidence/phase9-0-2026-12-06/README.md
 
 [refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
+
+[step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
 
 [normalization]: evidence/phase9-0-2026-12-06/normalization.json

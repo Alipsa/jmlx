@@ -3,9 +3,11 @@
 - **Status:** implementation plan reviewed in PR #127. The 2026-12-06 9.0 refresh
   records a preparatory retained-pair observation, native startup probes and the historical
   Python environment; the 2026-12-11 refresh ([record][refresh-2026-12-11]) is a second
-  preparatory observation, and 9.0 remains open until the unconditional check immediately
-  before the baseline freeze. The [versioned WP0 input copy and session plans][wp0-tools]
-  are preparatory and unfrozen. The B/P launcher wraps the historical controlled workers
+  preparatory observation, and the step-6 unconditional closing recheck
+  ([record][step6-recheck]) ran on 2026-12-11 with no newer tagged pair, so 9.0 completed
+  on the retained pair under 9.0 §3's first rule. The [versioned WP0 input copy and
+  session plans][wp0-tools] are preparatory and unfrozen. The B/P launcher wraps the
+  historical controlled workers
   with deadline and reservation accounting; its checks are offline transport tests.
   A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
   baseline statistics, with analytic tests for paired comparison arithmetic. An append-only
@@ -47,15 +49,17 @@
   plus the ~17-device-hour linear estimate is enough); the comparison-session scope
   decision the amendment below flags (whether the 4bit/2048 exclusion extends to
   comparison sessions); comparison workers, memory/startup metrics, default-decision
-  verification, the step-6 unconditional recheck and freeze, and WP1 async/compile
+  verification, the freeze review and the freeze (the step-6 unconditional recheck is
+  recorded and 9.0 completed under its §3 rule), and WP1 async/compile
   probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
-  [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh and the 2026-12-11
-  refresh ([record][refresh-2026-12-11]) retain the released pair, with no upgrade
-  required. 9.0 remains open until the unconditional check immediately before the baseline
-  freeze. Complete the remaining WP0 qualification gates, then rerun that recheck and
-  freeze the baseline before production changes.
+  [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh, the 2026-12-11
+  refresh ([record][refresh-2026-12-11]) and the step-6 closing recheck
+  ([record][step6-recheck]) retain the released pair, with no upgrade required. 9.0
+  completed under its §3 first rule on the step-6 recheck's successful no-newer-pair
+  resolution. The owner's freeze review and the baseline freeze remain, then the complete
+  no-optimization baseline sessions; production changes follow the freeze.
 - **Evidence inherited:** [Phase 8.2 report][baseline], especially §9, and
   [the benchmark protocol][protocol]. Inherited measurements remain historical evidence.
 
@@ -650,6 +654,7 @@ this record, not in regenerated reports.
 [publication]: ../phase8-4-publication-report.md
 [runtime]: phase9-0-plan.md
 [refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
+[step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md

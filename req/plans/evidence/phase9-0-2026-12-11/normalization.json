@@ -128,7 +128,7 @@
         "bytes": 6882,
         "sha256": "7ea3d30884083c098c1d220358cb641d143e8623d76a6e63c076cbc24a1815f8"
       },
-      "note": "Generated directly with normalized paths; no separate raw copy."
+      "note": "Generated directly with normalized paths; no separate raw copy. During PR #141 review its free-text note field was reworded from 'Final-selection' to 'Preparatory', superseding the capture-time pin 5e98c4f2bafe267413c8d1639ba94d5c4cee59eac50769c1f63ee5d9640022fb (6886 bytes); only that descriptive field changed, so no measured value is affected."
     }
   ]
 }

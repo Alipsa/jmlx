@@ -60,6 +60,7 @@ jobs:
         run: |
           python3 req/plans/evidence/phase9-0-2026-12-06/verify-evidence.py
           python3 req/plans/evidence/phase9-0-2026-12-11/verify-evidence.py
+          python3 req/plans/evidence/phase9-0-step6-recheck-2026-12-11/verify-evidence.py
           python3 req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/verify-evidence.py
           python3 scripts/tests/test_phase9_evidence.py
           python3 tools/decode-performance/protocol.py

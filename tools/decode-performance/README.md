@@ -68,6 +68,11 @@ the five-worker order from §6. Session 2 reverses cells and each block's worker
 the same schedules apply separately to both precision modes. A complete baseline
 session has 108 workers; a comparison session has 270. Both retain nine cells, one
 first request, five warmups, twenty measured requests and 128 emitted tokens.
+The WP0 baseline acceptance scope is eight cells (96 workers per session) under the
+dated scope amendment recorded in `req/plans/phase9-1-plan.md` § "Scope amendment —
+2026-12-09"; the manifest and this tool are unchanged, and the exclusion is applied
+at the session job set level. Whether the same exclusion extends to comparison
+sessions is deferred there.
 The protocol records the §7 statistical definitions and 160-hour ceiling (48 baseline,
 96 comparison, 16 shared). This tool does not enforce elapsed deadlines or account for
 device reservations because it executes no measurements.
@@ -84,19 +89,26 @@ The WP0 qualification captures are complete and verified but not yet accepted: t
 tolerance policies are reviewed and approved, the three text-case checkpoints are the
 locally present Phase 8.2 artifacts (artifact-verified at job build), and the 2026-12-09
 run produced 12 controlled captures (dense/quantized/MoE, both TF32 modes, both
-runtimes) with six offline compare+verify reports, all VERIFIED - fixed logits within
+runtimes) with six offline compare+verify reports, all VERIFIED — fixed logits within
 tolerance, 33/33 fixed argmax rows exact, continuation identity and all 16 greedy tokens
 exact in every case; the quantized case's greedy margin gate is false by design on its
-exact top-2 tie rows, as its approved policy reason records. Stock divergence remains
-the separate inherited Phase 8.2 record. The slowest-cell pilot is recorded and closed
-on owner decision (two attempts; budget review closed without a re-run; the dated scope
-amendment excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope). Owner
-acceptance of the qualification gate, the remaining metric gates, the unconditional
-newly dated pairing recheck and the freeze still stand before baseline collection; 9.0
-remains open. Freeze the final identities, schemas and schedules after those gates,
-then collect all four no-change baseline sessions before WP3. Preparatory plans and
-pilots cannot substitute for acceptance sessions. Reuse compatible historical harness
-code only after preserving or explicitly versioning its measurement boundaries.
+exact top-2 tie rows, as its approved policy reason records. Copies of the six reports,
+the policy digests and the archive's 30-entry capture/job/report digest manifest are
+committed under `req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/`; the 643 MB
+captures stay in the operator-local archive. Stock divergence remains the separate
+inherited Phase 8.2 record, with no owner decision yet that it satisfies step 4. The
+slowest-cell pilot is recorded and closed on owner decision (two attempts; budget review
+closed without a re-run); the dated scope amendment — recorded in
+`req/plans/phase9-1-plan.md` § "Scope amendment — 2026-12-09" — excludes
+qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. Owner acceptance of the
+qualification gate, the decision whether the inherited stock-divergence record satisfies
+step 4, the device-hour envelope validation for the eight in-scope cells, the deferred
+comparison-session scope decision, the remaining metric gates, the unconditional newly
+dated pairing recheck and the freeze still stand before baseline collection; 9.0 remains
+open. Freeze the final identities, schemas and schedules after those gates, then collect
+all four no-change baseline sessions before WP3. Preparatory plans and pilots cannot
+substitute for acceptance sessions. Reuse compatible historical harness code only after
+preserving or explicitly versioning its measurement boundaries.
 
 ## Preparatory baseline launcher
 

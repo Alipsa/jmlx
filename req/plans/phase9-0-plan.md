@@ -142,9 +142,14 @@ tagged-pair policy.
 
 Resolution succeeded and no newer tagged pair exists, so the retained pair is reconfirmed.
 This is nevertheless a **preparatory refresh, not the §3 closing check**: the WP0
-model-qualification gate is not yet accepted (a reviewed tolerance policy is still
-required), so the baseline freeze is not imminent, and §3 requires this unconditional
-recheck to run immediately before that freeze. **9.0 therefore remains open.** The
+model-qualification gate is not yet accepted (the six tolerance policies are reviewed
+and approved, PR #139; the 2026-12-09 captures are verified, with report copies
+committed under `req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/`; owner
+acceptance is pending), so the baseline freeze is not imminent, and §3 requires this
+unconditional recheck to run immediately before that freeze. The parenthetical in the
+pinned [refresh record][refresh-2026-12-11] README ("a reviewed tolerance policy is
+still required") is superseded by this sentence; the pinned evidence files stay
+byte-identical. **9.0 therefore remains open.** The
 [refresh record][refresh-2026-12-11] retains the full PyPI response, every tag's CMake
 file, the raw tag/main refs, the dependency report, and the runtime identity (staged
 native hashes, JDK identity, 953 rebuilt class hashes, the tiny add under

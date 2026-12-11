@@ -21,20 +21,32 @@
   and approved (PR #139), the three text-case checkpoints are the locally present Phase
   8.2 artifacts, artifact-verified at job build, and the 2026-12-09 run produced 12
   controlled captures (dense/quantized/MoE, both TF32 modes, both runtimes) with six
-  offline compare+verify reports, all VERIFIED - fixed logits within tolerance, 33/33
+  offline compare+verify reports, all VERIFIED — fixed logits within tolerance, 33/33
   fixed argmax rows exact, continuation identity and all 16 greedy tokens exact in every
   case (measured maxima 0.0 for qwen3-0.6b and qwen3-8b-4bit in both modes; 1.061e-05
-  and 4.609e-03 against the 0.001 and 0.01 tinymistral bounds; the reports live in the
-  operator-local archive under `phase9-1/reports/`). The quantized case's greedy margin
-  gate is false by design on its exact top-2 tie rows, as its approved policy reason
-  records; identity rests on the fixed continuation. Stock divergence remains the
-  separate inherited Phase 8.2 record. The slowest-cell pilot is recorded and closed on
-  owner decision (two attempts; budget review closed without a re-run; the dated scope
-  amendment excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope). Remaining
-  pending: owner acceptance of the qualification gate - whose scope is the inherited
-  32-token prompt, not 512/2048-prompt or 128-token headline qualification - comparison
-  workers, memory/startup metrics, default-decision verification, the step-6
-  unconditional recheck and freeze, WP1 async/compile probes and performance runs.
+  and 4.609e-03 against the 0.001 and 0.01 tinymistral bounds). Copies of the six
+  reports, the policy digests and the archive's 30-entry capture/job/report digest
+  manifest are committed under
+  `req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/`; the 643 MB captures stay
+  in the operator-local archive under `~/jmlx-evidence-archive/phase9-1/`. The quantized
+  case's greedy margin gate is false by design on its exact top-2 tie rows, as its
+  approved policy reason records; identity rests on the fixed continuation. Stock
+  divergence remains the separate inherited Phase 8.2 record, with no owner decision yet
+  that it satisfies step 4. The slowest-cell pilot is recorded and closed on owner
+  decision (two attempts; budget review closed without a re-run); the dated scope
+  amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope.
+  Remaining pending: owner acceptance of the qualification gate (whose scope is the
+  inherited 32-token prompt, not 512/2048-prompt or 128-token headline
+  qualification); the owner decision whether the inherited Phase 8.2 stock-divergence
+  record satisfies step 4's separate stock record (it has stock 4bit/2048 blocked and
+  five of nine stock cells diverging); device-hour envelope validation for the eight
+  in-scope cells (the only pilot covered the now-excluded cell and timed out; either
+  pilot the slowest in-scope cell or record an owner decision that the 4bit/2048 pilot
+  plus the ~17-device-hour linear estimate is enough); the comparison-session scope
+  decision the amendment below flags (whether the 4bit/2048 exclusion extends to
+  comparison sessions); comparison workers, memory/startup metrics, default-decision
+  verification, the step-6 unconditional recheck and freeze, and WP1 async/compile
+  probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh and the 2026-12-11
@@ -537,6 +549,64 @@ Completion requires:
 
 Writing this plan closes none of those implementation gates. Subsequent implementation PRs
 record results against this list rather than changing the meaning of older evidence.
+
+## Scope amendment — 2026-12-09: exclude `qwen3-8b-4bit/2048` from the baseline acceptance scope
+
+Dated owner scope amendment. The decision of record is the operator-local
+`~/jmlx-evidence-archive/phase9-1/scope-amendment-2026-12-09-exclude-4bit-2048.md`
+(recorded 2026-12-09 23:19 +0100), remedy option (1) of the slowest-cell pilot budget
+review closure; this section is the repository-side record. The pilot's closure record,
+attempt outputs and budget ledger live in the same archive.
+
+**Decision.** The cell `qwen3-8b-4bit/2048` is excluded from the Phase 9.1 WP0 baseline
+acceptance scope. The baseline acceptance scope is the remaining eight cells:
+`qwen3-0.6b` at 32/512/2048, `qwen3-8b-4bit` at 32/512 and `tinymistral-6x248m` at
+32/512/2048. Each of the four no-change baseline sessions therefore covers 8 cells × 6
+blocks × 2 arms = 96 workers (not 108). Comparison-session scope is not decided here
+(see below).
+
+**Basis.** The slowest-cell pilot (`qwen3-8b-4bit/2048`, session 1, precision 1,
+2026-12-09) ran the full launcher → wrapper → worker → budget stack and produced a clean
+instrumented timeout: worker-000 exhausted the frozen 1,800 s worker wall-clock budget
+after 7 of 26 requests (`io_affected: true`). Request [0] (warm page cache) ran 21.5 s;
+requests [1]–[6] ran ~277–299 s each as the 4.3 GB mmap'd checkpoint's page cache was
+evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget and ~6× the
+14,400 s cell budget — the cell fits the frozen budgets only if the checkpoint page cache
+stays resident for the entire run, which does not hold under omlx-resident host
+conditions. This matches the Phase 8.2 precedent for the cell (controlled 4bit/2048
+closed `incomplete`/`unstable`; open item wp3[2] required a dated owner scope amendment).
+Step 5's "do not shorten the accepted workload" rule is thereby overridden for this cell
+only: the remedy is scope exclusion, not workload shortening, and the accepted workload
+of every in-scope cell is unchanged. Attempt 1 (environmental SIGKILL under host memory
+pressure) is retained in the archive as a failed attempt.
+
+**What this amendment does not do.** No frozen artifact is modified: the protocol, the
+workload manifest (`tools/decode-baseline/workloads.json`, SHA-256 `e8c77301…`, which
+continues to define all nine cells — §6 above is unchanged), the frozen worker sources,
+the metric contract, the six run policies and their `code_sha` bindings, and the frozen
+budgets (worker 1,800 s / cell 14,400 s / session 43,200 s) are untouched; nothing is
+rebound. The cell does not acquire a passing measurement gate: no baseline acceptance,
+qualification or ratio is claimed for `qwen3-8b-4bit/2048`, and no historical input,
+classification, ratio or sample count changes. Stock `qwen3-8b-4bit/2048` remains blocked
+per the 2026-11-14 amendment (`req/phase8-2-benchmark.md`); this amendment decides the
+controlled baseline scope only.
+
+**Mechanics.** The launcher's session spec has no cell-filter field (the only optional
+field is `pilot_cell`), so the exclusion is expressed at the session job set level:
+baseline session job sets simply do not include `qwen3-8b-4bit/2048` jobs. No launcher,
+protocol or manifest change is required or permitted for this decision. Budget impact:
+the baseline linear planning estimate (~19 device-hours for four sessions over nine
+cells) scales to roughly ~17 device-hours at eight cells; the 160 device-hour total
+ceiling and the per-session allowances (48 device-hours baseline) are unchanged. These
+are planning estimates, not promises. The envelope itself is not yet validated for the
+eight in-scope cells (the only pilot covered the excluded cell and timed out); that open
+item is recorded with the WP0 remaining gates.
+
+**Flagged, not decided here.** The same cold-cache arithmetic applies to the five-worker
+comparison blocks (3,600 s worker limit: cold ~7,200 s > 3,600 s). Whether the exclusion
+extends to the comparison sessions' scope is not decided by this amendment; it is
+deferred to the owner for a decision when comparison sessions enter scope (after the
+freeze review).
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

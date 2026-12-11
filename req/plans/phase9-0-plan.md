@@ -10,9 +10,9 @@
 - **Parent:** [Phase 9 and the upgrade policy][roadmap].
 - **Prerequisite:** Phase 8 publication, verification and development-version updates are
   complete in [the publication report][publication], merged through PR #126.
-- **Next:** [Phase 9.1 WP0][decode]: the owner-reviewed baseline freeze, then the complete
-  no-optimization baseline sessions on the retained pair. Closing 9.0 does not waive WP0's
-  compatibility or measurement gates; model qualification, measurements and WP1 probes
+- **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
+  no-optimization baseline before production changes. The current pair is retained for
+  preparation; final runtime selection, model qualification, measurements and WP1 probes
   remain outstanding.
 
 ## 1. Retained runtime decision
@@ -131,8 +131,8 @@ the baseline freeze, even if upstream appears unchanged.
 
 ## 2b. Second preparatory refresh, 2026-12-11
 
-The unconditional recheck required by §3 ran on 2026-12-11 from clean commit
-`32d5e91e46a69d8015a515e15b3e3d271e1f8d71` (= `origin/main`), tree
+An unconditional pairing recheck, using the §3 procedure, ran on 2026-12-11 from clean
+commit `32d5e91e46a69d8015a515e15b3e3d271e1f8d71` (= `origin/main`), tree
 `f2c79f01bf441f4a7a5e520a5a6fcca959788d66`. The checker completed without warnings.
 Metal **0.32.5** remains the newest wheel; all **21** advertised mlx-c tags were fetched
 and inspected successfully, and none pins that version. The newest tag remains **v0.8.0**,

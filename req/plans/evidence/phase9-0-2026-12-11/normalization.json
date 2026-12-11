@@ -121,12 +121,12 @@
     {
       "path": "runtime-identity.json",
       "original": {
-        "bytes": 6886,
-        "sha256": "5e98c4f2bafe267413c8d1639ba94d5c4cee59eac50769c1f63ee5d9640022fb"
+        "bytes": 6882,
+        "sha256": "7ea3d30884083c098c1d220358cb641d143e8623d76a6e63c076cbc24a1815f8"
       },
       "normalized": {
-        "bytes": 6886,
-        "sha256": "5e98c4f2bafe267413c8d1639ba94d5c4cee59eac50769c1f63ee5d9640022fb"
+        "bytes": 6882,
+        "sha256": "7ea3d30884083c098c1d220358cb641d143e8623d76a6e63c076cbc24a1815f8"
       },
       "note": "Generated directly with normalized paths; no separate raw copy."
     }

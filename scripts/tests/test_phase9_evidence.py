@@ -83,20 +83,27 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('file set mismatch', result.stderr)
 
-    def test_staged_runtime_unchanged_since_2026_12_06(self):
-        """The 2026-12-11 refresh claims its staged native runtime is unchanged
-        from the 2026-12-06 preparatory refresh. That is a cross-directory fact,
-        so unlike the relocated-copy verifier regressions above it reads the real
+    def test_runtime_identity_unchanged_since_2026_12_06(self):
+        """The 2026-12-11 refresh claims its staged native runtime, the java
+        executable, the libjvm and the JDK release file are all byte-identical
+        to the 2026-12-06 capture. That is a cross-directory fact, so unlike
+        the relocated-copy verifier regressions above it reads the real
         committed tree rather than an isolated copy."""
-        def staged(name):
+        def identity(name):
             data = json.loads((REPO / 'req/plans/evidence' / name
                                / 'runtime-identity.json').read_text(encoding='utf-8'))
-            return {entry['path']: entry['sha256'] for entry in data['stagedFiles']}
+            return {
+                'stagedFiles': {entry['path']: entry['sha256']
+                                for entry in data['stagedFiles']},
+                'javaExecutableSha256': data['javaExecutableSha256'],
+                'libjvmSha256': data['libjvm']['sha256'],
+                'jdkReleaseSha256': data['jdkRelease']['sha256'],
+            }
 
-        older = staged('phase9-0-2026-12-06')
-        newer = staged('phase9-0-2026-12-11')
-        self.assertTrue(older, '2026-12-06 staged files present')
-        self.assertEqual(newer, older, 'staged native runtime unchanged since 2026-12-06')
+        older = identity('phase9-0-2026-12-06')
+        newer = identity('phase9-0-2026-12-11')
+        self.assertTrue(older['stagedFiles'], '2026-12-06 staged files present')
+        self.assertEqual(newer, older, 'runtime identity unchanged since 2026-12-06')
 
 
 if __name__ == '__main__':

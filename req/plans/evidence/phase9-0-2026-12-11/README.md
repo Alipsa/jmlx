@@ -1,7 +1,7 @@
 # Phase 9.0 preparatory pairing refresh — 2026-12-11
 
 Observation: retain **mlx-metal 0.32.4 / mlx-c v0.8.0**
-(`a26f2d584a14ec619ae8db9a09be03becd47598a`) as the Phase 9.1 baseline. All 21 tag
+(`a26f2d584a14ec619ae8db9a09be03becd47598a`) for WP0 preparation. All 21 tag
 CMake queries succeeded; none pins the latest wheel, 0.32.5. The newest tag remains
 v0.8.0, which pins 0.32.4. Matching main-branch source is unreleased and is outside
 the tagged-pair selection policy.

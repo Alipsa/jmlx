@@ -2,7 +2,7 @@
   "schema": "jmlx-phase9-runtime-identity-2",
   "capturedAt": "2026-12-11T13:29:06.023263+00:00",
   "repositoryBaseline": "32d5e91e46a69d8015a515e15b3e3d271e1f8d71",
-  "note": "Final-selection identity refresh captured on 2026-12-11 from the clean main tree recorded here; empty status outputs were retained before the build and each native probe, and retained outputs were written after all probes so evidence creation did not dirty the tree. Compiled classes were rebuilt and hashed (java/main scope only, matching the probe classpath). The tiny add ran under each requested environment setting; it does not exercise TF32 arithmetic. Staged native hashes and the JDK identity are unchanged from the 2026-12-06 preparatory refresh.",
+  "note": "Preparatory identity refresh captured on 2026-12-11 from the clean main tree recorded here; empty status outputs were retained before the build and each native probe, and retained outputs were written after all probes so evidence creation did not dirty the tree. Compiled classes were rebuilt and hashed (java/main scope only, matching the probe classpath). The tiny add ran under each requested environment setting; it does not exercise TF32 arithmetic. Staged native hashes and the JDK identity are unchanged from the 2026-12-06 preparatory refresh.",
   "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131\n",
   "hardware": "Apple M5 Max\n137438953472\n",
   "javaExecutable": "<jdk-home>/bin/java",

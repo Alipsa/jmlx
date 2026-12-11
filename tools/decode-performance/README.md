@@ -86,8 +86,9 @@ verifier remain freeze gates. These preparatory statistics cannot qualify a mode
 enable an optimization.
 
 The WP0 qualification captures are complete, verified and accepted: the owner accepted
-the qualification gate on 2026-12-11, within its documented scope (the inherited
-32-token prompt, not 512/2048-prompt or 128-token headline qualification). The six
+step 4's controlled logit/greedy requalification on 2026-12-11, within its documented
+scope (the inherited 32-token prompt, not 512/2048-prompt or 128-token headline
+qualification). The six
 tolerance policies are reviewed and approved, the three text-case checkpoints are the
 locally present Phase 8.2 artifacts (artifact-verified at job build), and the 2026-12-09
 run produced 12 controlled captures (dense/quantized/MoE, both TF32 modes, both

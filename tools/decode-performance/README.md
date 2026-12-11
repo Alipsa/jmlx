@@ -80,10 +80,20 @@ Comparison-worker integration, memory/compilation measurements and the full defa
 verifier remain freeze gates. These preparatory statistics cannot qualify a model or
 enable an optimization.
 
-Before baseline collection, WP0 still needs dense/quantized/MoE qualification under both
-requested precision settings; separate stock divergence records; the remaining metric and
-qualification gates; the slowest-cell pilot; and the unconditional newly dated pairing recheck.
-9.0 remains open. Freeze the final identities, schemas and schedules after those gates,
+The WP0 qualification captures are complete and verified but not yet accepted: the six
+tolerance policies are reviewed and approved, the three text-case checkpoints are the
+locally present Phase 8.2 artifacts (artifact-verified at job build), and the 2026-12-09
+run produced 12 controlled captures (dense/quantized/MoE, both TF32 modes, both
+runtimes) with six offline compare+verify reports, all VERIFIED - fixed logits within
+tolerance, 33/33 fixed argmax rows exact, continuation identity and all 16 greedy tokens
+exact in every case; the quantized case's greedy margin gate is false by design on its
+exact top-2 tie rows, as its approved policy reason records. Stock divergence remains
+the separate inherited Phase 8.2 record. The slowest-cell pilot is recorded and closed
+on owner decision (two attempts; budget review closed without a re-run; the dated scope
+amendment excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope). Owner
+acceptance of the qualification gate, the remaining metric gates, the unconditional
+newly dated pairing recheck and the freeze still stand before baseline collection; 9.0
+remains open. Freeze the final identities, schemas and schedules after those gates,
 then collect all four no-change baseline sessions before WP3. Preparatory plans and
 pilots cannot substitute for acceptance sessions. Reuse compatible historical harness
 code only after preserving or explicitly versioning its measurement boundaries.

@@ -17,10 +17,24 @@
   regression tests plus a native-gated end-to-end protocol test against the tiny fixture
   artifact; their job builder, policy/plan binding, artifact verification, producer
   attestation and exclusive capture writes are covered by those tests. Real qualification
-  remains pending: it still needs a reviewed tolerance policy and the checkpoint
-  downloads.
-  WP0 model qualification, comparison workers, memory/startup metrics, default-decision
-  verification, pilots, WP1 async/compile probes and performance runs remain pending.
+  is captured and verified but not yet accepted: the six tolerance policies are reviewed
+  and approved (PR #139), the three text-case checkpoints are the locally present Phase
+  8.2 artifacts, artifact-verified at job build, and the 2026-12-09 run produced 12
+  controlled captures (dense/quantized/MoE, both TF32 modes, both runtimes) with six
+  offline compare+verify reports, all VERIFIED - fixed logits within tolerance, 33/33
+  fixed argmax rows exact, continuation identity and all 16 greedy tokens exact in every
+  case (measured maxima 0.0 for qwen3-0.6b and qwen3-8b-4bit in both modes; 1.061e-05
+  and 4.609e-03 against the 0.001 and 0.01 tinymistral bounds; the reports live in the
+  operator-local archive under `phase9-1/reports/`). The quantized case's greedy margin
+  gate is false by design on its exact top-2 tie rows, as its approved policy reason
+  records; identity rests on the fixed continuation. Stock divergence remains the
+  separate inherited Phase 8.2 record. The slowest-cell pilot is recorded and closed on
+  owner decision (two attempts; budget review closed without a re-run; the dated scope
+  amendment excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope). Remaining
+  pending: owner acceptance of the qualification gate - whose scope is the inherited
+  32-token prompt, not 512/2048-prompt or 128-token headline qualification - comparison
+  workers, memory/startup metrics, default-decision verification, the step-6
+  unconditional recheck and freeze, WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh and the 2026-12-11

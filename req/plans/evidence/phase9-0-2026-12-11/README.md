@@ -78,8 +78,9 @@ environment; it does not declare the versioned 9.1 environment or workload compl
 
 Committed text copies replace local path prefixes with `<repo>`, `<jdk-home>` and
 `<user-home>`. All text is UTF-8. `normalization.json` pins both original and normalized
-bytes; the dependency report's single line-strip transformation carries its own note. The
-unmodified outputs reside outside the checkout in an operator-local archive:
+bytes; the dependency report's line strip and the reworded runtime-identity.json note field
+each carry their own note. The unmodified outputs reside outside the checkout in an
+operator-local archive:
 
 - `~/jmlx-evidence-archive/phase9-0-2026-12-11/raw/`: original capture bytes.
 

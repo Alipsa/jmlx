@@ -201,6 +201,18 @@ class QualificationEvidenceVerifierTest(unittest.TestCase):
         self.assertIn('FAILED:', result.stderr)
         self.assertIn('policy binding', result.stderr)
 
+    def test_missing_policy_file_rejected(self):
+        """A renamed or deleted policy file must fail with a named FAILED
+        line, not a bare FileNotFoundError traceback (the exit code fails
+        closed either way, but the message must identify the broken link)."""
+        root = self.fresh_copy()
+        (root / QUALIFICATION_POLICIES[0]).unlink()
+        result = self.verify(root, ('-O',))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('FAILED:', result.stderr)
+        self.assertIn('policy file missing', result.stderr)
+        self.assertNotIn('Traceback', result.stderr)
+
     def test_report_manifest_drift_rejected(self):
         """A coordinated edit: change a report's bytes while keeping it valid
         JSON and re-pin its SHA256SUMS entry, so only the archive-manifest

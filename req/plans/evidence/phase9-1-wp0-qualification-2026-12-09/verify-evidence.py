@@ -71,6 +71,7 @@ def verify():
         evidence = report['evidence_sha256']
         policy = repo_path('tools/decode-performance/policies/'
                            + case + suffix + '.json')
+        check(policy.is_file(), f'policy file missing: {name}')
         check(digest(policy) == evidence['policy'], f'policy binding: {name}')
         for runtime in ('java', 'python'):
             capture = f'captures/{case}{suffix}-{runtime}.json'

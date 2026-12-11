@@ -14,9 +14,15 @@ python3 req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/verify-evidence
 # -> VERIFIED phase9-1-wp0-qualification-2026-12-09 evidence
 ```
 
-The verifier checks this directory's exact file set and every SHA-256 digest
-(it is `-O`/`PYTHONOPTIMIZE` safe). `SHA256SUMS` covers every file here except
-itself, following the Phase 9.0 evidence convention.
+The verifier checks this directory's exact file set (nested files included) and every
+SHA-256 digest, and cross-checks each report against the archive manifest and the
+committed policy files: each report's digest equals its `reports/` manifest entry, its
+`evidence_sha256.policy` equals the SHA-256 of the committed policy file it qualified
+against, and its `evidence_sha256.java`/`evidence_sha256.python` equal the archive
+manifest's `captures/` entries. It is `-O`/`PYTHONOPTIMIZE` safe. `SHA256SUMS` covers
+every file here except itself, following the Phase 9.0 evidence convention. A later
+edit to `tools/decode-performance/policies/*.json` fails verification by design: a
+policy change requires a new capture run and a new dated evidence directory.
 
 ## Contents
 

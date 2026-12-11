@@ -247,7 +247,8 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
 5. Prepare the block order, direct Java-to-Java statistic and finite time limits in §6/§7
    in the new schema. Pilot the slowest cell to validate the device-hour envelope below,
    without counting that pilot as a complete acceptance session. If the envelope is too
-   small, amend the budget before full execution; do not shorten the accepted workload.
+   small, amend the budget before full execution; do not shorten the accepted workload
+   (see § Scope amendment — 2026-12-09).
 6. **Immediately before the baseline freeze**, rerun the dependency and pairing checks
    unconditionally and retain a newly dated record. Close 9.0 only under its §3 decision
    rule: successful no-newer-pair resolution selects the retained pair; a newer pair
@@ -575,10 +576,10 @@ evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget and
 stays resident for the entire run, which does not hold under omlx-resident host
 conditions. This matches the Phase 8.2 precedent for the cell (controlled 4bit/2048
 closed `incomplete`/`unstable`; open item wp3[2] required a dated owner scope amendment).
-Step 5's "do not shorten the accepted workload" rule is thereby overridden for this cell
-only: the remedy is scope exclusion, not workload shortening, and the accepted workload
-of every in-scope cell is unchanged. Attempt 1 (environmental SIGKILL under host memory
-pressure) is retained in the archive as a failed attempt.
+Step 5's "do not shorten the accepted workload" rule does not apply to this cell: the
+remedy is scope exclusion, not workload shortening, and the rule continues to protect the
+accepted workload of every in-scope cell, unchanged. Attempt 1 (environmental SIGKILL
+under host memory pressure) is retained in the archive as a failed attempt.
 
 **What this amendment does not do.** No frozen artifact is modified: the protocol, the
 workload manifest (`tools/decode-baseline/workloads.json`, SHA-256 `e8c77301…`, which
@@ -597,10 +598,10 @@ baseline session job sets simply do not include `qwen3-8b-4bit/2048` jobs. No la
 protocol or manifest change is required or permitted for this decision. Budget impact:
 the baseline linear planning estimate (~19 device-hours for four sessions over nine
 cells) scales to roughly ~17 device-hours at eight cells; the 160 device-hour total
-ceiling and the per-session allowances (48 device-hours baseline) are unchanged. These
-are planning estimates, not promises. The envelope itself is not yet validated for the
-eight in-scope cells (the only pilot covered the excluded cell and timed out); that open
-item is recorded with the WP0 remaining gates.
+ceiling and the baseline allowance (48 device-hours for the four sessions) are
+unchanged. These are planning estimates, not promises. The envelope itself is not yet
+validated for the eight in-scope cells (the only pilot covered the excluded cell and
+timed out); that open item is recorded with the WP0 remaining gates.
 
 **Flagged, not decided here.** The same cold-cache arithmetic applies to the five-worker
 comparison blocks (3,600 s worker limit: cold ~7,200 s > 3,600 s). Whether the exclusion

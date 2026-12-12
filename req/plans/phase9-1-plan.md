@@ -594,9 +594,10 @@ blocks × 2 arms = 96 workers (not 108). Comparison-session scope is not decided
 2026-12-09) ran the full launcher → wrapper → worker → budget stack and produced a clean
 instrumented timeout: worker-000 exhausted the frozen 1,800 s worker wall-clock budget
 after 7 of 26 requests (`io_affected: true`). Request [0] (warm page cache) ran 21.5 s;
-requests [1]–[6] ran ~277–299 s each as the 4.3 GB mmap'd checkpoint's page cache was
-evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget and ~6× the
-14,400 s cell budget — the cell fits the frozen budgets only if the checkpoint page cache
+requests [1]–[6] ran ~277–299 s each as the 4.6 GB (4.3 GiB) mmap'd checkpoint's page
+cache was evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget
+and ~6× the 14,400 s cell budget — the cell fits the frozen budgets only if the
+checkpoint page cache
 stays resident for the entire run, which does not hold under omlx-resident host
 conditions. This matches the Phase 8.2 precedent for the cell (controlled 4bit/2048
 closed `incomplete`/`unstable`; open item wp3[2] required a dated owner scope amendment).
@@ -738,9 +739,10 @@ stress target.
 
 **Run.** The pilot ran the established preparatory stack (capture worktree clean at
 the policy-bound `6318c298`, classpath regenerated, pre-launch headroom checked:
-system memory ~50% free at the pre-launch check; during the run, memory free read
-54% at session start and 40–47% in every reading thereafter, across the 24
-per-worker host snapshots) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
+system memory free 50% at the pre-launch operator check (`memory_pressure -Q`);
+during the run, memory free read 54% at session start (the launcher's first host
+snapshot) and 40–47% in every reading thereafter, across the 24 per-worker host
+snapshots) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
 `pilot_cell: qwen3-8b-4bit/512`. Launcher exit 0 (transport-complete), elapsed
 828.9 s. All 12 workers (6 blocks × B/P arms) finished `status: ok` with 26/26
 requests each and `io_affected: false` on every request; the io-thrashing regime of
@@ -771,21 +773,36 @@ TF32=0 sessions still run under the same frozen budgets with the headroom
 criterion, so an unexpected slowdown would surface as a budget failure, not a
 silent overrun.
 
-**Pre-launch headroom criterion (established here; round-5 corrected).** No prior
+**Pre-launch headroom criterion (established here; rounds 5–6 corrected).** No prior
 record defined a pass/fail check — the launcher records memory state in per-worker
 host snapshots but never gates or floors on them; the practice since the
 2026-12-09 attempts is now defined in two parts, because the verified readings
 separate cleanly into launch and in-run readings. **Launch gate: system memory
-free ≥ 50% once, before launching any multi-worker session** — not per worker
-within a session (the later workers' host-before snapshots are in-run readings).
-The pilot read 54% at session start; the 2026-12-09 attempt 1 launched at 27% and
-was killed by the OS, so the gate would have blocked it. **In-run floor: every
-per-worker host snapshot must read ≥ 40%** — the pilot's every reading after the
-session start was 40–47%, so the floor matches the condition the envelope was
-validated under; the launcher records the snapshots but cannot enforce the floor,
-so the operator reviews every snapshot after each session, and any reading below
-40% is a breach of the validated condition: record it, and the session's
-feasibility conclusion is marked condition-breached for the owner to weigh.
+free ≥ 50% once, before launching any multi-worker session.** The gate reading is
+the `/usr/bin/memory_pressure -Q` line "System-wide memory free percentage" taken
+immediately before launch — the same command and line the launcher's per-worker
+host snapshots record — and the operator records that exact value in the session's
+archive notes; the launcher's first host-before snapshot is the machine-recorded
+confirmation, archived with the session. The gate applies once per session, not
+per worker (the later workers' host-before snapshots are in-run readings). The
+pilot's readings: the operator's immediately-pre-launch check read exactly 50%
+(clears the gate at the boundary), and the launcher's first host snapshot read 54%
+at session start; the 2026-12-09 attempt 1 launched at 27% and was killed by the
+OS, so the gate would have blocked it. **In-run floor: every per-worker host
+snapshot must read ≥ 40%, checked during the session, not only after it.** The
+pilot's every reading after the session start was 40–47%, so the floor matches
+the condition the envelope was validated under. The launcher records the
+snapshots but cannot enforce the floor, and each worker writes its host snapshots
+as it finishes, so the operator reviews the floor **after each cell boundary**
+(and again after the session): a baseline session can run up to 43,200 s with 96
+workers across 8 cells, and a breach found only at the end would spend up to ~12
+device-hours on a run then marked condition-breached. A reading below 40% is a
+breach of the validated condition and **stops the session** — the operator
+terminates the run, the partial evidence and charged elapsed time are recorded
+as-is, the breach and the readings go into the session's archive notes, the
+session's feasibility conclusion is marked condition-breached, and the owner
+decides any re-run. There is no tolerance band — the floor is the validated
+condition itself; only the owner may grant a dated exception.
 **Known limit, stated honestly:** the launch gate does not catch the 2026-12-09
 attempt 2 — it launched at 53% free and still thrashed (24% after its worker),
 because that failure came from the cell's memory footprint (the 4.6 GB

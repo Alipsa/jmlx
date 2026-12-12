@@ -111,8 +111,10 @@ owner-directed slowest-cell pilot of 2026-12-12 (`qwen3-8b-4bit/512`: 12/12 work
 complete within the frozen budgets at precision 1, no io_affected occurrence;
 recorded in `req/plans/phase9-1-plan.md` § "Envelope pilot — 2026-12-12", which
 also states the TF32=0 extrapolation and defines the memory-headroom criterion: a
-≥ 50% launch gate plus a 40% in-run floor reviewed from every per-worker host
-snapshot). The comparison-session scope decision the amendment flags, the remaining
+≥ 50% launch gate (`memory_pressure -Q` immediately before launch, recorded in the
+session's notes) plus a 40% in-run floor checked at every cell boundary and after
+the session, with a breach stopping the session). The comparison-session scope
+decision the amendment flags, the remaining
 metric gates, the freeze review and the freeze still stand before baseline
 collection; the unconditional newly dated pairing recheck ran on 2026-12-11 and
 stands as a pre-freeze recheck candidate (9.0 remains open; the freeze change

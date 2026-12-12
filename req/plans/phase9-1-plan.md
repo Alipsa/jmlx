@@ -657,7 +657,7 @@ diverge) — which was open at the time and is decided by the stock-record inher
 decision below (2026-12-12). It does not validate the device-hour envelope for the
 eight in-scope cells (step 5); the owner directed piloting the slowest in-scope cell
 on 2026-12-12, the pilot completed the same day, and its record (validated at
-precision 1, with the TF32=0 extrapolation and the launch criterion stated) is the
+precision 1, with the TF32=0 extrapolation and the headroom criterion stated) is the
 envelope-pilot section below. It does not decide the comparison-session scope
 question the scope amendment above flags. And it does not by itself make any model
 baseline-eligible: the four baseline sessions still come after the step-6
@@ -738,8 +738,9 @@ stress target.
 
 **Run.** The pilot ran the established preparatory stack (capture worktree clean at
 the policy-bound `6318c298`, classpath regenerated, pre-launch headroom checked:
-system memory ~50% free; memory free stayed 40–54% across the run's 24 per-worker
-host snapshots) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
+system memory ~50% free at the pre-launch check; during the run, memory free read
+54% at session start and 40–47% in every reading thereafter, across the 24
+per-worker host snapshots) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
 `pilot_cell: qwen3-8b-4bit/512`. Launcher exit 0 (transport-complete), elapsed
 828.9 s. All 12 workers (6 blocks × B/P arms) finished `status: ok` with 26/26
 requests each and `io_affected: false` on every request; the io-thrashing regime of
@@ -760,26 +761,40 @@ budget history head `7ef9f752…` (full values in the archive record).
 pilot ran, the device-hour envelope is validated for the eight in-scope cells: the
 full-budget worker path completes on the slowest in-scope cell with ~16× headroom
 on the measured worst worker, and the frozen budgets need no amendment (worker
-1,800 s / cell 14,400 s / session 43,200 s). Precision 2 (`MLX_ENABLE_TF32=0`) is
+1,800 s / cell 14,400 s / session 43,200 s). Precision 0 (`MLX_ENABLE_TF32=0`) is
 extrapolated, not measured: no in-scope cell has any TF32=0 timing (the 8.2 timing
 runs were TF32=1 only), and the baseline includes two TF32=0 sessions. The owner's
 reasoning for the low risk: the slowest float cell in 8.2 had a worker wall of at
 most about 42 s (owner statement), far under any budget, and TF32 plausibly
 matters little for a 4-bit cell — explicitly an inference, not a measurement. The
-TF32=0 sessions still run under the same frozen budgets with the pre-launch check,
-so an unexpected slowdown would surface as a budget failure, not a silent overrun.
+TF32=0 sessions still run under the same frozen budgets with the headroom
+criterion, so an unexpected slowdown would surface as a budget failure, not a
+silent overrun.
 
-**Pre-launch headroom criterion (established here).** No prior record defined a
-pass/fail launch check — the launcher records memory state in per-worker host
-snapshots but never gates on it; the practice since the 2026-12-09 attempts is now
-defined: before launching any multi-worker session, **system memory free ≥ 40%**,
-the pilot's measured minimum across its 24 host snapshots (evidence bracket: 6%
-free → OS-killed, 24% → weights thrashed from disk, 40–54% → passed; the owner's
-review cited 41% as the minimum, the snapshots show 40%, and this record uses the
-measured value). On failure: do not launch; wait for pressure to ease and
-re-check; if it does not recover, abort and record the attempt and readings in the
-operator-local archive. Stopping the omlx-server is not an agent action — this
-agent session rides on it — so that decision belongs to the owner.
+**Pre-launch headroom criterion (established here; round-5 corrected).** No prior
+record defined a pass/fail check — the launcher records memory state in per-worker
+host snapshots but never gates or floors on them; the practice since the
+2026-12-09 attempts is now defined in two parts, because the verified readings
+separate cleanly into launch and in-run readings. **Launch gate: system memory
+free ≥ 50% once, before launching any multi-worker session** — not per worker
+within a session (the later workers' host-before snapshots are in-run readings).
+The pilot read 54% at session start; the 2026-12-09 attempt 1 launched at 27% and
+was killed by the OS, so the gate would have blocked it. **In-run floor: every
+per-worker host snapshot must read ≥ 40%** — the pilot's every reading after the
+session start was 40–47%, so the floor matches the condition the envelope was
+validated under; the launcher records the snapshots but cannot enforce the floor,
+so the operator reviews every snapshot after each session, and any reading below
+40% is a breach of the validated condition: record it, and the session's
+feasibility conclusion is marked condition-breached for the owner to weigh.
+**Known limit, stated honestly:** the launch gate does not catch the 2026-12-09
+attempt 2 — it launched at 53% free and still thrashed (24% after its worker),
+because that failure came from the cell's memory footprint (the 4.6 GB
+checkpoint's page cache at /2048), not from launch headroom; the in-run review is
+what surfaces that regime. On a launch-gate failure: do not launch; wait for
+pressure to ease and re-check; if it does not recover, abort and record the
+attempt and the readings in the operator-local archive. Stopping the omlx-server
+is not an agent action — this agent session rides on it — so that decision
+belongs to the owner.
 
 **What this does not do.** The pilot is not an acceptance session and cannot
 substitute for the four step-7 baseline sessions. No frozen artifact changed — the

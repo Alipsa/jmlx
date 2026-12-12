@@ -39,18 +39,18 @@
   in the operator-local archive under `~/jmlx-evidence-archive/phase9-1/`. The quantized
   case's greedy margin gate is false by design on its exact top-2 tie rows, as its
   approved policy reason records; identity rests on the fixed continuation. Stock
-  divergence remains the separate inherited Phase 8.2 record, with no owner decision yet
-  that it satisfies step 4. The slowest-cell pilot is recorded and closed on owner
-  decision (two attempts; budget review closed without a re-run); the dated scope
-  amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope.
-  Remaining pending: the owner decision whether the inherited Phase 8.2 stock-divergence
-  record satisfies step 4's separate stock record (it has stock 4bit/2048 blocked and
-  five of nine stock cells diverging); device-hour envelope validation for the eight
-  in-scope cells (the only pilot covered the now-excluded cell and timed out; either
-  pilot the slowest in-scope cell or record an owner decision that the 4bit/2048 pilot
-  plus the ~17-device-hour linear estimate is enough); the comparison-session scope
-  decision the amendment below flags (whether the 4bit/2048 exclusion extends to
-  comparison sessions); comparison workers, memory/startup metrics, default-decision
+  divergence is the separate inherited Phase 8.2 record, accepted as step 4's stock
+  record by the dated owner decision below (2026-12-12, scoped: a fresh stock
+  capture is a precondition for any later stock comparison, not for the freeze). The
+  slowest-cell pilot is recorded and closed on owner decision (two attempts; budget
+  review closed without a re-run); the device-hour envelope validation for the eight
+  in-scope cells is recorded and closed on the owner-directed slowest-cell pilot of
+  2026-12-12 (qwen3-8b-4bit/512: 12/12 workers complete within the frozen budgets
+  at precision 1 with no io_affected occurrence; the decision record is below); the
+  dated scope amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell
+  baseline scope. Remaining pending: the comparison-session scope decision
+  the amendment below flags (whether the 4bit/2048 exclusion extends to comparison
+  sessions); comparison workers, memory/startup metrics, default-decision
   verification, the freeze review and the freeze (the step-6 unconditional recheck is
   recorded as a pre-freeze recheck candidate; the freeze change carries its own fresh
   step-6 recheck — the §3 pairing procedure plus the runtime/environment identity
@@ -594,10 +594,10 @@ blocks × 2 arms = 96 workers (not 108). Comparison-session scope is not decided
 2026-12-09) ran the full launcher → wrapper → worker → budget stack and produced a clean
 instrumented timeout: worker-000 exhausted the frozen 1,800 s worker wall-clock budget
 after 7 of 26 requests (`io_affected: true`). Request [0] (warm page cache) ran 21.5 s;
-requests [1]–[6] ran ~277–299 s each as the 4.3 GB mmap'd checkpoint's page cache was
-evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget and ~6× the
-14,400 s cell budget — the cell fits the frozen budgets only if the checkpoint page cache
-stays resident for the entire run, which does not hold under omlx-resident host
+requests [1]–[6] ran ~277–299 s each as the 4.6 GB (4.3 GiB) mmap'd checkpoint's page
+cache was evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget
+and ~6× the 14,400 s cell budget — the cell fits the frozen budgets only if the checkpoint
+page cache stays resident for the entire run, which does not hold under omlx-resident host
 conditions. This matches the Phase 8.2 precedent for the cell (controlled 4bit/2048
 closed `incomplete`/`unstable`; open item wp3[2] required a dated owner scope amendment).
 Step 5's "do not shorten the accepted workload" rule does not apply to this cell: the
@@ -653,12 +653,15 @@ rows (greedy rows 6 and 10), as its approved policy reason records.
 qualification or the 128-token headline contract. It does not decide the separate
 step-4 stock-record question — whether the inherited Phase 8.2 stock-divergence record
 satisfies it (stock `qwen3-8b-4bit/2048` is blocked and five of nine stock cells
-diverge) — which remains an open owner decision. It does not validate the device-hour
-envelope for the eight in-scope cells (step 5); that owner decision is also open. It
-does not decide the comparison-session scope question the scope amendment above flags.
-And it does not by itself make any model baseline-eligible: the four baseline sessions
-still come after the step-6 unconditional recheck, the freeze review and the freeze, at
-the eight-cell scope.
+diverge) — which was open at the time and is decided by the stock-record inheritance
+decision below (2026-12-12). It does not validate the device-hour envelope for the
+eight in-scope cells (step 5); the owner directed piloting the slowest in-scope cell
+on 2026-12-12, the pilot completed the same day, and its record (validated at
+precision 1, with the TF32=0 extrapolation and the headroom criterion stated) is the
+envelope-pilot section below. It does not decide the comparison-session scope
+question the scope amendment above flags. And it does not by itself make any model
+baseline-eligible: the four baseline sessions still come after the step-6
+unconditional recheck, the freeze review and the freeze, at the eight-cell scope.
 
 **Evidence.** The six comparison reports, the policy digests and the archive's 30-entry
 capture/job/report digest manifest are committed under
@@ -667,6 +670,168 @@ capture/job/report digest manifest are committed under
 `~/jmlx-evidence-archive/phase9-1/`. The reports' `qualification_status: pending` and
 `baseline_eligible: false` fields are hardcoded tool constants; the acceptance lives in
 this record, not in regenerated reports.
+
+## Stock-record inheritance — 2026-12-12: accept the inherited Phase 8.2 stock record (scoped)
+
+Dated owner decision. The decision of record is the operator-local
+`~/jmlx-evidence-archive/phase9-1/stock-record-inheritance-2026-12-12.md`; this
+section is the repository-side record.
+
+**Decision.** The owner accepts the inherited Phase 8.2 stock-divergence record as
+step 4's separate stock record, scoped: a fresh stock capture is a precondition for
+any later comparison that uses stock `mlx_lm` as the reference (including §6's
+separately named production-pipeline comparison if its Python side is the stock
+loop), not for the freeze. At that point the 8.2 deferral applies directly:
+investigate the divergence first, then capture fresh stock IDs on the frozen identity
+in both TF32 modes.
+
+**Basis.** Stock is not part of what gets frozen or measured — the baseline arms are
+controlled B/P, and the qualification tool refuses stock captures outright; step 4's
+stock record only keeps stock timing from being presented as a matched comparison,
+which the 8.2 record already does (all five divergent stock ratios stay rejected).
+The 2026-11-14 8.2 deferral is tied to a matched-stock performance claim, which the
+baseline makes none of. The owner compared the 8.2 stock run's commit (`cc0c603`)
+with main; the agent re-verified the claims with `git diff` on 2026-12-12:
+`jmlx-core`/`jmlx-ffi`/`jmlx-tokenizer` main sources are byte-identical; in
+`jmlx-models` only 12 Phase 8.3 scheduler/adapter/embedding files changed and
+`DecoderModel.generate` — the path the stock adapter calls — did not;
+`BaselineAdapters.java` and `BaselineWorker.java` are unchanged; the Python worker
+sources stay frozen/pinned and the step-6 record re-verified the same 202 `mlx_lm`
+source digests. The divergence is a real two-loop difference, not noise (0/120
+identical IDs in the same five cells, the other four exact), fitting the documented
+`mlx_lm` structural differences; the blocked stock 4bit/2048 cell had identical
+greedy IDs (only its timing attribution is blocked) and is outside the 8-cell scope
+anyway.
+
+**Gaps this decision states explicitly.** (1) TF32=0 was never recorded for stock —
+the 8.2 stock run recorded only `MLX_ENABLE_TF32=1`; step 4's "both TF32 modes" is
+read as covering the controlled check, not the inherited stock record. (2) The native
+library bytes may differ: the 8.2 stock reports record no native hashes, and
+`bootstrap-native.sh` gained compile flags after `cc0c603` (the flag-level change is
+confirmed; the byte difference is an inference, not a measurement — a behavioural
+change is unlikely but unverified, and the 9.0 records only prove the staged files
+unchanged since 2026-12-06). (3) The host moved from macOS 27.2.0 to 27.2.1.
+
+**What this decision does not do.** No frozen artifact changes: worker sources,
+protocol, workloads.json (`e8c77301…`), the six policies, budgets and native pins are
+untouched. The 2026-12-11 qualification acceptance is unchanged; this closes only the
+separate stock-record question. The freeze path is unchanged: the owner's freeze
+review, the freeze change's own fresh step-6 recheck (§3 pairing procedure plus the
+runtime/environment identity refresh), then the four baseline sessions at the 8-cell
+scope. No stock cell is promoted to a passing gate or a matched comparison; the
+blocked stock 4bit/2048 cell stays blocked.
+
+## Envelope pilot — 2026-12-12: the slowest in-scope cell validates the device-hour envelope at precision 1 (step 5)
+
+Dated owner decision and same-day pilot run. The decision of record is the
+operator-local `~/jmlx-evidence-archive/phase9-1/step5-envelope-pilot-2026-12-12.md`;
+this section is the repository-side record.
+
+**Decision.** The owner directed piloting the slowest in-scope cell (rather than
+accepting the 4bit/2048 pilot plus the ~17-device-hour linear estimate) to validate
+the device-hour envelope for the eight in-scope cells. Per the Phase 8.2 controlled
+summary the slowest in-scope cell is `qwen3-8b-4bit/512` — the only unstable
+in-scope cell (Java full-generation p10 1.79 s / p90 6.05 s per request; every
+other in-scope cell ran 3–10× faster) — and it shares the checkpoint whose page
+cache could not stay resident at the excluded /2048, making it the correct envelope
+stress target.
+
+**Run.** The pilot ran the established preparatory stack (capture worktree clean at
+the policy-bound `6318c298`, classpath regenerated, pre-launch headroom checked:
+system memory free 50% at the pre-launch operator check (`memory_pressure -Q`);
+during the run, memory free read 54% at session start (the launcher's first host
+snapshot) and 40–47% in every reading thereafter, across the 24 per-worker host
+snapshots) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
+`pilot_cell: qwen3-8b-4bit/512`. Launcher exit 0 (transport-complete), elapsed
+828.9 s. All 12 workers (6 blocks × B/P arms) finished `status: ok` with 26/26
+requests each and `io_affected: false` on every request; the io-thrashing regime of
+the excluded cell did not reproduce. Worst worker (block 1 B arm, cold page cache):
+measured requests 3.04–6.04 s; its measured wall-clock, priming included, was
+111.0 s — 6.2% of the frozen 1,800 s worker budget (~16× headroom; the session
+report's 111.9 s adds the transport wrapper). A conservative bound only: scaling
+the worst single request across all 26 gives ≈157 s ≈ 8.7% (~11×); its near-
+equality with the 8.2 p90 (6.05 s) is coincidence, not corroboration (one request
+maximum vs a p90 over 11 pair medians). Later blocks settled faster (B arm
+~1.8–1.9 s, P arm ~1.5–1.6 s per measured request) as the page cache warmed across
+the session — descriptive only; the pilot produces no ratio or baseline claim. The
+pilot charged 828.9 s to `shared_other` (ledger: 3 finished entries, 0 open).
+Digest anchors: session report SHA-256 `63089d3e…`, plan digest `10a620b0…`,
+budget history head `7ef9f752…` (full values in the archive record).
+
+**Envelope verdict.** At precision 1 (`MLX_ENABLE_TF32=1`), the precision this
+pilot ran, the device-hour envelope is validated for the eight in-scope cells: the
+full-budget worker path completes on the slowest in-scope cell with ~16× headroom
+on the measured worst worker, and the frozen budgets need no amendment (worker
+1,800 s / cell 14,400 s / session 43,200 s). Precision 0 (`MLX_ENABLE_TF32=0`) is
+extrapolated, not measured: no in-scope cell has any TF32=0 timing (the 8.2 timing
+runs were TF32=1 only), and the baseline includes two TF32=0 sessions. The owner's
+reasoning for the low risk: the slowest float cell in 8.2 had a worker wall of at
+most about 42 s (owner statement), far under any budget, and TF32 plausibly
+matters little for a 4-bit cell — explicitly an inference, not a measurement. The
+TF32=0 sessions still run under the same frozen budgets with the headroom
+criterion, so an unexpected slowdown would surface as a budget failure, not a
+silent overrun.
+
+**Pre-launch headroom criterion (established here; rounds 5–6 corrected).** No prior
+record defined a pass/fail check — the launcher records memory state in per-worker
+host snapshots but never gates or floors on them; the practice since the
+2026-12-09 attempts is now defined in two parts, because the verified readings
+separate cleanly into launch and in-run readings. **Launch gate: system memory
+free ≥ 50% once, before launching any multi-worker session.** The gate reading is
+the `/usr/bin/memory_pressure -Q` line "System-wide memory free percentage" taken
+immediately before launch — the same command and line the launcher's per-worker
+host snapshots record — and the operator records that exact value in the session's
+archive notes; the launcher's first host-before snapshot is the machine-recorded
+confirmation, archived with the session. The gate applies once per session, not
+per worker (the later workers' host-before snapshots are in-run readings). The
+pilot's readings: the operator's immediately-pre-launch check read exactly 50%
+(clears the gate at the boundary), and the launcher's first host snapshot read 54%
+at session start; the 2026-12-09 attempt 1 launched at 27% and was killed by the
+OS, so the gate would have blocked it. **In-run floor: every per-worker host
+snapshot must read ≥ 40%, checked during the session, not only after it.** The
+pilot's every reading after the session start was 40–47%, so the floor matches
+the condition the envelope was validated under. The launcher records the
+snapshots but cannot enforce the floor, and each worker writes its host snapshots
+as it finishes, so the operator reviews the floor **after each cell boundary**
+(and again after the session) — cell boundaries come from each worker's
+`identity.cell` in the session's `plan.json`: a baseline session can run up to
+43,200 s with 96 workers across 8 cells, and a breach found only at the end
+would spend up to ~12 device-hours on a run then marked condition-breached. A
+reading below 40% is a breach of the validated condition and **stops the
+session**: stop it by sending **SIGINT, SIGTERM or SIGHUP to the launcher
+process — never SIGKILL** (Ctrl-C is SIGINT and stops cleanly; the launcher
+catches these signals, kills and reaps the running worker, and finalizes the
+budget reservation, so only the elapsed time is charged — unless worker
+termination cannot be confirmed within the launcher's 5 s reap window, in which
+case the launcher raises `worker termination unconfirmed; full reservation
+retained`, keeps the full reservation, and the README's recovery rule applies;
+this rare edge is intended launcher behaviour, so the charge statement is not
+unconditional; SIGKILL, or killing a worker directly, leaves the reservation
+unresolved, which blocks every later launch until recovery with reviewed
+termination evidence and accounting reconciliation — see the tools README). The
+partial evidence and charged elapsed time are recorded as-is, the breach and the
+readings go into the session's archive notes, the session's feasibility conclusion
+is marked condition-breached, and the owner decides any re-run. There is no
+tolerance band — the floor is the validated condition itself; only the owner may
+grant a dated exception.
+**Known limit, stated honestly:** the launch gate does not catch the 2026-12-09
+attempt 2 — it launched at 53% free and still thrashed (24% after its worker),
+because that failure came from the cell's memory footprint (the 4.6 GB
+checkpoint's page cache at /2048), not from launch headroom; the in-run review is
+what surfaces that regime. On a launch-gate failure: do not launch; wait for
+pressure to ease and re-check; if it does not recover, abort and record the
+attempt and the readings in the operator-local archive. Stopping the omlx-server
+is not an agent action — this agent session rides on it — so that decision
+belongs to the owner.
+
+**What this does not do.** The pilot is not an acceptance session and cannot
+substitute for the four step-7 baseline sessions. No frozen artifact changed — the
+budgets were validated, not amended. The stock-record decision above and the
+qualification acceptance are unchanged. The comparison-session scope question stays
+deferred to the owner after the freeze review. Remaining before the freeze: the
+owner's freeze review and the freeze change's own fresh step-6 recheck (§3 pairing
+procedure plus the runtime/environment identity refresh); then the four baseline
+sessions at the 8-cell scope.
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

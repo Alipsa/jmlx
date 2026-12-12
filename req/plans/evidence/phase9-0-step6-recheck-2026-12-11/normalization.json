@@ -124,10 +124,10 @@
         "sha256": "7626a10230770699dbc3a84d2ab3d758a95e06243e01f41002a7acac8f29ce82"
       },
       "normalized": {
-        "bytes": 7303,
-        "sha256": "7626a10230770699dbc3a84d2ab3d758a95e06243e01f41002a7acac8f29ce82"
+        "bytes": 7589,
+        "sha256": "7aef7c621f148221d51aea421e155bd82b31c8d5315fc512afd37792298a602e"
       },
-      "note": "Generated directly with normalized paths; no separate raw copy."
+      "note": "Generated directly with normalized paths; no separate raw copy. The original pins the generated pre-revision bytes. Review round 1 (2026-12-12) corrected the two probe command fields to the executed archive staging path - a documented content correction, not a path transformation; the pre-revision bytes remain in the PR's git history."
     }
   ]
 }

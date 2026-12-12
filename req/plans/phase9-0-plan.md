@@ -1,24 +1,30 @@
 # Phase 9.0 — Runtime baseline decision
 
-- **Status:** 9.0 is **complete** on the retained pair (mlx-metal 0.32.4 / mlx-c v0.8.0).
-  The 2026-12-11 step-6 closing recheck ([record][step6-recheck]) reran §3's procedure
+- **Status:** 9.0 remains **open** on the retained pair (mlx-metal 0.32.4 / mlx-c
+  v0.8.0). The 2026-12-11 step-6 recheck ([record][step6-recheck]) reran §3's procedure
   unconditionally and freshly dated from clean commit `e49e23c` (= `origin/main`):
   resolution succeeded, all 21 advertised mlx-c tags were fetched and inspected
   successfully, none pins the newest wheel (0.32.5), and the newest tag remains v0.8.0,
-  which pins 0.32.4. Under §3's first rule this record selects the retained pair and
-  completes 9.0; that does not waive WP0's compatibility or measurement gates. The Phase
-  9.1 WP0 baseline freeze (schema, metrics, schedules and environment) follows the owner's
-  freeze review of the record, and the complete no-optimization baseline sessions follow
-  the freeze. The 2026-12-05 initial query, the 2026-12-06 preparatory refresh (PR #130)
-  and the first 2026-12-11 refresh ([record][refresh-2026-12-11]) were earlier
-  observations; this is the closing check they anticipated. The initial plan merged in
-  PR #127 and its checker prerequisite in PR #129.
+  which pins 0.32.4. Because the WP0 gates that precede the freeze are still open
+  (including the stock-record inheritance decision and the device-hour envelope
+  validation) and §3 places the closing check immediately before the freeze, the record
+  stands as a **pre-freeze recheck candidate** — a successful, freshly dated observation
+  of §3's procedure that does not close 9.0 by itself. The freeze change must carry its
+  own fresh §3 recheck (the dependency checker, `git ls-remote --tags` with every tag's
+  CMakeLists.txt fetched at its peeled commit, and the PyPI wheel query — roughly a
+  minute plus the tag fetches), retaining a newly dated record; if that fresh recheck
+  shows no newer tagged pair, 9.0 completes at the freeze under §3's first rule, and if
+  it shows one, the full §3 resolution runs before any freeze. The 2026-12-05 initial
+  query, the 2026-12-06 preparatory refresh (PR #130) and the first 2026-12-11 refresh
+  ([record][refresh-2026-12-11]) remain earlier preparatory observations. The initial
+  plan merged in PR #127 and its checker prerequisite in PR #129.
 - **Parent:** [Phase 9 and the upgrade policy][roadmap].
 - **Prerequisite:** Phase 8 publication, verification and development-version updates are
   complete in [the publication report][publication], merged through PR #126.
 - **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
-  no-optimization baseline before production changes. Runtime selection is final on the
-  retained pair; the owner's freeze review and the baseline freeze, the complete
+  no-optimization baseline before production changes. The runtime selection stands on the
+  retained pair with a recorded pre-freeze recheck candidate; the owner's freeze review,
+  the fresh closing recheck the freeze change carries, the baseline freeze, the complete
   no-optimization baseline sessions, measurements and WP1 probes remain outstanding.
 
 ## 1. Retained runtime decision
@@ -173,9 +179,9 @@ freeze; the complete no-optimization baseline sessions follow the freeze under [
 9.1 plan][decode]. No pin, generated binding, oracle fixture, release tag or published
 artifact changed.
 
-## 2c. Step-6 closing recheck, 2026-12-11
+## 2c. Step-6 recheck (pre-freeze candidate), 2026-12-11
 
-The Phase 9.1 WP0 step-6 unconditional closing recheck ran on 2026-12-11 from clean
+The Phase 9.1 WP0 step-6 unconditional recheck ran on 2026-12-11 from clean
 commit `e49e23c2652d378b61b28b1527edb3d22940c365` (= `origin/main`), tree
 `327e2ea8141c6278b4f9241fc18b6c8a4015560d`, using the §3 procedure. The dependency
 checker completed with exit 0 and without warnings. Metal **0.32.5** remains the newest
@@ -186,9 +192,12 @@ none pins that version. The newest tag remains **v0.8.0**, peeled to
 tagged-pair policy. The query window ran 22:18:05Z–22:18:53Z; the identity capture
 completed 22:20:20Z.
 
-Resolution succeeded and no newer tagged pair exists, so under §3's first rule this
-record selects the retained pair and **completes 9.0**. The runtime/environment identity
-was refreshed for that final selection: the staged native hashes, the java executable,
+Resolution succeeded and no newer tagged pair exists, so the record stands as the
+**pre-freeze recheck candidate** for the retained pair: §3 places the closing check
+immediately before the freeze, and the WP0 gates that precede the freeze (including the
+stock-record inheritance decision and the device-hour envelope validation) remain open,
+so this record does not close 9.0 by itself. The runtime/environment identity was
+refreshed for the retained selection: the staged native hashes, the java executable,
 the libjvm and the JDK release file are byte-identical to the 2026-12-06 and the first
 2026-12-11 captures (macOS **27.2.1 / 26B131**, Apple M5 Max / 128 GiB, **Java
 25.0.4.1**, Eclipse Adoptium); **953** rebuilt class files were hashed; fresh Java
@@ -199,13 +208,16 @@ environment passed `tools/decode-baseline/verify.sh` (**202** mlx_lm source dige
 GPU selected). The complete record, its offline verifier and the reproduction commands
 are under [req/plans/evidence/phase9-0-step6-recheck-2026-12-11/][step6-recheck].
 
-This completion does not waive WP0's compatibility or measurement gates, and it does not
-freeze anything by itself: the baseline freeze — schema, metrics, schedules and
-environment — follows the owner's freeze review of this record, then the complete
-no-optimization baseline sessions under [the Phase 9.1 plan][decode]. If the owner's
-freeze review stretches far enough that this recheck is no longer immediately before the
-freeze, §3 requires rerunning it; the record's timestamps make any staleness visible. No
-pin, generated binding, oracle fixture, release tag or published artifact changed.
+This candidate does not waive WP0's compatibility or measurement gates, and it does not
+close 9.0 or freeze anything by itself: the freeze change must carry its own fresh §3
+recheck (the dependency checker, `git ls-remote --tags` with every tag's CMakeLists.txt
+fetched at its peeled commit, and the PyPI wheel query) and retain a newly dated record.
+If that fresh recheck shows no newer tagged pair, 9.0 completes at the freeze under §3's
+first rule; if it shows one, the full §3 resolution runs before any freeze. The baseline
+freeze — schema, metrics, schedules and environment — follows the owner's freeze review
+of this record together with that fresh recheck, then the complete no-optimization
+baseline sessions under [the Phase 9.1 plan][decode]. No pin, generated binding, oracle
+fixture, release tag or published artifact changed.
 
 ## 3. Gate before 9.1 implementation
 

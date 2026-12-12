@@ -96,12 +96,12 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.assertIn('file set mismatch', result.stderr)
 
     def test_runtime_identity_unchanged_since_2026_12_06(self):
-        """The 2026-12-11 refresh and the step-6 closing recheck each claim
-        their staged native runtime, the java executable, the libjvm and the
-        JDK release file are all byte-identical to the 2026-12-06 capture.
-        That is a cross-directory fact, so unlike the relocated-copy verifier
-        regressions above it reads the real committed tree rather than an
-        isolated copy."""
+        """The 2026-12-11 refresh and the step-6 recheck (pre-freeze
+        candidate) each claim their staged native runtime, the java
+        executable, the libjvm and the JDK release file are all byte-identical
+        to the 2026-12-06 capture. That is a cross-directory fact, so unlike
+        the relocated-copy verifier regressions above it reads the real
+        committed tree rather than an isolated copy."""
         def identity(name):
             data = json.loads((REPO / 'req/plans/evidence' / name
                                / 'runtime-identity.json').read_text(encoding='utf-8'))
@@ -119,7 +119,7 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.assertTrue(older['stagedFiles'], '2026-12-06 staged files present')
         self.assertEqual(middle, older, '2026-12-11 refresh unchanged since 2026-12-06')
         self.assertEqual(newest, older,
-                         'step-6 closing recheck unchanged since 2026-12-06')
+                         'step-6 recheck (pre-freeze candidate) unchanged since 2026-12-06')
 
 
 class QualificationEvidenceVerifierTest(unittest.TestCase):

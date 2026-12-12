@@ -1,5 +1,6 @@
 """Verify this dated evidence offline; Python 3.9+, no native/Python MLX runtime needed."""
 
+from datetime import datetime
 import hashlib
 import json
 from pathlib import Path, PurePosixPath
@@ -80,6 +81,7 @@ def verify():
     check(query['mlxC']['matchingTagsForLatestWheel'] == matches, 'matching tag extraction')
     check(query['decision'] == 'retain-current-tagged-pair' and not matches,
           'retained-pair decision')
+    check(query['purpose'] == 'step-6-closing-recheck', 'record purpose')
     check(text(HERE / 'mlx-c-main-ref.txt').split()[0] == query['mlxC']['main']['commit'],
           'main ref')
     check(re.findall(r'GIT_TAG\s+v([0-9.]+)', text(HERE / 'mlx-c-main-CMakeLists.txt'))
@@ -99,6 +101,15 @@ def verify():
           'shared repository baseline')
     check(runtime['repositoryTree'] == query['repositoryTree'],
           'shared repository tree')
+    dependency = query['dependencyCheck']
+    timeline = [('query start', query['queryStartedAt']),
+                ('dependency start', dependency['startedAt']),
+                ('dependency end', dependency['completedAt']),
+                ('query end', query['queryCompletedAt']),
+                ('runtime capture', runtime['capturedAt'])]
+    for (first_label, first), (second_label, second) in zip(timeline, timeline[1:]):
+        check(datetime.fromisoformat(first) <= datetime.fromisoformat(second),
+              f'capture timeline order: {first_label} after {second_label}')
     for name in runtime['cleanStatusFiles']:
         check((HERE / name).read_bytes() == b'', f'clean status: {name}')
     check(len(runtime['cleanStatusFiles']) == 3, 'all clean status boundaries retained')

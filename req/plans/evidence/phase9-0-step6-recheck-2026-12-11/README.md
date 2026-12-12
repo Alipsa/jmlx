@@ -1,22 +1,27 @@
-# Phase 9.0 step-6 closing recheck — 2026-12-11
+# Phase 9.0 step-6 recheck (pre-freeze candidate) — 2026-12-11
 
 Observation: retain **mlx-metal 0.32.4 / mlx-c v0.8.0**
-(`a26f2d584a14ec619ae8db9a09be03becd47598a`) as the final runtime selection. All 21 tag
-CMake queries succeeded; none pins the latest wheel, 0.32.5. The newest tag remains
+(`a26f2d584a14ec619ae8db9a09be03becd47598a`) as the retained runtime selection. All 21
+tag CMake queries succeeded; none pins the latest wheel, 0.32.5. The newest tag remains
 v0.8.0, which pins 0.32.4. Matching main-branch source (`3a683463…`) is unreleased and
 is outside the tagged-pair selection policy.
 
-**This is the phase9-0-plan.md §3 closing check**, rerun unconditionally and freshly
-dated immediately before the baseline freeze, as Phase 9.1 WP0 step 6 requires. The two
-earlier observations (2026-12-06 and the first 2026-12-11 capture) were preparatory
-refreshes; this record is the closing check they anticipated. Resolution succeeded and
-no newer tagged pair exists, so under §3's first rule this record selects the retained
-pair and completes 9.0. This does not waive WP0's compatibility or measurement gates:
-the baseline freeze (schema, metrics, schedules and environment) follows the owner's
-freeze review of this record, and the complete no-optimization baseline sessions follow
-the freeze under the Phase 9.1 plan. If the owner's freeze review stretches far enough
-that this recheck is no longer "immediately before" the freeze, §3 requires rerunning
-it; the timestamps below make any staleness visible.
+**This record captures the phase9-0-plan.md §3 procedure**, rerun unconditionally and
+freshly dated on 2026-12-11, as Phase 9.1 WP0 step 6 requires. The two earlier
+observations (2026-12-06 and the first 2026-12-11 capture) were preparatory refreshes.
+Resolution succeeded and no newer tagged pair exists, so the record stands as the
+**pre-freeze recheck candidate** for the retained pair: §3 places the closing check
+immediately before the freeze, and the WP0 gates that precede the freeze (including the
+stock-record inheritance decision and the device-hour envelope validation) remain open,
+so this record does not close 9.0 by itself. The freeze change must carry its own fresh
+§3 recheck (the dependency checker, `git ls-remote --tags` with every tag's
+CMakeLists.txt fetched at its peeled commit, and the PyPI wheel query) and retain a
+newly dated record; if that fresh recheck shows no newer tagged pair, 9.0 completes at
+the freeze under §3's first rule. This does not waive WP0's compatibility or
+measurement gates: the baseline freeze (schema, metrics, schedules and environment)
+follows the owner's freeze review of this record together with that fresh recheck, and
+the complete no-optimization baseline sessions follow the freeze under the Phase 9.1
+plan. The timestamps below make the record's age visible.
 
 ## Capture identities and limits
 
@@ -44,9 +49,11 @@ reproducibility.
 
 The probe source was executed from a byte-identical staging copy in the operator-local
 archive, so evidence creation could not dirty the tree between the clean-status
-boundary and the probes. The commands recorded in `runtime-identity.json` name the
-committed evidence-directory copy of the same bytes; the digest pins bind the two
-together.
+boundary and the probes. The commands recorded in `runtime-identity.json` name that
+executed staging path with the operator home normalized (`<user-home>`); the digest
+pins bind the committed evidence-directory copy of the same bytes. Review round 1
+(2026-12-12) corrected these command fields: they originally named the committed
+evidence-directory copy, which did not exist at run time.
 
 The staged native hashes, the java executable hash (`83c9c531…`), the libjvm hash
 (`c0c9cc84…`) and the JDK release hash (`e5e50f3c…`) are byte-identical to the
@@ -92,10 +99,12 @@ environment; it does not declare the versioned 9.1 environment or workload compl
 
 Committed text copies replace local path prefixes with `<repo>`, `<jdk-home>` and
 `<user-home>`. All text is UTF-8. `normalization.json` pins both original and normalized
-bytes; the only file whose committed bytes were transformed for a reason beyond
-path-prefix replacement in the prior records is absent here — the dependency report is
-byte-identical this time. The unmodified outputs reside outside the checkout in an
-operator-local archive:
+bytes. Unlike the prior record, no file needed a transformation beyond path-prefix
+replacement; the dependency report is byte-identical to the raw capture. The generated
+`runtime-identity.json` is the one file whose original and normalized pins differ:
+review round 1 corrected its probe command fields, a content correction recorded in its
+own note. The unmodified outputs reside outside the checkout in an operator-local
+archive:
 
 - `~/jmlx-evidence-archive/phase9-0-step6-recheck-2026-12-11/raw/`: original capture
   bytes, the capture scripts and the timestamp records.
@@ -162,9 +171,10 @@ MLX_ENABLE_TF32=0 "$JDK25/bin/java" --enable-native-access=ALL-UNNAMED \
 prefixes. Host metadata came from `sw_vers` and
 `sysctl -n machdep.cpu.brand_string hw.memsize`.
 
-9.0 completes on the retained pair under §3's first rule with this record. The owner's
-freeze review of the baseline freeze inventory (schema, metrics, schedules and
-environment) follows, then the freeze, then the complete no-optimization baseline
-sessions under the Phase 9.1 plan. No model qualification, async/compile probe or
-performance session was run here; the existing device-hour envelope and timeout policy
-are unchanged.
+This record is the pre-freeze recheck candidate: 9.0 remains open until the freeze
+change carries its own fresh §3 recheck, which completes 9.0 at the freeze under §3's
+first rule if no newer tagged pair appears. The owner's freeze review of the baseline
+freeze inventory (schema, metrics, schedules and environment) follows that recheck,
+then the freeze, then the complete no-optimization baseline sessions under the Phase
+9.1 plan. No model qualification, async/compile probe or performance session was run
+here; the existing device-hour envelope and timeout policy are unchanged.

@@ -3,12 +3,13 @@
 - **Status:** implementation plan reviewed in PR #127. The 2026-12-06 9.0 refresh
   records a preparatory retained-pair observation, native startup probes and the historical
   Python environment; the 2026-12-11 refresh ([record][refresh-2026-12-11]) is a second
-  preparatory observation, and the step-6 unconditional closing recheck
-  ([record][step6-recheck]) ran on 2026-12-11 with no newer tagged pair, so 9.0 completed
-  on the retained pair under 9.0 §3's first rule. The [versioned WP0 input copy and
-  session plans][wp0-tools] are preparatory and unfrozen. The B/P launcher wraps the
-  historical controlled workers
-  with deadline and reservation accounting; its checks are offline transport tests.
+  preparatory observation, and the step-6 unconditional recheck
+  ([record][step6-recheck]) ran on 2026-12-11 with no newer tagged pair; because the
+  freeze-preceding WP0 gates remain open, that record stands as a pre-freeze recheck
+  candidate and 9.0 remains open until the freeze change carries its own fresh closing
+  recheck. The [versioned WP0 input copy and session plans][wp0-tools] are preparatory
+  and unfrozen. The B/P launcher wraps the historical controlled workers with deadline
+  and reservation accounting; its checks are offline transport tests.
   A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
   baseline statistics, with analytic tests for paired comparison arithmetic. An append-only
   reservation journal and explicit reviewed migration/reconciliation tooling are prepared;
@@ -50,16 +51,17 @@
   decision the amendment below flags (whether the 4bit/2048 exclusion extends to
   comparison sessions); comparison workers, memory/startup metrics, default-decision
   verification, the freeze review and the freeze (the step-6 unconditional recheck is
-  recorded and 9.0 completed under its §3 rule), and WP1 async/compile
-  probes and performance runs.
+  recorded as a pre-freeze recheck candidate; the freeze change carries its own fresh
+  closing recheck under 9.0 §3), and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh, the 2026-12-11
-  refresh ([record][refresh-2026-12-11]) and the step-6 closing recheck
-  ([record][step6-recheck]) retain the released pair, with no upgrade required. 9.0
-  completed under its §3 first rule on the step-6 recheck's successful no-newer-pair
-  resolution. The owner's freeze review and the baseline freeze remain, then the complete
-  no-optimization baseline sessions; production changes follow the freeze.
+  refresh ([record][refresh-2026-12-11]) and the step-6 recheck
+  ([record][step6-recheck]) retain the released pair, with no upgrade required. The
+  step-6 record is a pre-freeze recheck candidate; 9.0 remains open until the freeze
+  change carries its own fresh closing recheck under 9.0 §3's first rule. The owner's
+  freeze review and the baseline freeze remain, then the complete no-optimization
+  baseline sessions; production changes follow the freeze.
 - **Evidence inherited:** [Phase 8.2 report][baseline], especially §9, and
   [the benchmark protocol][protocol]. Inherited measurements remain historical evidence.
 

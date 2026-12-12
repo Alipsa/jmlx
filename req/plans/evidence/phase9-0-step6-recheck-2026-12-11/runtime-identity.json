@@ -2,7 +2,7 @@
   "schema": "jmlx-phase9-runtime-identity-2",
   "capturedAt": "2026-12-11T22:20:20+00:00",
   "repositoryBaseline": "e49e23c2652d378b61b28b1527edb3d22940c365",
-  "note": "Step-6 closing-recheck identity refresh captured on 2026-12-11 from the clean main tree recorded here; empty status outputs were retained before the build and each native probe, and retained outputs were written after all probes so evidence creation did not dirty the tree. Compiled classes were rebuilt and hashed (java/main scope only, matching the probe classpath). The tiny add ran under each requested environment setting; it does not exercise TF32 arithmetic. The staged native hashes, the java executable, the libjvm and the JDK release file are byte-identical to the 2026-12-06 and the earlier 2026-12-11 preparatory captures. The probe source was executed from a byte-identical staging copy in the operator-local archive (so the clean-status boundaries stayed honest); the commands below name the committed evidence-directory copy of the same bytes, which the digest pins bind together.",
+  "note": "Step-6 recheck identity refresh (pre-freeze candidate) captured on 2026-12-11 from the clean main tree recorded here; empty status outputs were retained before the build and each native probe, and retained outputs were written after all probes so evidence creation did not dirty the tree. Compiled classes were rebuilt and hashed (java/main scope only, matching the probe classpath). The tiny add ran under each requested environment setting; it does not exercise TF32 arithmetic. The staged native hashes, the java executable, the libjvm and the JDK release file are byte-identical to the 2026-12-06 and the earlier 2026-12-11 preparatory captures. The probe source was executed from a byte-identical staging copy in the operator-local archive (so the clean-status boundaries stayed honest); the commands below name that executed staging path with the operator home normalized, and the digest pins bind the committed evidence-directory copy to the same bytes. Review round 1 (2026-12-12): the two probe command fields originally named the committed evidence-directory copy, which did not exist at run time; they were corrected to the executed staging path.",
   "os": "ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131\n",
   "hardware": "Apple M5 Max\n137438953472\n",
   "javaExecutable": "<jdk-home>/bin/java",
@@ -42,7 +42,7 @@
         "-Djmlx.library.path=<repo>/native/install/lib",
         "--class-path",
         "<repo>/jmlx-core/build/classes/java/main:<repo>/jmlx-ffi/build/classes/java/main",
-        "<repo>/req/plans/evidence/phase9-0-step6-recheck-2026-12-11/RuntimeIdentity.java"
+        "<user-home>/jmlx-evidence-archive/phase9-0-step6-recheck-2026-12-11/raw/RuntimeIdentity.java"
       ],
       "MLX_ENABLE_TF32": "0",
       "exitCode": 0,
@@ -77,7 +77,7 @@
         "-Djmlx.library.path=<repo>/native/install/lib",
         "--class-path",
         "<repo>/jmlx-core/build/classes/java/main:<repo>/jmlx-ffi/build/classes/java/main",
-        "<repo>/req/plans/evidence/phase9-0-step6-recheck-2026-12-11/RuntimeIdentity.java"
+        "<user-home>/jmlx-evidence-archive/phase9-0-step6-recheck-2026-12-11/raw/RuntimeIdentity.java"
       ],
       "MLX_ENABLE_TF32": "1",
       "exitCode": 0,

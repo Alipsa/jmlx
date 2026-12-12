@@ -45,9 +45,10 @@
   slowest-cell pilot is recorded and closed on owner decision (two attempts; budget
   review closed without a re-run); the dated scope amendment below excludes
   qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. Remaining pending:
-  device-hour envelope validation for the eight in-scope cells (the owner directed
-  piloting the slowest in-scope cell on 2026-12-12; the run's evidence and feasibility
-  conclusion are recorded when it completes); the comparison-session scope decision
+  device-hour envelope validation for the eight in-scope cells completed on the
+  owner-directed slowest-cell pilot of 2026-12-12 (qwen3-8b-4bit/512: 12/12 workers
+  complete within the frozen budgets with no io_affected occurrence; the decision
+  record is below); the comparison-session scope decision
   the amendment below flags (whether the 4bit/2048 exclusion extends to comparison
   sessions); comparison workers, memory/startup metrics, default-decision
   verification, the freeze review and the freeze (the step-6 unconditional recheck is
@@ -655,7 +656,8 @@ satisfies it (stock `qwen3-8b-4bit/2048` is blocked and five of nine stock cells
 diverge) — which was open at the time and is decided by the stock-record inheritance
 decision below (2026-12-12). It does not validate the device-hour envelope for the
 eight in-scope cells (step 5); the owner directed piloting the slowest in-scope cell
-on 2026-12-12, and that conclusion is recorded when the run completes. It does not
+on 2026-12-12, the pilot completed the same day, and its record is the envelope-pilot
+section below. It does not
 decide the comparison-session scope question the scope amendment above flags. And it
 does not by itself make any model baseline-eligible: the four baseline sessions still
 come after the step-6 unconditional recheck, the freeze review and the freeze, at the
@@ -718,6 +720,53 @@ review, the freeze change's own fresh step-6 recheck (§3 pairing procedure plus
 runtime/environment identity refresh), then the four baseline sessions at the 8-cell
 scope. No stock cell is promoted to a passing gate or a matched comparison; the
 blocked stock 4bit/2048 cell stays blocked.
+
+## Envelope pilot — 2026-12-12: the slowest in-scope cell validates the device-hour envelope (step 5)
+
+Dated owner decision and same-day pilot run. The decision of record is the
+operator-local `~/jmlx-evidence-archive/phase9-1/step5-envelope-pilot-2026-12-12.md`;
+this section is the repository-side record.
+
+**Decision.** The owner directed piloting the slowest in-scope cell (rather than
+accepting the 4bit/2048 pilot plus the ~17-device-hour linear estimate) to validate
+the device-hour envelope for the eight in-scope cells. Per the Phase 8.2 controlled
+summary the slowest in-scope cell is `qwen3-8b-4bit/512` — the only unstable
+in-scope cell (Java full-generation p10 1.79 s / p90 6.05 s per request; every
+other in-scope cell ran 3–10× faster) — and it shares the checkpoint whose page
+cache could not stay resident at the excluded /2048, making it the correct envelope
+stress target.
+
+**Run.** The pilot ran the established preparatory stack (capture worktree clean at
+the policy-bound `6318c298`, classpath regenerated, headroom checked: ~50% memory
+free, omlx 48.5 GiB RSS) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
+`pilot_cell: qwen3-8b-4bit/512`. Launcher exit 0 (transport-complete), elapsed
+828.9 s. All 12 workers (6 blocks × B/P arms) finished `status: ok` with 26/26
+requests each and `io_affected: false` on every request; the io-thrashing regime of
+the excluded cell did not reproduce. Worst worker (block 1 B arm, cold page cache):
+measured requests 3.04–6.04 s — the 6.04 s worst case matches the 8.2 p90 (6.05 s)
+and scales to ≈157 s ≈ 8.7% of the frozen 1,800 s worker budget. Later blocks
+settled faster (B arm ~1.8–1.9 s, P arm ~1.5–1.6 s per measured request) as the
+page cache warmed across the session — descriptive only; the pilot produces no
+ratio or baseline claim. The pilot charged 828.9 s to `shared_other` (ledger:
+3 finished entries, 0 open).
+
+**Envelope verdict.** The device-hour envelope is validated for the eight in-scope
+cells: the full-budget worker path completes on the slowest in-scope cell with
+roughly an order of magnitude of headroom under the recorded conditions, and the
+frozen budgets need no amendment (worker 1,800 s / cell 14,400 s / session
+43,200 s). The conclusion is condition-bound like every feasibility statement in
+this phase — the run had ~50% memory free and omlx at 48.5 GiB RSS — so the
+baseline sessions' pre-launch headroom check remains mandatory even though the
+recorded margin (~11× on the worst-case request) is large.
+
+**What this does not do.** The pilot is not an acceptance session and cannot
+substitute for the four step-7 baseline sessions. No frozen artifact changed — the
+budgets were validated, not amended. The stock-record decision above and the
+qualification acceptance are unchanged. The comparison-session scope question stays
+deferred to the owner after the freeze review. Remaining before the freeze: the
+owner's freeze review and the freeze change's own fresh step-6 recheck (§3 pairing
+procedure plus the runtime/environment identity refresh); then the four baseline
+sessions at the 8-cell scope.
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

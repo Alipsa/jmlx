@@ -98,20 +98,23 @@ exact in every case; the quantized case's greedy margin gate is false by design 
 exact top-2 tie rows, as its approved policy reason records. Copies of the six reports,
 the policy digests and the archive's 30-entry capture/job/report digest manifest are
 committed under `req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/`; the 643 MB
-captures stay in the operator-local archive. Stock divergence remains the separate
-inherited Phase 8.2 record, with no owner decision yet that it satisfies step 4. The
-slowest-cell pilot is recorded and closed on owner decision (two attempts; budget review
-closed without a re-run); the dated scope amendment — recorded in
-`req/plans/phase9-1-plan.md` § "Scope amendment — 2026-12-09" — excludes
-qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. The decision whether the
-inherited stock-divergence record satisfies step 4, the device-hour envelope validation
-for the eight in-scope cells, the deferred comparison-session scope decision, the
-remaining metric gates, the freeze review and the freeze still stand before baseline
-collection; the unconditional newly dated pairing recheck ran on 2026-12-11 and stands
-as a pre-freeze recheck candidate (9.0 remains open; the freeze change carries its own
-fresh step-6 recheck — the §3 pairing queries plus the runtime/environment identity
-refresh). Freeze the final identities, schemas and schedules after those gates, then
-collect all four no-change baseline sessions before WP3.
+captures stay in the operator-local archive. Stock divergence is the separate
+inherited Phase 8.2 record, accepted as step 4's stock record by the dated owner
+decision recorded in `req/plans/phase9-1-plan.md` § "Stock-record inheritance —
+2026-12-12" (scoped: a fresh stock capture is a precondition for any later stock
+comparison, not for the freeze). The slowest-cell pilot is recorded and closed on
+owner decision (two attempts; budget review closed without a re-run); the dated scope
+amendment — recorded in `req/plans/phase9-1-plan.md` § "Scope amendment — 2026-12-09"
+— excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. The device-hour
+envelope validation for the eight in-scope cells (the owner directed piloting the
+slowest in-scope cell on 2026-12-12; the conclusion is recorded when the run
+completes), the deferred comparison-session scope decision, the remaining metric
+gates, the freeze review and the freeze still stand before baseline collection; the
+unconditional newly dated pairing recheck ran on 2026-12-11 and stands as a pre-freeze
+recheck candidate (9.0 remains open; the freeze change carries its own fresh step-6
+recheck — the §3 pairing queries plus the runtime/environment identity refresh).
+Freeze the final identities, schemas and schedules after those gates, then collect all
+four no-change baseline sessions before WP3.
 Preparatory plans and pilots cannot substitute for acceptance sessions. Reuse compatible
 historical harness code only after preserving or explicitly versioning its measurement
 boundaries.

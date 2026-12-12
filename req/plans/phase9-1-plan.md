@@ -39,18 +39,17 @@
   in the operator-local archive under `~/jmlx-evidence-archive/phase9-1/`. The quantized
   case's greedy margin gate is false by design on its exact top-2 tie rows, as its
   approved policy reason records; identity rests on the fixed continuation. Stock
-  divergence remains the separate inherited Phase 8.2 record, with no owner decision yet
-  that it satisfies step 4. The slowest-cell pilot is recorded and closed on owner
-  decision (two attempts; budget review closed without a re-run); the dated scope
-  amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope.
-  Remaining pending: the owner decision whether the inherited Phase 8.2 stock-divergence
-  record satisfies step 4's separate stock record (it has stock 4bit/2048 blocked and
-  five of nine stock cells diverging); device-hour envelope validation for the eight
-  in-scope cells (the only pilot covered the now-excluded cell and timed out; either
-  pilot the slowest in-scope cell or record an owner decision that the 4bit/2048 pilot
-  plus the ~17-device-hour linear estimate is enough); the comparison-session scope
-  decision the amendment below flags (whether the 4bit/2048 exclusion extends to
-  comparison sessions); comparison workers, memory/startup metrics, default-decision
+  divergence is the separate inherited Phase 8.2 record, accepted as step 4's stock
+  record by the dated owner decision below (2026-12-12, scoped: a fresh stock
+  capture is a precondition for any later stock comparison, not for the freeze). The
+  slowest-cell pilot is recorded and closed on owner decision (two attempts; budget
+  review closed without a re-run); the dated scope amendment below excludes
+  qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. Remaining pending:
+  device-hour envelope validation for the eight in-scope cells (the owner directed
+  piloting the slowest in-scope cell on 2026-12-12; the run's evidence and feasibility
+  conclusion are recorded when it completes); the comparison-session scope decision
+  the amendment below flags (whether the 4bit/2048 exclusion extends to comparison
+  sessions); comparison workers, memory/startup metrics, default-decision
   verification, the freeze review and the freeze (the step-6 unconditional recheck is
   recorded as a pre-freeze recheck candidate; the freeze change carries its own fresh
   step-6 recheck — the §3 pairing procedure plus the runtime/environment identity
@@ -653,12 +652,14 @@ rows (greedy rows 6 and 10), as its approved policy reason records.
 qualification or the 128-token headline contract. It does not decide the separate
 step-4 stock-record question — whether the inherited Phase 8.2 stock-divergence record
 satisfies it (stock `qwen3-8b-4bit/2048` is blocked and five of nine stock cells
-diverge) — which remains an open owner decision. It does not validate the device-hour
-envelope for the eight in-scope cells (step 5); that owner decision is also open. It
-does not decide the comparison-session scope question the scope amendment above flags.
-And it does not by itself make any model baseline-eligible: the four baseline sessions
-still come after the step-6 unconditional recheck, the freeze review and the freeze, at
-the eight-cell scope.
+diverge) — which was open at the time and is decided by the stock-record inheritance
+decision below (2026-12-12). It does not validate the device-hour envelope for the
+eight in-scope cells (step 5); the owner directed piloting the slowest in-scope cell
+on 2026-12-12, and that conclusion is recorded when the run completes. It does not
+decide the comparison-session scope question the scope amendment above flags. And it
+does not by itself make any model baseline-eligible: the four baseline sessions still
+come after the step-6 unconditional recheck, the freeze review and the freeze, at the
+eight-cell scope.
 
 **Evidence.** The six comparison reports, the policy digests and the archive's 30-entry
 capture/job/report digest manifest are committed under
@@ -667,6 +668,56 @@ capture/job/report digest manifest are committed under
 `~/jmlx-evidence-archive/phase9-1/`. The reports' `qualification_status: pending` and
 `baseline_eligible: false` fields are hardcoded tool constants; the acceptance lives in
 this record, not in regenerated reports.
+
+## Stock-record inheritance — 2026-12-12: accept the inherited Phase 8.2 stock record (scoped)
+
+Dated owner decision. The decision of record is the operator-local
+`~/jmlx-evidence-archive/phase9-1/stock-record-inheritance-2026-12-12.md`; this
+section is the repository-side record.
+
+**Decision.** The owner accepts the inherited Phase 8.2 stock-divergence record as
+step 4's separate stock record, scoped: a fresh stock capture is a precondition for
+any later comparison that uses stock `mlx_lm` as the reference (including §6's
+separately named production-pipeline comparison if its Python side is the stock
+loop), not for the freeze. At that point the 8.2 deferral applies directly:
+investigate the divergence first, then capture fresh stock IDs on the frozen identity
+in both TF32 modes.
+
+**Basis.** Stock is not part of what gets frozen or measured — the baseline arms are
+controlled B/P, and the qualification tool refuses stock captures outright; step 4's
+stock record only keeps stock timing from being presented as a matched comparison,
+which the 8.2 record already does (all five divergent stock ratios stay rejected).
+The 2026-11-14 8.2 deferral is tied to a matched-stock performance claim, which the
+baseline makes none of. The owner compared the 8.2 stock run's commit (`cc0c603`)
+with main; the agent re-verified the claims with `git diff` on 2026-12-12:
+`jmlx-core`/`jmlx-ffi`/`jmlx-tokenizer` main sources are byte-identical; in
+`jmlx-models` only 12 Phase 8.3 scheduler/adapter/embedding files changed and
+`DecoderModel.generate` — the path the stock adapter calls — did not;
+`BaselineAdapters.java` and `BaselineWorker.java` are unchanged; the Python worker
+sources stay frozen/pinned and the step-6 record re-verified the same 202 `mlx_lm`
+source digests. The divergence is a real two-loop difference, not noise (0/120
+identical IDs in the same five cells, the other four exact), fitting the documented
+`mlx_lm` structural differences; the blocked stock 4bit/2048 cell had identical
+greedy IDs (only its timing attribution is blocked) and is outside the 8-cell scope
+anyway.
+
+**Gaps this decision states explicitly.** (1) TF32=0 was never recorded for stock —
+the 8.2 stock run recorded only `MLX_ENABLE_TF32=1`; step 4's "both TF32 modes" is
+read as covering the controlled check, not the inherited stock record. (2) The native
+library bytes may differ: the 8.2 stock reports record no native hashes, and
+`bootstrap-native.sh` gained compile flags after `cc0c603` (the flag-level change is
+confirmed; the byte difference is an inference, not a measurement — a behavioural
+change is unlikely but unverified, and the 9.0 records only prove the staged files
+unchanged since 2026-12-06). (3) The host moved from macOS 27.2.0 to 27.2.1.
+
+**What this decision does not do.** No frozen artifact changes: worker sources,
+protocol, workloads.json (`e8c77301…`), the six policies, budgets and native pins are
+untouched. The 2026-12-11 qualification acceptance is unchanged; this closes only the
+separate stock-record question. The freeze path is unchanged: the owner's freeze
+review, the freeze change's own fresh step-6 recheck (§3 pairing procedure plus the
+runtime/environment identity refresh), then the four baseline sessions at the 8-cell
+scope. No stock cell is promoted to a passing gate or a matched comparison; the
+blocked stock 4bit/2048 cell stays blocked.
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

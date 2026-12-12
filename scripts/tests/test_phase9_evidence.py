@@ -17,6 +17,7 @@ REPO = Path(__file__).resolve().parents[2]
 EVIDENCE_DIRS = [
     Path('req/plans/evidence/phase9-0-2026-12-06'),
     Path('req/plans/evidence/phase9-0-2026-12-11'),
+    Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'),
 ]
 QUALIFICATION_EVIDENCE = Path(
     'req/plans/evidence/phase9-1-wp0-qualification-2026-12-09')
@@ -94,8 +95,53 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn('file set mismatch', result.stderr)
 
+    def repin_sums(self, copy):
+        """Recompute every SHA256SUMS digest over the copy's current bytes so
+        a semantic verifier check, not the byte pin, faces the mutation."""
+        sums = copy / 'SHA256SUMS'
+        lines = []
+        for line in sums.read_text(encoding='utf-8').splitlines():
+            _, name = line.split('  ', 1)
+            digest = hashlib.sha256((copy / name).read_bytes()).hexdigest()
+            lines.append(f'{digest}  {name}')
+        sums.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+    def test_step6_purpose_mutation_rejected(self):
+        """Review round 2 (2026-12-12, owner-requested case): the step-6
+        record's verifier pins the record purpose. Mutating
+        pairing-check.json's purpose and re-pinning SHA256SUMS - so the byte
+        pin cannot mask the semantic check - must fail with the purpose
+        message."""
+        copy = self.fresh_copy(
+            Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'))
+        pairing = copy / 'pairing-check.json'
+        doc = json.loads(pairing.read_text(encoding='utf-8'))
+        doc['purpose'] = 'step-6-something-else'
+        pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
+        self.repin_sums(copy)
+        result = self.verify(copy, ('-O',))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('FAILED: record purpose', result.stderr)
+
+    def test_step6_timeline_mutation_rejected(self):
+        """Review round 2 (2026-12-12, owner-requested case): swapping two
+        capture timestamps in a re-pinned copy must fail with the
+        timeline-order message."""
+        copy = self.fresh_copy(
+            Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'))
+        pairing = copy / 'pairing-check.json'
+        doc = json.loads(pairing.read_text(encoding='utf-8'))
+        doc['queryStartedAt'], doc['dependencyCheck']['startedAt'] = (
+            doc['dependencyCheck']['startedAt'], doc['queryStartedAt'])
+        pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
+        self.repin_sums(copy)
+        result = self.verify(copy, ('-O',))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('FAILED: capture timeline order', result.stderr)
+
     def test_runtime_identity_unchanged_since_2026_12_06(self):
-        """The 2026-12-11 refresh claims its staged native runtime, the java
+        """The 2026-12-11 refresh and the step-6 recheck (pre-freeze
+        candidate) each claim their staged native runtime, the java
         executable, the libjvm and the JDK release file are all byte-identical
         to the 2026-12-06 capture. That is a cross-directory fact, so unlike
         the relocated-copy verifier regressions above it reads the real
@@ -112,9 +158,12 @@ class EvidenceVerifierTest(unittest.TestCase):
             }
 
         older = identity('phase9-0-2026-12-06')
-        newer = identity('phase9-0-2026-12-11')
+        middle = identity('phase9-0-2026-12-11')
+        newest = identity('phase9-0-step6-recheck-2026-12-11')
         self.assertTrue(older['stagedFiles'], '2026-12-06 staged files present')
-        self.assertEqual(newer, older, 'runtime identity unchanged since 2026-12-06')
+        self.assertEqual(middle, older, '2026-12-11 refresh unchanged since 2026-12-06')
+        self.assertEqual(newest, older,
+                         'step-6 recheck (pre-freeze candidate) unchanged since 2026-12-06')
 
 
 class QualificationEvidenceVerifierTest(unittest.TestCase):

@@ -43,12 +43,12 @@
   record by the dated owner decision below (2026-12-12, scoped: a fresh stock
   capture is a precondition for any later stock comparison, not for the freeze). The
   slowest-cell pilot is recorded and closed on owner decision (two attempts; budget
-  review closed without a re-run); the dated scope amendment below excludes
-  qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. Remaining pending:
-  device-hour envelope validation for the eight in-scope cells completed on the
-  owner-directed slowest-cell pilot of 2026-12-12 (qwen3-8b-4bit/512: 12/12 workers
-  complete within the frozen budgets with no io_affected occurrence; the decision
-  record is below); the comparison-session scope decision
+  review closed without a re-run); the device-hour envelope validation for the eight
+  in-scope cells is recorded and closed on the owner-directed slowest-cell pilot of
+  2026-12-12 (qwen3-8b-4bit/512: 12/12 workers complete within the frozen budgets
+  at precision 1 with no io_affected occurrence; the decision record is below); the
+  dated scope amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell
+  baseline scope. Remaining pending: the comparison-session scope decision
   the amendment below flags (whether the 4bit/2048 exclusion extends to comparison
   sessions); comparison workers, memory/startup metrics, default-decision
   verification, the freeze review and the freeze (the step-6 unconditional recheck is
@@ -656,12 +656,12 @@ satisfies it (stock `qwen3-8b-4bit/2048` is blocked and five of nine stock cells
 diverge) — which was open at the time and is decided by the stock-record inheritance
 decision below (2026-12-12). It does not validate the device-hour envelope for the
 eight in-scope cells (step 5); the owner directed piloting the slowest in-scope cell
-on 2026-12-12, the pilot completed the same day, and its record is the envelope-pilot
-section below. It does not
-decide the comparison-session scope question the scope amendment above flags. And it
-does not by itself make any model baseline-eligible: the four baseline sessions still
-come after the step-6 unconditional recheck, the freeze review and the freeze, at the
-eight-cell scope.
+on 2026-12-12, the pilot completed the same day, and its record (validated at
+precision 1, with the TF32=0 extrapolation and the launch criterion stated) is the
+envelope-pilot section below. It does not decide the comparison-session scope
+question the scope amendment above flags. And it does not by itself make any model
+baseline-eligible: the four baseline sessions still come after the step-6
+unconditional recheck, the freeze review and the freeze, at the eight-cell scope.
 
 **Evidence.** The six comparison reports, the policy digests and the archive's 30-entry
 capture/job/report digest manifest are committed under
@@ -721,7 +721,7 @@ runtime/environment identity refresh), then the four baseline sessions at the 8-
 scope. No stock cell is promoted to a passing gate or a matched comparison; the
 blocked stock 4bit/2048 cell stays blocked.
 
-## Envelope pilot — 2026-12-12: the slowest in-scope cell validates the device-hour envelope (step 5)
+## Envelope pilot — 2026-12-12: the slowest in-scope cell validates the device-hour envelope at precision 1 (step 5)
 
 Dated owner decision and same-day pilot run. The decision of record is the
 operator-local `~/jmlx-evidence-archive/phase9-1/step5-envelope-pilot-2026-12-12.md`;
@@ -737,27 +737,49 @@ cache could not stay resident at the excluded /2048, making it the correct envel
 stress target.
 
 **Run.** The pilot ran the established preparatory stack (capture worktree clean at
-the policy-bound `6318c298`, classpath regenerated, headroom checked: ~50% memory
-free, omlx 48.5 GiB RSS) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
+the policy-bound `6318c298`, classpath regenerated, pre-launch headroom checked:
+system memory ~50% free; memory free stayed 40–54% across the run's 24 per-worker
+host snapshots) at session 1, precision 1 (`MLX_ENABLE_TF32=1`),
 `pilot_cell: qwen3-8b-4bit/512`. Launcher exit 0 (transport-complete), elapsed
 828.9 s. All 12 workers (6 blocks × B/P arms) finished `status: ok` with 26/26
 requests each and `io_affected: false` on every request; the io-thrashing regime of
 the excluded cell did not reproduce. Worst worker (block 1 B arm, cold page cache):
-measured requests 3.04–6.04 s — the 6.04 s worst case matches the 8.2 p90 (6.05 s)
-and scales to ≈157 s ≈ 8.7% of the frozen 1,800 s worker budget. Later blocks
-settled faster (B arm ~1.8–1.9 s, P arm ~1.5–1.6 s per measured request) as the
-page cache warmed across the session — descriptive only; the pilot produces no
-ratio or baseline claim. The pilot charged 828.9 s to `shared_other` (ledger:
-3 finished entries, 0 open).
+measured requests 3.04–6.04 s; its measured wall-clock, priming included, was
+111.0 s — 6.2% of the frozen 1,800 s worker budget (~16× headroom; the session
+report's 111.9 s adds the transport wrapper). A conservative bound only: scaling
+the worst single request across all 26 gives ≈157 s ≈ 8.7% (~11×); its near-
+equality with the 8.2 p90 (6.05 s) is coincidence, not corroboration (one request
+maximum vs a p90 over 11 pair medians). Later blocks settled faster (B arm
+~1.8–1.9 s, P arm ~1.5–1.6 s per measured request) as the page cache warmed across
+the session — descriptive only; the pilot produces no ratio or baseline claim. The
+pilot charged 828.9 s to `shared_other` (ledger: 3 finished entries, 0 open).
+Digest anchors: session report SHA-256 `63089d3e…`, plan digest `10a620b0…`,
+budget history head `7ef9f752…` (full values in the archive record).
 
-**Envelope verdict.** The device-hour envelope is validated for the eight in-scope
-cells: the full-budget worker path completes on the slowest in-scope cell with
-roughly an order of magnitude of headroom under the recorded conditions, and the
-frozen budgets need no amendment (worker 1,800 s / cell 14,400 s / session
-43,200 s). The conclusion is condition-bound like every feasibility statement in
-this phase — the run had ~50% memory free and omlx at 48.5 GiB RSS — so the
-baseline sessions' pre-launch headroom check remains mandatory even though the
-recorded margin (~11× on the worst-case request) is large.
+**Envelope verdict.** At precision 1 (`MLX_ENABLE_TF32=1`), the precision this
+pilot ran, the device-hour envelope is validated for the eight in-scope cells: the
+full-budget worker path completes on the slowest in-scope cell with ~16× headroom
+on the measured worst worker, and the frozen budgets need no amendment (worker
+1,800 s / cell 14,400 s / session 43,200 s). Precision 2 (`MLX_ENABLE_TF32=0`) is
+extrapolated, not measured: no in-scope cell has any TF32=0 timing (the 8.2 timing
+runs were TF32=1 only), and the baseline includes two TF32=0 sessions. The owner's
+reasoning for the low risk: the slowest float cell in 8.2 had a worker wall of at
+most about 42 s (owner statement), far under any budget, and TF32 plausibly
+matters little for a 4-bit cell — explicitly an inference, not a measurement. The
+TF32=0 sessions still run under the same frozen budgets with the pre-launch check,
+so an unexpected slowdown would surface as a budget failure, not a silent overrun.
+
+**Pre-launch headroom criterion (established here).** No prior record defined a
+pass/fail launch check — the launcher records memory state in per-worker host
+snapshots but never gates on it; the practice since the 2026-12-09 attempts is now
+defined: before launching any multi-worker session, **system memory free ≥ 40%**,
+the pilot's measured minimum across its 24 host snapshots (evidence bracket: 6%
+free → OS-killed, 24% → weights thrashed from disk, 40–54% → passed; the owner's
+review cited 41% as the minimum, the snapshots show 40%, and this record uses the
+measured value). On failure: do not launch; wait for pressure to ease and
+re-check; if it does not recover, abort and record the attempt and readings in the
+operator-local archive. Stopping the omlx-server is not an agent action — this
+agent session rides on it — so that decision belongs to the owner.
 
 **What this does not do.** The pilot is not an acceptance session and cannot
 substitute for the four step-7 baseline sessions. No frozen artifact changed — the

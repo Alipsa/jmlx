@@ -106,12 +106,14 @@ comparison, not for the freeze). The slowest-cell pilot is recorded and closed o
 owner decision (two attempts; budget review closed without a re-run); the dated scope
 amendment — recorded in `req/plans/phase9-1-plan.md` § "Scope amendment — 2026-12-09"
 — excludes qwen3-8b-4bit/2048, leaving the 8-cell baseline scope. The device-hour
-envelope validation for the eight in-scope cells completed on the owner-directed
-slowest-cell pilot of 2026-12-12 (`qwen3-8b-4bit/512`: 12/12 workers complete within
-the frozen budgets, no io_affected occurrence; recorded in
-`req/plans/phase9-1-plan.md` § "Envelope pilot — 2026-12-12"), the deferred
-comparison-session scope decision, the remaining metric gates, the freeze review and
-the freeze still stand before baseline collection; the
+envelope validation for the eight in-scope cells is recorded and closed on the
+owner-directed slowest-cell pilot of 2026-12-12 (`qwen3-8b-4bit/512`: 12/12 workers
+complete within the frozen budgets at precision 1, no io_affected occurrence;
+recorded in `req/plans/phase9-1-plan.md` § "Envelope pilot — 2026-12-12", which
+also states the TF32=0 extrapolation and defines the pre-launch memory-free launch
+criterion). The comparison-session scope decision the amendment flags, the
+remaining metric gates, the freeze review and the freeze still stand before
+baseline collection; the
 unconditional newly dated pairing recheck ran on 2026-12-11 and stands as a pre-freeze
 recheck candidate (9.0 remains open; the freeze change carries its own fresh step-6
 recheck — the §3 pairing queries plus the runtime/environment identity refresh).

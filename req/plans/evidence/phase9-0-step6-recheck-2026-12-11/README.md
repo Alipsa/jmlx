@@ -44,7 +44,7 @@ field and representation sentence are kept as generated but are superseded by th
 record's pre-freeze-candidate label: the 2026-12-11 run did execute the step-6
 closing-recheck procedure, but the recheck that satisfies step 6's closing requirement
 is the fresh one the freeze change carries (§3 pairing procedure plus the
-runtime/environment identity refresh). The pinned evidence files stay byte-identical.
+runtime/environment identity refresh). `pairing-check.json` stays byte-identical.
 
 The runtime identity retained empty `git status --porcelain=v1 --untracked-files=all`
 outputs before the rebuild and before each native probe, and a final empty status after

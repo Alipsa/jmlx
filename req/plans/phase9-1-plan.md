@@ -61,7 +61,7 @@
   refresh ([record][refresh-2026-12-11]) and the step-6 recheck
   ([record][step6-recheck]) retain the released pair, with no upgrade required. The
   step-6 record is a pre-freeze recheck candidate; 9.0 remains open until the freeze
-  change carries its own fresh closing recheck — the §3 pairing procedure plus the
+  change carries its own fresh step-6 recheck — the §3 pairing procedure plus the
   runtime/environment identity refresh — which closes 9.0 under its §3 first rule if no
   newer tagged pair appears. The owner's freeze review and the baseline freeze remain,
   then the complete no-optimization baseline sessions; production changes follow the freeze.

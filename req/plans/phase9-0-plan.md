@@ -25,7 +25,7 @@
 - **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
   no-optimization baseline before production changes. The runtime selection stands on the
   retained pair with a recorded pre-freeze recheck candidate; the owner's freeze review,
-  the fresh closing recheck the freeze change carries, the baseline freeze, the complete
+  the fresh step-6 recheck the freeze change carries, the baseline freeze, the complete
   no-optimization baseline sessions, measurements and WP1 probes remain outstanding.
 
 ## 1. Retained runtime decision

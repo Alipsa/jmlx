@@ -596,9 +596,8 @@ instrumented timeout: worker-000 exhausted the frozen 1,800 s worker wall-clock 
 after 7 of 26 requests (`io_affected: true`). Request [0] (warm page cache) ran 21.5 s;
 requests [1]–[6] ran ~277–299 s each as the 4.6 GB (4.3 GiB) mmap'd checkpoint's page
 cache was evicted. Cold arithmetic: 26 × ~277 s ≈ 7,200 s ≈ 4× the worker budget
-and ~6× the 14,400 s cell budget — the cell fits the frozen budgets only if the
-checkpoint page cache
-stays resident for the entire run, which does not hold under omlx-resident host
+and ~6× the 14,400 s cell budget — the cell fits the frozen budgets only if the checkpoint
+page cache stays resident for the entire run, which does not hold under omlx-resident host
 conditions. This matches the Phase 8.2 precedent for the cell (controlled 4bit/2048
 closed `incomplete`/`unstable`; open item wp3[2] required a dated owner scope amendment).
 Step 5's "do not shorten the accepted workload" rule does not apply to this cell: the
@@ -794,15 +793,22 @@ pilot's every reading after the session start was 40–47%, so the floor matches
 the condition the envelope was validated under. The launcher records the
 snapshots but cannot enforce the floor, and each worker writes its host snapshots
 as it finishes, so the operator reviews the floor **after each cell boundary**
-(and again after the session): a baseline session can run up to 43,200 s with 96
-workers across 8 cells, and a breach found only at the end would spend up to ~12
-device-hours on a run then marked condition-breached. A reading below 40% is a
-breach of the validated condition and **stops the session** — the operator
-terminates the run, the partial evidence and charged elapsed time are recorded
-as-is, the breach and the readings go into the session's archive notes, the
-session's feasibility conclusion is marked condition-breached, and the owner
-decides any re-run. There is no tolerance band — the floor is the validated
-condition itself; only the owner may grant a dated exception.
+(and again after the session) — cell boundaries come from each worker's
+`identity.cell` in the session's `plan.json`: a baseline session can run up to
+43,200 s with 96 workers across 8 cells, and a breach found only at the end
+would spend up to ~12 device-hours on a run then marked condition-breached. A
+reading below 40% is a breach of the validated condition and **stops the
+session**: stop it by sending **SIGINT, SIGTERM or SIGHUP to the launcher
+process — never SIGKILL** (Ctrl-C is SIGINT and stops cleanly; the launcher
+catches these signals, kills and reaps the running worker, and finalizes the
+budget reservation, so only the elapsed time is charged; SIGKILL, or killing a
+worker directly, leaves the reservation unresolved, which blocks every later
+launch until recovery with reviewed termination evidence and accounting
+reconciliation — see the tools README). The partial evidence and charged elapsed
+time are recorded as-is, the breach and the readings go into the session's
+archive notes, the session's feasibility conclusion is marked condition-breached,
+and the owner decides any re-run. There is no tolerance band — the floor is the
+validated condition itself; only the owner may grant a dated exception.
 **Known limit, stated honestly:** the launch gate does not catch the 2026-12-09
 attempt 2 — it launched at 53% free and still thrashed (24% after its worker),
 because that failure came from the cell's memory footprint (the 4.6 GB

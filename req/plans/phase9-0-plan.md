@@ -10,9 +10,10 @@
   validation) and §3 places the closing check immediately before the freeze, the record
   stands as a **pre-freeze recheck candidate** — a successful, freshly dated observation
   of §3's procedure that does not close 9.0 by itself. The freeze change must carry its
-  own fresh §3 recheck (the dependency checker, `git ls-remote --tags` with every tag's
-  CMakeLists.txt fetched at its peeled commit, and the PyPI wheel query — roughly a
-  minute plus the tag fetches), retaining a newly dated record; if that fresh recheck
+  own fresh step-6 recheck — the §3 queries (the dependency checker, `git ls-remote
+  --tags` with every tag's CMakeLists.txt fetched at its peeled commit, and the PyPI
+  wheel query — roughly a minute plus the tag fetches) plus a refreshed
+  runtime/environment identity — retaining a newly dated record; if that fresh recheck
   shows no newer tagged pair, 9.0 completes at the freeze under §3's first rule, and if
   it shows one, the full §3 resolution runs before any freeze. The 2026-12-05 initial
   query, the 2026-12-06 preparatory refresh (PR #130) and the first 2026-12-11 refresh
@@ -209,9 +210,10 @@ GPU selected). The complete record, its offline verifier and the reproduction co
 are under [req/plans/evidence/phase9-0-step6-recheck-2026-12-11/][step6-recheck].
 
 This candidate does not waive WP0's compatibility or measurement gates, and it does not
-close 9.0 or freeze anything by itself: the freeze change must carry its own fresh §3
-recheck (the dependency checker, `git ls-remote --tags` with every tag's CMakeLists.txt
-fetched at its peeled commit, and the PyPI wheel query) and retain a newly dated record.
+close 9.0 or freeze anything by itself: the freeze change must carry its own fresh
+step-6 recheck — the §3 queries (the dependency checker, `git ls-remote --tags` with
+every tag's CMakeLists.txt fetched at its peeled commit, and the PyPI wheel query)
+plus a refreshed runtime/environment identity — and retain a newly dated record.
 If that fresh recheck shows no newer tagged pair, 9.0 completes at the freeze under §3's
 first rule; if it shows one, the full §3 resolution runs before any freeze. The baseline
 freeze — schema, metrics, schedules and environment — follows the owner's freeze review

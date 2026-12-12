@@ -13,11 +13,12 @@ Resolution succeeded and no newer tagged pair exists, so the record stands as th
 **pre-freeze recheck candidate** for the retained pair: §3 places the closing check
 immediately before the freeze, and the WP0 gates that precede the freeze (including the
 stock-record inheritance decision and the device-hour envelope validation) remain open,
-so this record does not close 9.0 by itself. The freeze change must carry its own fresh
-§3 recheck (the dependency checker, `git ls-remote --tags` with every tag's
-CMakeLists.txt fetched at its peeled commit, and the PyPI wheel query) and retain a
-newly dated record; if that fresh recheck shows no newer tagged pair, 9.0 completes at
-the freeze under §3's first rule. This does not waive WP0's compatibility or
+so this record does not close 9.0 by itself. The freeze change must carry its own
+fresh step-6 recheck — the §3 queries (the dependency checker, `git ls-remote --tags`
+with every tag's CMakeLists.txt fetched at its peeled commit, and the PyPI wheel
+query) plus a refreshed runtime/environment identity — and retain a newly dated
+record; if that fresh recheck shows no newer tagged pair, 9.0 completes at the freeze
+under §3's first rule. This does not waive WP0's compatibility or
 measurement gates: the baseline freeze (schema, metrics, schedules and environment)
 follows the owner's freeze review of this record together with that fresh recheck, and
 the complete no-optimization baseline sessions follow the freeze under the Phase 9.1
@@ -37,6 +38,13 @@ and wrote nothing into the checkout, so its clean start is recorded as
 upstream query window ran 2026-12-11T22:18:05Z to 2026-12-11T22:18:53Z; the dependency
 check sub-interval was 22:18:16Z to 22:18:25Z. `pairing-check.json` records the tree
 and exact intervals.
+
+**Superseded label (review round 2, 2026-12-12).** `pairing-check.json`'s `purpose`
+field and representation sentence are kept as generated but are superseded by this
+record's pre-freeze-candidate label: the 2026-12-11 run did execute the step-6
+closing-recheck procedure, but the recheck that satisfies step 6's closing requirement
+is the fresh one the freeze change carries (§3 pairing procedure plus the
+runtime/environment identity refresh). The pinned evidence files stay byte-identical.
 
 The runtime identity retained empty `git status --porcelain=v1 --untracked-files=all`
 outputs before the rebuild and before each native probe, and a final empty status after
@@ -172,7 +180,8 @@ prefixes. Host metadata came from `sw_vers` and
 `sysctl -n machdep.cpu.brand_string hw.memsize`.
 
 This record is the pre-freeze recheck candidate: 9.0 remains open until the freeze
-change carries its own fresh §3 recheck, which completes 9.0 at the freeze under §3's
+change carries its own fresh step-6 recheck (the §3 pairing procedure plus the
+runtime/environment identity refresh), which completes 9.0 at the freeze under §3's
 first rule if no newer tagged pair appears. The owner's freeze review of the baseline
 freeze inventory (schema, metrics, schedules and environment) follows that recheck,
 then the freeze, then the complete no-optimization baseline sessions under the Phase

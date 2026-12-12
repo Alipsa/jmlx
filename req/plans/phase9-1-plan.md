@@ -6,8 +6,9 @@
   preparatory observation, and the step-6 unconditional recheck
   ([record][step6-recheck]) ran on 2026-12-11 with no newer tagged pair; because the
   freeze-preceding WP0 gates remain open, that record stands as a pre-freeze recheck
-  candidate and 9.0 remains open until the freeze change carries its own fresh closing
-  recheck. The [versioned WP0 input copy and session plans][wp0-tools] are preparatory
+  candidate and 9.0 remains open until the freeze change carries its own fresh step-6
+  recheck — the §3 pairing procedure plus the runtime/environment identity refresh.
+  The [versioned WP0 input copy and session plans][wp0-tools] are preparatory
   and unfrozen. The B/P launcher wraps the historical controlled workers with deadline
   and reservation accounting; its checks are offline transport tests.
   A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
@@ -52,16 +53,18 @@
   comparison sessions); comparison workers, memory/startup metrics, default-decision
   verification, the freeze review and the freeze (the step-6 unconditional recheck is
   recorded as a pre-freeze recheck candidate; the freeze change carries its own fresh
-  closing recheck under 9.0 §3), and WP1 async/compile probes and performance runs.
+  step-6 recheck — the §3 pairing procedure plus the runtime/environment identity
+  refresh — under 9.0 §3), and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh, the 2026-12-11
   refresh ([record][refresh-2026-12-11]) and the step-6 recheck
   ([record][step6-recheck]) retain the released pair, with no upgrade required. The
   step-6 record is a pre-freeze recheck candidate; 9.0 remains open until the freeze
-  change carries its own fresh closing recheck under 9.0 §3's first rule. The owner's
-  freeze review and the baseline freeze remain, then the complete no-optimization
-  baseline sessions; production changes follow the freeze.
+  change carries its own fresh closing recheck — the §3 pairing procedure plus the
+  runtime/environment identity refresh — which closes 9.0 under its §3 first rule if no
+  newer tagged pair appears. The owner's freeze review and the baseline freeze remain,
+  then the complete no-optimization baseline sessions; production changes follow the freeze.
 - **Evidence inherited:** [Phase 8.2 report][baseline], especially §9, and
   [the benchmark protocol][protocol]. Inherited measurements remain historical evidence.
 
@@ -263,6 +266,16 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
    requires the dedicated reviewed upgrade and affected WP0 requalification first;
    failed resolution blocks the freeze. Refresh the runtime/environment identity for
    that final selection, then freeze the schema, metrics, schedules and environment.
+
+   **Dated note (2026-12-12, PR #144 review round 2).** The 2026-12-11 record under
+   [the step-6 evidence directory][step6-recheck] ran this step's procedure while the
+   freeze-preceding WP0 gates were still open; it stands as a pre-freeze recheck
+   candidate and did not close 9.0. The recheck that satisfies this step is the one the
+   freeze change carries: the fresh §3 pairing procedure (the dependency checker,
+   `git ls-remote --tags` with every tag's CMakeLists.txt fetched at its peeled commit,
+   and the PyPI wheel query) plus the runtime/environment identity refresh, in a newly
+   dated record. If that fresh recheck resolves with no newer tagged pair, 9.0 closes
+   at the freeze under 9.0 §3's first rule.
 7. Collect the complete no-optimization baseline sessions on the frozen selection before
    WP3. Preparatory qualification or pilot output does not substitute for these sessions.
 
@@ -547,8 +560,11 @@ regardless of speed; no amount of throughput compensates for changed precision a
 
 Completion requires:
 
-- [ ] Preparatory identity recorded; unconditional pairing recheck immediately before the
-  baseline freeze reviewed, 9.0 closed under its §3 rule, and final identity verified.
+- [ ] Preparatory identity recorded; the 2026-12-11 step-6 record reviewed as a
+  pre-freeze recheck candidate, the freeze change's own fresh step-6 recheck (§3
+  pairing procedure plus runtime/environment identity refresh) reviewed immediately
+  before the baseline freeze, 9.0 closed at the freeze under its §3 rule, and the
+  final identity verified.
 - [ ] WP0 baseline and WP1 findings, including reviewed API/lifetime decisions.
 - [ ] Core foundations and each consumer reviewed separately, with independent opt-outs.
 - [ ] Existing assertions unchanged; new lifecycle/error/precision tests execute in CI.

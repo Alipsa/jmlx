@@ -109,8 +109,9 @@ for the eight in-scope cells, the deferred comparison-session scope decision, th
 remaining metric gates, the freeze review and the freeze still stand before baseline
 collection; the unconditional newly dated pairing recheck ran on 2026-12-11 and stands
 as a pre-freeze recheck candidate (9.0 remains open; the freeze change carries its own
-fresh closing recheck under 9.0 §3). Freeze the final identities, schemas and schedules
-after those gates, then collect all four no-change baseline sessions before WP3.
+fresh step-6 recheck — the §3 pairing queries plus the runtime/environment identity
+refresh). Freeze the final identities, schemas and schedules after those gates, then
+collect all four no-change baseline sessions before WP3.
 Preparatory plans and pilots cannot substitute for acceptance sessions. Reuse compatible
 historical harness code only after preserving or explicitly versioning its measurement
 boundaries.
@@ -352,7 +353,8 @@ choices. All summary schemas retain `qualification_status: pending` and
 `default_enablement: false`. Review of the recovery workflow, model qualification and
 the freeze review remain required before accepted baseline collection; the 2026-12-11
 pairing recheck stands as a pre-freeze recheck candidate, and the freeze change carries
-its own fresh closing recheck under 9.0 §3.
+its own fresh step-6 recheck (the §3 pairing procedure plus the runtime/environment
+identity refresh) under 9.0 §3.
 
 
 ## Preparatory logit qualification evidence

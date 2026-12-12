@@ -114,6 +114,45 @@ class ProtocolTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "MLX_DISABLE_COMPILE"):
                     MODULE.session_plan(self.protocol, self.workloads, "baseline", 1, 1)
 
+    def test_status_lifecycle_values_and_plan_echo(self):
+        # The protocol carries a lifecycle status. The tool accepts the two
+        # known values - the preparatory one and the frozen one - and every
+        # emitted session plan echoes the protocol's status; an unknown value
+        # is refused even with every other input valid.
+        self.assertIn(self.protocol["status"], ("preparatory-unfrozen", "frozen"))
+        self.assertEqual(self.protocol["status"], self.plan("baseline")["status"])
+        self.assertEqual(self.protocol["status"], self.plan("comparison", 2, 0)["status"])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(ROOT / "tools/decode-performance",
+                            root / "tools/decode-performance",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            baseline = root / "tools/decode-baseline"
+            baseline.mkdir()
+            for name in list(self.protocol["inherited_inputs"]) + [
+                    "verify.sh", "worker.py", "controlled.py"]:
+                shutil.copyfile(ROOT / "tools/decode-baseline" / name, baseline / name)
+            script = root / "tools/decode-performance/protocol.py"
+            protocol_path = script.parent / "v1/protocol.json"
+            original = protocol_path.read_bytes()
+            command = [sys.executable, str(script)]
+            try:
+                for status, accepted in (("frozen", True), ("preparatory-unfrozen", True),
+                                         ("draft", False), ("", False)):
+                    with self.subTest(status=status):
+                        doc = json.loads(original)
+                        doc["status"] = status
+                        protocol_path.write_text(json.dumps(doc), encoding="utf-8")
+                        result = subprocess.run(command, capture_output=True, text=True,
+                                                env=self.clean_env)
+                        if accepted:
+                            self.assertEqual(0, result.returncode, result.stderr)
+                        else:
+                            self.assertNotEqual(0, result.returncode)
+                            self.assertIn("protocol status", result.stderr)
+            finally:
+                protocol_path.write_bytes(original)
+
     def test_relocated_inputs_and_drift_rejected_with_optimized_python(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

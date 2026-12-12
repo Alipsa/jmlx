@@ -36,7 +36,7 @@ coverage; the bootstrap script remains the source of truth for the pin values.
 | 6 | Complete local text-LLM inference | none | none | delivered |
 | 7 | Inference breadth: Qwen3, encoders, vision-language, Qwen3.8 | once, as milestone 7.5 (before Qwen3.8) | none | delivered (all milestones delivered; every gate in the Phase 7 done list below passed, hosted Tier-B arm execution being out of scope of that gate per the 2026-11-04 owner amendment in `phase8-1-plan.md` WP0 — the last passing gate, the 7.6 qwen35 self-hosted Tier-B run, in run 41841745005 on 2026-11-04) |
 | 8 | First releases and framework adapters | none (ships the 7.5 runtime) | first native release (milestone 8.4; the pure-Java modules are released earlier, in 8.1) | delivered 2026-12-05 (8.1 delivered 2026-11-05: `jmlx-jinja` 0.6.1, `jmlx-tokenizer` 0.1.1 and `jmlx-vision` 0.1.1 on Central after the `.module` recovery; 8.2 measurements delivered 2026-11-13 — `req/phase8-2-benchmark.md`; 8.3 merged in PR #94 on 2026-11-14; 8.4 nine-module Central publication, physical 27.2.x candidate verification and post-publication consumers complete — `req/phase8-4-publication-report.md`) |
-| 9 | Inference product: decode speed, prefix cache, HTTP server, Spring Boot/Quarkus, Groovy API, diffusion inference (9.6, scheduled by the 7.4 decision), Qwen-Image-2.1 image generation (9.7, decided in its own decision record), Z-Image Base and FLUX.2 Klein Base 4B image generation (9.8, decided in its own decision record) | 9.0 | 0.x release | 9.0 open: preparatory refresh recorded 2026-12-06 in PR #130; retained pair for WP0 preparation; unconditional pairing recheck immediately before the baseline freeze |
+| 9 | Inference product: decode speed, prefix cache, HTTP server, Spring Boot/Quarkus, Groovy API, diffusion inference (9.6, scheduled by the 7.4 decision), Qwen-Image-2.1 image generation (9.7, decided in its own decision record), Z-Image Base and FLUX.2 Klein Base 4B image generation (9.8, decided in its own decision record) | 9.0 | 0.x release | 9.0 completes at the 2026-12-12 baseline freeze: the freeze change's fresh step-6 recheck found no newer tagged pair; the protocol status is flipped to `frozen` and the frozen inventory recorded; the owner's freeze review is the review and merge of that change; the complete no-optimization baseline sessions follow |
 | 10 | Fundamental array, dtype and indexing parity | 10.0 | 0.x release | not started |
 | 11 | Numerical, random and specialized compute parity; audio inference (11.5, scheduled by the 7.4 decision) | 11.0 | 0.x release | not started |
 | 12 | Autodiff and function-transformation parity | 12.0 | 0.x release | not started |
@@ -423,10 +423,13 @@ retains Metal 0.32.4 / mlx-c v0.8.0 for WP0 preparation: the 2026-12-06 refresh,
 PRs #127 and #129 merged, found Metal 0.32.5 but no matching mlx-c tag across all 21 tags.
 The record includes staged-file identities and dyld image paths from startup probes run
 under both requested environment settings on macOS 27.2.1; the tiny add does not exercise
-TF32 arithmetic. The unreleased main pairing is recorded separately. **9.0 remains open**:
-WP0 must rerun the pairing check unconditionally immediately before the baseline freeze.
-Only that final check, and any required dedicated upgrade, can close 9.0. Model qualification
-and measurement gates remain pending.
+TF32 arithmetic. The unreleased main pairing is recorded separately. The freeze change
+carried its own fresh step-6 recheck on 2026-12-12 — the pairing procedure plus the
+runtime/environment identity refresh — and again found no newer tagged pair, so
+**9.0 completes at the freeze** under 9.0's §3 first rule; the freeze-act PR flips the
+protocol status to `frozen` and records the frozen inventory, and the owner's freeze
+review is the review and merge of that change. The freeze does not waive model
+qualification or measurement gates.
 
 ### 9.1 — Decode performance parity with `mlx_lm`
 

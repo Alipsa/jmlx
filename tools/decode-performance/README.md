@@ -1,7 +1,11 @@
 # Decode performance preparation (Phase 9.1 WP0)
 
-`v1/` is the preparatory workload/environment copy required by WP0 step 2 in
-[the plan](../../req/plans/phase9-1-plan.md). It is **unfrozen**. No benchmark worker
+`v1/` is the workload/environment copy required by WP0 step 2 in
+[the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the
+lifecycle status **frozen** since the 2026-12-12 freeze act (the status flip and the
+frozen inventory are recorded in
+`req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`); the tools and the
+emitted session plans remain preparatory (`executable: false`). No benchmark worker
 or native optimization is launched by this directory's tools.
 
 The workload, requirement locks, distribution list and installed `mlx_lm` source
@@ -82,7 +86,7 @@ The offline summary tool recomputes B/P metrics and baseline repeatability, whil
 comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas,
 the offline comparison verifier and the two native capture workers are available below.
 Comparison-worker integration, memory/compilation measurements and the full default-decision
-verifier remain freeze gates. These preparatory statistics cannot qualify a model or
+verifier remain gates before baseline collection and default enablement. These preparatory statistics cannot qualify a model or
 enable an optimization.
 
 The WP0 qualification captures are complete, verified and accepted: the owner accepted
@@ -114,14 +118,16 @@ also states the TF32=0 extrapolation and defines the memory-headroom criterion: 
 ≥ 50% launch gate (`memory_pressure -Q` immediately before launch, recorded in the
 session's notes) plus a 40% in-run floor checked at every cell boundary and after
 the session, with a breach stopping the session via SIGINT/SIGTERM to the
-launcher). The comparison-session scope decision the amendment flags, the
-remaining metric gates, the freeze review and the freeze still stand before
-baseline collection; the unconditional newly dated pairing recheck ran on 2026-12-11
-and stands as a pre-freeze recheck candidate (9.0 remains open; the freeze change
-carries its own fresh step-6 recheck — the §3 pairing queries plus the
-runtime/environment identity refresh).
-Freeze the final identities, schemas and schedules after those gates, then collect all
-four no-change baseline sessions before WP3.
+launcher). The comparison-session scope decision the amendment flags and the
+remaining metric gates still stand before baseline collection. The freeze change's
+own fresh step-6 recheck — the §3 pairing queries plus the runtime/environment
+identity refresh — ran on 2026-12-12 with no newer tagged pair, so 9.0 completes at
+the freeze under 9.0 §3's first rule; the record is
+`req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`, superseding the
+2026-12-11 pre-freeze recheck candidate. The freeze-act PR flips `protocol.json`'s
+status to `frozen` and records the frozen inventory; the owner's freeze review is
+the review and merge of that change. After the freeze, collect all four no-change
+baseline sessions before WP3.
 Preparatory plans and pilots cannot substitute for acceptance sessions. Reuse compatible
 historical harness code only after preserving or explicitly versioning its measurement
 boundaries.

@@ -30,7 +30,8 @@ def load_protocol():
     directory = HERE / "v1"
     protocol = read_json(directory / "protocol.json")
     check(protocol["schema"] == "jmlx-decode-performance-protocol-1", "protocol schema")
-    check(protocol["status"] == "preparatory-unfrozen", "this tool only emits unfrozen plans")
+    check(protocol["status"] in ("preparatory-unfrozen", "frozen"),
+          "protocol status must be preparatory-unfrozen or frozen")
     check(protocol["budget_ledger"] == {
         "id": "jmlx-phase9-1-budget-1",
         "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"},
@@ -113,7 +114,7 @@ def session_plan(protocol, workloads, kind, session, precision, *, check_environ
                 workers.append({"identity": identity, "predecessor": predecessor,
                                 "worker_order": list(order), "prompt_sha256": prompt["sha256"]})
                 predecessor = identity
-    return {"schema": "jmlx-decode-performance-session-plan-1", "status": "preparatory-unfrozen",
+    return {"schema": "jmlx-decode-performance-session-plan-1", "status": protocol["status"],
             "executable": False, "kind": kind, "session": session,
             "precision_env": {"MLX_ENABLE_TF32": str(precision)},
             "required_unset_env": ["MLX_DISABLE_COMPILE"],

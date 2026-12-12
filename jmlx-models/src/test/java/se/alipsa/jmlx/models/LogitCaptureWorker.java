@@ -436,8 +436,10 @@ public final class LogitCaptureWorker {
     require(
         "jmlx-decode-performance-protocol-1".equals(protocol.path("schema").asString(null)),
         "protocol schema");
+    String protocolStatus = protocol.path("status").asString(null);
     require(
-        "preparatory-unfrozen".equals(protocol.path("status").asString(null)), "protocol status");
+        "preparatory-unfrozen".equals(protocolStatus) || "frozen".equals(protocolStatus),
+        "protocol status");
     JsonNode precisionModes = protocol.path("precision_modes");
     boolean precisionKnown = false;
     for (JsonNode mode : precisionModes) {

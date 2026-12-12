@@ -116,9 +116,8 @@ session's notes) plus a 40% in-run floor checked at every cell boundary and afte
 the session, with a breach stopping the session via SIGINT/SIGTERM to the
 launcher). The comparison-session scope decision the amendment flags, the
 remaining metric gates, the freeze review and the freeze still stand before
-baseline collection; the unconditional newly dated pairing recheck ran on
-2026-12-11 and
-stands as a pre-freeze recheck candidate (9.0 remains open; the freeze change
+baseline collection; the unconditional newly dated pairing recheck ran on 2026-12-11
+and stands as a pre-freeze recheck candidate (9.0 remains open; the freeze change
 carries its own fresh step-6 recheck — the §3 pairing queries plus the
 runtime/environment identity refresh).
 Freeze the final identities, schemas and schedules after those gates, then collect all

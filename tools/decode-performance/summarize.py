@@ -187,6 +187,26 @@ def summarize(root):
         for record in expected['workers']:
             record['predecessor'] = previous
             previous = record['identity']
+    if 'cells' in launch:
+        # Mirrors launcher.prepare's cells selection; the plan comparison below still
+        # gates any drift between this reconstruction and the recorded session plan.
+        check(type(launch['cells']) is list and launch['cells'] and
+              all(type(cell) is str for cell in launch['cells']),
+              'cells must be a nonempty list of cell names')
+        check(len(set(launch['cells'])) == len(launch['cells']), 'duplicate cell in cells')
+        check(set(launch['cells']) <= {record['identity']['cell'] for record in
+                                       expected['workers']},
+              'cells must name cells of the frozen session plan')
+        per_cell = len(expected['workers']) // len(
+            {record['identity']['cell'] for record in expected['workers']})
+        expected['workers'] = [record for record in expected['workers']
+                               if record['identity']['cell'] in set(launch['cells'])]
+        check(len(expected['workers']) == len(launch['cells']) * per_cell,
+              'cells must select complete cells')
+        previous = None
+        for record in expected['workers']:
+            record['predecessor'] = previous
+            previous = record['identity']
     for key, value in expected.items():
         same(plan[key], value, f'plan {key}')
     check(plan['purpose'] == 'preparatory' and plan['qualification_status'] == 'pending',
@@ -321,7 +341,8 @@ def summarize(root):
             'metric_contract_sha256': expected['metric_contract_sha256'],
             'summary_sources': {name: digest(HERE / name)
                                 for name in ('summarize.py', 'metrics.py', 'protocol.py')},
-            'scope': {'pilot_cell': launch.get('pilot_cell'), 'cell_count': len(cells)},
+             'scope': {'pilot_cell': launch.get('pilot_cell'),
+                       'cells': launch.get('cells'), 'cell_count': len(cells)},
             'evidence': evidence, 'workers': metrics, 'cells': cells}
 
 

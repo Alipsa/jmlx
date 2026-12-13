@@ -165,11 +165,36 @@ class SummaryTest(unittest.TestCase):
         del self.spec['pilot_cell']
         root = self.session()
         result = summarize.summarize(root)
-        self.assertEqual({'pilot_cell': None, 'cell_count': 9}, result['scope'])
+        self.assertEqual({'pilot_cell': None, 'cells': None, 'cell_count': 9}, result['scope'])
         self.assertEqual(108, len(result['workers']))
         self.assertEqual(9, len(result['cells']))
         self.assertTrue(result['cells']['qwen3-8b-4bit/2048']['io_affected'])
         self.assertFalse(result['cells']['qwen3-0.6b/32']['io_affected'])
+
+    def test_eight_cell_session_summarizes_and_cell_set_gates_repeatability(self):
+        # The 2026-12-09 scope amendment's eight-cell job set must be launchable and
+        # summarizable with the shipped tools, and the summary must record the cells
+        # scope so the repeatability pair rejects a different cell set.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        del self.spec['pilot_cell']
+        self.spec['cells'] = cells
+        root = self.session()
+        result = summarize.summarize(root)
+        self.assertEqual({'pilot_cell': None, 'cells': cells, 'cell_count': 8},
+                         result['scope'])
+        self.assertEqual(96, len(result['workers']))
+        self.assertEqual(set(cells), set(result['cells']))
+        self.assertNotIn('qwen3-8b-4bit/2048', result['cells'])
+        # The only io_affected cell of the frozen nine-cell scope is the excluded one.
+        self.assertFalse(any(cell['io_affected'] for cell in result['cells'].values()))
+        self.assertEqual(result, summarize.summarize(root))
+        self.spec['cells'] = cells[:7]
+        other = self.session('other-cell-set', session=2)
+        with self.assertRaisesRegex(ValueError, 'cell set'):
+            summarize.repeatability([root, other])
 
     def test_verification_does_not_depend_on_current_shell_environment(self):
         root = self.session()

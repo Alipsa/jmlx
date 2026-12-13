@@ -170,7 +170,7 @@ Create an uncommitted JSON spec outside the checkout with these fields:
 | `java_classpath_file` | Absolute path to `build/decode-performance/models-test-classpath.txt` from the setup task. |
 | `artifact_dirs` | Map of all three text-case names to existing local checkpoint directories pinned by `v1/workloads.json`. |
 | `pilot_cell` | Optional single `case/length`, such as `qwen3-8b-4bit/2048`; retains all six complete B/P blocks. Omit for the full nine-cell preparatory session. |
-| `cells` | Optional list of complete `case/length` cell names, each must exist in the reconstructed plan; selects exactly those cells' workers (12 per baseline cell). A multi-cell selection is bounded by the session reservation, not a single cell's. Used for the 2026-12-09 scope amendment's eight-cell baseline job set. |
+| `cells` | Optional nonempty list of complete `case/length` cell names without duplicates; each must exist in the reconstructed plan. Selects exactly those cells' workers (12 per baseline cell), always in the frozen plan's order — the spec's order is ignored. A multi-cell selection is bounded by the session reservation, not a single cell's. Used for the 2026-12-09 scope amendment's eight-cell baseline job set. |
 
 After the runtime/model qualification needed for the planned pilot, launch explicitly:
 

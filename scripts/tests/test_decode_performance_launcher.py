@@ -203,25 +203,42 @@ class LauncherTest(unittest.TestCase):
 
     def test_cells_selects_complete_cells_under_the_session_reservation(self):
         # The 2026-12-09 scope amendment: eight in-scope cells, 96 workers, bounded
-        # by the session reservation rather than a single cell's.
+        # by the session reservation rather than a single cell's. The spec order is
+        # reversed here to pin that the run order is the frozen plan's, not the spec's.
         cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
                  'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
                  'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
                  'tinymistral-6x248m/2048']
-        self.spec.update(cells=cells)
+        self.spec.update(cells=list(reversed(cells)))
         report = launcher.launch(self.spec, starter=self.fake_worker)
         self.assertEqual(96, len(report['workers']))
         self.assertEqual({cell for cell in cells},
                          {worker['identity']['cell'] for worker in report['workers']})
         self.assertNotIn('qwen3-8b-4bit/2048',
                          {worker['identity']['cell'] for worker in report['workers']})
+        frozen, workloads = protocol.load_protocol()
+        expected_order = [record['identity']['cell']
+                          for record in protocol.session_plan(
+                              frozen, workloads, 'baseline', 1, 1,
+                              check_environment=False)['workers']
+                          if record['identity']['cell'] in set(cells)]
+        self.assertEqual(expected_order,
+                         [worker['identity']['cell'] for worker in report['workers']])
         self.assertIsNone(report['workers'][0]['predecessor'])
+        for previous, current in zip(report['workers'], report['workers'][1:]):
+            self.assertEqual(previous['identity'], current['predecessor'])
+        arms = {}
+        for worker in report['workers']:
+            arm = worker['identity']['arm']
+            arms[arm] = arms.get(arm, 0) + 1
+        self.assertEqual({'B': 48, 'P': 48}, arms)
         self.assertEqual('pending', report['qualification_status'])
         entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
         self.assertEqual(43200, entry['reserved_seconds'])
 
     def test_cells_rejects_unknown_duplicate_and_non_string_selections(self):
         variants = {
+            'empty': [],
             'unknown': ['qwen3-0.6b/32', 'no-such-cell/32'],
             'duplicate': ['qwen3-0.6b/32', 'qwen3-0.6b/32'],
             'non-string': [1, 'qwen3-0.6b/32'],

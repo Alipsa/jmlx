@@ -231,6 +231,7 @@ def prepare(spec):
         # exclusion is applied here at the session job-set level (the tools README).
         check(type(spec['cells']) is list and all(type(cell) is str for cell in spec['cells']),
               'cells must be a list of cell names')
+        check(spec['cells'], 'cells must name at least one cell')
         planned = plan['workers']
         check(len(set(spec['cells'])) == len(spec['cells']), 'duplicate cell in cells')
         check(set(spec['cells']) <= {worker['identity']['cell'] for worker in planned},
@@ -297,11 +298,6 @@ def launch(spec, starter=execute, clock=time.monotonic):
                 protocol['budget_ledger']['id']) as budget:
         started = clock()
         maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
-        if 'cells' in spec:
-            # A multi-cell session job set is bounded by the session reservation;
-            # the per-cell limit is not a meaningful cap for it (the cell deadline
-            # below remains, so no single cell can consume the whole reservation).
-            maximum = plan['limits_seconds']['session']
         worker_in_flight = False
         finalizing = False
         try:

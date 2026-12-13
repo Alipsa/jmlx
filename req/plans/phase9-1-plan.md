@@ -51,21 +51,22 @@
   2026-12-12 (qwen3-8b-4bit/512: 12/12 workers complete within the frozen budgets
   at precision 1 with no io_affected occurrence; the decision record is below); the
   dated scope amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell
-  baseline scope. Remaining pending: the comparison-session scope decision
-  the amendment below flags (whether the 4bit/2048 exclusion extends to comparison
-  sessions); comparison workers, memory/startup metrics, default-decision
-  verification, the owner's freeze review of the freeze-act PR (whose fresh step-6
-  recheck is recorded — no newer tagged pair, so 9.0 completes at the freeze under
-  9.0 §3's first rule), and WP1 async/compile probes and performance runs.
+  baseline scope. Remaining pending after the freeze-act PR's merge (the
+  owner's freeze review is that merge; its fresh step-6 recheck is recorded —
+  no newer tagged pair, so 9.0 completes at the freeze under 9.0 §3's first
+  rule): the comparison-session scope decision the amendment below flags
+  (whether the 4bit/2048 exclusion extends to comparison sessions); comparison
+  workers, memory/startup metrics, default-decision verification, and WP1
+  async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh, the 2026-12-11
   refresh ([record][refresh-2026-12-11]), the step-6 recheck ([record][step6-recheck])
   and the freeze change's fresh step-6 recheck ([record][freeze-recheck]) retain the
   released pair, with no upgrade required. The freeze recheck found no newer tagged
-  pair, so 9.0 completes at the freeze under its §3 first rule. The owner's freeze
-  review of the freeze-act PR remains; then the complete no-optimization baseline
-  sessions; production changes follow the freeze.
+  pair, so 9.0 completes at the freeze under its §3 first rule. The complete
+  no-optimization baseline sessions follow the freeze-act PR's merge (the owner's
+  freeze review is that merge); production changes follow the freeze.
 - **Evidence inherited:** [Phase 8.2 report][baseline], especially §9, and
   [the benchmark protocol][protocol]. Inherited measurements remain historical evidence.
 

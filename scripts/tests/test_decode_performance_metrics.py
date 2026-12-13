@@ -253,6 +253,8 @@ class SummaryTest(unittest.TestCase):
              'must equal the frozen plan minus the excluded cell'),
             ({key: value for key, value in launch.items() if key != 'cells'},
              'must name their cells explicitly'),
+            ({**launch, 'cells': cells[:7] + [{}]},
+             'cells must be a list of cell names'),
         )
         for index, (tampered, message) in enumerate(variants):
             with self.subTest(variant=index):

@@ -194,7 +194,11 @@ def summarize(root):
         # comparison so a tampered acceptance launch fails with its own message.
         check('pilot_cell' not in launch, 'acceptance sessions must not select a pilot cell')
         check('cells' in launch, 'acceptance sessions must name their cells explicitly')
-        check(type(launch['cells']) is list, 'cells must be a list of cell names')
+        # Mirrors the launcher: the element check precedes the set construction
+        # below, so an odd entry type gets this clean message, not Python's own.
+        check(type(launch['cells']) is list and
+              all(type(cell) is str for cell in launch['cells']),
+              'cells must be a list of cell names')
         scope = ({record['identity']['cell'] for record in expected['workers']}
                  - ACCEPTANCE_EXCLUDED_CELLS)
         check(set(launch['cells']) == scope,

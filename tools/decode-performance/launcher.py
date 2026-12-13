@@ -235,7 +235,12 @@ def prepare(spec):
         # limit in real runs. Every rejection here precedes any reservation.
         check('pilot_cell' not in spec, 'acceptance sessions must not select a pilot cell')
         check('cells' in spec, 'acceptance sessions must name their cells explicitly')
-        check(type(spec['cells']) is list, 'cells must be a list of cell names')
+        # The element check precedes the set construction below: an odd entry
+        # type (e.g. a dict) is refused with this clean message, not Python's
+        # own unhashable-type error (owner review round 2 nit).
+        check(type(spec['cells']) is list and
+              all(type(cell) is str for cell in spec['cells']),
+              'cells must be a list of cell names')
         scope = ({worker['identity']['cell'] for worker in plan['workers']}
                  - ACCEPTANCE_EXCLUDED_CELLS)
         check(set(spec['cells']) == scope,

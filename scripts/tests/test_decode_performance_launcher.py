@@ -322,6 +322,8 @@ class LauncherTest(unittest.TestCase):
              'must equal the frozen plan minus the excluded cell'),
             ('misspelled', {'cells': cells[:7] + ['qwen3-8b-4bit/2408']},
              'must equal the frozen plan minus the excluded cell'),
+            ('unhashable-cell', {'cells': cells[:7] + [{}]},
+             'cells must be a list of cell names'),
         )
         for name, overrides, message in variants:
             with self.subTest(variant=name):

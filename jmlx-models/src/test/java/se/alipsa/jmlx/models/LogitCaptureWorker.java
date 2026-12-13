@@ -106,9 +106,9 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <p>Benchmark-only test source: this class is never published as API. The package-visible seams
  * ({@code setAnchorsForTest}, {@code setPlanBindingForTest}, {@code setRepoIdentityForTest}, {@code
- * setProcessEnvironmentForTest}, {@code setExitHookForTest}, {@code resetTestSeams}) exist only so
- * the offline unit tests can execute validation without a git checkout or a native runtime; the
- * launcher never sets them.
+ * setProcessEnvironmentForTest}, {@code setFrozenProtocolShaForTest}, {@code setExitHookForTest},
+ * {@code resetTestSeams}) exist only so the offline unit tests can execute validation without a git
+ * checkout or a native runtime; the launcher never sets them.
  */
 public final class LogitCaptureWorker {
   public static final String JOB_SCHEMA = "jmlx-decode-performance-capture-job-1";
@@ -125,6 +125,15 @@ public final class LogitCaptureWorker {
   static final int FIXED_LOGIT_ROWS = 33;
   static final int GREEDY_LOGIT_ROWS = 16;
   static final int GREEDY_STEPS = GREEDY_LOGIT_ROWS - 1;
+
+  /**
+   * The 2026-12-12 freeze act froze v1/protocol.json at this digest; this mirrors {@code
+   * protocol.py}'s FROZEN_PROTOCOL_SHA256, so both sides enforce the same freeze. A future protocol
+   * change is a new dated owner amendment that bumps both constants deliberately, together with the
+   * plan/record syncs.
+   */
+  static final String FROZEN_PROTOCOL_SHA256 =
+      "a402a4f864e4ca47f32aef60da1a6024b2131bacf7ccaed189b50258fb8d86db";
 
   /** The exact job field set; both workers refuse any other field set. */
   static final Set<String> JOB_FIELDS =
@@ -232,6 +241,7 @@ public final class LogitCaptureWorker {
   private static PlanBinding planBinding;
   private static Map<String, Object> repoIdentity;
   private static Map<String, String> processEnvironment;
+  private static String frozenProtocolSha = FROZEN_PROTOCOL_SHA256;
   private static IntConsumer exitHook = System::exit;
 
   private LogitCaptureWorker() {}
@@ -438,8 +448,9 @@ public final class LogitCaptureWorker {
         "protocol schema");
     String protocolStatus = protocol.path("status").asString(null);
     require(
-        "preparatory-unfrozen".equals(protocolStatus) || "frozen".equals(protocolStatus),
-        "protocol status");
+        "frozen".equals(protocolStatus),
+        "protocol status must be frozen; the 2026-12-12 freeze act does not unfreeze "
+            + "by a status edit (a change requires a new dated amendment)");
     JsonNode precisionModes = protocol.path("precision_modes");
     boolean precisionKnown = false;
     for (JsonNode mode : precisionModes) {
@@ -480,6 +491,10 @@ public final class LogitCaptureWorker {
     require(
         ids32.isArray() && ids32.size() == PROMPT_LENGTH,
         "plan case '" + caseName + "' carries no " + PROMPT_LENGTH + "-id prompt");
+    // The frozen-digest backstop runs last, mirroring protocol.py: every semantic check above
+    // still reports its own message for a mutated structure, and this pin catches any byte
+    // drift the semantic checks do not cover (the whole point of the freeze).
+    require(frozenProtocolSha.equals(protocolSource.sha256()), "frozen protocol digest");
     PlanBinding binding =
         new PlanBinding(
             caseName,
@@ -1206,6 +1221,10 @@ public final class LogitCaptureWorker {
     processEnvironment = environment;
   }
 
+  static void setFrozenProtocolShaForTest(String sha) {
+    frozenProtocolSha = sha;
+  }
+
   static void setExitHookForTest(IntConsumer hook) {
     exitHook = hook;
   }
@@ -1215,6 +1234,7 @@ public final class LogitCaptureWorker {
     planBinding = null;
     repoIdentity = null;
     processEnvironment = null;
+    frozenProtocolSha = FROZEN_PROTOCOL_SHA256;
     exitHook = System::exit;
   }
 }

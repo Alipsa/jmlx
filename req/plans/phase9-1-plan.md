@@ -298,14 +298,16 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
    this recheck's "immediately before" boundary is the merge, not the branch head: the
    §3 pairing queries must be re-run immediately before merging, and if a newer tagged
    pair appears first, the freeze act must carry a fresh recheck instead of merging.
-   Re-confirmed 2026-12-13: the `git ls-remote --tags` response is byte-identical to
-   the record's `mlx-c-tags.txt` (41 refs) and PyPI's latest `mlx-metal` is still
-   0.32.5. The same round records that the shipped tools can no longer re-verify the
-   archived WP0 qualification evidence from a post-freeze checkout (the six policies
-   pin the pre-freeze protocol digest and the comparison reports pin the pre-freeze
-   verifier source digests); historical re-verification requires a checkout of
-   `bb94a7b` (or `6318c298`), as recorded in the qualification record's README and the
-   freeze record's README.
+   The recheck result (the tag-list comparison, the PyPI latest version, a UTC
+   timestamp) is recorded in a PR comment on the freeze-act PR or in the merge commit
+   message. Re-confirmed 2026-12-13: the `git ls-remote --tags` response is
+   byte-identical to the record's `mlx-c-tags.txt` (41 refs) and PyPI's latest
+   `mlx-metal` is still 0.32.5. The same round records that the shipped tools can no
+   longer re-verify the archived WP0 qualification evidence from a post-freeze checkout
+   (the six policies pin the pre-freeze protocol digest and the comparison reports pin
+   the pre-freeze verifier source digests); historical re-verification requires a
+   checkout of `bb94a7b` (or `6318c298`), as recorded in the qualification record's
+   README and the freeze record's README.
 7. Collect the complete no-optimization baseline sessions on the frozen selection before
    WP3. Preparatory qualification or pilot output does not substitute for these sessions.
 

@@ -7,7 +7,9 @@ frozen inventory are recorded in
 `req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`). The freeze is
 enforced by `protocol.py`: the status must be `frozen` (a revert is refused) and the
 file's bytes must equal the frozen digest `a402a4f8…` it pins, so any later edit —
-budgets, limits, schedules or an unchecked field — fails protocol validation. The
+budgets, limits, schedules or an unchecked field — fails protocol validation; the Java
+capture worker's plan binding mirrors the same two checks (frozen status and frozen
+digest), so neither consumer of the protocol can run against an unfrozen one. The
 session plans' `status` field echoes that protocol lifecycle status; it does not mark
 the plans' own character — the tools and the emitted session plans remain preparatory
 (`executable: false`, and the launcher accepts only `purpose: preparatory`). No

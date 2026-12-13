@@ -28,7 +28,11 @@ not this branch's head. The pairing queries were re-run on 2026-12-13: the
 PyPI's latest `mlx-metal` is still 0.32.5, so the retained-pair conclusion still
 holds. The merge procedure must re-run the §3 pairing queries immediately before
 merging; if a newer tagged pair appears first, this freeze act must carry a fresh
-recheck instead of merging.
+recheck instead of merging. The recheck result — the tag-list comparison against this
+record's `mlx-c-tags.txt`, the PyPI latest `mlx-metal` version, and a UTC timestamp —
+must be recorded in a comment on the freeze-act PR (agent-recorded when the coding
+agent writes it) or in the merge commit message, so the requirement can be checked
+afterwards (PR #146 review round 2).
 
 The 2026-12-11 record under
 `req/plans/evidence/phase9-0-step6-recheck-2026-12-11/` stands as the pre-freeze recheck
@@ -103,11 +107,17 @@ freeze-act PR head; the pre-freeze protocol digest is retained for the record.
 - Native pins (unchanged): `native-pin.properties` mlx-metal 0.32.4 / mlx-c
   `a26f2d584a14ec619ae8db9a09be03becd47598a`; staged hashes in `runtime-identity.json`.
 
-The status flip's consumers change with it in the same PR: `protocol.py` accepts the two
-known lifecycle statuses and every emitted session plan echoes the protocol's status
-(still `executable: false`; the qualified execution path for step-7 sessions is separate
-work), and `LogitCaptureWorker`'s plan binding accepts both statuses, so the real-plan
-test pins frozen acceptance. The launcher's preparatory-only purpose gate is unchanged.
+The status flip's consumers change with it in the same PR: `protocol.py` requires the
+frozen lifecycle status and pins the frozen digest (review round 1), and every emitted
+session plan echoes the protocol's status (still `executable: false`; the qualified
+execution path for step-7 sessions is separate work). `LogitCaptureWorker`'s plan
+binding mirrors the Python side — the status must be `frozen` and the protocol bytes
+must equal the frozen digest (review round 2; the freeze act's first version accepted
+both statuses on a rationale the review rejected: a historical capture checkout runs
+the worker committed at its own `code_sha` — which at 6318c298 required
+`preparatory-unfrozen` itself — so this branch's worker is never used for historical
+runs). The real-plan test pins frozen acceptance of the real bytes. The launcher's
+preparatory-only purpose gate is unchanged.
 
 ## Capture identities and limits
 

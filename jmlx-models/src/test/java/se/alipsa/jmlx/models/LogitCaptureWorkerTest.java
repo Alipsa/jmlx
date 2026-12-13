@@ -108,10 +108,11 @@ class LogitCaptureWorkerTest {
     Path workloadsPath = v1.resolve("workloads.json");
     Files.write(workloadsPath, MAPPER.writeValueAsBytes(workloads));
     final String workloadsSha = LogitCaptureWorker.sha256File(workloadsPath);
-    // The protocol document pins the workloads digest, like the real one.
+    // The protocol document pins the workloads digest, like the real one, and carries the
+    // frozen lifecycle status the plan binding now requires.
     ObjectNode protocol = MAPPER.createObjectNode();
     protocol.put("schema", "jmlx-decode-performance-protocol-1");
-    protocol.put("status", "preparatory-unfrozen");
+    protocol.put("status", "frozen");
     protocol.putArray("precision_modes").add(1).add(0);
     protocol
         .putObject("inherited_inputs")
@@ -172,9 +173,12 @@ class LogitCaptureWorkerTest {
     job.put("producer_source_path", LogitCaptureWorker.PRODUCER_SOURCE_PATH);
     job.put("producer_source_sha256", producerSha);
     Files.write(temp.resolve("job.json"), MAPPER.writeValueAsBytes(job));
-    // The seams: the fake checkout's identity and a clean tree at the policy code SHA.
+    // The seams: the fake checkout's identity, a clean tree at the policy code SHA, and the
+    // synthetic protocol digest standing in for the frozen-digest pin. Only this fixture
+    // overrides the pin; production keeps the real constant, like every other seam.
     LogitCaptureWorker.setAnchorsForTest(repo);
     LogitCaptureWorker.setRepoIdentityForTest(Map.of("sha", CODE_SHA, "dirty", false));
+    LogitCaptureWorker.setFrozenProtocolShaForTest(protocolSha);
     return new Workspace(repo, artifact, policyPath, policySha, outputPath);
   }
 
@@ -392,13 +396,16 @@ class LogitCaptureWorkerTest {
   void validateRefusesAnUnknownProtocolStatus(@TempDir Path temp) throws Exception {
     Workspace workspace = buildWorkspace(temp);
     ObjectNode valid = (ObjectNode) job(temp);
-    // The plan binding accepts the two lifecycle statuses and nothing else: the
-    // synthetic fixture pins preparatory-unfrozen acceptance and the real-plan test
-    // pins frozen acceptance. The fake repository's protocol is rewritten with an
-    // unknown (or missing) status and the protocol digest is mechanically re-pinned
-    // in the policy and the job, so the refusal can only come from the status check.
+    // The plan binding requires the frozen status, mirroring protocol.py: the synthetic
+    // fixture pins frozen acceptance with a seam-injected digest and the real-plan test pins
+    // acceptance of the real frozen bytes. The fake repository's protocol is rewritten with a
+    // non-frozen status and the protocol digest is mechanically re-pinned in the policy and
+    // the job, so the refusal can only come from the status check. A revert to the historical
+    // preparatory-unfrozen is refused like any unknown value: historical capture checkouts run
+    // the worker committed at their own code_sha (which required preparatory-unfrozen itself),
+    // never this branch's.
     Path protocolPath = workspace.repo().resolve("tools/decode-performance/v1/protocol.json");
-    for (String status : new String[] {"draft", "", "FROZEN", null}) {
+    for (String status : new String[] {"draft", "", "FROZEN", "preparatory-unfrozen", null}) {
       ObjectNode protocol = (ObjectNode) MAPPER.readTree(protocolPath.toFile());
       if (status == null) {
         protocol.remove("status");
@@ -419,6 +426,34 @@ class LogitCaptureWorkerTest {
               "an unknown protocol status must be refused: " + status);
       assertTrue(error.getMessage().contains("protocol status"), error.getMessage());
     }
+  }
+
+  @Test
+  void validateRefusesProtocolByteDriftThatPassesEverySemanticCheck(@TempDir Path temp)
+      throws Exception {
+    Workspace workspace = buildWorkspace(temp);
+    // The frozen-digest backstop must refuse a byte edit the semantic checks cannot see: an
+    // extra field keeps the schema, the frozen status, the precision modes and the workloads pin
+    // all valid, and the job/policy digests are re-pinned to the drifted bytes, so the only check
+    // that can refuse it is the frozen-digest pin. The seam still holds buildWorkspace's original
+    // synthetic digest, which the drifted file no longer equals.
+    Path protocolPath = workspace.repo().resolve("tools/decode-performance/v1/protocol.json");
+    ObjectNode protocol = (ObjectNode) MAPPER.readTree(protocolPath.toFile());
+    protocol.put("drift_note", "an edit no semantic check reads");
+    Files.write(protocolPath, MAPPER.writeValueAsBytes(protocol));
+    String driftedSha = LogitCaptureWorker.sha256File(protocolPath);
+    ObjectNode policy = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+    policy.put("protocol_sha256", driftedSha);
+    Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(policy));
+    ObjectNode valid = (ObjectNode) job(temp);
+    valid.put("protocol_sha256", driftedSha);
+    valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+    LogitCaptureWorker.WorkerError error =
+        assertThrows(
+            LogitCaptureWorker.WorkerError.class,
+            () -> LogitCaptureWorker.validate(valid),
+            "protocol byte drift must be refused even with the frozen status kept");
+    assertTrue(error.getMessage().contains("frozen protocol digest"), error.getMessage());
   }
 
   @Test

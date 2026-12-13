@@ -389,6 +389,39 @@ class LogitCaptureWorkerTest {
   }
 
   @Test
+  void validateRefusesAnUnknownProtocolStatus(@TempDir Path temp) throws Exception {
+    Workspace workspace = buildWorkspace(temp);
+    ObjectNode valid = (ObjectNode) job(temp);
+    // The plan binding accepts the two lifecycle statuses and nothing else: the
+    // synthetic fixture pins preparatory-unfrozen acceptance and the real-plan test
+    // pins frozen acceptance. The fake repository's protocol is rewritten with an
+    // unknown (or missing) status and the protocol digest is mechanically re-pinned
+    // in the policy and the job, so the refusal can only come from the status check.
+    Path protocolPath = workspace.repo().resolve("tools/decode-performance/v1/protocol.json");
+    for (String status : new String[] {"draft", "", "FROZEN", null}) {
+      ObjectNode protocol = (ObjectNode) MAPPER.readTree(protocolPath.toFile());
+      if (status == null) {
+        protocol.remove("status");
+      } else {
+        protocol.put("status", status);
+      }
+      Files.write(protocolPath, MAPPER.writeValueAsBytes(protocol));
+      String protocolSha = LogitCaptureWorker.sha256File(protocolPath);
+      ObjectNode policy = (ObjectNode) MAPPER.readTree(workspace.policyPath().toFile());
+      policy.put("protocol_sha256", protocolSha);
+      Files.write(workspace.policyPath(), MAPPER.writeValueAsBytes(policy));
+      valid.put("protocol_sha256", protocolSha);
+      valid.put("policy_sha256", LogitCaptureWorker.sha256File(workspace.policyPath()));
+      LogitCaptureWorker.WorkerError error =
+          assertThrows(
+              LogitCaptureWorker.WorkerError.class,
+              () -> LogitCaptureWorker.validate(valid),
+              "an unknown protocol status must be refused: " + status);
+      assertTrue(error.getMessage().contains("protocol status"), error.getMessage());
+    }
+  }
+
+  @Test
   void checkArtifactComparesEveryIntegerSizePin(@TempDir Path temp) throws Exception {
     Path artifact = temp.resolve("artifact");
     Files.createDirectories(artifact);

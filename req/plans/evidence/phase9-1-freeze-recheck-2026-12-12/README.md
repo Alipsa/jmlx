@@ -21,6 +21,15 @@ freeze review is the review and merge of that change. The complete no-optimizati
 baseline sessions (step 7, the eight-cell scope of the 2026-12-09 scope amendment)
 follow the freeze. This does not waive WP0's compatibility or measurement gates.
 
+**Freshness at merge (re-confirmed 2026-12-13, PR #146 review round 1).** The freeze
+takes effect at merge, so this recheck's "immediately before" boundary is the merge,
+not this branch's head. The pairing queries were re-run on 2026-12-13: the
+`git ls-remote --tags` response is byte-identical to `mlx-c-tags.txt` (41 refs) and
+PyPI's latest `mlx-metal` is still 0.32.5, so the retained-pair conclusion still
+holds. The merge procedure must re-run the §3 pairing queries immediately before
+merging; if a newer tagged pair appears first, this freeze act must carry a fresh
+recheck instead of merging.
+
 The 2026-12-11 record under
 `req/plans/evidence/phase9-0-step6-recheck-2026-12-11/` stands as the pre-freeze recheck
 candidate this record supersedes for the step-6 closing requirement; it ran the same
@@ -81,6 +90,16 @@ freeze-act PR head; the pre-freeze protocol digest is retained for the record.
   `6318c298e8a00a40a167974c2c50c628cfaa8358`, as historical qualification facts. The
   freeze does not re-pin them; post-freeze sessions bind to the frozen protocol digest
   `a402a4f8…` recorded above. Qualifying changed code requires new policies by design.
+  One consequence, recorded in PR #146 review round 1 (2026-12-13): the shipped tools
+  can no longer re-verify that archived evidence from a post-freeze checkout — the
+  policies pin the pre-freeze protocol digest, and the committed comparison reports pin
+  the verifier source digests (`protocol.py` `b656d455…`) that this freeze act's tool
+  edits supersede — so `qualification.py verify` and `capture.py job` refuse the
+  archived policies here, and re-summarizing the archived pilot session fails on the
+  plan's protocol/status pins. Historical re-verification requires a checkout of
+  `bb94a7b` (or `6318c298`; at both, the verifier sources and the pre-freeze protocol
+  are byte-identical); see
+  `req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/README.md`.
 - Native pins (unchanged): `native-pin.properties` mlx-metal 0.32.4 / mlx-c
   `a26f2d584a14ec619ae8db9a09be03becd47598a`; staged hashes in `runtime-identity.json`.
 

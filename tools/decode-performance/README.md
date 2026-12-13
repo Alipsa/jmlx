@@ -4,9 +4,14 @@
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the
 lifecycle status **frozen** since the 2026-12-12 freeze act (the status flip and the
 frozen inventory are recorded in
-`req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`); the tools and the
-emitted session plans remain preparatory (`executable: false`). No benchmark worker
-or native optimization is launched by this directory's tools.
+`req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`). The freeze is
+enforced by `protocol.py`: the status must be `frozen` (a revert is refused) and the
+file's bytes must equal the frozen digest `a402a4f8…` it pins, so any later edit —
+budgets, limits, schedules or an unchecked field — fails protocol validation. The
+session plans' `status` field echoes that protocol lifecycle status; it does not mark
+the plans' own character — the tools and the emitted session plans remain preparatory
+(`executable: false`, and the launcher accepts only `purpose: preparatory`). No
+benchmark worker or native optimization is launched by this directory's tools.
 
 The workload, requirement locks, distribution list and installed `mlx_lm` source
 digests are byte-for-byte copies of the frozen Phase 8.2 inputs. `protocol.json`
@@ -290,8 +295,11 @@ cleanup; normalize only publication copies with original/representation digests 
 `summarize.py` reads complete preparatory B/P output directories, including one-cell pilots.
 It launches no processes or native work and accesses no paths from inside the recorded jobs.
 Generate new plans/jobs with the metric-contract pin; older preparatory directories without
-that pin are rejected. Keep the producer files unchanged and write summaries outside their
-source directories:
+that pin are rejected. Sessions archived before the freeze (for example the 2026-12-12
+envelope pilot) can only be summarized or verified from a pre-freeze checkout: their plans
+pin the pre-freeze protocol digest and status, which the frozen protocol no longer
+reproduces (PR #146 review round 1). Keep the producer files unchanged and write summaries
+outside their source directories:
 
 ```sh
 python3 -I tools/decode-performance/summarize.py session /archive/session-1 \
@@ -426,6 +434,19 @@ capture binds, so jobs are built only from the merged, approved file. That is en
 not a convention: `capture.py`'s job builder and both capture workers refuse a policy
 whose `reviewed_by` (after stripping whitespace, case-insensitive) still starts with
 `pending` or whose `reason` still starts with `draft`.
+
+These six policies are historical qualification facts bound to the **pre-freeze**
+protocol digest `c9ab40d0…`, and the freeze act means the shipped tools can no longer
+re-verify them from a post-freeze checkout: `validate_policy` requires a policy's
+`protocol_sha256` to equal the current protocol's digest (now the frozen
+`a402a4f8…`), so `qualification.py verify` refuses the archived comparison reports
+(and the reports also pin the pre-freeze `protocol.py` source digest `b656d455…` in
+`verifier_sources_sha256`), and `capture.py job` can no longer build a job from them.
+Historical re-verification requires a checkout of `bb94a7b` (or `6318c298`; at both,
+the verifier sources and the pre-freeze protocol are byte-identical) — recorded in
+`req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/README.md` and the freeze
+record. Post-freeze qualification requires new policies binding the frozen protocol
+digest; qualifying changed code requires new policies by design anyway.
 
 Captures run from a clean checkout at the policy's bound `code_sha` (both workers enforce
 it at capture time), and the job builder makes the matching rule self-enforcing: it hashes

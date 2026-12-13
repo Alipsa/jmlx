@@ -9,6 +9,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 
+# The 2026-12-12 freeze act froze v1/protocol.json at this digest; the status line
+# was the only byte change from the pre-freeze file. The freeze is enforced here:
+# the status must be "frozen" (a revert to preparatory-unfrozen is refused) and the
+# file's bytes must equal this digest, so any later edit - budgets, limits,
+# schedules, or an unchecked field - fails protocol validation even with the status
+# left at "frozen". A future protocol change is a new dated owner amendment that
+# bumps this constant deliberately, together with the plan/record syncs.
+FROZEN_PROTOCOL_SHA256 = "a402a4f864e4ca47f32aef60da1a6024b2131bacf7ccaed189b50258fb8d86db"
+
 
 def filtered_environment():
     return {key: value for key, value in os.environ.items()
@@ -28,10 +37,12 @@ def read_json(path):
 
 def load_protocol():
     directory = HERE / "v1"
-    protocol = read_json(directory / "protocol.json")
+    protocol_bytes = (directory / "protocol.json").read_bytes()
+    protocol = json.loads(protocol_bytes)
     check(protocol["schema"] == "jmlx-decode-performance-protocol-1", "protocol schema")
-    check(protocol["status"] in ("preparatory-unfrozen", "frozen"),
-          "protocol status must be preparatory-unfrozen or frozen")
+    check(protocol["status"] == "frozen",
+          "protocol status must be frozen; the 2026-12-12 freeze act does not "
+          "unfreeze by a status edit (a change requires a new dated amendment)")
     check(protocol["budget_ledger"] == {
         "id": "jmlx-phase9-1-budget-1",
         "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"},
@@ -88,6 +99,11 @@ def load_protocol():
     for kind in ("baseline", "comparison"):
         check(budget[kind] == 4 * protocol["limits_seconds"][kind]["session"],
               f"{kind} budget must cover four complete sessions")
+    # The frozen-digest pin runs last so every semantic check above still reports
+    # its own message for a mutated structure; it is the backstop that catches any
+    # byte drift the semantic checks do not cover (the whole point of the freeze).
+    check(hashlib.sha256(protocol_bytes).hexdigest() == FROZEN_PROTOCOL_SHA256,
+          "frozen protocol digest")
     return protocol, workloads
 
 

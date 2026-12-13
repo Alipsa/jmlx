@@ -65,8 +65,12 @@ def context(case):
 
 def plan():
     protocol, workloads, pins = inputs()
+    # The status echoes the protocol's lifecycle status, like every session plan;
+    # it is not a preparatory marker (executable/qualification_status carry that).
+    # The fourth gate was 'pilot, final pairing recheck and baseline freeze', all
+    # three closed by the 2026-12-12 freeze act; the successor names what remains.
     return {'schema': 'jmlx-decode-performance-qualification-plan-1',
-            'status': 'preparatory-unfrozen', 'executable': False,
+            'status': protocol['status'], 'executable': False,
             'qualification_status': 'pending', 'default_enablement': False,
             **pins, 'verifier_sources_sha256': verifier_sources(),
             'adapter': 'historical-controlled',
@@ -81,7 +85,8 @@ def plan():
             'remaining_gates': ['native capture workers and runtime/model provenance review',
                                 'complete three-case, two-precision qualification evidence',
                                 'stock divergence observations, longer-prompt coverage review',
-                                'pilot, final pairing recheck and baseline freeze']}
+                                'the owner\'s freeze review of the freeze-act PR and the four '
+                                'complete baseline sessions']}
 
 
 def validate_policy(policy, protocol, workloads, pins):

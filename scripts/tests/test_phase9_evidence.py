@@ -130,18 +130,28 @@ class EvidenceVerifierTest(unittest.TestCase):
     def test_step6_timeline_mutation_rejected(self):
         """Review round 2 (2026-12-12, owner-requested case): swapping two
         capture timestamps in a re-pinned copy must fail with the
-        timeline-order message. Covers both step-6 recheck records. The swap
-        uses the query window's own bounds, which differ in every record; the
-        freeze record's dependency start falls in the same second as the query
-        start, so swapping that pair would be a no-op there."""
-        for evidence in (Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'),
-                         Path('req/plans/evidence/phase9-1-freeze-recheck-2026-12-12')):
-            with self.subTest(evidence=evidence.name):
+        timeline-order message. Covers both step-6 recheck records, on every
+        swap axis each record's own timestamps can detect. The 2026-12-11
+        record keeps the original query-start/dependency-start swap (its two
+        starts fall in different seconds, 22:18:05 and 22:18:16); the freeze
+        record's dependency start falls in the same second as the query start
+        (21:34:20) and the verifier compares with <=, so that swap would be a
+        no-op there - its query window's own bounds (which differ) are used
+        instead."""
+        step6 = Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11')
+        freeze = Path('req/plans/evidence/phase9-1-freeze-recheck-2026-12-12')
+        cases = ((step6, 'dependency'), (step6, 'query-end'), (freeze, 'query-end'))
+        for evidence, axis in cases:
+            with self.subTest(evidence=evidence.name, axis=axis):
                 copy = self.fresh_copy(evidence)
                 pairing = copy / 'pairing-check.json'
                 doc = json.loads(pairing.read_text(encoding='utf-8'))
-                doc['queryStartedAt'], doc['queryCompletedAt'] = (
-                    doc['queryCompletedAt'], doc['queryStartedAt'])
+                if axis == 'dependency':
+                    doc['queryStartedAt'], doc['dependencyCheck']['startedAt'] = (
+                        doc['dependencyCheck']['startedAt'], doc['queryStartedAt'])
+                else:
+                    doc['queryStartedAt'], doc['queryCompletedAt'] = (
+                        doc['queryCompletedAt'], doc['queryStartedAt'])
                 pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
                 self.repin_sums(copy)
                 result = self.verify(copy, ('-O',))

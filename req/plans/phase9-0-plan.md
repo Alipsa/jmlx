@@ -248,7 +248,12 @@ confirming the three staged images (startup and a simple add, not TF32 arithmeti
 behavior); and the unchanged Phase 8.2 Python environment passed
 `tools/decode-baseline/verify.sh` (**202** mlx_lm source digests, GPU selected). The
 complete record, its offline verifier and the reproduction commands are under
-[req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/][freeze-recheck].
+[req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/][freeze-recheck]. Because the
+freeze takes effect at merge, the §3 pairing queries must be re-run immediately before
+merging the freeze-act PR; if a newer tagged pair appears first, the freeze act must
+carry a fresh recheck instead of merging. Re-confirmed 2026-12-13 (PR #146 review
+round 1): the tag list is byte-identical to the record's `mlx-c-tags.txt` and PyPI's
+latest `mlx-metal` is still 0.32.5.
 
 The freeze does not waive WP0's compatibility or measurement gates, and it runs no
 baseline session: the complete no-optimization baseline sessions (step 7, the eight-cell

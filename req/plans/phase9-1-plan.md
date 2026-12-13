@@ -284,14 +284,28 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
    fresh recheck: the §3 pairing procedure plus the runtime/environment identity
    refresh, in the newly dated record [the freeze-recheck evidence directory][freeze-recheck].
    Resolution succeeded, all 21 tags were fetched and inspected and none pins the newest
-   wheel (0.32.5), and the newest tag remains v0.8.0 pinning 0.32.4; 9.0 closed at the
-   freeze under 9.0 §3's first rule. The same change flips `protocol.json`'s status to
+   wheel (0.32.5), and the newest tag remains v0.8.0 pinning 0.32.4; 9.0 closes at the
+   freeze under 9.0 §3's first rule, effective at the freeze-act PR's merge. The same
+   change flips `protocol.json`'s status to
    `frozen` (pre-freeze digest
    `c9ab40d0e46333ad63d3cf3bc47659bf2058f3d6b74a55f1d4f5f6ede035acd1`, frozen digest
    `a402a4f864e4ca47f32aef60da1a6024b2131bacf7ccaed189b50258fb8d86db`) and records the
    frozen inventory — the unchanged metrics/workloads/inherited-input digests, budgets,
    limits, ledger state and the WP0 policies' historical pre-freeze bindings. The
    owner's freeze review is the review and merge of that change.
+
+   **Dated note (2026-12-13, review round 1).** The freeze takes effect at merge, so
+   this recheck's "immediately before" boundary is the merge, not the branch head: the
+   §3 pairing queries must be re-run immediately before merging, and if a newer tagged
+   pair appears first, the freeze act must carry a fresh recheck instead of merging.
+   Re-confirmed 2026-12-13: the `git ls-remote --tags` response is byte-identical to
+   the record's `mlx-c-tags.txt` (41 refs) and PyPI's latest `mlx-metal` is still
+   0.32.5. The same round records that the shipped tools can no longer re-verify the
+   archived WP0 qualification evidence from a post-freeze checkout (the six policies
+   pin the pre-freeze protocol digest and the comparison reports pin the pre-freeze
+   verifier source digests); historical re-verification requires a checkout of
+   `bb94a7b` (or `6318c298`), as recorded in the qualification record's README and the
+   freeze record's README.
 7. Collect the complete no-optimization baseline sessions on the frozen selection before
    WP3. Preparatory qualification or pilot output does not substitute for these sessions.
 
@@ -579,8 +593,8 @@ Completion requires:
 - [x] Preparatory identity recorded; the 2026-12-11 step-6 record reviewed as a
   pre-freeze recheck candidate, the freeze change's own fresh step-6 recheck (§3
   pairing procedure plus runtime/environment identity refresh) reviewed immediately
-  before the baseline freeze, 9.0 closed at the freeze under its §3 rule, and the
-  final identity verified.
+  before the baseline freeze, 9.0 closing at the freeze under its §3 rule (effective
+  at the freeze-act PR's merge), and the final identity verified.
 - [ ] WP0 baseline and WP1 findings, including reviewed API/lifetime decisions.
 - [ ] Core foundations and each consumer reviewed separately, with independent opt-outs.
 - [ ] Existing assertions unchanged; new lifecycle/error/precision tests execute in CI.

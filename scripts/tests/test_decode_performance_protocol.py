@@ -2,6 +2,7 @@
 
 import importlib.util
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -113,6 +114,65 @@ class ProtocolTest(unittest.TestCase):
             with self.subTest(value=value), patch.dict(os.environ, {"MLX_DISABLE_COMPILE": value}):
                 with self.assertRaisesRegex(ValueError, "MLX_DISABLE_COMPILE"):
                     MODULE.session_plan(self.protocol, self.workloads, "baseline", 1, 1)
+
+    def test_frozen_status_enforced_and_plan_echo(self):
+        # The protocol froze at the 2026-12-12 freeze act. The committed file must
+        # equal the frozen digest protocol.py pins and the status must be "frozen";
+        # every emitted session plan echoes the protocol's status. A silent revert
+        # to preparatory-unfrozen is refused by the status check, and any byte
+        # drift that keeps "frozen" - a re-serialization of the same semantic
+        # document, or an edit of a field the semantic checks do not cover - is
+        # refused by the frozen-digest check. Unknown/empty statuses stay refused.
+        self.assertEqual("frozen", self.protocol["status"])
+        self.assertEqual(MODULE.FROZEN_PROTOCOL_SHA256,
+                         hashlib.sha256((ROOT / "tools/decode-performance/v1/protocol.json")
+                                        .read_bytes()).hexdigest())
+        self.assertEqual(self.protocol["status"], self.plan("baseline")["status"])
+        self.assertEqual(self.protocol["status"], self.plan("comparison", 2, 0)["status"])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            shutil.copytree(ROOT / "tools/decode-performance",
+                            root / "tools/decode-performance",
+                            ignore=shutil.ignore_patterns("__pycache__"))
+            baseline = root / "tools/decode-baseline"
+            baseline.mkdir()
+            for name in list(self.protocol["inherited_inputs"]) + [
+                    "verify.sh", "worker.py", "controlled.py"]:
+                shutil.copyfile(ROOT / "tools/decode-baseline" / name, baseline / name)
+            script = root / "tools/decode-performance/protocol.py"
+            protocol_path = script.parent / "v1/protocol.json"
+            original = protocol_path.read_bytes()
+            command = [sys.executable, str(script)]
+            refusals = [
+                # A silent revert hits the status check first.
+                (original.replace(b'"status": "frozen"', b'"status": "preparatory-unfrozen"'),
+                 "protocol status"),
+                # The same semantic document, different bytes: the digest check.
+                (json.dumps(json.loads(original)).encode("utf-8"),
+                 "frozen protocol digest"),
+                # A byte edit keeping the frozen status in a field the semantic
+                # checks do not cover: only the digest pin can refuse it.
+                (original.replace(b'"quantiles": "type-7"', b'"quantiles": "type-8"'),
+                 "frozen protocol digest"),
+                # A structurally legal limit edit (positive, worker <= cell <=
+                # session) that passes every semantic check: only the pin refuses.
+                (original.replace(b'"worker": 1800,', b'"worker": 1799,'),
+                 "frozen protocol digest"),
+            ]
+            for status in ("draft", ""):
+                doc = json.loads(original)
+                doc["status"] = status
+                refusals.append((json.dumps(doc).encode("utf-8"), "protocol status"))
+            try:
+                for index, (payload, expected) in enumerate(refusals):
+                    with self.subTest(case=index, expected=expected):
+                        protocol_path.write_bytes(payload)
+                        result = subprocess.run(command, capture_output=True, text=True,
+                                                env=self.clean_env)
+                        self.assertNotEqual(0, result.returncode)
+                        self.assertIn(expected, result.stderr)
+            finally:
+                protocol_path.write_bytes(original)
 
     def test_relocated_inputs_and_drift_rejected_with_optimized_python(self):
         with tempfile.TemporaryDirectory() as temp:

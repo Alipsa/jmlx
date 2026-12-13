@@ -1,6 +1,6 @@
 {
   "schema": "jmlx-decode-performance-protocol-1",
-  "status": "preparatory-unfrozen",
+  "status": "frozen",
   "budget_ledger": {
     "id": "jmlx-phase9-1-budget-1",
     "path": "~/jmlx-evidence-archive/phase9-1/reservation-budget.json"

@@ -4,12 +4,15 @@
   records a preparatory retained-pair observation, native startup probes and the historical
   Python environment; the 2026-12-11 refresh ([record][refresh-2026-12-11]) is a second
   preparatory observation, and the step-6 unconditional recheck
-  ([record][step6-recheck]) ran on 2026-12-11 with no newer tagged pair; because the
-  freeze-preceding WP0 gates remain open, that record stands as a pre-freeze recheck
-  candidate and 9.0 remains open until the freeze change carries its own fresh step-6
-  recheck — the §3 pairing procedure plus the runtime/environment identity refresh.
-  The [versioned WP0 input copy and session plans][wp0-tools] are preparatory
-  and unfrozen. The B/P launcher wraps the historical controlled workers with deadline
+  ([record][step6-recheck]) ran on 2026-12-11 with no newer tagged pair as a pre-freeze
+  recheck candidate. The freeze change carried its own fresh step-6 recheck
+  ([record][freeze-recheck], 2026-12-12): resolution succeeded with no newer tagged
+  pair, 9.0 completes at the freeze under 9.0 §3's first rule, and the freeze-act PR
+  flips `protocol.json`'s status to `frozen` and records the frozen inventory; the
+  owner's freeze review is the review and merge of that change. The [versioned WP0
+  input copy and session plans][wp0-tools] keep their preparatory tooling and
+  `executable: false` session plans; the freeze changes the protocol status, not the
+  execution path. The B/P launcher wraps the historical controlled workers with deadline
   and reservation accounting; its checks are offline transport tests.
   A pinned metric contract and offline B/P summary/repeatability verifier now cover descriptive
   baseline statistics, with analytic tests for paired comparison arithmetic. An append-only
@@ -48,23 +51,22 @@
   2026-12-12 (qwen3-8b-4bit/512: 12/12 workers complete within the frozen budgets
   at precision 1 with no io_affected occurrence; the decision record is below); the
   dated scope amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell
-  baseline scope. Remaining pending: the comparison-session scope decision
-  the amendment below flags (whether the 4bit/2048 exclusion extends to comparison
-  sessions); comparison workers, memory/startup metrics, default-decision
-  verification, the freeze review and the freeze (the step-6 unconditional recheck is
-  recorded as a pre-freeze recheck candidate; the freeze change carries its own fresh
-  step-6 recheck — the §3 pairing procedure plus the runtime/environment identity
-  refresh — under 9.0 §3), and WP1 async/compile probes and performance runs.
+  baseline scope. Remaining pending after the freeze-act PR's merge (the
+  owner's freeze review is that merge; its fresh step-6 recheck is recorded —
+  no newer tagged pair, so 9.0 completes at the freeze under 9.0 §3's first
+  rule): the comparison-session scope decision the amendment below flags
+  (whether the 4bit/2048 exclusion extends to comparison sessions); comparison
+  workers, memory/startup metrics, default-decision verification, and WP1
+  async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
 - **Prerequisites:** Phase 8 release completion ([publication report][publication]);
   [9.0's runtime decision][runtime], its 2026-12-06 preparatory refresh, the 2026-12-11
-  refresh ([record][refresh-2026-12-11]) and the step-6 recheck
-  ([record][step6-recheck]) retain the released pair, with no upgrade required. The
-  step-6 record is a pre-freeze recheck candidate; 9.0 remains open until the freeze
-  change carries its own fresh step-6 recheck — the §3 pairing procedure plus the
-  runtime/environment identity refresh — which closes 9.0 under its §3 first rule if no
-  newer tagged pair appears. The owner's freeze review and the baseline freeze remain,
-  then the complete no-optimization baseline sessions; production changes follow the freeze.
+  refresh ([record][refresh-2026-12-11]), the step-6 recheck ([record][step6-recheck])
+  and the freeze change's fresh step-6 recheck ([record][freeze-recheck]) retain the
+  released pair, with no upgrade required. The freeze recheck found no newer tagged
+  pair, so 9.0 completes at the freeze under its §3 first rule. The complete
+  no-optimization baseline sessions follow the freeze-act PR's merge (the owner's
+  freeze review is that merge); production changes follow the freeze.
 - **Evidence inherited:** [Phase 8.2 report][baseline], especially §9, and
   [the benchmark protocol][protocol]. Inherited measurements remain historical evidence.
 
@@ -231,9 +233,11 @@ WP0 rechecks declarations against the runtime chosen by 9.0 and records any delt
 ### WP0 — Freeze and qualify the new baseline
 
 Preparation starts with `tools/decode-performance/v1/`: byte-identical copies of the
-historical workload/environment inputs, their full source digests, and an unfrozen
-protocol with baseline/comparison orders and limits. Its offline tool emits planning
-specs only; it does not execute workers or satisfy the qualification/freeze gates below.
+historical workload/environment inputs, their full source digests, and the protocol
+with baseline/comparison orders and limits (unfrozen through the WP0 preparation; the
+freeze act flips its status and records the frozen inventory under step 6's dated
+note). Its offline tool emits planning specs only; it does not execute workers or
+satisfy the qualification/freeze gates below.
 The separate preparatory B/P launcher writes versioned envelopes around unchanged
 controlled jobs/reports. It charges the shared pilot/probe budget and cannot produce a
 qualified baseline. Its synthetic-worker tests establish orchestration behavior only.
@@ -276,6 +280,35 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
    and the PyPI wheel query) plus the runtime/environment identity refresh, in a newly
    dated record. If that fresh recheck resolves with no newer tagged pair, 9.0 closes
    at the freeze under 9.0 §3's first rule.
+
+   **Dated note (2026-12-12, freeze act).** The freeze change carried this step's
+   fresh recheck: the §3 pairing procedure plus the runtime/environment identity
+   refresh, in the newly dated record [the freeze-recheck evidence directory][freeze-recheck].
+   Resolution succeeded, all 21 tags were fetched and inspected and none pins the newest
+   wheel (0.32.5), and the newest tag remains v0.8.0 pinning 0.32.4; 9.0 closes at the
+   freeze under 9.0 §3's first rule, effective at the freeze-act PR's merge. The same
+   change flips `protocol.json`'s status to
+   `frozen` (pre-freeze digest
+   `c9ab40d0e46333ad63d3cf3bc47659bf2058f3d6b74a55f1d4f5f6ede035acd1`, frozen digest
+   `a402a4f864e4ca47f32aef60da1a6024b2131bacf7ccaed189b50258fb8d86db`) and records the
+   frozen inventory — the unchanged metrics/workloads/inherited-input digests, budgets,
+   limits, ledger state and the WP0 policies' historical pre-freeze bindings. The
+   owner's freeze review is the review and merge of that change.
+
+   **Dated note (2026-12-13, review round 1).** The freeze takes effect at merge, so
+   this recheck's "immediately before" boundary is the merge, not the branch head: the
+   §3 pairing queries must be re-run immediately before merging, and if a newer tagged
+   pair appears first, the freeze act must carry a fresh recheck instead of merging.
+   The recheck result (the tag-list comparison, the PyPI latest version, a UTC
+   timestamp) is recorded in a PR comment on the freeze-act PR or in the merge commit
+   message. Re-confirmed 2026-12-13: the `git ls-remote --tags` response is
+   byte-identical to the record's `mlx-c-tags.txt` (41 refs) and PyPI's latest
+   `mlx-metal` is still 0.32.5. The same round records that the shipped tools can no
+   longer re-verify the archived WP0 qualification evidence from a post-freeze checkout
+   (the six policies pin the pre-freeze protocol digest and the comparison reports pin
+   the pre-freeze verifier source digests); historical re-verification requires a
+   checkout of `bb94a7b` (or `6318c298`), as recorded in the qualification record's
+   README and the freeze record's README.
 7. Collect the complete no-optimization baseline sessions on the frozen selection before
    WP3. Preparatory qualification or pilot output does not substitute for these sessions.
 
@@ -560,11 +593,11 @@ regardless of speed; no amount of throughput compensates for changed precision a
 
 Completion requires:
 
-- [ ] Preparatory identity recorded; the 2026-12-11 step-6 record reviewed as a
+- [x] Preparatory identity recorded; the 2026-12-11 step-6 record reviewed as a
   pre-freeze recheck candidate, the freeze change's own fresh step-6 recheck (§3
   pairing procedure plus runtime/environment identity refresh) reviewed immediately
-  before the baseline freeze, 9.0 closed at the freeze under its §3 rule, and the
-  final identity verified.
+  before the baseline freeze, 9.0 closing at the freeze under its §3 rule (effective
+  at the freeze-act PR's merge), and the final identity verified.
 - [ ] WP0 baseline and WP1 findings, including reviewed API/lifetime decisions.
 - [ ] Core foundations and each consumer reviewed separately, with independent opt-outs.
 - [ ] Existing assertions unchanged; new lifecycle/error/precision tests execute in CI.
@@ -838,6 +871,7 @@ sessions at the 8-cell scope.
 [runtime]: phase9-0-plan.md
 [refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
 [step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
+[freeze-recheck]: evidence/phase9-1-freeze-recheck-2026-12-12/README.md
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md

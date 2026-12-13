@@ -62,7 +62,18 @@ policy change requires a new capture run and a new dated evidence directory.
   <java-capture> <python-capture> --output <report>` and re-verified on
   2026-12-11 with `qualification.py verify` against the committed approved
   policies (all six print `VERIFIED`). Re-running verification requires the
-  capture JSONs, which live only in the operator archive.
+  capture JSONs, which live only in the operator archive, **and a pre-freeze
+  checkout**: the 2026-12-12 freeze act changed `protocol.json`'s digest
+  (pre-freeze `c9ab40d0…` → frozen `a402a4f8…`, which the six policies pin)
+  and the freeze act's tool edits supersede the `protocol.py` source digest
+  (`b656d455…`) the reports pin in `verifier_sources_sha256`, so from any
+  post-freeze checkout `verify` refuses these reports on both the protocol
+  pin and the verifier-source pin, and `capture.py` can no longer build a
+  job from the committed policies. Historical re-verification therefore works
+  only from a checkout of `bb94a7b` (or `6318c298`; at both, the three
+  verifier sources and the pre-freeze protocol are byte-identical).
+  Post-freeze qualification requires new policies binding the frozen protocol
+  digest `a402a4f8…`. Recorded in PR #146 review round 1 (2026-12-13).
 
 ## Scope and status notes
 

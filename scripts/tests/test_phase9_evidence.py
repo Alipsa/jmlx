@@ -18,6 +18,7 @@ EVIDENCE_DIRS = [
     Path('req/plans/evidence/phase9-0-2026-12-06'),
     Path('req/plans/evidence/phase9-0-2026-12-11'),
     Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'),
+    Path('req/plans/evidence/phase9-1-freeze-recheck-2026-12-12'),
 ]
 QUALIFICATION_EVIDENCE = Path(
     'req/plans/evidence/phase9-1-wp0-qualification-2026-12-09')
@@ -107,41 +108,59 @@ class EvidenceVerifierTest(unittest.TestCase):
         sums.write_text('\n'.join(lines) + '\n', encoding='utf-8')
 
     def test_step6_purpose_mutation_rejected(self):
-        """Review round 2 (2026-12-12, owner-requested case): the step-6
-        record's verifier pins the record purpose. Mutating
+        """Review round 2 (2026-12-12, owner-requested case): each step-6
+        recheck record's verifier pins the record purpose. Mutating
         pairing-check.json's purpose and re-pinning SHA256SUMS - so the byte
         pin cannot mask the semantic check - must fail with the purpose
-        message."""
-        copy = self.fresh_copy(
-            Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'))
-        pairing = copy / 'pairing-check.json'
-        doc = json.loads(pairing.read_text(encoding='utf-8'))
-        doc['purpose'] = 'step-6-something-else'
-        pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
-        self.repin_sums(copy)
-        result = self.verify(copy, ('-O',))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('FAILED: record purpose', result.stderr)
+        message. The freeze record, also a step-6 recheck, joined this case
+        with the freeze act."""
+        for evidence in (Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'),
+                         Path('req/plans/evidence/phase9-1-freeze-recheck-2026-12-12')):
+            with self.subTest(evidence=evidence.name):
+                copy = self.fresh_copy(evidence)
+                pairing = copy / 'pairing-check.json'
+                doc = json.loads(pairing.read_text(encoding='utf-8'))
+                doc['purpose'] = 'step-6-something-else'
+                pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
+                self.repin_sums(copy)
+                result = self.verify(copy, ('-O',))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('FAILED: record purpose', result.stderr)
 
     def test_step6_timeline_mutation_rejected(self):
         """Review round 2 (2026-12-12, owner-requested case): swapping two
         capture timestamps in a re-pinned copy must fail with the
-        timeline-order message."""
-        copy = self.fresh_copy(
-            Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11'))
-        pairing = copy / 'pairing-check.json'
-        doc = json.loads(pairing.read_text(encoding='utf-8'))
-        doc['queryStartedAt'], doc['dependencyCheck']['startedAt'] = (
-            doc['dependencyCheck']['startedAt'], doc['queryStartedAt'])
-        pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
-        self.repin_sums(copy)
-        result = self.verify(copy, ('-O',))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn('FAILED: capture timeline order', result.stderr)
+        timeline-order message. Covers both step-6 recheck records, on every
+        swap axis each record's own timestamps can detect. The 2026-12-11
+        record keeps the original query-start/dependency-start swap (its two
+        starts fall in different seconds, 22:18:05 and 22:18:16); the freeze
+        record's dependency start falls in the same second as the query start
+        (21:34:20) and the verifier compares with <=, so that swap would be a
+        no-op there - its query window's own bounds (which differ) are used
+        instead."""
+        step6 = Path('req/plans/evidence/phase9-0-step6-recheck-2026-12-11')
+        freeze = Path('req/plans/evidence/phase9-1-freeze-recheck-2026-12-12')
+        cases = ((step6, 'dependency'), (step6, 'query-end'), (freeze, 'query-end'))
+        for evidence, axis in cases:
+            with self.subTest(evidence=evidence.name, axis=axis):
+                copy = self.fresh_copy(evidence)
+                pairing = copy / 'pairing-check.json'
+                doc = json.loads(pairing.read_text(encoding='utf-8'))
+                if axis == 'dependency':
+                    doc['queryStartedAt'], doc['dependencyCheck']['startedAt'] = (
+                        doc['dependencyCheck']['startedAt'], doc['queryStartedAt'])
+                else:
+                    doc['queryStartedAt'], doc['queryCompletedAt'] = (
+                        doc['queryCompletedAt'], doc['queryStartedAt'])
+                pairing.write_text(json.dumps(doc, indent=2) + '\n', encoding='utf-8')
+                self.repin_sums(copy)
+                result = self.verify(copy, ('-O',))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('FAILED: capture timeline order', result.stderr)
 
     def test_runtime_identity_unchanged_since_2026_12_06(self):
-        """The 2026-12-11 refresh and the step-6 recheck (pre-freeze
-        candidate) each claim their staged native runtime, the java
+        """The 2026-12-11 refresh, the step-6 recheck (pre-freeze candidate)
+        and the freeze recheck each claim their staged native runtime, the java
         executable, the libjvm and the JDK release file are all byte-identical
         to the 2026-12-06 capture. That is a cross-directory fact, so unlike
         the relocated-copy verifier regressions above it reads the real
@@ -159,11 +178,14 @@ class EvidenceVerifierTest(unittest.TestCase):
 
         older = identity('phase9-0-2026-12-06')
         middle = identity('phase9-0-2026-12-11')
-        newest = identity('phase9-0-step6-recheck-2026-12-11')
+        step6 = identity('phase9-0-step6-recheck-2026-12-11')
+        freeze = identity('phase9-1-freeze-recheck-2026-12-12')
         self.assertTrue(older['stagedFiles'], '2026-12-06 staged files present')
         self.assertEqual(middle, older, '2026-12-11 refresh unchanged since 2026-12-06')
-        self.assertEqual(newest, older,
+        self.assertEqual(step6, older,
                          'step-6 recheck (pre-freeze candidate) unchanged since 2026-12-06')
+        self.assertEqual(freeze, older,
+                         'freeze recheck unchanged since 2026-12-06')
 
 
 class QualificationEvidenceVerifierTest(unittest.TestCase):

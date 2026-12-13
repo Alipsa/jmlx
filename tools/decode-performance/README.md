@@ -1,8 +1,19 @@
 # Decode performance preparation (Phase 9.1 WP0)
 
-`v1/` is the preparatory workload/environment copy required by WP0 step 2 in
-[the plan](../../req/plans/phase9-1-plan.md). It is **unfrozen**. No benchmark worker
-or native optimization is launched by this directory's tools.
+`v1/` is the workload/environment copy required by WP0 step 2 in
+[the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the
+lifecycle status **frozen** since the 2026-12-12 freeze act (the status flip and the
+frozen inventory are recorded in
+`req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`). The freeze is
+enforced by `protocol.py`: the status must be `frozen` (a revert is refused) and the
+file's bytes must equal the frozen digest `a402a4f8…` it pins, so any later edit —
+budgets, limits, schedules or an unchecked field — fails protocol validation; the Java
+capture worker's plan binding mirrors the same two checks (frozen status and frozen
+digest), so neither consumer of the protocol can run against an unfrozen one. The
+session plans' `status` field echoes that protocol lifecycle status; it does not mark
+the plans' own character — the tools and the emitted session plans remain preparatory
+(`executable: false`, and the launcher accepts only `purpose: preparatory`). No
+benchmark worker or native optimization is launched by this directory's tools.
 
 The workload, requirement locks, distribution list and installed `mlx_lm` source
 digests are byte-for-byte copies of the frozen Phase 8.2 inputs. `protocol.json`
@@ -82,7 +93,7 @@ The offline summary tool recomputes B/P metrics and baseline repeatability, whil
 comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas,
 the offline comparison verifier and the two native capture workers are available below.
 Comparison-worker integration, memory/compilation measurements and the full default-decision
-verifier remain freeze gates. These preparatory statistics cannot qualify a model or
+verifier remain gates before baseline collection and default enablement. These preparatory statistics cannot qualify a model or
 enable an optimization.
 
 The WP0 qualification captures are complete, verified and accepted: the owner accepted
@@ -114,14 +125,16 @@ also states the TF32=0 extrapolation and defines the memory-headroom criterion: 
 ≥ 50% launch gate (`memory_pressure -Q` immediately before launch, recorded in the
 session's notes) plus a 40% in-run floor checked at every cell boundary and after
 the session, with a breach stopping the session via SIGINT/SIGTERM to the
-launcher). The comparison-session scope decision the amendment flags, the
-remaining metric gates, the freeze review and the freeze still stand before
-baseline collection; the unconditional newly dated pairing recheck ran on 2026-12-11
-and stands as a pre-freeze recheck candidate (9.0 remains open; the freeze change
-carries its own fresh step-6 recheck — the §3 pairing queries plus the
-runtime/environment identity refresh).
-Freeze the final identities, schemas and schedules after those gates, then collect all
-four no-change baseline sessions before WP3.
+launcher). The comparison-session scope decision the amendment flags and the
+remaining metric gates still stand before baseline collection. The freeze change's
+own fresh step-6 recheck — the §3 pairing queries plus the runtime/environment
+identity refresh — ran on 2026-12-12 with no newer tagged pair, so 9.0 completes at
+the freeze under 9.0 §3's first rule; the record is
+`req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/README.md`, superseding the
+2026-12-11 pre-freeze recheck candidate. The freeze-act PR flips `protocol.json`'s
+status to `frozen` and records the frozen inventory; the owner's freeze review is
+the review and merge of that change. After the freeze, collect all four no-change
+baseline sessions before WP3.
 Preparatory plans and pilots cannot substitute for acceptance sessions. Reuse compatible
 historical harness code only after preserving or explicitly versioning its measurement
 boundaries.
@@ -284,8 +297,11 @@ cleanup; normalize only publication copies with original/representation digests 
 `summarize.py` reads complete preparatory B/P output directories, including one-cell pilots.
 It launches no processes or native work and accesses no paths from inside the recorded jobs.
 Generate new plans/jobs with the metric-contract pin; older preparatory directories without
-that pin are rejected. Keep the producer files unchanged and write summaries outside their
-source directories:
+that pin are rejected. Sessions archived before the freeze (for example the 2026-12-12
+envelope pilot) can only be summarized or verified from a pre-freeze checkout: their plans
+pin the pre-freeze protocol digest and status, which the frozen protocol no longer
+reproduces (PR #146 review round 1). Keep the producer files unchanged and write summaries
+outside their source directories:
 
 ```sh
 python3 -I tools/decode-performance/summarize.py session /archive/session-1 \
@@ -360,11 +376,12 @@ metric's direction, the descriptive `R[AC]/(R[A]*R[C])` interaction, and paired 
 medians. It rejects zero denominators and incomplete blocks. Python remains one shared
 reference per block. This arithmetic does not supply comparison workers or make default
 choices. All summary schemas retain `qualification_status: pending` and
-`default_enablement: false`. Review of the recovery workflow, model qualification and
-the freeze review remain required before accepted baseline collection; the 2026-12-11
-pairing recheck stands as a pre-freeze recheck candidate, and the freeze change carries
-its own fresh step-6 recheck (the §3 pairing procedure plus the runtime/environment
-identity refresh) under 9.0 §3.
+`default_enablement: false`. Review of the recovery workflow and model qualification
+remain required before accepted baseline collection. The freeze review is the
+freeze-act PR's merge; under 9.0 §3 the freeze change carries its own fresh step-6
+recheck, recorded as the 2026-12-12 record (the §3 pairing procedure plus the
+runtime/environment identity refresh), which replaces the 2026-12-11 pairing recheck
+(a pre-freeze recheck candidate).
 
 
 ## Preparatory logit qualification evidence
@@ -420,6 +437,19 @@ capture binds, so jobs are built only from the merged, approved file. That is en
 not a convention: `capture.py`'s job builder and both capture workers refuse a policy
 whose `reviewed_by` (after stripping whitespace, case-insensitive) still starts with
 `pending` or whose `reason` still starts with `draft`.
+
+These six policies are historical qualification facts bound to the **pre-freeze**
+protocol digest `c9ab40d0…`, and the freeze act means the shipped tools can no longer
+re-verify them from a post-freeze checkout: `validate_policy` requires a policy's
+`protocol_sha256` to equal the current protocol's digest (now the frozen
+`a402a4f8…`), so `qualification.py verify` refuses the archived comparison reports
+(and the reports also pin the pre-freeze `protocol.py` source digest `b656d455…` in
+`verifier_sources_sha256`), and `capture.py job` can no longer build a job from them.
+Historical re-verification requires a checkout of `bb94a7b` (or `6318c298`; at both,
+the verifier sources and the pre-freeze protocol are byte-identical) — recorded in
+`req/plans/evidence/phase9-1-wp0-qualification-2026-12-09/README.md` and the freeze
+record. Post-freeze qualification requires new policies binding the frozen protocol
+digest; qualifying changed code requires new policies by design anyway.
 
 Captures run from a clean checkout at the policy's bound `code_sha` (both workers enforce
 it at capture time), and the job builder makes the matching rule self-enforcing: it hashes

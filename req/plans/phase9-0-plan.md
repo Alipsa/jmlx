@@ -1,32 +1,29 @@
 # Phase 9.0 — Runtime baseline decision
 
-- **Status:** 9.0 remains **open** on the retained pair (mlx-metal 0.32.4 / mlx-c
-  v0.8.0). The 2026-12-11 step-6 recheck ([record][step6-recheck]) reran §3's procedure
-  unconditionally and freshly dated from clean commit `e49e23c` (= `origin/main`):
-  resolution succeeded, all 21 advertised mlx-c tags were fetched and inspected
-  successfully, none pins the newest wheel (0.32.5), and the newest tag remains v0.8.0,
-  which pins 0.32.4. Because the WP0 gates that precede the freeze are still open
-  (including the stock-record inheritance decision and the device-hour envelope
-  validation) and §3 places the closing check immediately before the freeze, the record
-  stands as a **pre-freeze recheck candidate** — a successful, freshly dated observation
-  of §3's procedure that does not close 9.0 by itself. The freeze change must carry its
-  own fresh step-6 recheck — the §3 queries (the dependency checker, `git ls-remote
-  --tags` with every tag's CMakeLists.txt fetched at its peeled commit, and the PyPI
-  wheel query — roughly a minute plus the tag fetches) plus a refreshed
-  runtime/environment identity — retaining a newly dated record; if that fresh recheck
-  shows no newer tagged pair, 9.0 completes at the freeze under §3's first rule, and if
-  it shows one, the full §3 resolution runs before any freeze. The 2026-12-05 initial
-  query, the 2026-12-06 preparatory refresh (PR #130) and the first 2026-12-11 refresh
-  ([record][refresh-2026-12-11]) remain earlier preparatory observations. The initial
-  plan merged in PR #127 and its checker prerequisite in PR #129.
+- **Status:** 9.0 **completes at the freeze** on the retained pair (mlx-metal 0.32.4 /
+  mlx-c v0.8.0). The freeze change carries its own fresh step-6 recheck — the §3 queries
+  plus a refreshed runtime/environment identity — in the newly dated record
+  ([record][freeze-recheck], captured 2026-12-12 from clean commit `bb94a7b` =
+  `origin/main`): resolution succeeded, all 21 advertised mlx-c tags were fetched and
+  inspected successfully, none pins the newest wheel (0.32.5), and the newest tag remains
+  v0.8.0, which pins 0.32.4. Under §3's first rule, 9.0 completes at the freeze; the
+  freeze-act PR flips `tools/decode-performance/v1/protocol.json`'s `status` to
+  `frozen` and records the frozen inventory, and the owner's freeze review is the review
+  and merge of that change. The 2026-12-11 step-6 recheck ([record][step6-recheck]) ran
+  the same procedure earlier from clean commit `e49e23c` and stands as the **pre-freeze
+  recheck candidate** this record supersedes for the step-6 closing requirement; the
+  2026-12-05 initial query, the 2026-12-06 preparatory refresh (PR #130) and the first
+  2026-12-11 refresh ([record][refresh-2026-12-11]) remain earlier preparatory
+  observations. The initial plan merged in PR #127 and its checker prerequisite in PR #129.
 - **Parent:** [Phase 9 and the upgrade policy][roadmap].
 - **Prerequisite:** Phase 8 publication, verification and development-version updates are
   complete in [the publication report][publication], merged through PR #126.
 - **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
-  no-optimization baseline before production changes. The runtime selection stands on the
-  retained pair with a recorded pre-freeze recheck candidate; the owner's freeze review,
-  the fresh step-6 recheck the freeze change carries, the baseline freeze, the complete
-  no-optimization baseline sessions, measurements and WP1 probes remain outstanding.
+  no-optimization baseline before production changes. The runtime selection stands on
+  the retained pair with the fresh step-6 recheck the freeze change carries recorded;
+  after the freeze change's merge (the owner's freeze review is that merge), the
+  complete no-optimization baseline sessions, measurements and WP1 probes remain
+  outstanding.
 
 ## 1. Retained runtime decision
 
@@ -221,6 +218,51 @@ of this record together with that fresh recheck, then the complete no-optimizati
 baseline sessions under [the Phase 9.1 plan][decode]. No pin, generated binding, oracle
 fixture, release tag or published artifact changed.
 
+## 2d. Freeze step-6 recheck, 2026-12-12
+
+The freeze change's own fresh step-6 recheck ran on 2026-12-12 from clean commit
+`bb94a7bb9d1676c1cb7ca260b8452dc80aaee682` (= `origin/main`), tree
+`8b10795f2cffaca671ba2706a1c1f3d5f226469d`, using the §3 procedure. The dependency
+checker completed with exit 0 and without warnings. Metal **0.32.5** remains the newest
+wheel; all **21** advertised mlx-c tags were fetched and inspected successfully, and
+none pins that version. The newest tag remains **v0.8.0**, peeled to
+`a26f2d584a14ec619ae8db9a09be03becd47598a`, which pins **0.32.4**. Unreleased main
+(`3a6834635226a4c3d72135ade8a5cbc8fd2cfd76`) names 0.32.5 and remains outside the
+tagged-pair policy. The query window ran 21:34:20Z–21:34:29Z; the identity capture
+completed 21:35:28Z.
+
+Resolution succeeded and no newer tagged pair exists, so under §3's first rule **9.0
+completes at the freeze** on the retained pair. The freeze-act PR carries this record,
+flips `tools/decode-performance/v1/protocol.json`'s `status` from
+`preparatory-unfrozen` to `frozen` and records the frozen inventory: the protocol digest
+moves from pre-freeze `c9ab40d0e46333ad63d3cf3bc47659bf2058f3d6b74a55f1d4f5f6ede035acd1`
+to frozen `a402a4f864e4ca47f32aef60da1a6024b2131bacf7ccaed189b50258fb8d86db`, with the
+metrics/workloads/inherited-input digests, budgets, limits, ledger state and the WP0
+policies' historical pre-freeze bindings unchanged (the record's frozen-inventory
+section). The runtime/environment identity was refreshed for the retained selection: the
+staged native hashes, the java executable, the libjvm and the JDK release file are
+byte-identical to the 2026-12-06, the first 2026-12-11 and the 2026-12-11 step-6 recheck
+captures (macOS **27.2.1 / 26B131**, Apple M5 Max / 128 GiB, **Java 25.0.4.1**, Eclipse
+Adoptium); **953** rebuilt class files were hashed; fresh Java processes ran the tiny add
+`[1, 2, 3] + [1, 2, 3] = [2, 4, 6]` under `MLX_ENABLE_TF32=0` and `1`, with dyld
+confirming the three staged images (startup and a simple add, not TF32 arithmetic
+behavior); and the unchanged Phase 8.2 Python environment passed
+`tools/decode-baseline/verify.sh` (**202** mlx_lm source digests, GPU selected). The
+complete record, its offline verifier and the reproduction commands are under
+[req/plans/evidence/phase9-1-freeze-recheck-2026-12-12/][freeze-recheck]. Because the
+freeze takes effect at merge, the §3 pairing queries must be re-run immediately before
+merging the freeze-act PR; if a newer tagged pair appears first, the freeze act must
+carry a fresh recheck instead of merging. The recheck result (the tag-list comparison,
+the PyPI latest version, a UTC timestamp) is recorded in a PR comment on the freeze-act
+PR or in the merge commit message. Re-confirmed 2026-12-13 (PR #146 review round 1):
+the tag list is byte-identical to the record's `mlx-c-tags.txt` and PyPI's latest
+`mlx-metal` is still 0.32.5.
+
+The freeze does not waive WP0's compatibility or measurement gates, and it runs no
+baseline session: the complete no-optimization baseline sessions (step 7, the eight-cell
+scope of the 2026-12-09 scope amendment) follow the freeze under [the Phase 9.1
+plan][decode]. The owner's freeze review is the review and merge of the freeze change.
+
 ## 3. Gate before 9.1 implementation
 
 **Policy amendment reviewed in PR #127, 2026-12-05 (Phase 9 only).** The original
@@ -297,5 +339,7 @@ performance measurement has executed.
 [refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
 
 [step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
+
+[freeze-recheck]: evidence/phase9-1-freeze-recheck-2026-12-12/README.md
 
 [normalization]: evidence/phase9-0-2026-12-06/normalization.json

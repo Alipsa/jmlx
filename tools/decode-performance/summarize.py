@@ -174,8 +174,9 @@ def summarize(root):
     contract = load_contract()
     launch, plan, report = (read(root / name) for name in
                             ('launch.json', 'plan.json', 'session-report.json'))
-    check(launch['schema'] == 'jmlx-decode-performance-launch-1' and
-          launch['purpose'] == 'preparatory', 'preparatory launch required')
+    check(launch['schema'] == 'jmlx-decode-performance-launch-1', 'launch schema')
+    check(launch['purpose'] in ('preparatory', 'acceptance'),
+          'purpose must be preparatory or acceptance')
     check(plan['kind'] == 'baseline', 'only historical controlled B/P summaries are supported')
     expected = session_plan(protocol, workloads, 'baseline', launch['session'], launch['precision'],
                             check_environment=False)
@@ -209,7 +210,7 @@ def summarize(root):
             previous = record['identity']
     for key, value in expected.items():
         same(plan[key], value, f'plan {key}')
-    check(plan['purpose'] == 'preparatory' and plan['qualification_status'] == 'pending',
+    check(plan['purpose'] == launch['purpose'] and plan['qualification_status'] == 'pending',
           'plan qualification')
     check(report['schema'] == 'jmlx-decode-performance-session-report-1' and
           report['status'] == 'transport-complete' and report['qualification_status'] == 'pending',
@@ -328,7 +329,8 @@ def summarize(root):
                            for key in METRICS}}
     check(evidence == inventory(root, len(expected['workers'])),
           'evidence changed during summary computation')
-    return {'schema': 'jmlx-decode-performance-summary-1', 'qualification_status': 'pending',
+    return {'schema': 'jmlx-decode-performance-summary-1', 'purpose': launch['purpose'],
+            'qualification_status': 'pending',
             'default_enablement': False, 'metric_definitions': contract['metrics'],
             'unavailable_metrics': contract['unavailable_metrics'],
             'session': plan['session'],
@@ -352,7 +354,7 @@ def repeatability(roots):
     summaries = sorted((summarize(root) for root in roots), key=lambda s: s['session'])
     first, second = summaries
     check([s['session'] for s in summaries] == [1, 2], 'baseline sessions 1 and 2 required')
-    for key in ('precision', 'git_sha', 'protocol_sha256', 'metric_contract_sha256',
+    for key in ('purpose', 'precision', 'git_sha', 'protocol_sha256', 'metric_contract_sha256',
                 'java_classpath_file_sha256', 'environment', 'runtime_identities',
                 'java_executable', 'artifact_dirs'):
         check(first[key] == second[key], f'baseline pair differs: {key}')

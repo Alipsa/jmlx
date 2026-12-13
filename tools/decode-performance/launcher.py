@@ -195,7 +195,8 @@ def prepare(spec):
                 'java_executable', 'java_classpath_file', 'artifact_dirs'}
     check(set(spec) >= required and not (set(spec) - required) - {'pilot_cell', 'cells'},
           'launch spec fields')
-    check(spec['purpose'] == 'preparatory', 'only unqualified preparatory execution is supported')
+    check(spec['purpose'] in ('preparatory', 'acceptance'),
+          'purpose must be preparatory or acceptance')
     protocol, workloads = load_protocol()
     plan = session_plan(protocol, workloads, 'baseline', spec['session'], spec['precision'])
     output = Path(spec['output']).expanduser().resolve()
@@ -246,7 +247,7 @@ def prepare(spec):
         worker['predecessor'] = predecessor
         predecessor = worker['identity']
     plan['workers'] = selected
-    plan['purpose'] = 'preparatory'
+    plan['purpose'] = spec['purpose']
     plan['qualification_status'] = 'pending'
     plan['git_sha'] = checkout_identity()
     plan['java_classpath_file_sha256'] = digest(
@@ -293,15 +294,18 @@ def make_job(spec, plan, scheduled, directory, index):
 def launch(spec, starter=execute, clock=time.monotonic):
     protocol, plan, output, ledger = prepare(spec)
     preflight_runtime(protocol)
-    # One journal for the entire experiment: preparatory runs/retries consume shared_other.
+    # One journal for the entire experiment: acceptance baseline sessions charge the
+    # protocol's 48-hour baseline allowance; preparatory runs/retries charge
+    # shared_other. Acceptance mode never self-certifies (qualification stays pending).
     with Budget(ledger, protocol['reservation_budget_seconds'],
                 protocol['budget_ledger']['id']) as budget:
         started = clock()
         maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
+        bucket = 'baseline' if spec['purpose'] == 'acceptance' else 'shared_other'
         worker_in_flight = False
         finalizing = False
         try:
-            reservation = budget.reserve('shared_other', maximum, output,
+            reservation = budget.reserve(bucket, maximum, output,
                                          minimum=plan['limits_seconds']['worker'] +
                                          WORKER_GRACE_SECONDS)
             output.mkdir(parents=True, exist_ok=False)

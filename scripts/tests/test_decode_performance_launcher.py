@@ -256,6 +256,49 @@ class LauncherTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 launcher.launch(spec, starter=self.fake_worker)
 
+    def test_acceptance_session_charges_the_baseline_allowance(self):
+        # Owner decision 2026-12-13 (PR #147 review item 3): the step-7 sessions
+        # launch with purpose acceptance against the protocol's 48-hour baseline
+        # allowance. Acceptance mode never self-certifies: the plan and report keep
+        # qualification pending until a dated owner acceptance decision.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        self.spec.update(purpose='acceptance', cells=cells)
+        report = launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertEqual('transport-complete', report['status'])
+        self.assertEqual('pending', report['qualification_status'])
+        self.assertEqual(96, len(report['workers']))
+        plan = protocol.read_json(self.root / 'session/plan.json')
+        self.assertEqual('acceptance', plan['purpose'])
+        self.assertEqual('pending', plan['qualification_status'])
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
+        self.assertEqual('baseline', entry['bucket'])
+        self.assertEqual(43200, entry['reserved_seconds'])
+
+    def test_purpose_gate_rejects_values_other_than_preparatory_or_acceptance(self):
+        variants = (('baseline-kind', 'baseline'), ('qualified', 'qualified'),
+                    ('capitalized', 'Acceptance'), ('empty', ''),
+                    ('boolean', True), ('null', None))
+        for name, purpose in variants:
+            with self.subTest(name=name):
+                spec = {**self.spec, 'output': str(self.root / f'purpose-{name}'),
+                        'purpose': purpose}
+                with self.assertRaises(ValueError):
+                    launcher.launch(spec, starter=self.fake_worker)
+                self.assertFalse(Path(spec['output']).exists())
+
+    def test_acceptance_launch_refused_when_the_baseline_allowance_cannot_fit_a_worker(self):
+        limits = protocol.load_protocol()[0]['reservation_budget_seconds']
+        with budget.Budget(self.spec['budget_ledger'], limits) as journal:
+            journal.reserve('baseline', limits['baseline'] - 1859, 'previous')
+            self.finish_after(journal, limits['baseline'] - 1859)
+        spec = {**self.spec, 'purpose': 'acceptance'}
+        with self.assertRaisesRegex(ValueError, 'insufficient for one worker'):
+            launcher.launch(spec, starter=self.fake_worker)
+        self.assertFalse(Path(self.spec['output']).exists())
+
     def test_pre_worker_setup_failures_release_reservation(self):
         original_write = launcher.atomic_json
         original_mkdir = Path.mkdir

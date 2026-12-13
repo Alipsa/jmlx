@@ -240,7 +240,10 @@ note). Its offline tool emits planning specs only; it does not execute workers o
 satisfy the qualification/freeze gates below.
 The separate preparatory B/P launcher writes versioned envelopes around unchanged
 controlled jobs/reports. It charges the shared pilot/probe budget and cannot produce a
-qualified baseline. Its synthetic-worker tests establish orchestration behavior only.
+qualified baseline. *(Amended 2026-12-13, owner-approved: the launcher also accepts
+`purpose: acceptance`, charging the 48-hour baseline allowance — the step-7 collection
+path; see step 7's dated note.)* Its synthetic-worker tests establish orchestration
+behavior only.
 
 1. Record the preparatory runtime/environment identity: clean code/tree SHA, native pair,
    staged-file hashes and loaded image paths, OS/build, hardware, JDK, requested precision,
@@ -311,6 +314,16 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
    README and the freeze record's README.
 7. Collect the complete no-optimization baseline sessions on the frozen selection before
    WP3. Preparatory qualification or pilot output does not substitute for these sessions.
+
+   **Dated note (2026-12-13, PR #147 review round 1, owner decision).** The four
+   sessions launch through `tools/decode-performance` with `purpose: acceptance` and
+   the eight-cell `cells` set. Acceptance mode charges the protocol's existing, unused
+   48-hour `baseline` allowance — not `shared_other`, whose ~15.2-hour remainder could
+   not hold the planned ~17 device-hours — and records the purpose in the session plan
+   and summary, with repeatability pairs gated on it. Acceptance mode does not
+   self-certify: summaries stay `qualification_status: pending`, and qualification
+   remains the separate dated owner acceptance. No frozen artifact changed; the tools
+   README records the field and charging rules.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 

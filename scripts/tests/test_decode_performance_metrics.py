@@ -196,6 +196,24 @@ class SummaryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'cell set'):
             summarize.repeatability([root, other])
 
+    def test_acceptance_session_summary_records_purpose_and_stays_pending(self):
+        # Owner decision 2026-12-13: acceptance mode changes charging and
+        # eligibility, not certification — the summary stays pending until a dated
+        # owner acceptance decision, and a repeatability pair may not mix purposes.
+        self.spec['purpose'] = 'acceptance'
+        root = self.session()
+        result = summarize.summarize(root)
+        self.assertEqual('acceptance', result['purpose'])
+        self.assertEqual('pending', result['qualification_status'])
+        self.assertFalse(result['default_enablement'])
+        self.assertEqual({'pilot_cell': 'qwen3-0.6b/32', 'cells': None, 'cell_count': 1},
+                         result['scope'])
+        self.assertEqual(result, summarize.summarize(root))
+        self.spec['purpose'] = 'preparatory'
+        preparatory = self.session('preparatory-pair', session=2)
+        with self.assertRaisesRegex(ValueError, 'differs: purpose'):
+            summarize.repeatability([root, preparatory])
+
     def test_verification_does_not_depend_on_current_shell_environment(self):
         root = self.session()
         baseline = summarize.summarize(root)

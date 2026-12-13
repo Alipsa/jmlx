@@ -85,7 +85,9 @@ dated scope amendment recorded in `req/plans/phase9-1-plan.md` § "Scope amendme
 is applied at the session job set level through the optional `cells` launch-spec
 field, which selects complete cells of the reconstructed plan and bounds the run by
 the session reservation. Whether the same exclusion extends to comparison
-sessions is deferred there.
+sessions is deferred there. The four step-7 sessions launch through this tool with
+`purpose: acceptance` and that eight-cell `cells` set, charging the 48-hour baseline
+allowance (owner decision 2026-12-13, recorded in the plan).
 The protocol records the §7 statistical definitions and 160-hour ceiling (48 baseline,
 96 comparison, 16 shared). This tool does not enforce elapsed deadlines or account for
 device reservations because it executes no measurements.
@@ -162,7 +164,7 @@ Create an uncommitted JSON spec outside the checkout with these fields:
 | Field | Required value or meaning |
 | --- | --- |
 | `schema` | `jmlx-decode-performance-launch-1` |
-| `purpose` | `preparatory` |
+| `purpose` | `preparatory` or `acceptance`. Preparatory runs and retries charge `shared_other` and can never be acceptance sessions. An acceptance baseline session charges the protocol's 48-hour `baseline` allowance and is eligible to count as one of the four step-7 baseline sessions; acceptance mode does not self-certify — summaries stay `qualification_status: pending` until a dated owner acceptance decision. |
 | `session`, `precision` | Integer 1/2 and integer 0/1 respectively; booleans are rejected. |
 | `output` | New absolute directory outside the checkout, preferably in a durable evidence archive. |
 | `budget_ledger` | Must resolve to the protocol-defined `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Alternate paths are rejected. Do not copy, reset or delete it to obtain a new allowance. |
@@ -256,7 +258,10 @@ worker allowance including supervisor grace (1860 seconds) remaining before rese
 any budget. Budget refusal creates no output directory. A crash leaves the full charge in place, so the
 next run cannot silently
 refund unknown work. Preparatory runs and retries consume `shared_other` (16 hours), within
-the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Missing or
+the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Acceptance
+baseline sessions (`purpose: acceptance`, owner decision 2026-12-13) consume the 48-hour
+`baseline` allowance, within the same 160-hour total; comparison sessions are not
+launchable through this tool. Missing or
 lost journal history invalidates cumulative budget accounting. Review an explicit amendment
 if the remaining budget cannot support the accepted workload.
 

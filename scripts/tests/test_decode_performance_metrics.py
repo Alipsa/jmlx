@@ -23,6 +23,15 @@ import worker
 
 
 class MetricsTest(unittest.TestCase):
+    def test_acceptance_excluded_cell_constant_is_restated_consistently(self):
+        # summarize.py restates the launcher's excluded-cell constant (the
+        # 2026-12-09 amendment's excluded cell) so the verifier stays independent
+        # of the producer; this test pins the two restatements together.
+        self.assertEqual(launcher.ACCEPTANCE_EXCLUDED_CELLS,
+                         summarize.ACCEPTANCE_EXCLUDED_CELLS)
+        self.assertEqual(frozenset({'qwen3-8b-4bit/2048'}),
+                         launcher.ACCEPTANCE_EXCLUDED_CELLS)
+
     def test_type7_quantiles_have_independent_analytic_values(self):
         self.assertEqual({'n': 6, 'p10': 15, 'median': 35, 'p90': 55},
                          metrics.quantiles([60, 10, 50, 20, 40, 30]))
@@ -200,19 +209,56 @@ class SummaryTest(unittest.TestCase):
         # Owner decision 2026-12-13: acceptance mode changes charging and
         # eligibility, not certification — the summary stays pending until a dated
         # owner acceptance decision, and a repeatability pair may not mix purposes.
+        # Owner review round 2: the acceptance session is the step-7 eight-cell
+        # scope, never a pilot selection.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        del self.spec['pilot_cell']
+        self.spec['cells'] = cells
         self.spec['purpose'] = 'acceptance'
         root = self.session()
         result = summarize.summarize(root)
         self.assertEqual('acceptance', result['purpose'])
         self.assertEqual('pending', result['qualification_status'])
         self.assertFalse(result['default_enablement'])
-        self.assertEqual({'pilot_cell': 'qwen3-0.6b/32', 'cells': None, 'cell_count': 1},
+        self.assertEqual({'pilot_cell': None, 'cells': cells, 'cell_count': 8},
                          result['scope'])
         self.assertEqual(result, summarize.summarize(root))
         self.spec['purpose'] = 'preparatory'
         preparatory = self.session('preparatory-pair', session=2)
         with self.assertRaisesRegex(ValueError, 'differs: purpose'):
             summarize.repeatability([root, preparatory])
+
+    def test_summarize_rejects_tampered_acceptance_launch_scopes(self):
+        # The summarize-side mirror of the launcher's acceptance scope gate: a
+        # tampered acceptance launch.json fails its own scope message, before the
+        # plan comparison, so a drifted acceptance session cannot summarize.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        del self.spec['pilot_cell']
+        self.spec['cells'] = cells
+        self.spec['purpose'] = 'acceptance'
+        root = self.session()
+        launch_path = root / 'launch.json'
+        launch = protocol.read_json(launch_path)
+        variants = (
+            ({**launch, 'pilot_cell': 'qwen3-0.6b/32'}, 'must not select a pilot cell'),
+            ({**launch, 'cells': cells[:7]},
+             'must equal the frozen plan minus the excluded cell'),
+            ({**launch, 'cells': cells + ['qwen3-8b-4bit/2048']},
+             'must equal the frozen plan minus the excluded cell'),
+            ({key: value for key, value in launch.items() if key != 'cells'},
+             'must name their cells explicitly'),
+        )
+        for index, (tampered, message) in enumerate(variants):
+            with self.subTest(variant=index):
+                budget.atomic_json(launch_path, tampered)
+                with self.assertRaisesRegex(ValueError, message):
+                    summarize.summarize(root)
 
     def test_verification_does_not_depend_on_current_shell_environment(self):
         root = self.session()

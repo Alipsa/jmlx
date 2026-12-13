@@ -11,8 +11,10 @@ budgets, limits, schedules or an unchecked field — fails protocol validation; 
 capture worker's plan binding mirrors the same two checks (frozen status and frozen
 digest), so neither consumer of the protocol can run against an unfrozen one. The
 session plans' `status` field echoes that protocol lifecycle status; it does not mark
-the plans' own character — the tools and the emitted session plans remain preparatory
-(`executable: false`, and the launcher accepts only `purpose: preparatory`). No
+the plans' own character — the tools and the emitted session plans never qualify a
+baseline by themselves (`executable: false`, `qualification_status: pending`; the
+launcher accepts `purpose: preparatory` or `purpose: acceptance`, and acceptance
+qualification remains a separate dated owner decision). No
 benchmark worker or native optimization is launched by this directory's tools.
 
 The workload, requirement locks, distribution list and installed `mlx_lm` source
@@ -87,7 +89,10 @@ field, which selects complete cells of the reconstructed plan and bounds the run
 the session reservation. Whether the same exclusion extends to comparison
 sessions is deferred there. The four step-7 sessions launch through this tool with
 `purpose: acceptance` and that eight-cell `cells` set, charging the 48-hour baseline
-allowance (owner decision 2026-12-13, recorded in the plan).
+allowance (owner decision 2026-12-13, recorded in the plan). An acceptance launch is
+gated to exactly that scope: `cells` must equal the frozen plan's cells minus the
+excluded cell, `pilot_cell` is refused, and the rejection precedes any budget
+reservation; `summarize` applies the same rule to the recorded launch.
 The protocol records the §7 statistical definitions and 160-hour ceiling (48 baseline,
 96 comparison, 16 shared). This tool does not enforce elapsed deadlines or account for
 device reservations because it executes no measurements.
@@ -164,7 +169,7 @@ Create an uncommitted JSON spec outside the checkout with these fields:
 | Field | Required value or meaning |
 | --- | --- |
 | `schema` | `jmlx-decode-performance-launch-1` |
-| `purpose` | `preparatory` or `acceptance`. Preparatory runs and retries charge `shared_other` and can never be acceptance sessions. An acceptance baseline session charges the protocol's 48-hour `baseline` allowance and is eligible to count as one of the four step-7 baseline sessions; acceptance mode does not self-certify — summaries stay `qualification_status: pending` until a dated owner acceptance decision. |
+| `purpose` | `preparatory` or `acceptance`. Preparatory runs and retries charge `shared_other` and can never be acceptance sessions. An acceptance baseline session charges the protocol's 48-hour `baseline` allowance — its retries included — and is eligible to count as one of the four step-7 baseline sessions. An acceptance session must select exactly the step-7 scope: `cells` equal to the frozen plan's cells minus the 2026-12-09 amendment's excluded cell (`qwen3-8b-4bit/2048`); `pilot_cell` is refused, and `summarize` applies the same rule. Acceptance mode does not self-certify — summaries stay `qualification_status: pending` until a dated owner acceptance decision. |
 | `session`, `precision` | Integer 1/2 and integer 0/1 respectively; booleans are rejected. |
 | `output` | New absolute directory outside the checkout, preferably in a durable evidence archive. |
 | `budget_ledger` | Must resolve to the protocol-defined `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Alternate paths are rejected. Do not copy, reset or delete it to obtain a new allowance. |
@@ -172,7 +177,7 @@ Create an uncommitted JSON spec outside the checkout with these fields:
 | `java_classpath_file` | Absolute path to `build/decode-performance/models-test-classpath.txt` from the setup task. |
 | `artifact_dirs` | Map of all three text-case names to existing local checkpoint directories pinned by `v1/workloads.json`. |
 | `pilot_cell` | Optional single `case/length`, such as `qwen3-8b-4bit/2048`; retains all six complete B/P blocks. Omit for the full nine-cell preparatory session. |
-| `cells` | Optional nonempty list of complete `case/length` cell names without duplicates; each must exist in the reconstructed plan. Selects exactly those cells' workers (12 per baseline cell), always in the frozen plan's order — the spec's order is ignored. A multi-cell selection is bounded by the session reservation, not a single cell's. Used for the 2026-12-09 scope amendment's eight-cell baseline job set. |
+| `cells` | Optional nonempty list of complete `case/length` cell names without duplicates; each must exist in the reconstructed plan. Selects exactly those cells' workers (12 per baseline cell), always in the frozen plan's order — the spec's order is ignored. A multi-cell selection is bounded by the session reservation, not a single cell's. Used for the 2026-12-09 scope amendment's eight-cell baseline job set; required for `purpose: acceptance`, which must select exactly the amendment's scope (see the `purpose` row). |
 
 After the runtime/model qualification needed for the planned pilot, launch explicitly:
 
@@ -261,7 +266,10 @@ refund unknown work. Preparatory runs and retries consume `shared_other` (16 hou
 the 160-hour total; they cannot spend the 48/96-hour frozen-session allowances. Acceptance
 baseline sessions (`purpose: acceptance`, owner decision 2026-12-13) consume the 48-hour
 `baseline` allowance, within the same 160-hour total; comparison sessions are not
-launchable through this tool. Missing or
+launchable through this tool. A retry of a failed acceptance session is a fresh launch
+with its own `purpose: acceptance` spec and charges `baseline` again; the failed
+attempt's elapsed time stays charged to `baseline` — the bucket its reservation named —
+as does a crash's full charge (below). Missing or
 lost journal history invalidates cumulative budget accounting. Review an explicit amendment
 if the remaining budget cannot support the accepted workload.
 

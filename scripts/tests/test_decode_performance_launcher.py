@@ -294,10 +294,44 @@ class LauncherTest(unittest.TestCase):
         with budget.Budget(self.spec['budget_ledger'], limits) as journal:
             journal.reserve('baseline', limits['baseline'] - 1859, 'previous')
             self.finish_after(journal, limits['baseline'] - 1859)
-        spec = {**self.spec, 'purpose': 'acceptance'}
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        spec = {**self.spec, 'purpose': 'acceptance', 'cells': cells}
         with self.assertRaisesRegex(ValueError, 'insufficient for one worker'):
             launcher.launch(spec, starter=self.fake_worker)
         self.assertFalse(Path(self.spec['output']).exists())
+
+    def test_acceptance_scope_gate_rejects_non_step7_selections_before_reservation(self):
+        # Owner review round 2 (2026-12-13): an acceptance session is exactly the
+        # step-7 scope — the frozen plan's cells minus the amendment's excluded
+        # cell. A pilot, no selection (the nine-cell plan), a partial set or a
+        # superset is refused before any budget reservation is made.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        variants = (
+            ('pilot-cell', {'pilot_cell': 'qwen3-0.6b/32'},
+             'must not select a pilot cell'),
+            ('no-cells', {}, 'must name their cells explicitly'),
+            ('partial', {'cells': cells[:7]},
+             'must equal the frozen plan minus the excluded cell'),
+            ('nine-cell-superset', {'cells': cells + ['qwen3-8b-4bit/2048']},
+             'must equal the frozen plan minus the excluded cell'),
+            ('misspelled', {'cells': cells[:7] + ['qwen3-8b-4bit/2408']},
+             'must equal the frozen plan minus the excluded cell'),
+        )
+        for name, overrides, message in variants:
+            with self.subTest(variant=name):
+                spec = {**self.spec, 'purpose': 'acceptance',
+                        'output': str(self.root / f'scope-{name}'), **overrides}
+                with self.assertRaisesRegex(ValueError, message):
+                    launcher.launch(spec, starter=self.fake_worker)
+                self.assertFalse(Path(spec['output']).exists())
+        # Every refusal precedes the reservation: the ledger was never created.
+        self.assertFalse(Path(self.spec['budget_ledger']).exists())
 
     def test_pre_worker_setup_failures_release_reservation(self):
         original_write = launcher.atomic_json

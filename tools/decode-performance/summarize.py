@@ -14,6 +14,12 @@ from protocol import HERE, check, load_protocol, session_plan
 METRICS = tuple(METRIC_DEFINITIONS)
 RAW_FIELDS = ('streaming_decode_tps', 'ttft_s', 'prefill_s', 'full_generation_s')
 
+# Restates launcher.ACCEPTANCE_EXCLUDED_CELLS (the 2026-12-09 scope amendment's
+# excluded cell). The verifier restates rather than imports the producer's
+# constant so summarizing stays independent of the launch path; a test asserts
+# the two agree.
+ACCEPTANCE_EXCLUDED_CELLS = frozenset({'qwen3-8b-4bit/2048'})
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -180,6 +186,19 @@ def summarize(root):
     check(plan['kind'] == 'baseline', 'only historical controlled B/P summaries are supported')
     expected = session_plan(protocol, workloads, 'baseline', launch['session'], launch['precision'],
                             check_environment=False)
+    if launch['purpose'] == 'acceptance':
+        # Mirrors launcher.prepare's acceptance scope gate (owner decision
+        # 2026-12-13, PR #147 review round 2): an acceptance session is exactly
+        # the frozen plan's cells minus the amendment's excluded cell — never a
+        # pilot, a partial selection or the nine-cell plan. Runs before the plan
+        # comparison so a tampered acceptance launch fails with its own message.
+        check('pilot_cell' not in launch, 'acceptance sessions must not select a pilot cell')
+        check('cells' in launch, 'acceptance sessions must name their cells explicitly')
+        check(type(launch['cells']) is list, 'cells must be a list of cell names')
+        scope = ({record['identity']['cell'] for record in expected['workers']}
+                 - ACCEPTANCE_EXCLUDED_CELLS)
+        check(set(launch['cells']) == scope,
+              'acceptance cells must equal the frozen plan minus the excluded cell')
     if 'pilot_cell' in launch:
         expected['workers'] = [record for record in expected['workers']
                                if record['identity']['cell'] == launch['pilot_cell']]

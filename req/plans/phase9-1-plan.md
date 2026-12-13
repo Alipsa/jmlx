@@ -325,6 +325,15 @@ behavior only.
    remains the separate dated owner acceptance. No frozen artifact changed; the tools
    README records the field and charging rules.
 
+   **Dated note (2026-12-13, PR #147 review round 2).** The acceptance scope is
+   enforced, not merely recorded: the launcher and `summarize` both refuse an
+   acceptance session whose `cells` do not equal the frozen plan's cells minus the
+   amendment's excluded cell, and refuse `pilot_cell` with an acceptance purpose —
+   every rejection precedes any budget reservation, so a mistyped spec cannot spend
+   baseline hours. The excluded-cell set is restated in both tools (the verifier
+   stays independent of the producer) with a test pinning the two restatements
+   together.
+
 ### WP1 — Probe native lifetime, scheduling and compilation
 
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with

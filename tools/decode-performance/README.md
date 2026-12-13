@@ -376,11 +376,12 @@ metric's direction, the descriptive `R[AC]/(R[A]*R[C])` interaction, and paired 
 medians. It rejects zero denominators and incomplete blocks. Python remains one shared
 reference per block. This arithmetic does not supply comparison workers or make default
 choices. All summary schemas retain `qualification_status: pending` and
-`default_enablement: false`. Review of the recovery workflow, model qualification and
-the freeze review remain required before accepted baseline collection; the 2026-12-11
-pairing recheck stands as a pre-freeze recheck candidate, and the freeze change carries
-its own fresh step-6 recheck (the §3 pairing procedure plus the runtime/environment
-identity refresh) under 9.0 §3.
+`default_enablement: false`. Review of the recovery workflow and model qualification
+remain required before accepted baseline collection. The freeze review is the
+freeze-act PR's merge; under 9.0 §3 the freeze change carries its own fresh step-6
+recheck, recorded as the 2026-12-12 record (the §3 pairing procedure plus the
+runtime/environment identity refresh), which replaces the 2026-12-11 pairing recheck
+(a pre-freeze recheck candidate).
 
 
 ## Preparatory logit qualification evidence

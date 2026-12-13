@@ -201,6 +201,140 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual('reserved', entry['state'])
         self.assertEqual(14400, entry['charged_seconds'])
 
+    def test_cells_selects_complete_cells_under_the_session_reservation(self):
+        # The 2026-12-09 scope amendment: eight in-scope cells, 96 workers, bounded
+        # by the session reservation rather than a single cell's. The spec order is
+        # reversed here to pin that the run order is the frozen plan's, not the spec's.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        self.spec.update(cells=list(reversed(cells)))
+        report = launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertEqual(96, len(report['workers']))
+        self.assertEqual({cell for cell in cells},
+                         {worker['identity']['cell'] for worker in report['workers']})
+        self.assertNotIn('qwen3-8b-4bit/2048',
+                         {worker['identity']['cell'] for worker in report['workers']})
+        frozen, workloads = protocol.load_protocol()
+        expected_order = [record['identity']['cell']
+                          for record in protocol.session_plan(
+                              frozen, workloads, 'baseline', 1, 1,
+                              check_environment=False)['workers']
+                          if record['identity']['cell'] in set(cells)]
+        self.assertEqual(expected_order,
+                         [worker['identity']['cell'] for worker in report['workers']])
+        self.assertIsNone(report['workers'][0]['predecessor'])
+        for previous, current in zip(report['workers'], report['workers'][1:]):
+            self.assertEqual(previous['identity'], current['predecessor'])
+        arms = {}
+        for worker in report['workers']:
+            arm = worker['identity']['arm']
+            arms[arm] = arms.get(arm, 0) + 1
+        self.assertEqual({'B': 48, 'P': 48}, arms)
+        self.assertEqual('pending', report['qualification_status'])
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
+        self.assertEqual(43200, entry['reserved_seconds'])
+
+    def test_cells_rejects_unknown_duplicate_and_non_string_selections(self):
+        variants = {
+            'empty': [],
+            'unknown': ['qwen3-0.6b/32', 'no-such-cell/32'],
+            'duplicate': ['qwen3-0.6b/32', 'qwen3-0.6b/32'],
+            'non-string': [1, 'qwen3-0.6b/32'],
+            'not-a-list': 'qwen3-0.6b/32',
+        }
+        for variant, cells in variants.items():
+            with self.subTest(variant=variant):
+                spec = {**self.spec, 'output': str(self.root / f'cells-{variant}'),
+                        'cells': cells}
+                with self.assertRaises(ValueError):
+                    launcher.launch(spec, starter=self.fake_worker)
+        with self.subTest(variant='pilot-cell-combination'):
+            spec = {**self.spec, 'output': str(self.root / 'cells-both'),
+                    'cells': ['qwen3-0.6b/32'], 'pilot_cell': 'qwen3-8b-4bit/512'}
+            with self.assertRaises(ValueError):
+                launcher.launch(spec, starter=self.fake_worker)
+
+    def test_acceptance_session_charges_the_baseline_allowance(self):
+        # Owner decision 2026-12-13 (PR #147 review item 3): the step-7 sessions
+        # launch with purpose acceptance against the protocol's 48-hour baseline
+        # allowance. Acceptance mode never self-certifies: the plan and report keep
+        # qualification pending until a dated owner acceptance decision.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        self.spec.update(purpose='acceptance', cells=cells)
+        report = launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertEqual('transport-complete', report['status'])
+        self.assertEqual('pending', report['qualification_status'])
+        self.assertEqual(96, len(report['workers']))
+        plan = protocol.read_json(self.root / 'session/plan.json')
+        self.assertEqual('acceptance', plan['purpose'])
+        self.assertEqual('pending', plan['qualification_status'])
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
+        self.assertEqual('baseline', entry['bucket'])
+        self.assertEqual(43200, entry['reserved_seconds'])
+
+    def test_purpose_gate_rejects_values_other_than_preparatory_or_acceptance(self):
+        variants = (('baseline-kind', 'baseline'), ('qualified', 'qualified'),
+                    ('capitalized', 'Acceptance'), ('empty', ''),
+                    ('boolean', True), ('null', None))
+        for name, purpose in variants:
+            with self.subTest(name=name):
+                spec = {**self.spec, 'output': str(self.root / f'purpose-{name}'),
+                        'purpose': purpose}
+                with self.assertRaises(ValueError):
+                    launcher.launch(spec, starter=self.fake_worker)
+                self.assertFalse(Path(spec['output']).exists())
+
+    def test_acceptance_launch_refused_when_the_baseline_allowance_cannot_fit_a_worker(self):
+        limits = protocol.load_protocol()[0]['reservation_budget_seconds']
+        with budget.Budget(self.spec['budget_ledger'], limits) as journal:
+            journal.reserve('baseline', limits['baseline'] - 1859, 'previous')
+            self.finish_after(journal, limits['baseline'] - 1859)
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        spec = {**self.spec, 'purpose': 'acceptance', 'cells': cells}
+        with self.assertRaisesRegex(ValueError, 'insufficient for one worker'):
+            launcher.launch(spec, starter=self.fake_worker)
+        self.assertFalse(Path(self.spec['output']).exists())
+
+    def test_acceptance_scope_gate_rejects_non_step7_selections_before_reservation(self):
+        # Owner review round 2 (2026-12-13): an acceptance session is exactly the
+        # step-7 scope — the frozen plan's cells minus the amendment's excluded
+        # cell. A pilot, no selection (the nine-cell plan), a partial set or a
+        # superset is refused before any budget reservation is made.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        variants = (
+            ('pilot-cell', {'pilot_cell': 'qwen3-0.6b/32'},
+             'must not select a pilot cell'),
+            ('no-cells', {}, 'must name their cells explicitly'),
+            ('partial', {'cells': cells[:7]},
+             'must equal the frozen plan minus the excluded cell'),
+            ('nine-cell-superset', {'cells': cells + ['qwen3-8b-4bit/2048']},
+             'must equal the frozen plan minus the excluded cell'),
+            ('misspelled', {'cells': cells[:7] + ['qwen3-8b-4bit/2408']},
+             'must equal the frozen plan minus the excluded cell'),
+            ('unhashable-cell', {'cells': cells[:7] + [{}]},
+             'cells must be a list of cell names'),
+        )
+        for name, overrides, message in variants:
+            with self.subTest(variant=name):
+                spec = {**self.spec, 'purpose': 'acceptance',
+                        'output': str(self.root / f'scope-{name}'), **overrides}
+                with self.assertRaisesRegex(ValueError, message):
+                    launcher.launch(spec, starter=self.fake_worker)
+                self.assertFalse(Path(spec['output']).exists())
+        # Every refusal precedes the reservation: the ledger was never created.
+        self.assertFalse(Path(self.spec['budget_ledger']).exists())
+
     def test_pre_worker_setup_failures_release_reservation(self):
         original_write = launcher.atomic_json
         original_mkdir = Path.mkdir

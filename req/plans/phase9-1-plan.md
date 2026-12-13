@@ -240,7 +240,10 @@ note). Its offline tool emits planning specs only; it does not execute workers o
 satisfy the qualification/freeze gates below.
 The separate preparatory B/P launcher writes versioned envelopes around unchanged
 controlled jobs/reports. It charges the shared pilot/probe budget and cannot produce a
-qualified baseline. Its synthetic-worker tests establish orchestration behavior only.
+qualified baseline. *(Amended 2026-12-13, owner-approved: the launcher also accepts
+`purpose: acceptance`, charging the 48-hour baseline allowance — the step-7 collection
+path; see step 7's dated note.)* Its synthetic-worker tests establish orchestration
+behavior only.
 
 1. Record the preparatory runtime/environment identity: clean code/tree SHA, native pair,
    staged-file hashes and loaded image paths, OS/build, hardware, JDK, requested precision,
@@ -311,6 +314,25 @@ qualified baseline. Its synthetic-worker tests establish orchestration behavior 
    README and the freeze record's README.
 7. Collect the complete no-optimization baseline sessions on the frozen selection before
    WP3. Preparatory qualification or pilot output does not substitute for these sessions.
+
+   **Dated note (2026-12-13, PR #147 review round 1, owner decision).** The four
+   sessions launch through `tools/decode-performance` with `purpose: acceptance` and
+   the eight-cell `cells` set. Acceptance mode charges the protocol's existing, unused
+   48-hour `baseline` allowance — not `shared_other`, whose ~15.2-hour remainder could
+   not hold the planned ~17 device-hours — and records the purpose in the session plan
+   and summary, with repeatability pairs gated on it. Acceptance mode does not
+   self-certify: summaries stay `qualification_status: pending`, and qualification
+   remains the separate dated owner acceptance. No frozen artifact changed; the tools
+   README records the field and charging rules.
+
+   **Dated note (2026-12-13, PR #147 review round 2).** The acceptance scope is
+   enforced, not merely recorded: the launcher and `summarize` both refuse an
+   acceptance session whose `cells` do not equal the frozen plan's cells minus the
+   amendment's excluded cell, and refuse `pilot_cell` with an acceptance purpose —
+   every rejection precedes any budget reservation, so a mistyped spec cannot spend
+   baseline hours. The excluded-cell set is restated in both tools (the verifier
+   stays independent of the producer) with a test pinning the two restatements
+   together.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -649,10 +671,13 @@ classification, ratio or sample count changes. Stock `qwen3-8b-4bit/2048` remain
 per the 2026-11-14 amendment (`req/phase8-2-benchmark.md`); this amendment decides the
 controlled baseline scope only.
 
-**Mechanics.** The launcher's session spec has no cell-filter field (the only optional
-field is `pilot_cell`), so the exclusion is expressed at the session job set level:
-baseline session job sets simply do not include `qwen3-8b-4bit/2048` jobs. No launcher,
-protocol or manifest change is required or permitted for this decision. Budget impact:
+**Mechanics.** The launcher's session spec had no cell-filter field when this decision
+was recorded (the only optional field was `pilot_cell`), so the exclusion is expressed
+at the session job set level: baseline session job sets simply do not include
+`qwen3-8b-4bit/2048` jobs. *(Amended 2026-12-13, owner-approved: the launcher gained an
+optional `cells` field selecting complete cells of the reconstructed frozen plan, and
+the eight-cell job set is expressed through it at launch; the frozen protocol, manifest
+and the exclusion itself are unchanged.)* Budget impact:
 the baseline linear planning estimate (~19 device-hours for four sessions over nine
 cells) scales to roughly ~17 device-hours at eight cells; the 160 device-hour total
 ceiling and the baseline allowance (48 device-hours for the four sessions) are

@@ -1,4 +1,4 @@
-"""Opt-in POSIX preparatory B/P launcher; no qualified baseline or comparison arms yet."""
+"""Opt-in POSIX B/P launcher; preparatory or acceptance purpose, never a qualified baseline."""
 
 import argparse
 from contextlib import contextmanager
@@ -19,6 +19,13 @@ from protocol import HERE, ROOT, check, filtered_environment, load_protocol, rea
 from worker import digest
 
 WORKER_GRACE_SECONDS = 60
+
+# The 2026-12-09 scope amendment (req/plans/phase9-1-plan.md, section "Scope
+# amendment — 2026-12-09") excludes this cell from the WP0 baseline acceptance
+# scope. An acceptance session's cells must equal the frozen plan's cells minus
+# this set (owner decision 2026-12-13, PR #147 review round 2). summarize.py
+# restates the same constant; a test asserts the two agree.
+ACCEPTANCE_EXCLUDED_CELLS = frozenset({'qwen3-8b-4bit/2048'})
 
 
 def canonical_ledger(protocol):
@@ -193,8 +200,10 @@ def prepare(spec):
     check(spec['schema'] == 'jmlx-decode-performance-launch-1', 'launch schema')
     required = {'schema', 'purpose', 'session', 'precision', 'output', 'budget_ledger',
                 'java_executable', 'java_classpath_file', 'artifact_dirs'}
-    check(set(spec) in (required, required | {'pilot_cell'}), 'launch spec fields')
-    check(spec['purpose'] == 'preparatory', 'only unqualified preparatory execution is supported')
+    check(set(spec) >= required and not (set(spec) - required) - {'pilot_cell', 'cells'},
+          'launch spec fields')
+    check(spec['purpose'] in ('preparatory', 'acceptance'),
+          'purpose must be preparatory or acceptance')
     protocol, workloads = load_protocol()
     plan = session_plan(protocol, workloads, 'baseline', spec['session'], spec['precision'])
     output = Path(spec['output']).expanduser().resolve()
@@ -218,17 +227,52 @@ def prepare(spec):
         check(Path(directory).expanduser().is_dir(), 'checkpoint directory missing')
     # The frozen adapters validate every checkpoint digest and reject extra safetensors themselves.
     selected = plan['workers']
+    if spec['purpose'] == 'acceptance':
+        # Owner decision 2026-12-13 (PR #147 review round 2, item 1): an acceptance
+        # session is exactly the step-7 scope — the frozen plan's cells minus the
+        # amendment's excluded cell — never a pilot or a partial selection; the
+        # nine-cell plan would run the excluded cell, which exhausts its worker
+        # limit in real runs. Every rejection here precedes any reservation.
+        check('pilot_cell' not in spec, 'acceptance sessions must not select a pilot cell')
+        check('cells' in spec, 'acceptance sessions must name their cells explicitly')
+        # The element check precedes the set construction below: an odd entry
+        # type (e.g. a dict) is refused with this clean message, not Python's
+        # own unhashable-type error (owner review round 2 nit).
+        check(type(spec['cells']) is list and
+              all(type(cell) is str for cell in spec['cells']),
+              'cells must be a list of cell names')
+        scope = ({worker['identity']['cell'] for worker in plan['workers']}
+                 - ACCEPTANCE_EXCLUDED_CELLS)
+        check(set(spec['cells']) == scope,
+              'acceptance cells must equal the frozen plan minus the excluded cell')
     if 'pilot_cell' in spec:
         check(type(spec['pilot_cell']) is str and spec['pilot_cell'], 'pilot_cell must name a cell')
         selected = [worker for worker in selected
                     if worker['identity']['cell'] == spec['pilot_cell']]
         check(len(selected) == 12, 'pilot must select one complete cell (six B/P blocks)')
+    if 'cells' in spec:
+        check('pilot_cell' not in spec, 'cells and pilot_cell are mutually exclusive')
+        # The 2026-12-09 scope amendment excludes qwen3-8b-4bit/2048 from the WP0
+        # baseline acceptance scope; the frozen protocol cannot change, so the
+        # exclusion is applied here at the session job-set level (the tools README).
+        check(type(spec['cells']) is list and all(type(cell) is str for cell in spec['cells']),
+              'cells must be a list of cell names')
+        check(spec['cells'], 'cells must name at least one cell')
+        planned = plan['workers']
+        check(len(set(spec['cells'])) == len(spec['cells']), 'duplicate cell in cells')
+        check(set(spec['cells']) <= {worker['identity']['cell'] for worker in planned},
+              'cells must name cells of the frozen session plan')
+        selected = [worker for worker in selected
+                    if worker['identity']['cell'] in set(spec['cells'])]
+        per_cell = len(planned) // len({worker['identity']['cell'] for worker in planned})
+        check(len(selected) == len(spec['cells']) * per_cell,
+              'cells must select complete cells')
     predecessor = None
     for worker in selected:
         worker['predecessor'] = predecessor
         predecessor = worker['identity']
     plan['workers'] = selected
-    plan['purpose'] = 'preparatory'
+    plan['purpose'] = spec['purpose']
     plan['qualification_status'] = 'pending'
     plan['git_sha'] = checkout_identity()
     plan['java_classpath_file_sha256'] = digest(
@@ -275,15 +319,20 @@ def make_job(spec, plan, scheduled, directory, index):
 def launch(spec, starter=execute, clock=time.monotonic):
     protocol, plan, output, ledger = prepare(spec)
     preflight_runtime(protocol)
-    # One journal for the entire experiment: preparatory runs/retries consume shared_other.
+    # One journal for the entire experiment: acceptance sessions and their retries
+    # charge the protocol's 48-hour baseline allowance; preparatory runs/retries
+    # charge shared_other. A failed or interrupted session's elapsed time stays
+    # charged to the bucket its reservation named. Acceptance mode never
+    # self-certifies (qualification stays pending).
     with Budget(ledger, protocol['reservation_budget_seconds'],
                 protocol['budget_ledger']['id']) as budget:
         started = clock()
         maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
+        bucket = 'baseline' if spec['purpose'] == 'acceptance' else 'shared_other'
         worker_in_flight = False
         finalizing = False
         try:
-            reservation = budget.reserve('shared_other', maximum, output,
+            reservation = budget.reserve(bucket, maximum, output,
                                          minimum=plan['limits_seconds']['worker'] +
                                          WORKER_GRACE_SECONDS)
             output.mkdir(parents=True, exist_ok=False)

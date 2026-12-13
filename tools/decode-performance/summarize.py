@@ -14,6 +14,12 @@ from protocol import HERE, check, load_protocol, session_plan
 METRICS = tuple(METRIC_DEFINITIONS)
 RAW_FIELDS = ('streaming_decode_tps', 'ttft_s', 'prefill_s', 'full_generation_s')
 
+# Restates launcher.ACCEPTANCE_EXCLUDED_CELLS (the 2026-12-09 scope amendment's
+# excluded cell). The verifier restates rather than imports the producer's
+# constant so summarizing stays independent of the launch path; a test asserts
+# the two agree.
+ACCEPTANCE_EXCLUDED_CELLS = frozenset({'qwen3-8b-4bit/2048'})
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -174,11 +180,29 @@ def summarize(root):
     contract = load_contract()
     launch, plan, report = (read(root / name) for name in
                             ('launch.json', 'plan.json', 'session-report.json'))
-    check(launch['schema'] == 'jmlx-decode-performance-launch-1' and
-          launch['purpose'] == 'preparatory', 'preparatory launch required')
+    check(launch['schema'] == 'jmlx-decode-performance-launch-1', 'launch schema')
+    check(launch['purpose'] in ('preparatory', 'acceptance'),
+          'purpose must be preparatory or acceptance')
     check(plan['kind'] == 'baseline', 'only historical controlled B/P summaries are supported')
     expected = session_plan(protocol, workloads, 'baseline', launch['session'], launch['precision'],
                             check_environment=False)
+    if launch['purpose'] == 'acceptance':
+        # Mirrors launcher.prepare's acceptance scope gate (owner decision
+        # 2026-12-13, PR #147 review round 2): an acceptance session is exactly
+        # the frozen plan's cells minus the amendment's excluded cell — never a
+        # pilot, a partial selection or the nine-cell plan. Runs before the plan
+        # comparison so a tampered acceptance launch fails with its own message.
+        check('pilot_cell' not in launch, 'acceptance sessions must not select a pilot cell')
+        check('cells' in launch, 'acceptance sessions must name their cells explicitly')
+        # Mirrors the launcher: the element check precedes the set construction
+        # below, so an odd entry type gets this clean message, not Python's own.
+        check(type(launch['cells']) is list and
+              all(type(cell) is str for cell in launch['cells']),
+              'cells must be a list of cell names')
+        scope = ({record['identity']['cell'] for record in expected['workers']}
+                 - ACCEPTANCE_EXCLUDED_CELLS)
+        check(set(launch['cells']) == scope,
+              'acceptance cells must equal the frozen plan minus the excluded cell')
     if 'pilot_cell' in launch:
         expected['workers'] = [record for record in expected['workers']
                                if record['identity']['cell'] == launch['pilot_cell']]
@@ -187,9 +211,29 @@ def summarize(root):
         for record in expected['workers']:
             record['predecessor'] = previous
             previous = record['identity']
+    if 'cells' in launch:
+        # Mirrors launcher.prepare's cells selection; the plan comparison below still
+        # gates any drift between this reconstruction and the recorded session plan.
+        check(type(launch['cells']) is list and launch['cells'] and
+              all(type(cell) is str for cell in launch['cells']),
+              'cells must be a nonempty list of cell names')
+        check(len(set(launch['cells'])) == len(launch['cells']), 'duplicate cell in cells')
+        check(set(launch['cells']) <= {record['identity']['cell'] for record in
+                                       expected['workers']},
+              'cells must name cells of the frozen session plan')
+        per_cell = len(expected['workers']) // len(
+            {record['identity']['cell'] for record in expected['workers']})
+        expected['workers'] = [record for record in expected['workers']
+                               if record['identity']['cell'] in set(launch['cells'])]
+        check(len(expected['workers']) == len(launch['cells']) * per_cell,
+              'cells must select complete cells')
+        previous = None
+        for record in expected['workers']:
+            record['predecessor'] = previous
+            previous = record['identity']
     for key, value in expected.items():
         same(plan[key], value, f'plan {key}')
-    check(plan['purpose'] == 'preparatory' and plan['qualification_status'] == 'pending',
+    check(plan['purpose'] == launch['purpose'] and plan['qualification_status'] == 'pending',
           'plan qualification')
     check(report['schema'] == 'jmlx-decode-performance-session-report-1' and
           report['status'] == 'transport-complete' and report['qualification_status'] == 'pending',
@@ -308,7 +352,8 @@ def summarize(root):
                            for key in METRICS}}
     check(evidence == inventory(root, len(expected['workers'])),
           'evidence changed during summary computation')
-    return {'schema': 'jmlx-decode-performance-summary-1', 'qualification_status': 'pending',
+    return {'schema': 'jmlx-decode-performance-summary-1', 'purpose': launch['purpose'],
+            'qualification_status': 'pending',
             'default_enablement': False, 'metric_definitions': contract['metrics'],
             'unavailable_metrics': contract['unavailable_metrics'],
             'session': plan['session'],
@@ -321,7 +366,8 @@ def summarize(root):
             'metric_contract_sha256': expected['metric_contract_sha256'],
             'summary_sources': {name: digest(HERE / name)
                                 for name in ('summarize.py', 'metrics.py', 'protocol.py')},
-            'scope': {'pilot_cell': launch.get('pilot_cell'), 'cell_count': len(cells)},
+             'scope': {'pilot_cell': launch.get('pilot_cell'),
+                       'cells': launch.get('cells'), 'cell_count': len(cells)},
             'evidence': evidence, 'workers': metrics, 'cells': cells}
 
 
@@ -331,7 +377,7 @@ def repeatability(roots):
     summaries = sorted((summarize(root) for root in roots), key=lambda s: s['session'])
     first, second = summaries
     check([s['session'] for s in summaries] == [1, 2], 'baseline sessions 1 and 2 required')
-    for key in ('precision', 'git_sha', 'protocol_sha256', 'metric_contract_sha256',
+    for key in ('purpose', 'precision', 'git_sha', 'protocol_sha256', 'metric_contract_sha256',
                 'java_classpath_file_sha256', 'environment', 'runtime_identities',
                 'java_executable', 'artifact_dirs'):
         check(first[key] == second[key], f'baseline pair differs: {key}')

@@ -81,8 +81,10 @@ session has 108 workers; a comparison session has 270. Both retain nine cells, o
 first request, five warmups, twenty measured requests and 128 emitted tokens.
 The WP0 baseline acceptance scope is eight cells (96 workers per session) under the
 dated scope amendment recorded in `req/plans/phase9-1-plan.md` § "Scope amendment —
-2026-12-09"; the manifest and this tool are unchanged, and the exclusion is applied
-at the session job set level. Whether the same exclusion extends to comparison
+2026-12-09"; the manifest and the frozen protocol are unchanged, and the exclusion
+is applied at the session job set level through the optional `cells` launch-spec
+field, which selects complete cells of the reconstructed plan and bounds the run by
+the session reservation. Whether the same exclusion extends to comparison
 sessions is deferred there.
 The protocol records the §7 statistical definitions and 160-hour ceiling (48 baseline,
 96 comparison, 16 shared). This tool does not enforce elapsed deadlines or account for
@@ -168,6 +170,7 @@ Create an uncommitted JSON spec outside the checkout with these fields:
 | `java_classpath_file` | Absolute path to `build/decode-performance/models-test-classpath.txt` from the setup task. |
 | `artifact_dirs` | Map of all three text-case names to existing local checkpoint directories pinned by `v1/workloads.json`. |
 | `pilot_cell` | Optional single `case/length`, such as `qwen3-8b-4bit/2048`; retains all six complete B/P blocks. Omit for the full nine-cell preparatory session. |
+| `cells` | Optional list of complete `case/length` cell names, each must exist in the reconstructed plan; selects exactly those cells' workers (12 per baseline cell). A multi-cell selection is bounded by the session reservation, not a single cell's. Used for the 2026-12-09 scope amendment's eight-cell baseline job set. |
 
 After the runtime/model qualification needed for the planned pilot, launch explicitly:
 

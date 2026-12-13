@@ -201,6 +201,44 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual('reserved', entry['state'])
         self.assertEqual(14400, entry['charged_seconds'])
 
+    def test_cells_selects_complete_cells_under_the_session_reservation(self):
+        # The 2026-12-09 scope amendment: eight in-scope cells, 96 workers, bounded
+        # by the session reservation rather than a single cell's.
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512', 'qwen3-0.6b/2048',
+                 'qwen3-8b-4bit/32', 'qwen3-8b-4bit/512',
+                 'tinymistral-6x248m/32', 'tinymistral-6x248m/512',
+                 'tinymistral-6x248m/2048']
+        self.spec.update(cells=cells)
+        report = launcher.launch(self.spec, starter=self.fake_worker)
+        self.assertEqual(96, len(report['workers']))
+        self.assertEqual({cell for cell in cells},
+                         {worker['identity']['cell'] for worker in report['workers']})
+        self.assertNotIn('qwen3-8b-4bit/2048',
+                         {worker['identity']['cell'] for worker in report['workers']})
+        self.assertIsNone(report['workers'][0]['predecessor'])
+        self.assertEqual('pending', report['qualification_status'])
+        entry = protocol.read_json(Path(self.spec['budget_ledger']))['entries'][-1]
+        self.assertEqual(43200, entry['reserved_seconds'])
+
+    def test_cells_rejects_unknown_duplicate_and_non_string_selections(self):
+        variants = {
+            'unknown': ['qwen3-0.6b/32', 'no-such-cell/32'],
+            'duplicate': ['qwen3-0.6b/32', 'qwen3-0.6b/32'],
+            'non-string': [1, 'qwen3-0.6b/32'],
+            'not-a-list': 'qwen3-0.6b/32',
+        }
+        for variant, cells in variants.items():
+            with self.subTest(variant=variant):
+                spec = {**self.spec, 'output': str(self.root / f'cells-{variant}'),
+                        'cells': cells}
+                with self.assertRaises(ValueError):
+                    launcher.launch(spec, starter=self.fake_worker)
+        with self.subTest(variant='pilot-cell-combination'):
+            spec = {**self.spec, 'output': str(self.root / 'cells-both'),
+                    'cells': ['qwen3-0.6b/32'], 'pilot_cell': 'qwen3-8b-4bit/512'}
+            with self.assertRaises(ValueError):
+                launcher.launch(spec, starter=self.fake_worker)
+
     def test_pre_worker_setup_failures_release_reservation(self):
         original_write = launcher.atomic_json
         original_mkdir = Path.mkdir

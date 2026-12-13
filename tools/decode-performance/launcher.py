@@ -193,7 +193,8 @@ def prepare(spec):
     check(spec['schema'] == 'jmlx-decode-performance-launch-1', 'launch schema')
     required = {'schema', 'purpose', 'session', 'precision', 'output', 'budget_ledger',
                 'java_executable', 'java_classpath_file', 'artifact_dirs'}
-    check(set(spec) in (required, required | {'pilot_cell'}), 'launch spec fields')
+    check(set(spec) >= required and not (set(spec) - required) - {'pilot_cell', 'cells'},
+          'launch spec fields')
     check(spec['purpose'] == 'preparatory', 'only unqualified preparatory execution is supported')
     protocol, workloads = load_protocol()
     plan = session_plan(protocol, workloads, 'baseline', spec['session'], spec['precision'])
@@ -223,6 +224,22 @@ def prepare(spec):
         selected = [worker for worker in selected
                     if worker['identity']['cell'] == spec['pilot_cell']]
         check(len(selected) == 12, 'pilot must select one complete cell (six B/P blocks)')
+    if 'cells' in spec:
+        check('pilot_cell' not in spec, 'cells and pilot_cell are mutually exclusive')
+        # The 2026-12-09 scope amendment excludes qwen3-8b-4bit/2048 from the WP0
+        # baseline acceptance scope; the frozen protocol cannot change, so the
+        # exclusion is applied here at the session job-set level (the tools README).
+        check(type(spec['cells']) is list and all(type(cell) is str for cell in spec['cells']),
+              'cells must be a list of cell names')
+        planned = plan['workers']
+        check(len(set(spec['cells'])) == len(spec['cells']), 'duplicate cell in cells')
+        check(set(spec['cells']) <= {worker['identity']['cell'] for worker in planned},
+              'cells must name cells of the frozen session plan')
+        selected = [worker for worker in selected
+                    if worker['identity']['cell'] in set(spec['cells'])]
+        per_cell = len(planned) // len({worker['identity']['cell'] for worker in planned})
+        check(len(selected) == len(spec['cells']) * per_cell,
+              'cells must select complete cells')
     predecessor = None
     for worker in selected:
         worker['predecessor'] = predecessor
@@ -280,6 +297,11 @@ def launch(spec, starter=execute, clock=time.monotonic):
                 protocol['budget_ledger']['id']) as budget:
         started = clock()
         maximum = plan['limits_seconds']['cell' if 'pilot_cell' in spec else 'session']
+        if 'cells' in spec:
+            # A multi-cell session job set is bounded by the session reservation;
+            # the per-cell limit is not a meaningful cap for it (the cell deadline
+            # below remains, so no single cell can consume the whole reservation).
+            maximum = plan['limits_seconds']['session']
         worker_in_flight = False
         finalizing = False
         try:

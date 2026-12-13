@@ -649,10 +649,13 @@ classification, ratio or sample count changes. Stock `qwen3-8b-4bit/2048` remain
 per the 2026-11-14 amendment (`req/phase8-2-benchmark.md`); this amendment decides the
 controlled baseline scope only.
 
-**Mechanics.** The launcher's session spec has no cell-filter field (the only optional
-field is `pilot_cell`), so the exclusion is expressed at the session job set level:
-baseline session job sets simply do not include `qwen3-8b-4bit/2048` jobs. No launcher,
-protocol or manifest change is required or permitted for this decision. Budget impact:
+**Mechanics.** The launcher's session spec had no cell-filter field when this decision
+was recorded (the only optional field was `pilot_cell`), so the exclusion is expressed
+at the session job set level: baseline session job sets simply do not include
+`qwen3-8b-4bit/2048` jobs. *(Amended 2026-12-13, owner-approved: the launcher gained an
+optional `cells` field selecting complete cells of the reconstructed frozen plan, and
+the eight-cell job set is expressed through it at launch; the frozen protocol, manifest
+and the exclusion itself are unchanged.)* Budget impact:
 the baseline linear planning estimate (~19 device-hours for four sessions over nine
 cells) scales to roughly ~17 device-hours at eight cells; the 160 device-hour total
 ceiling and the baseline allowance (48 device-hours for the four sessions) are

@@ -72,8 +72,8 @@
   allowance; and the 4bit/2048 exclusion does not extend to comparison sessions
   (nine cells; a cold-cache timeout in that cell can end an entire session 2
   before the other eight cells run — the session-level consequence is stated
-  in that section and accepted knowingly by the owner in PR #149 review
-  round 1). Remaining pending:
+  in that section and accepted knowingly by the owner across PR #149 review
+  rounds 1–2). Remaining pending:
   comparison workers, memory/startup metrics, default-decision verification,
   and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
@@ -440,7 +440,7 @@ behavior only.
    2026-12-09 4bit/2048 exclusion does not extend to comparison sessions —
    comparison sessions retain all nine cells, with the session-level
    consequence of a cold-cache timeout in that cell stated in the section and
-   accepted knowingly by the owner in PR #149 review round 1. No comparison
+   accepted knowingly by the owner across PR #149 review rounds 1–2. No comparison
    session ran; the comparison workers, memory/startup metrics,
    default-decision verification and WP1 probes remain the pending work.
 
@@ -1119,7 +1119,7 @@ frozen workload manifest, including `qwen3-8b-4bit/2048` (the frozen plan's
 above flagged and deferred to the owner "when comparison sessions enter scope".
 
 **Session-level consequence — stated and accepted knowingly (PR #149 review
-round 1, 2026-12-14).** The frozen tools do not confine a failure to its own
+rounds 1–2, 2026-12-14).** The frozen tools do not confine a failure to its own
 cell: in `tools/decode-performance/launcher.py`, a worker failure or an
 exhausted worker/cell/session deadline stops the whole session — the worker
 loop breaks, every later worker stays `not-started`, and the session closes
@@ -1134,11 +1134,21 @@ owner-authorized session (budget and wall-clock). The owner, shown this
 verified consequence, chose to keep the nine cells and accept it knowingly
 rather than extend the exclusion to comparisons or change the frozen
 ordering/failure semantics in the not-yet-built comparison tooling (a change
-of that kind would itself need a protocol decision). The timeout remains
-unverified and conditional: the 2026-12-09 pilot ran omlx-resident and under
-memory pressure, while under the quiet-host enforcement above the 4.6 GB page
-cache may stay resident — a warm request ran 21.5 s in that pilot, and
-26 × ~21.5 s ≈ 560 s sits far below the 3,600 s worker limit.
+of that kind would itself need a protocol decision). On the recorded
+mechanism the timeout is the expected outcome, not an unlikely one: the
+envelope-pilot section's "Known limit" records that the 2026-12-09 attempt 2
+launched at 53% free and still thrashed because the failure came from the
+cell's own memory footprint (the 4.6 GB checkpoint's page cache at /2048),
+not from launch headroom, and the Phase 8.2 reference findings (§7.3) record
+that the cell's fast first request only inherited resident checkpoint pages
+from the preceding cell before the 2048 run's larger KV-cache and
+prefill-activation footprint reclaimed them (a dd-primed request still
+degraded to ~285 ms/token within the same request; the host's file-cache
+trim does not keep 4.6 GB stably resident even with 65% of RAM free).
+Quiet-host enforcement changes none of that, so the mechanism predicts the
+cold-regime timeout regardless of it; "unverified" remains only in the sense
+that the regime is host/cache-state dependent (the same cell measured
+4.75–5.89 s per request in the Phase 8.2 Python pilot).
 
 **Basis.** The owner's choice between extending the exclusion (eight cells,
 matching the qualified baseline scope) and keeping all nine cells with the

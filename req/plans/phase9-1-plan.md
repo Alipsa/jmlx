@@ -55,12 +55,18 @@
   ([record][step7-baseline]): four acceptance sessions, 384/384 workers
   transport-complete, both precision repeatability pairs verified, and zero open
   budget reservations. All launch gates and in-run memory reviews passed.
-  Qualification remains pending a separate dated owner acceptance; TF32=1's
-  material repeatability variation is retained in the record. Remaining pending
+  Qualification remains pending a separate dated owner acceptance. Review found
+  competing serving activity in TF32=1 session 2; its affected thresholds are
+  contaminated pending owner disposition. The owner-authorized verification rerun
+  completed; all six qwen3-8b-4bit/512 thresholds in its separate pair are 5%.
+  The distinct TF32=1 qwen3-0.6b/32 prefill timing groups are recorded separately.
+  Remaining pending
   after the freeze-act PR's merge (the
   owner's freeze review is that merge; its fresh step-6 recheck is recorded —
   no newer tagged pair, so 9.0 completes at the freeze under 9.0 §3's first
-  rule): the comparison-session scope decision the amendment below flags
+  rule): step-7 owner qualification acceptance, including disposition of the
+  quiet-host deviation and verification rerun; the comparison-session scope
+  decision the amendment below flags
   (whether the 4bit/2048 exclusion extends to comparison sessions); comparison
   workers, memory/startup metrics, default-decision verification, and WP1
   async/compile probes and performance runs.
@@ -353,6 +359,43 @@ behavior only.
    throughput; the TF32=0 maximum is 8.134% for qwen3-8b-4bit/32 inter-token p90.
    These are descriptive baseline thresholds under §7, not optimization gains or
    a default-enablement decision. No comparison sessions ran.
+
+   **Dated review correction (2026-12-14).** The original TF32=1 session 2 violated
+   the quiet-host condition: archived host snapshots show unrelated `omlx-server`
+   PID 837 growing from 513,312 to 11,177,328 KiB RSS with 76–81% sampled CPU
+   during the first qwen3-8b-4bit/512 blocks. Java B block 2 is the outlier driving
+   the contaminated 18.937% throughput, 35.859% inter-token p90, 30.499%
+   inter-token p50 and 28.251% full-generation thresholds. The snapshots establish
+   CPU/RSS overlap, not what triggered the server or whether it used the GPU.
+   The ≥40% memory floor passed and did not detect the quiet-host deviation;
+   transport verification cannot silently satisfy that policy. The owner
+   authorized one TF32=1 session-2 verification rerun with new output, preserving
+   the original evidence and thresholds. Qualification still requires a separate
+   dated owner decision on the deviation and rerun; no replacement is automatic.
+   See the [completion review addendum][step7-review].
+
+   Separately, qwen3-0.6b/32 prefill has low/high timing groups in both TF32=1
+   sessions (and intermediate values in session 1), versus tightly grouped TF32=0
+   medians. A six-point p90–p10 spread spanning groups is not a stable estimate;
+   later group switches cannot by themselves establish optimization gains or
+   regressions. Its cause is unverified and is not attributed to the serving
+   deviation. The four original sessions used 2.971424 device-hours versus the
+   roughly 17-hour estimate; this informs comparison planning without changing
+   the frozen budgets. Rerun time is additional.
+
+   **Verification rerun (2026-12-14, owner-authorized).** One complete TF32=1
+   session-2 rerun finished 96/96 transport-complete, exit 0, at the same frozen
+   HEAD and with an identical plan. Its memory gate was 96%, all 192 worker
+   readings were ≥83%, and serving-activity observations triggered no operator
+   guard. The separate session-1-plus-rerun pair verified against the raw evidence;
+   all six qwen3-8b-4bit/512 thresholds are now at the 5% floor. Its six Java B
+   throughput medians span 76.798–77.216 tokens/s, with no recurrence of the
+   original 47.791 tokens/s outlier. This supports the interference finding;
+   the original session and contaminated thresholds remain preserved. The new
+   pair still has a 70.803% qwen3-0.6b/32 prefill threshold inherited from session
+   1's timing groups; the rerun's prefill medians are all near 13 ms. No baseline
+   qualification or replacement is automatic: disposition of both original and
+   rerun evidence remains a separate dated owner decision.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -918,6 +961,7 @@ sessions at the 8-cell scope.
 [step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
 [freeze-recheck]: evidence/phase9-1-freeze-recheck-2026-12-12/README.md
 [step7-baseline]: evidence/phase9-1-wp0-baseline-2026-12-14/README.md
+[step7-review]: evidence/phase9-1-wp0-baseline-2026-12-14/completion-review-2026-12-14.md
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md

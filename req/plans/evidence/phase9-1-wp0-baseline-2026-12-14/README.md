@@ -11,6 +11,17 @@ dated owner acceptance.** Both repeatability reports retain
 `qualification_status: pending` and `default_enablement: false`.
 No comparison session or optimization ran.
 
+**Dated review correction (2026-12-14).** Original TF32=1 session 2 deviated from
+the quiet-host condition: an unrelated `omlx-server` showed substantial CPU/RSS
+growth during qwen3-8b-4bit/512. Its thresholds are marked contaminated pending
+owner disposition. The owner-authorized verification rerun completed with fresh
+output; its separate pair puts all six affected-cell thresholds at 5%. This does
+not accept or replace the original session. See the
+[completion review addendum](completion-review-2026-12-14.md) for snapshot evidence,
+the separate qwen3-0.6b/32 timing groups, and the rerun record. The original
+[completion index](step7-baseline-completion-2026-12-14.md) and operator notes remain
+unaltered historical archive copies; this correction governs their interpretation.
+
 ## Results and review limits
 
 | TF32 | Session | Workers | Elapsed seconds | Minimum worker memory free |
@@ -24,24 +35,39 @@ Every launcher exited 0 with `transport-complete`; all four immediately-prelaunc
 memory gates read 96% (required ≥50%). The four first host-before snapshots also
 read 96%. All 768 worker host-before/host-after readings were ≥40%, with all seven
 cell boundaries plus end reviewed in each session (32 reviews). No memory breach,
-stop signal, retry, overlapping launcher, or intervention in another process occurred.
+stop signal, retry, or overlapping launcher occurred during those four runs. The
+operator did not stop or reconfigure another process, but that does not establish
+an otherwise quiet host: the serving activity documented in the review addendum
+was missed by the memory-only monitoring. Passing the memory floor and transport
+verification does not satisfy the quiet-host policy.
 
 Four baseline reservations are finished, zero reservations remain open, and
 10,697.125572957 s (2.971424 h) was charged against the 172,800 s baseline allowance.
 The report and ledger independently sample their monotonic timers, producing about
 1.0–1.1 ms difference per run; notes preserve both values. The ledger snapshot is
 historical and must never be copied over the live ledger for a later run.
+The eight-cell planning estimate was about 17 device-hours for these four sessions;
+actual reserved-host wall time charged was 2.971424 h. Use this observed baseline
+when sizing comparisons, while preserving the separately frozen comparison budgets
+and accounting for their different worker schedule. Rerun time is additional.
 
-Material TF32=1 variation remains visible in the computed §7 thresholds:
+The original computed §7 thresholds require distinct interpretations:
 
-- qwen3-0.6b/32: prefill 79.921%, TTFT 62.093%.
-- qwen3-8b-4bit/512: warm streaming throughput 18.937%, inter-token p90 35.859%.
+- qwen3-0.6b/32: prefill 79.921%, TTFT 62.093%. Prefill has distinct low/high
+  timing groups in both TF32=1 sessions (with intermediate values in session 1),
+  unlike the tighter TF32=0 observations. A six-point spread spanning groups is
+  not a stable estimate; a later group switch must not be read as an optimization
+  gain or regression. The mechanism is unverified.
+- qwen3-8b-4bit/512: contaminated warm streaming throughput 18.937%, inter-token
+  p90 35.859%, inter-token p50 30.499%, full generation 28.251%. The Java B block-2
+  outlier coincides with competing server activity; do not attribute these to TF32.
 - TF32=0's maximum is 8.134%, qwen3-8b-4bit/32 inter-token p90.
 
 Each threshold is `max(0.05, spread_session_1, spread_session_2)` for its metric and
 cell, with spread computed across the six Java B worker medians by the frozen
 metric contract. These values do not measure an optimization or decide acceptance.
-Both sessions in both pairs report no I/O-affected cells. No evidence was rewritten
+Both sessions in both pairs report no I/O-affected cells; that flag does not exclude
+competing serving activity. No evidence was rewritten
 to reduce variation. Existing step-4 qualification remains limited to its documented
 32-token prompt scope; these performance sessions do not extend that qualification.
 
@@ -70,6 +96,31 @@ summary-source digests remain in the committed metadata and summaries. The captu
 checkout stayed clean at the frozen HEAD; the launcher inherited no matching
 MLX/JMLX/Java/DYLD/Metal/OMP/HF/Python environment overrides. Precision was set by
 the protocol in each fresh worker process.
+
+The initial snapshot contains `/Users/per/...` paths in 24 committed files.
+Retaining byte identity and the verifier's digest bindings takes precedence here
+over Phase 8.2's no-usernames convention, following the rc2/rc3 evidence precedent.
+Normalizing those paths would change the historical evidence. This is an explicit
+provenance/privacy trade-off, not a new convention for hand-written documentation.
+
+## Verification rerun — owner-authorized on 2026-12-14
+
+The [completion review addendum](completion-review-2026-12-14.md) records the
+rerun, original-versus-new thresholds, remaining timing-group limitation, and
+pending owner disposition. `verification-rerun1/` holds eight additional
+byte-identical archive snapshots: new spec, operator notes, verified summary,
+separate verified repeatability pair, three session metadata files, and a ledger
+snapshot after the rerun. These copies retain absolute paths under the same
+byte-identity trade-off as the original snapshot. Raw worker captures stay local,
+pinned by the new summary. Both ledger copies are historical snapshots.
+
+The rerun completed 96/96 workers, exit 0; its 96% memory launch gate, all 192
+worker readings (minimum 83%), and eight boundary/end reviews passed. No sampled
+serving CPU/RSS observation triggered the additional operator guard. This is
+observational evidence, not proof of GPU inactivity. All six qwen3-8b-4bit/512
+thresholds in the separate pair are now 5%; qwen3-0.6b/32 prefill remains 70.803%
+because session 1's timing groups remain in that pair. The original snapshots,
+contaminated thresholds, and original completion index remain unchanged.
 
 ## Verification
 

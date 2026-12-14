@@ -70,8 +70,10 @@
   required or authorized; comparison quiet-host enforcement keeps the operating
   agent off this host before any comparison session spends the 345,600 s
   allowance; and the 4bit/2048 exclusion does not extend to comparison sessions
-  (nine cells; that cell is expected to close unstable/incomplete under
-  cold-cache conditions and cannot justify enablement). Remaining pending:
+  (nine cells; a cold-cache timeout in that cell can end an entire session 2
+  before the other eight cells run — the session-level consequence is stated
+  in that section and accepted knowingly by the owner in PR #149 review
+  round 1). Remaining pending:
   comparison workers, memory/startup metrics, default-decision verification,
   and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
@@ -436,7 +438,9 @@ behavior only.
    (section below) — this resolves the pending note above, which authorized no
    further server/process intervention and none was performed; (3) the
    2026-12-09 4bit/2048 exclusion does not extend to comparison sessions —
-   comparison sessions retain all nine cells (section below). No comparison
+   comparison sessions retain all nine cells, with the session-level
+   consequence of a cold-cache timeout in that cell stated in the section and
+   accepted knowingly by the owner in PR #149 review round 1. No comparison
    session ran; the comparison workers, memory/startup metrics,
    default-decision verification and WP1 probes remain the pending work.
 
@@ -1041,10 +1045,11 @@ committed record alone:
   completion-review addendum's "no further run is authorized" stands, and this
   acceptance resolves its addenda on the committed record.
 
-The committed evidence keeps its hardcoded tool constants
-(`qualification_status: pending`, `baseline_eligible: false`,
-`default_enablement: false` in regenerated reports); the acceptance lives in
-this record and the decision-of-record file, exactly as for the 2026-12-11
+The committed step-7 evidence keeps its hardcoded tool constants
+(`qualification_status: pending` and `default_enablement: false` in the
+summaries and repeatability reports; `baseline_eligible: false` belongs to
+the separate step-4 qualification reports); the acceptance lives in this
+record and the decision-of-record file, exactly as for the 2026-12-11
 qualification-gate acceptance.
 
 **What this does not do.** No removal, recalculation or overwriting of the
@@ -1074,11 +1079,13 @@ guard forward, or requiring the server unloaded or stopped).
 
 **Basis.** The original interference was this host's own operating agent; the
 verified rerun showed the guard passes only with the server present but the
-model unloaded (RSS ~727 MB, CPU 0.1%), and a detection-threshold guard (CPU
-≥5% or RSS ≥1 GiB) could only stop a contaminated run after the fact, not
-prevent it. The comparison allowance is twice the baseline allowance, and the
-plan already required a dated owner decision before it is spent, because the
-memory floor and `io_affected: false` both missed the original interference.
+model unloaded (RSS 727,632–727,712 KiB, CPU 0.1%), and a detection-threshold
+guard (CPU ≥5% or RSS ≥1 GiB) could block a launch onto an already-busy
+server — the rerun's guard ran pre-launch as well as at review points — but
+could not prevent interference that starts mid-run. The comparison allowance
+is twice the baseline allowance, and the plan already required a dated owner
+decision before it is spent, because the memory floor and `io_affected:
+false` both missed the original interference.
 
 **What this does not do.** No server stop, model unload, process
 reconfiguration or comparison launch by the agent is authorized or implied; the
@@ -1088,6 +1095,16 @@ force for comparison sessions); the rerun's sampled serving guard is not
 carried forward as the enforcement mechanism; no comparison session is run or
 scheduled by this decision — the comparison runbook and tooling work remains
 to be prepared for the off-host operator.
+
+**Owner review addendum (PR #149 round 1, 2026-12-14).** Keeping this agent
+off the host removes the known interference source but no longer detects
+other clients: omlx-server stays resident, and any client can trigger loading
+a model into it. The comparison runbook must therefore include a post-session
+audit of the archived per-worker `host-before.json`/`host-after.json`
+snapshots — `omlx-server` CPU/RSS, and any process with high CPU or large
+RSS — as a recorded check, not an enforcement gate. It gives recurrence
+detection at no measurement cost and would catch a recurrence from a client
+other than this agent.
 
 ## Comparison session scope — 2026-12-14: the 4bit/2048 exclusion does not extend to comparisons
 
@@ -1101,26 +1118,47 @@ frozen workload manifest, including `qwen3-8b-4bit/2048` (the frozen plan's
 270-worker comparison session). This decides the question the scope amendment
 above flagged and deferred to the owner "when comparison sessions enter scope".
 
+**Session-level consequence — stated and accepted knowingly (PR #149 review
+round 1, 2026-12-14).** The frozen tools do not confine a failure to its own
+cell: in `tools/decode-performance/launcher.py`, a worker failure or an
+exhausted worker/cell/session deadline stops the whole session — the worker
+loop breaks, every later worker stays `not-started`, and the session closes
+incomplete. The frozen plan builds cells in manifest order and reverses them
+for session 2, so `qwen3-8b-4bit/2048` runs FIRST in session 2, followed by
+`qwen3-8b-4bit/512` and `/32`. If that cell's first worker times out cold —
+the 3,600 s worker limit versus the ~7,200 s cold arithmetic this decision
+records — session 2 in each precision mode ends before any of the other eight
+cells run; those eight cells would then have no counterbalanced
+session-1+session-2 comparison pairs, and recovering them needs another
+owner-authorized session (budget and wall-clock). The owner, shown this
+verified consequence, chose to keep the nine cells and accept it knowingly
+rather than extend the exclusion to comparisons or change the frozen
+ordering/failure semantics in the not-yet-built comparison tooling (a change
+of that kind would itself need a protocol decision). The timeout remains
+unverified and conditional: the 2026-12-09 pilot ran omlx-resident and under
+memory pressure, while under the quiet-host enforcement above the 4.6 GB page
+cache may stay resident — a warm request ran 21.5 s in that pilot, and
+26 × ~21.5 s ≈ 560 s sits far below the 3,600 s worker limit.
+
 **Basis.** The owner's choice between extending the exclusion (eight cells,
 matching the qualified baseline scope) and keeping all nine cells with the
-accepted risk. The known risk is stated, not hidden: the same cold-cache
-arithmetic that excluded the cell from the baseline applies to the
-five-worker comparison blocks (the 3,600 s worker limit versus a cold ~7,200 s
-when the 4.6 GB checkpoint's page cache is evicted), so the cell is expected to
-close `io_affected`/unstable/incomplete under non-resident page-cache
-conditions; such a cell cannot justify enablement (§7), and its budget and
-wall-clock consumption are accepted. The Phase 8.2 precedent (the controlled
+risk stated above at both its cell level and its session level. The same
+cold-cache arithmetic that excluded the cell from the baseline applies to the
+five-worker comparison blocks, so under non-resident page-cache conditions the
+cell is expected to close `io_affected`/unstable/incomplete; such a cell
+cannot justify enablement (§7). The Phase 8.2 precedent (the controlled
 4bit/2048 cell closing incomplete/unstable) is the recorded context.
 
 **What this does not do.** No change to the frozen workload manifest,
-protocol, budgets or the 2026-12-09 baseline exclusion: the baseline
-acceptance scope remains eight cells, and no baseline, qualification or ratio
-is claimed for `qwen3-8b-4bit/2048`. No comparison launch is authorized by it
-(the quiet-host decision and the comparison tooling work gate that). It does
-not pre-decide the §7 treatment of a completed comparison measurement for a
-cell without a qualified baseline spread — that is resolved when comparison
-results exist, with owner review if ambiguous. Stock `qwen3-8b-4bit/2048`
-stays blocked per the 2026-11-14 amendment in `req/phase8-2-benchmark.md`.
+protocol, budgets, session ordering or failure semantics, or the 2026-12-09
+baseline exclusion: the baseline acceptance scope remains eight cells, and no
+baseline, qualification or ratio is claimed for `qwen3-8b-4bit/2048`. No
+comparison launch is authorized by it (the quiet-host decision and the
+comparison tooling work gate that). It does not pre-decide the §7 treatment of
+a completed comparison measurement for a cell without a qualified baseline
+spread — that is resolved when comparison results exist, with owner review if
+ambiguous. Stock `qwen3-8b-4bit/2048` stays blocked per the 2026-11-14
+amendment in `req/phase8-2-benchmark.md`.
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

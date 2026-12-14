@@ -87,7 +87,10 @@ dated scope amendment recorded in `req/plans/phase9-1-plan.md` § "Scope amendme
 is applied at the session job set level through the optional `cells` launch-spec
 field, which selects complete cells of the reconstructed plan and bounds the run by
 the session reservation. Whether the same exclusion extends to comparison
-sessions is deferred there. The four step-7 sessions launch through this tool with
+sessions was decided on 2026-12-14: it does not — comparison sessions retain all
+nine cells (the frozen plan's 270-worker comparison session), per the dated owner
+decision recorded in `req/plans/phase9-1-plan.md` § "Comparison session scope —
+2026-12-14". The four step-7 sessions launch through this tool with
 `purpose: acceptance` and that eight-cell `cells` set, charging the 48-hour baseline
 allowance (owner decision 2026-12-13, recorded in the plan). An acceptance launch is
 gated to exactly that scope: `cells` must equal the frozen plan's cells minus the

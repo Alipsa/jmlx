@@ -51,7 +51,13 @@
   2026-12-12 (qwen3-8b-4bit/512: 12/12 workers complete within the frozen budgets
   at precision 1 with no io_affected occurrence; the decision record is below); the
   dated scope amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell
-  baseline scope. Remaining pending after the freeze-act PR's merge (the
+  baseline scope. WP0 step 7 collection completed on 2026-12-14
+  ([record][step7-baseline]): four acceptance sessions, 384/384 workers
+  transport-complete, both precision repeatability pairs verified, and zero open
+  budget reservations. All launch gates and in-run memory reviews passed.
+  Qualification remains pending a separate dated owner acceptance; TF32=1's
+  material repeatability variation is retained in the record. Remaining pending
+  after the freeze-act PR's merge (the
   owner's freeze review is that merge; its fresh step-6 recheck is recorded —
   no newer tagged pair, so 9.0 completes at the freeze under 9.0 §3's first
   rule): the comparison-session scope decision the amendment below flags
@@ -333,6 +339,20 @@ behavior only.
    baseline hours. The excluded-cell set is restated in both tools (the verifier
    stays independent of the producer) with a test pinning the two restatements
    together.
+
+   **Collection record (2026-12-14).** All four no-optimization acceptance sessions
+   completed at frozen capture HEAD `781cc64124c7e58f201ab0244ea551b36aa0b595`:
+   two counterbalanced sessions in each TF32 mode, eight cells and 96 workers per
+   session. The [digest-pinned evidence record][step7-baseline] includes the four
+   verified summaries and both verified repeatability reports. Every launch gate
+   read 96%; all 768 worker memory readings and all 32 boundary/end reviews passed
+   the in-run floor. Four baseline reservations finished, charging 10,697.125573 s
+   (2.971424 h), with zero open reservations. Qualification remains **pending** a
+   separate dated owner acceptance. The TF32=1 repeatability thresholds include
+   79.921% for qwen3-0.6b/32 prefill and 18.937% for qwen3-8b-4bit/512 warm decode
+   throughput; the TF32=0 maximum is 8.134% for qwen3-8b-4bit/32 inter-token p90.
+   These are descriptive baseline thresholds under §7, not optimization gains or
+   a default-enablement decision. No comparison sessions ran.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -897,6 +917,7 @@ sessions at the 8-cell scope.
 [refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
 [step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
 [freeze-recheck]: evidence/phase9-1-freeze-recheck-2026-12-12/README.md
+[step7-baseline]: evidence/phase9-1-wp0-baseline-2026-12-14/README.md
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md

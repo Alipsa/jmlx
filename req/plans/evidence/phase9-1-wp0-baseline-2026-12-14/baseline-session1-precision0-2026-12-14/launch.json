@@ -1,0 +1,25 @@
+{
+  "schema": "jmlx-decode-performance-launch-1",
+  "purpose": "acceptance",
+  "session": 1,
+  "precision": 0,
+  "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session1-precision0-2026-12-14",
+  "budget_ledger": "/Users/per/jmlx-evidence-archive/phase9-1/reservation-budget.json",
+  "java_executable": "/Users/per/.gradle/jdks/eclipse_adoptium-25-aarch64-os_x.2/jdk-25.0.4.1+1/Contents/Home/bin/java",
+  "java_classpath_file": "/Users/per/project/jmlx-phase9-capture/build/decode-performance/models-test-classpath.txt",
+  "artifact_dirs": {
+    "qwen3-0.6b": "/Users/per/project/jmlx/tools/decode-baseline/artifacts/qwen3-0.6b",
+    "qwen3-8b-4bit": "/Users/per/project/jmlx/tools/decode-baseline/artifacts/qwen3-8b-4bit",
+    "tinymistral-6x248m": "/Users/per/project/jmlx/tools/decode-baseline/artifacts/tinymistral-6x248m"
+  },
+  "cells": [
+    "qwen3-0.6b/32",
+    "qwen3-0.6b/512",
+    "qwen3-0.6b/2048",
+    "tinymistral-6x248m/32",
+    "tinymistral-6x248m/512",
+    "tinymistral-6x248m/2048",
+    "qwen3-8b-4bit/32",
+    "qwen3-8b-4bit/512"
+  ]
+}

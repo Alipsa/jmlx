@@ -1,0 +1,110 @@
+{
+  "source_snapshot": "omlx-server-source-snapshot-2026-12-14.log",
+  "source_sha256": "a1e63315cfa7e14e2581e475099a10e38b176cfdb4be1637ef8509acf87231b6",
+  "first_log_entry_utc": "2026-12-14T11:57:57.935000+00:00",
+  "last_log_entry_utc": "2026-12-14T15:29:08.094000+00:00",
+  "event_markers": [
+    "Loading model:",
+    "Loaded model:",
+    "Chat completion:",
+    "Aborting request",
+    "Unloading model:",
+    "Unloaded model:",
+    "Manually unloaded model:"
+  ],
+  "limitation": "Absent event entries do not alone prove GPU inactivity; source has no entries after the recorded last timestamp. Client identity and admin-action actor are not present.",
+  "sessions": [
+    {
+      "session_root": "baseline-session1-precision1-2026-12-13",
+      "session_report_sha256": "4d96a374063d93806682e0535678b5c4eec81a90887c180e11627652190f414b",
+      "started_utc": "2026-12-14T12:02:24.017178+00:00",
+      "finished_utc": "2026-12-14T12:45:28.864056+00:00",
+      "server_events": []
+    },
+    {
+      "session_root": "baseline-session2-precision1-2026-12-14",
+      "session_report_sha256": "49dc34c55da927322a18bc8dccaa9330ba07b9c8830fac494ca804d8df9704a4",
+      "started_utc": "2026-12-14T14:26:23.400929+00:00",
+      "finished_utc": "2026-12-14T15:11:28.835404+00:00",
+      "server_events": [
+        {
+          "utc": "2026-12-14T14:27:49.318000+00:00",
+          "source_line": "2026-12-14 15:27:49,318 - omlx.engine_pool - INFO - [-] - Loading model: Qwen4-35B-A3B-oQ6e-mtp"
+        },
+        {
+          "utc": "2026-12-14T14:28:02.786000+00:00",
+          "source_line": "2026-12-14 15:28:02,786 - omlx.engine_pool - INFO - [-] - Loaded model: Qwen4-35B-A3B-oQ6e-mtp (actual: 45.84GB, local estimate: 47.64GB, full model: 47.64GB, total: 47.64GB)"
+        },
+        {
+          "utc": "2026-12-14T14:28:12.582000+00:00",
+          "source_line": "2026-12-14 15:28:12,582 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 121 tokens in 9.79s (20.2 tok/s), prompt: 492, finish_reason=stop, max_tokens=32768, request_max_tokens=None, stream_model_ttft=3.80s, stream_visible_ttft=3.80s"
+        },
+        {
+          "utc": "2026-12-14T14:28:13.474000+00:00",
+          "source_line": "2026-12-14 15:28:13,474 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 151 tokens in 10.68s (70.0 tok/s), prompt: 13114, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=8.53s, stream_visible_ttft=8.53s"
+        },
+        {
+          "utc": "2026-12-14T14:28:16.949000+00:00",
+          "source_line": "2026-12-14 15:28:16,949 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 263 tokens in 3.25s (166.8 tok/s), prompt: 19045, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=1.67s, stream_visible_ttft=1.67s"
+        },
+        {
+          "utc": "2026-12-14T14:28:18.727000+00:00",
+          "source_line": "2026-12-14 15:28:18,727 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 158 tokens in 1.72s (169.3 tok/s), prompt: 21818, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=0.79s, stream_visible_ttft=0.79s"
+        },
+        {
+          "utc": "2026-12-14T14:28:22.536000+00:00",
+          "source_line": "2026-12-14 15:28:22,536 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 259 tokens in 3.67s (116.8 tok/s), prompt: 25860, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=1.45s, stream_visible_ttft=1.45s"
+        },
+        {
+          "utc": "2026-12-14T14:28:26.312000+00:00",
+          "source_line": "2026-12-14 15:28:26,312 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 305 tokens in 3.68s (105.6 tok/s), prompt: 27515, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=0.80s, stream_visible_ttft=0.80s"
+        },
+        {
+          "utc": "2026-12-14T14:28:42.740000+00:00",
+          "source_line": "2026-12-14 15:28:42,740 - omlx.server - INFO - [-] - Chat completion: model=Qwen4-35B-A3B-oQ6e-mtp, 1505 tokens in 16.31s (96.1 tok/s), prompt: 28640, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=0.64s, stream_visible_ttft=0.64s"
+        },
+        {
+          "utc": "2026-12-14T14:29:30.835000+00:00",
+          "source_line": "2026-12-14 15:29:30,835 - omlx.engine.vlm - INFO - [-] - [vlm_stream_generate] Aborting request 44deedc2-b1d8-4a74-9115-195e32f40bb5"
+        },
+        {
+          "utc": "2026-12-14T14:29:31.857000+00:00",
+          "source_line": "2026-12-14 15:29:31,857 - omlx.engine.vlm - INFO - [-] - [vlm_stream_generate] Aborting request 5710e5b2-9d7b-451e-abd2-e62bafe45fec"
+        },
+        {
+          "utc": "2026-12-14T14:29:54.583000+00:00",
+          "source_line": "2026-12-14 15:29:54,583 - omlx.engine_pool - INFO - [-] - Unloading model: Qwen4-35B-A3B-oQ6e-mtp (immediate abort)"
+        },
+        {
+          "utc": "2026-12-14T14:29:55.860000+00:00",
+          "source_line": "2026-12-14 15:29:55,860 - omlx.engine_pool - INFO - [-] - Unloaded model: Qwen4-35B-A3B-oQ6e-mtp, freed=45.77GB (expected>=45.26GB), active_memory: 198.64KB (settled)"
+        },
+        {
+          "utc": "2026-12-14T14:29:55.860000+00:00",
+          "source_line": "2026-12-14 15:29:55,860 - omlx.admin.routes - INFO - [-] - Manually unloaded model: Qwen4-35B-A3B-oQ6e-mtp"
+        }
+      ]
+    },
+    {
+      "session_root": "baseline-session1-precision0-2026-12-14",
+      "session_report_sha256": "631e6983fa3d812fced5c3db4f7a54cb12c754c1aca54eec5deeff203d72d701",
+      "started_utc": "2026-12-14T15:11:58.327645+00:00",
+      "finished_utc": "2026-12-14T15:56:58.164497+00:00",
+      "server_events": []
+    },
+    {
+      "session_root": "baseline-session2-precision0-2026-12-14",
+      "session_report_sha256": "8409360f3ee846a58f340f65a427f5ef9d0a1e01fc659affd053112c50613547",
+      "started_utc": "2026-12-14T15:57:01.658599+00:00",
+      "finished_utc": "2026-12-14T16:42:08.664392+00:00",
+      "server_events": []
+    },
+    {
+      "session_root": "baseline-session2-precision1-rerun1-2026-12-14",
+      "session_report_sha256": "bb29f5028f31f8070df0afef54a932774869b09084835ccc0c13d373707a29d6",
+      "started_utc": "2026-12-14T17:05:17.885927+00:00",
+      "finished_utc": "2026-12-14T17:49:46.533241+00:00",
+      "server_events": []
+    }
+  ]
+}

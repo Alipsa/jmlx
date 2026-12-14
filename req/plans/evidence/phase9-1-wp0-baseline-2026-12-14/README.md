@@ -12,8 +12,13 @@ dated owner acceptance.** Both repeatability reports retain
 No comparison session or optimization ran.
 
 **Dated review correction (2026-12-14).** Original TF32=1 session 2 deviated from
-the quiet-host condition: an unrelated `omlx-server` showed substantial CPU/RSS
-growth during qwen3-8b-4bit/512. Its thresholds are marked contaminated pending
+the quiet-host condition: an unrelated `omlx-server` ran competing MLX/Metal GPU
+inference with a 45.84 GB model during qwen3-8b-4bit/512. The preserved
+[server log](server-log-review/omlx-server-2026-12-14T1426-1430Z.log) records the
+load, tool-call completions, aborts, and manual admin-interface unload during the
+session. The owner subsequently identified OpenCode as the client using this model
+and reported shutting it down on recognizing the interference. Its thresholds are
+marked contaminated pending
 owner disposition. The owner-authorized verification rerun completed with fresh
 output; its separate pair puts all six affected-cell thresholds at 5%. This does
 not accept or replace the original session. See the
@@ -36,9 +41,12 @@ memory gates read 96% (required ≥50%). The four first host-before snapshots al
 read 96%. All 768 worker host-before/host-after readings were ≥40%, with all seven
 cell boundaries plus end reviewed in each session (32 reviews). No memory breach,
 stop signal, retry, or overlapping launcher occurred during those four runs. The
-operator did not stop or reconfigure another process, but that does not establish
-an otherwise quiet host: the serving activity documented in the review addendum
-was missed by the memory-only monitoring. Passing the memory floor and transport
+Codex benchmark operator did not stop or reconfigure another process. However, the server log
+records a manual admin-interface model unload at 14:29:55.860 UTC during session 2;
+the owner identifies the corrective shutdown as their intervention. Thus manual
+intervention did occur, and the
+record must not imply otherwise. The serving activity documented in the review
+addendum was missed by the memory-only monitoring. Passing the memory floor and transport
 verification does not satisfy the quiet-host policy.
 
 Four baseline reservations are finished, zero reservations remain open, and
@@ -117,10 +125,33 @@ pinned by the new summary. Both ledger copies are historical snapshots.
 The rerun completed 96/96 workers, exit 0; its 96% memory launch gate, all 192
 worker readings (minimum 83%), and eight boundary/end reviews passed. No sampled
 serving CPU/RSS observation triggered the additional operator guard. This is
-observational evidence, not proof of GPU inactivity. All six qwen3-8b-4bit/512
+corroborated by the preserved log audit's absence of other recorded inference
+events, including in the rerun window; the source's last entry is 15:29:08.094 UTC,
+so absence of later entries alone is not proof of inactivity. All six qwen3-8b-4bit/512
 thresholds in the separate pair are now 5%; qwen3-0.6b/32 prefill remains 70.803%
 because session 1's timing groups remain in that pair. The original snapshots,
 contaminated thresholds, and original completion index remain unchanged.
+
+## Server-log preservation and comparison enforcement
+
+`server-log-review/` contains six byte-identical archive copies: the raw
+14:26–14:30 UTC excerpt (original CET timestamps), the 126 rejected `/v1/models`
+polling lines from 14:26:37.332 to 15:29:08.094 UTC, source provenance, the small
+source-log snapshot, a session-window audit bound to report digests, and their
+archive SHA-256 manifest. The root manifest also pins these files. The inference
+excerpt SHA-256 is
+`149286eeba96b9254fed5b5a864fee5ab302b4e19936ccb58270bb349373135b`.
+See the [completion addendum](completion-review-2026-12-14.md#server-log-corroboration-and-manual-intervention)
+for the UTC timeline and separate owner-supplied OpenCode/shutdown attribution.
+Raw log copies retain
+source paths under the same byte-identity trade-off as the other evidence.
+
+Before comparison sessions, a dated owner decision must select quiet-host
+enforcement: carry serving guards forward, require the server unloaded or stopped,
+or keep the operating agent off this host. The rerun guard did not establish a
+comparison policy. Memory floors and `io_affected: false` missed the original
+interference; the larger comparison budget is not authorized by passing those
+checks alone. No process intervention or comparison launch is authorized here.
 
 ## Verification
 
@@ -132,7 +163,7 @@ shasum -a 256 -c SHA256SUMS
 ```
 
 Full recomputation requires the original raw archive roots and the frozen capture
-checkout at the SHA above. All four `verify` commands and both
+checkout at the SHA above. All five `verify` commands and all three
 `verify-repeatability` commands succeeded on 2026-12-14, each reporting
 `VERIFIED unqualified session summary and exact evidence file set`.
 For example, from that checkout:
@@ -145,6 +176,13 @@ python3 tools/decode-performance/summarize.py verify-repeatability \
   ~/jmlx-evidence-archive/phase9-1/baseline-session1-precision1-2026-12-13 \
   ~/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-2026-12-14 \
   ~/jmlx-evidence-archive/phase9-1/repeatability-baseline-precision1-2026-12-14.json
+python3 tools/decode-performance/summarize.py verify \
+  ~/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-rerun1-2026-12-14 \
+  ~/jmlx-evidence-archive/phase9-1/summary-baseline-session2-precision1-rerun1.json
+python3 tools/decode-performance/summarize.py verify-repeatability \
+  ~/jmlx-evidence-archive/phase9-1/baseline-session1-precision1-2026-12-13 \
+  ~/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-rerun1-2026-12-14 \
+  ~/jmlx-evidence-archive/phase9-1/repeatability-baseline-precision1-rerun1-2026-12-14.json
 ```
 
 The summaries pin verifier source digests as well as evidence digests. If those

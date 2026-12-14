@@ -26,8 +26,11 @@ confirm unrelated `omlx-server` PID 837 activity during qwen3-8b-4bit/512:
 Raw snapshot paths are relative to the operator archive's
 `baseline-session2-precision1-2026-12-14/worker-NNN/` directories, and their digests
 are pinned by the original committed session summary's `evidence` mapping. RSS is
-reported in the snapshot's original KiB units. CPU/RSS overlap is observed; the
-trigger and GPU use are unverified. The reviewer's scan of all 768 snapshots found
+reported in the snapshot's original KiB units. CPU/RSS overlap was the initial
+evidence; the subsequently preserved server log below confirms competing GPU
+inference and a manual model unload. The owner's subsequent attribution identifies
+OpenCode as the client and the shutdown as their corrective intervention, as
+recorded below. The reviewer's scan of all 768 snapshots found
 no other serving/benchmark load, only ordinary macOS background activity.
 
 Java B worker warm medians in block order 1–6, from the committed original summary:
@@ -48,6 +51,62 @@ attributed to TF32. Passing the memory floor (minimum 58%) and transport/digest
 verification did not detect or excuse this deviation. `io_affected: false` is not
 a quiet-host attestation. No worker was removed and no threshold was recalculated
 to hide the outlier.
+
+## Server-log corroboration and manual intervention
+
+The server log was preserved before rotation in the operator archive, including
+the raw [14:26–14:30 UTC excerpt](server-log-review/omlx-server-2026-12-14T1426-1430Z.log),
+its [source provenance](server-log-review/omlx-server-log-provenance-2026-12-14.json),
+and [SHA-256 manifest](server-log-review/omlx-server-log-SHA256SUMS-2026-12-14.txt).
+Committed copies are byte-identical. The excerpt digest is
+`149286eeba96b9254fed5b5a864fee5ab302b4e19936ccb58270bb349373135b`.
+Original timestamps remain CET (`Europe/Stockholm`, UTC+01:00); the timeline below
+converts them to UTC without rewriting the retained bytes.
+
+| UTC on 2026-12-14 | Recorded event |
+|---|---|
+| 14:27:49.318 | Loading Qwen4-35B-A3B-oQ6e-mtp |
+| 14:28:02.538–14:28:02.786 | NAX GPU/native MLX SDPA and Metal prefill-kernel messages; model loaded, actual 45.84 GB |
+| 14:28:12.582–14:28:42.740 | Seven logged chat completions: one `stop`, six `tool_calls`; up to 169.3 tokens/s |
+| 14:29:30.835 | Aborting a request after decoding; MTP timing entry records 4603 tokens |
+| 14:29:31.041–14:29:31.988 | Reserving prefill capacity for 31538 tokens, then aborting/interrupted prefill |
+| 14:29:54.583 | Immediate-abort model unload |
+| 14:29:55.860 | Unloaded, freed 45.77 GB; admin route records “Manually unloaded model” |
+
+This establishes competing MLX/Metal GPU inference with an approximately 46 GB
+model, not just CPU/RSS coincidence. The log does not identify which client or
+admin actor; the owner supplied that attribution separately on 2026-12-14:
+OpenCode was using omlx with `Qwen4-35B-A3B-oQ6e-mtp` for inference, and the owner
+shut it down when they realized it interfered with the test. This is owner testimony
+about the request source and corrective shutdown, distinct from the log's
+inference/abort/manual-unload events. The historical note about an agent riding
+on the server is no longer needed to speculate about which client was involved.
+The earlier statement that this operator did not intervene must not imply that
+nobody did: the owner identifies their own intervention.
+
+Worker 002 (Java B, block 2) ran 14:28:15.859509–14:29:40.243336 UTC: entirely
+within model residency (14:28:02.786–14:29:55.860) and overlapping the logged
+decoding and prefill activity before the aborts. Worker 001 ran
+14:27:07.311673–14:28:15.857103 UTC, overlapping loaded-model residency for only
+about 13 seconds, though model loading started earlier. These bounds, the outlier,
+and its absence in the rerun substantiate the competing-inference explanation.
+They do not require attributing the client or claiming uninterrupted active
+inference through worker 002's final seconds after the aborts.
+
+The preserved [polling excerpt](server-log-review/omlx-models-polling-2026-12-14T1426-1529Z.log)
+contains 126 `GET /v1/models` requests, all rejected with 401, from
+14:26:37.332 to 15:29:08.094 UTC at approximately 30-second intervals. This is
+negligible load, but establishes a client targeting the server from session launch.
+The owner identifies OpenCode as the inference client; the polling lines alone do
+not identify the polling client or establish that it was the same client.
+
+A complete small [source snapshot](server-log-review/omlx-server-source-snapshot-2026-12-14.log)
+and digest-bound [session-window audit](server-log-review/omlx-server-session-window-audit-2026-12-14.json)
+preserve the context. The captured source has no other model-load/inference/abort/
+unload event entries in the other original session windows or the rerun window.
+Its last entry is 15:29:08.094 UTC, before several later windows; absence of later
+entries alone cannot prove inactivity. This corroborates the rerun's sampled
+idle-server observations without overstating log coverage.
 
 ## Separate finding: qwen3-0.6b/32 prefill timing groups
 
@@ -91,8 +150,9 @@ The generated plan exactly matches original session 2; only the launch spec's
 output path changed. All 192 worker memory observations were ≥83%; seven cell
 boundaries plus end were reviewed and passed. The 192 worker process snapshots
 show server CPU 0.0–0.1% and RSS 727632–727712 KiB; live observations also triggered
-no serving guard. The server remained present; these sampled CPU/RSS facts do not
-prove GPU inactivity or exclude every unsampled transient.
+no serving guard. The server remained present. The preserved source-log audit
+finds no inference entry in this window, corroborating these observations subject
+to the source coverage limits above.
 
 New evidence is under `verification-rerun1/`, copied byte-for-byte from the operator
 archive. The new session summary and separate session-1-plus-rerun repeatability
@@ -112,7 +172,8 @@ All six rerun Java B throughput medians are 76.798–77.216 tokens/s, compared w
 the original block-2 outlier at 47.791 tokens/s. Rerun spreads for throughput,
 inter-token p90, inter-token p50 and full generation are respectively 0.367%,
 0.549%, 0.346% and 0.454%. The former outlier did not recur, supporting the
-interference finding without establishing the server's trigger or GPU use.
+interference finding, now independently supported by the retained MLX/Metal
+inference log and the owner's OpenCode/corrective-shutdown attribution above.
 
 For qwen3-0.6b/32, rerun Java B prefill medians are
 `[13.180, 13.009, 12.997, 13.068, 13.077, 13.218]` ms. The separate pair retains
@@ -130,6 +191,18 @@ The qualification decision must explicitly dispose of the contaminated original
 session/pair and the new evidence. If the owner elects to retain the original
 thresholds, their contamination must remain explicit. Rerun authorization alone
 does not qualify either pair; no further run is authorized by this record.
+
+## Pending comparison quiet-host decision — 2026-12-14
+
+The serving CPU/RSS guard covered only the rerun. It does not carry forward to
+comparisons without a dated owner decision. Before comparison sessions spend any
+of their 345600-second allowance, the owner must select quiet-host enforcement:
+carry the guard forward, require the server unloaded or stopped, or keep the
+operating agent off this host. Memory floors and `io_affected: false` both missed
+the original serving interference. The plan's explicit pending list now includes
+this decision alongside step-7 qualification and the comparison-scope decision.
+No server stop, unload, process reconfiguration, or comparison run is authorized
+by adding this pending item.
 
 ## Planning and provenance notes
 

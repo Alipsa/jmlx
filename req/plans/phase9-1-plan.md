@@ -65,7 +65,10 @@
   owner's freeze review is that merge; its fresh step-6 recheck is recorded —
   no newer tagged pair, so 9.0 completes at the freeze under 9.0 §3's first
   rule): step-7 owner qualification acceptance, including disposition of the
-  quiet-host deviation and verification rerun; the comparison-session scope
+  quiet-host deviation and verification rerun; a dated owner decision on quiet-host
+  enforcement for comparison sessions (carry serving guards forward, require the
+  server unloaded or stopped, or keep the operating agent off this host); the
+  comparison-session scope
   decision the amendment below flags
   (whether the 4bit/2048 exclusion extends to comparison sessions); comparison
   workers, memory/startup metrics, default-decision verification, and WP1
@@ -366,7 +369,16 @@ behavior only.
    during the first qwen3-8b-4bit/512 blocks. Java B block 2 is the outlier driving
    the contaminated 18.937% throughput, 35.859% inter-token p90, 30.499%
    inter-token p50 and 28.251% full-generation thresholds. The snapshots establish
-   CPU/RSS overlap, not what triggered the server or whether it used the GPU.
+   CPU/RSS overlap. Subsequent review preserved the server's own
+   [log evidence][step7-server-log]: competing MLX/Metal GPU inference with a
+   45.84 GB Qwen4-35B-A3B-oQ6e-mtp model, tool-call completions and aborts, followed
+   by a manual admin-interface unload at 14:29:55.860 UTC during the session.
+   Thus both inference and manual intervention are established. The owner
+   subsequently identified OpenCode as the client using this model through omlx
+   and reported shutting it down on realizing it interfered with the test.
+   This attribution comes from the owner, not client identifiers in the log.
+   Worker 002 (14:28:15.860–14:29:40.243 UTC) was
+   entirely within the loaded-model window and overlapped active inference.
    The ≥40% memory floor passed and did not detect the quiet-host deviation;
    transport verification cannot silently satisfy that policy. The owner
    authorized one TF32=1 session-2 verification rerun with new output, preserving
@@ -396,6 +408,20 @@ behavior only.
    1's timing groups; the rerun's prefill medians are all near 13 ms. No baseline
    qualification or replacement is automatic: disposition of both original and
    rerun evidence remains a separate dated owner decision.
+   The rerun charged 2,668.651680 s; all five baseline reservations total
+   13,365.777253 s (3.712716 h), leaving 159,434.22 s and zero open reservations.
+
+   **Comparison quiet-host enforcement pending (2026-12-14).** The additional
+   serving guard applied only to the verification rerun. Before spending the
+   345,600 s comparison allowance, obtain a dated owner decision choosing how
+   quiet-host compliance will be enforced: carry the guard forward, require the
+   server unloaded or stopped, or keep the operating agent off this host. The
+   original interference passed both the memory floor and `io_affected: false`;
+   those checks alone cannot authorize comparisons. The historical note that an
+   operating agent rides on the server makes self-interference possible, but the
+   retained log does not identify clients, but the owner identified OpenCode using
+   omlx and their corrective shutdown. This pending decision authorizes no further
+   server/process intervention.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -962,6 +988,7 @@ sessions at the 8-cell scope.
 [freeze-recheck]: evidence/phase9-1-freeze-recheck-2026-12-12/README.md
 [step7-baseline]: evidence/phase9-1-wp0-baseline-2026-12-14/README.md
 [step7-review]: evidence/phase9-1-wp0-baseline-2026-12-14/completion-review-2026-12-14.md
+[step7-server-log]: evidence/phase9-1-wp0-baseline-2026-12-14/server-log-review/omlx-server-2026-12-14T1426-1430Z.log
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md

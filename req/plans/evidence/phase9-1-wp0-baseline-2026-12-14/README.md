@@ -124,10 +124,10 @@ pinned by the new summary. Both ledger copies are historical snapshots.
 
 The rerun completed 96/96 workers, exit 0; its 96% memory launch gate, all 192
 worker readings (minimum 83%), and eight boundary/end reviews passed. No sampled
-serving CPU/RSS observation triggered the additional operator guard. This is
-corroborated by the preserved log audit's absence of other recorded inference
-events, including in the rerun window; the source's last entry is 15:29:08.094 UTC,
-so absence of later entries alone is not proof of inactivity. All six qwen3-8b-4bit/512
+serving CPU/RSS observation triggered the additional operator guard. The log ends
+at 15:29:08.094 UTC, before the rerun window, so it neither supports nor contradicts
+the sampled snapshots. The idle-server observations rest on the 192 worker process
+snapshots and live checks. All six qwen3-8b-4bit/512
 thresholds in the separate pair are now 5%; qwen3-0.6b/32 prefill remains 70.803%
 because session 1's timing groups remain in that pair. The original snapshots,
 contaminated thresholds, and original completion index remain unchanged.

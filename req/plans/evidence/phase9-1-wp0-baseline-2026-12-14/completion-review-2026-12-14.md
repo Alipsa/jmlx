@@ -102,11 +102,13 @@ not identify the polling client or establish that it was the same client.
 
 A complete small [source snapshot](server-log-review/omlx-server-source-snapshot-2026-12-14.log)
 and digest-bound [session-window audit](server-log-review/omlx-server-session-window-audit-2026-12-14.json)
-preserve the context. The captured source has no other model-load/inference/abort/
-unload event entries in the other original session windows or the rerun window.
-Its last entry is 15:29:08.094 UTC, before several later windows; absence of later
-entries alone cannot prove inactivity. This corroborates the rerun's sampled
-idle-server observations without overstating log coverage.
+preserve the context. The last entry is 15:29:08.094 UTC. TF32=0 session 1 is
+covered only from its 15:11:58 start to that entry, not through its 15:56:58 end;
+the log records no inference event in that covered portion. TF32=0 session 2
+(15:57:01–16:42:08) and the rerun (17:05:17–17:49:46) begin after the last entry.
+The log says nothing either way about those two windows and cannot corroborate
+their sampled process observations. Empty `server_events` arrays for them are
+outside the log's coverage, not evidence of an idle server.
 
 ## Separate finding: qwen3-0.6b/32 prefill timing groups
 
@@ -150,9 +152,9 @@ The generated plan exactly matches original session 2; only the launch spec's
 output path changed. All 192 worker memory observations were ≥83%; seven cell
 boundaries plus end were reviewed and passed. The 192 worker process snapshots
 show server CPU 0.0–0.1% and RSS 727632–727712 KiB; live observations also triggered
-no serving guard. The server remained present. The preserved source-log audit
-finds no inference entry in this window, corroborating these observations subject
-to the source coverage limits above.
+no serving guard. The server remained present. The log ends before this window,
+so it neither supports nor contradicts the sampled snapshots. The rerun's
+idle-server observations rest on those 192 process snapshots and live checks.
 
 New evidence is under `verification-rerun1/`, copied byte-for-byte from the operator
 archive. The new session summary and separate session-1-plus-rerun repeatability

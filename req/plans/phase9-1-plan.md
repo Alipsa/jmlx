@@ -418,9 +418,9 @@ behavior only.
    server unloaded or stopped, or keep the operating agent off this host. The
    original interference passed both the memory floor and `io_affected: false`;
    those checks alone cannot authorize comparisons. The historical note that an
-   operating agent rides on the server makes self-interference possible, but the
-   retained log does not identify clients, but the owner identified OpenCode using
-   omlx and their corrective shutdown. This pending decision authorizes no further
+   operating agent rides on the server makes self-interference possible. The
+   retained log does not identify clients; the owner identified OpenCode as the
+   client and reported shutting it down. This pending decision authorizes no further
    server/process intervention.
 
 ### WP1 — Probe native lifetime, scheduling and compilation

@@ -51,10 +51,25 @@
   2026-12-12 (qwen3-8b-4bit/512: 12/12 workers complete within the frozen budgets
   at precision 1 with no io_affected occurrence; the decision record is below); the
   dated scope amendment below excludes qwen3-8b-4bit/2048, leaving the 8-cell
-  baseline scope. Remaining pending after the freeze-act PR's merge (the
+  baseline scope. WP0 step 7 collection completed on 2026-12-14
+  ([record][step7-baseline]): four acceptance sessions, 384/384 workers
+  transport-complete, both precision repeatability pairs verified, and zero open
+  budget reservations. All launch gates and in-run memory reviews passed.
+  Qualification remains pending a separate dated owner acceptance. Review found
+  competing serving activity in TF32=1 session 2; its affected thresholds are
+  contaminated pending owner disposition. The owner-authorized verification rerun
+  completed; all six qwen3-8b-4bit/512 thresholds in its separate pair are 5%.
+  The distinct TF32=1 qwen3-0.6b/32 prefill timing groups are recorded separately.
+  Remaining pending
+  after the freeze-act PR's merge (the
   owner's freeze review is that merge; its fresh step-6 recheck is recorded —
   no newer tagged pair, so 9.0 completes at the freeze under 9.0 §3's first
-  rule): the comparison-session scope decision the amendment below flags
+  rule): step-7 owner qualification acceptance, including disposition of the
+  quiet-host deviation and verification rerun; a dated owner decision on quiet-host
+  enforcement for comparison sessions (carry serving guards forward, require the
+  server unloaded or stopped, or keep the operating agent off this host); the
+  comparison-session scope
+  decision the amendment below flags
   (whether the 4bit/2048 exclusion extends to comparison sessions); comparison
   workers, memory/startup metrics, default-decision verification, and WP1
   async/compile probes and performance runs.
@@ -333,6 +348,80 @@ behavior only.
    baseline hours. The excluded-cell set is restated in both tools (the verifier
    stays independent of the producer) with a test pinning the two restatements
    together.
+
+   **Collection record (2026-12-14).** All four no-optimization acceptance sessions
+   completed at frozen capture HEAD `781cc64124c7e58f201ab0244ea551b36aa0b595`:
+   two counterbalanced sessions in each TF32 mode, eight cells and 96 workers per
+   session. The [digest-pinned evidence record][step7-baseline] includes the four
+   verified summaries and both verified repeatability reports. Every launch gate
+   read 96%; all 768 worker memory readings and all 32 boundary/end reviews passed
+   the in-run floor. Four baseline reservations finished, charging 10,697.125573 s
+   (2.971424 h), with zero open reservations. Qualification remains **pending** a
+   separate dated owner acceptance. The TF32=1 repeatability thresholds include
+   79.921% for qwen3-0.6b/32 prefill and 18.937% for qwen3-8b-4bit/512 warm decode
+   throughput; the TF32=0 maximum is 8.134% for qwen3-8b-4bit/32 inter-token p90.
+   These are descriptive baseline thresholds under §7, not optimization gains or
+   a default-enablement decision. No comparison sessions ran.
+
+   **Dated review correction (2026-12-14).** The original TF32=1 session 2 violated
+   the quiet-host condition: archived host snapshots show unrelated `omlx-server`
+   PID 837 growing from 513,312 to 11,177,328 KiB RSS with 76–81% sampled CPU
+   during the first qwen3-8b-4bit/512 blocks. Java B block 2 is the outlier driving
+   the contaminated 18.937% throughput, 35.859% inter-token p90, 30.499%
+   inter-token p50 and 28.251% full-generation thresholds. The snapshots establish
+   CPU/RSS overlap. Subsequent review preserved the server's own
+   [log evidence][step7-server-log]: competing MLX/Metal GPU inference with a
+   45.84 GB Qwen4-35B-A3B-oQ6e-mtp model, tool-call completions and aborts, followed
+   by a manual admin-interface unload at 14:29:55.860 UTC during the session.
+   Thus both inference and manual intervention are established. The owner
+   subsequently identified OpenCode as the client using this model through omlx
+   and reported shutting it down on realizing it interfered with the test.
+   This attribution comes from the owner, not client identifiers in the log.
+   Worker 002 (14:28:15.860–14:29:40.243 UTC) was
+   entirely within the loaded-model window and overlapped active inference.
+   The ≥40% memory floor passed and did not detect the quiet-host deviation;
+   transport verification cannot silently satisfy that policy. The owner
+   authorized one TF32=1 session-2 verification rerun with new output, preserving
+   the original evidence and thresholds. Qualification still requires a separate
+   dated owner decision on the deviation and rerun; no replacement is automatic.
+   See the [completion review addendum][step7-review].
+
+   Separately, qwen3-0.6b/32 prefill has low/high timing groups in both TF32=1
+   sessions (and intermediate values in session 1), versus tightly grouped TF32=0
+   medians. A six-point p90–p10 spread spanning groups is not a stable estimate;
+   later group switches cannot by themselves establish optimization gains or
+   regressions. Its cause is unverified and is not attributed to the serving
+   deviation. The four original sessions used 2.971424 device-hours versus the
+   roughly 17-hour estimate; this informs comparison planning without changing
+   the frozen budgets. Rerun time is additional.
+
+   **Verification rerun (2026-12-14, owner-authorized).** One complete TF32=1
+   session-2 rerun finished 96/96 transport-complete, exit 0, at the same frozen
+   HEAD and with an identical plan. Its memory gate was 96%, all 192 worker
+   readings were ≥83%, and serving-activity observations triggered no operator
+   guard. The separate session-1-plus-rerun pair verified against the raw evidence;
+   all six qwen3-8b-4bit/512 thresholds are now at the 5% floor. Its six Java B
+   throughput medians span 76.798–77.216 tokens/s, with no recurrence of the
+   original 47.791 tokens/s outlier. This supports the interference finding;
+   the original session and contaminated thresholds remain preserved. The new
+   pair still has a 70.803% qwen3-0.6b/32 prefill threshold inherited from session
+   1's timing groups; the rerun's prefill medians are all near 13 ms. No baseline
+   qualification or replacement is automatic: disposition of both original and
+   rerun evidence remains a separate dated owner decision.
+   The rerun charged 2,668.651680 s; all five baseline reservations total
+   13,365.777253 s (3.712716 h), leaving 159,434.22 s and zero open reservations.
+
+   **Comparison quiet-host enforcement pending (2026-12-14).** The additional
+   serving guard applied only to the verification rerun. Before spending the
+   345,600 s comparison allowance, obtain a dated owner decision choosing how
+   quiet-host compliance will be enforced: carry the guard forward, require the
+   server unloaded or stopped, or keep the operating agent off this host. The
+   original interference passed both the memory floor and `io_affected: false`;
+   those checks alone cannot authorize comparisons. The historical note that an
+   operating agent rides on the server makes self-interference possible. The
+   retained log does not identify clients; the owner identified OpenCode as the
+   client and reported shutting it down. This pending decision authorizes no further
+   server/process intervention.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -897,6 +986,9 @@ sessions at the 8-cell scope.
 [refresh-2026-12-11]: evidence/phase9-0-2026-12-11/README.md
 [step6-recheck]: evidence/phase9-0-step6-recheck-2026-12-11/README.md
 [freeze-recheck]: evidence/phase9-1-freeze-recheck-2026-12-12/README.md
+[step7-baseline]: evidence/phase9-1-wp0-baseline-2026-12-14/README.md
+[step7-review]: evidence/phase9-1-wp0-baseline-2026-12-14/completion-review-2026-12-14.md
+[step7-server-log]: evidence/phase9-1-wp0-baseline-2026-12-14/server-log-review/omlx-server-2026-12-14T1426-1430Z.log
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md

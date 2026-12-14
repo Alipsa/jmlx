@@ -1,0 +1,20 @@
+{
+  "recorded_utc": "2026-12-14T20:02:47.382431+00:00",
+  "source_path": "/Users/per/.omlx/logs/server.log",
+  "source_size_bytes": 39219,
+  "source_sha256_at_read": "a1e63315cfa7e14e2581e475099a10e38b176cfdb4be1637ef8509acf87231b6",
+  "source_mtime_unix": 1797262148.0942366,
+  "source_time_zone": "Europe/Stockholm",
+  "source_utc_offset": "UTC+01:00 (CET)",
+  "extraction": "Raw source bytes retained without timestamp rewriting; excerpt includes timestamped entries in [2026-12-14T14:26:00Z, 2026-12-14T14:31:00Z), including continuation lines. Separate polling file retains GET /v1/models lines in [14:26:00Z,15:30:00Z).",
+  "files": {
+    "omlx-server-2026-12-14T1426-1430Z.log": {
+      "size_bytes": 24625,
+      "sha256": "149286eeba96b9254fed5b5a864fee5ab302b4e19936ccb58270bb349373135b"
+    },
+    "omlx-models-polling-2026-12-14T1426-1529Z.log": {
+      "size_bytes": 12222,
+      "sha256": "b7ff6898528121c194eabe0c25a482a7d636c4138fc387ac8003a1dc874bad2f"
+    }
+  }
+}

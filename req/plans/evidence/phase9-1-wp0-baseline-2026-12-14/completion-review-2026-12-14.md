@@ -107,7 +107,11 @@ the committed provenance, archive manifest and digest-bound
 [session-window audit](server-log-review/omlx-server-session-window-audit-2026-12-14.json)
 retain its identity. The two committed excerpts reproduce from that archived
 source. Earlier PR commits still contain the full file; the final file set does
-not. The last entry is 15:29:08.094 UTC. TF32=0 session 1 is
+not. The owner approved squash-merging PR #148 after satisfactory review/checks,
+as an explicit exception to the usual merge-commit rule, to keep those commits
+out of main's ancestry. Old PR commits may still remain reachable on GitHub;
+this is not full removal of the earlier public disclosure.
+The last entry is 15:29:08.094 UTC. TF32=0 session 1 is
 covered only from its 15:11:58 start to that entry, not through its 15:56:58 end;
 the log records no inference event in that covered portion. TF32=0 session 2
 (15:57:01–16:42:08) and the rerun (17:05:17–17:49:46) begin after the last entry.

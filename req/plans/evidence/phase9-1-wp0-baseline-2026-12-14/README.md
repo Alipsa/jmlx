@@ -154,8 +154,13 @@ pinned by the committed provenance, audit and archive manifest. The audit's
 `source_snapshot` name and that manifest's full-snapshot entry resolve against the
 operator archive, not this directory. The two excerpts remain committed and can
 be reproduced from the archived source. The root `SHA256SUMS` covers the final
-committed file set, which excludes the full snapshot. This limits the final PR's
-disclosure; earlier PR commits still contain the full snapshot.
+committed file set, which excludes the full snapshot. Earlier PR commits still
+contain it, so a normal merge commit would retain it in main's history. The owner
+approved squash-merging PR #148 once review and checks are satisfactory, explicitly
+departing from the usual `--merge` rule for this PR. The squash must use the final
+file set, keeping the full snapshot out of main's ancestry. This does not erase
+previous GitHub disclosure: old PR commits may remain reachable by SHA, and full
+removal from GitHub could require support. No history rewrite is claimed.
 
 Before comparison sessions, a dated owner decision must select quiet-host
 enforcement: carry serving guards forward, require the server unloaded or stopped,
@@ -172,6 +177,18 @@ Verify the committed snapshot without native execution or archive access:
 cd req/plans/evidence/phase9-1-wp0-baseline-2026-12-14
 shasum -a 256 -c SHA256SUMS
 ```
+
+From that evidence directory, check the four committed server-log manifest entries
+while skipping the archive-only full snapshot:
+
+```sh
+cd server-log-review
+shasum -a 256 --ignore-missing -c omlx-server-log-SHA256SUMS-2026-12-14.txt
+```
+
+The root manifest above verifies that the committed files are present. To check
+all five entries, including the complete source snapshot, run the server-log
+manifest check without `--ignore-missing` from the operator archive root.
 
 Full recomputation requires the original raw archive roots and the frozen capture
 checkout at the SHA above. All five `verify` commands and all three

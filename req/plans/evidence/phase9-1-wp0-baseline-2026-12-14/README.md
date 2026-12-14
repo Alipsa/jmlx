@@ -134,10 +134,10 @@ contaminated thresholds, and original completion index remain unchanged.
 
 ## Server-log preservation and comparison enforcement
 
-`server-log-review/` contains six byte-identical archive copies: the raw
+`server-log-review/` contains five byte-identical archive copies: the raw
 14:26–14:30 UTC excerpt (original CET timestamps), the 126 rejected `/v1/models`
-polling lines from 14:26:37.332 to 15:29:08.094 UTC, source provenance, the small
-source-log snapshot, a session-window audit bound to report digests, and their
+polling lines from 14:26:37.332 to 15:29:08.094 UTC, source provenance,
+a session-window audit bound to report digests, and their
 archive SHA-256 manifest. The root manifest also pins these files. The inference
 excerpt SHA-256 is
 `149286eeba96b9254fed5b5a864fee5ab302b4e19936ccb58270bb349373135b`.
@@ -145,6 +145,17 @@ See the [completion addendum](completion-review-2026-12-14.md#server-log-corrobo
 for the UTC timeline and separate owner-supplied OpenCode/shutdown attribution.
 Raw log copies retain
 source paths under the same byte-identity trade-off as the other evidence.
+
+On owner direction, the complete 289-line source snapshot is archive-only:
+`~/jmlx-evidence-archive/phase9-1/omlx-server-source-snapshot-2026-12-14.log`.
+Its SHA-256 remains
+`a1e63315cfa7e14e2581e475099a10e38b176cfdb4be1637ef8509acf87231b6`,
+pinned by the committed provenance, audit and archive manifest. The audit's
+`source_snapshot` name and that manifest's full-snapshot entry resolve against the
+operator archive, not this directory. The two excerpts remain committed and can
+be reproduced from the archived source. The root `SHA256SUMS` covers the final
+committed file set, which excludes the full snapshot. This limits the final PR's
+disclosure; earlier PR commits still contain the full snapshot.
 
 Before comparison sessions, a dated owner decision must select quiet-host
 enforcement: carry serving guards forward, require the server unloaded or stopped,

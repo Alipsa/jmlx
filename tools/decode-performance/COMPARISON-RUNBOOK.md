@@ -42,12 +42,33 @@ planning estimates, before extra variability or trace cost. The plan does not
 explicitly require a comparison pilot. The comparison-envelope row above is
 therefore a new proposal for owner disposition, not a claim that the frozen
 protocol already requires one. For the pilot option, first resolve the scope
-and cold-timeout problem above, obtain pilot authorization, and reserve its
-time in the shared 57,600 s pilot/probe allowance (`shared_other`), within the
-total ceiling. Review observed memory, elapsed time and remaining budget
+and cold-timeout problem above, integrate and review the comparison launcher,
+and complete the applicable WP2–WP4 implementations and correctness reviews
+for the actual A, C and AC arms. The pilot must exercise those optimized arms
+in five-worker B/A/C/AC/P blocks; baseline-only plans or stand-in arms cannot
+validate optimization-arm memory and duration. Today's launcher builds baseline
+B/P plans even with `pilot_cell` and cannot run this comparison pilot.
+Then obtain pilot authorization and reserve its time in the shared 57,600 s
+pilot/probe allowance (`shared_other`), within the total ceiling.
+Review observed memory, elapsed time and remaining budget
 against five-worker blocks before authorizing full sessions. If the owner
 instead accepts baseline coverage, record the basis and residual uncertainty
 about optimization-arm memory and duration in that dated decision.
+
+Before pilot authorization, show the owner the current `shared_other` balance,
+open reservations, proposed maximum pilot reservation and resulting balance
+available for WP1 probes, controlled-adapter checks, diagnostics and VLM
+regressions. A single-cell comparison pilot using the frozen comparison cell
+limit would reserve up to 28,800 s; the future comparison launcher's reservation
+behavior must be reviewed, rather than inferred from today's baseline launcher.
+As a dated illustration, the operator-local ledger inspected on 2026-12-15
+has shared charges of 44.41 s, 1,833.20 s and 828.94 s (rounded), leaving
+54,893.46 s and no open reservations. A 28,800 s reservation would hold about
+52.47% of that balance, leaving 26,093.46 s for the other shared uses while
+reserved, or after a full charge. Actual confirmed elapsed time determines the
+final charge. Record the owner's allocation trade-off, including anticipated
+other shared work; refresh the ledger figures before authorization and launch.
+This illustration neither reserves budget nor authorizes a pilot.
 
 ## Proposed handoff for owner review
 
@@ -84,6 +105,11 @@ already satisfied:
 - Comparison-envelope proposal disposition: pilot authorization, `shared_other`
   reservation, five-worker evidence and budget review, or the dated owner
   decision accepting baseline validation for comparisons.
+- Pilot budget review, if selected: ledger observation time and history head,
+  current `shared_other` balance and open reservations, maximum pilot
+  reservation (seconds and percentage of available shared budget), balance
+  left after that reservation, anticipated WP1 probes/controlled-adapter
+  checks/diagnostics/VLM costs, and the owner's dated allocation decision.
 - Clean checkout commit, rebuilt Java worker/classpath identity, native/runtime
   identity, frozen protocol/workload/metric hashes, Python environment and
   checkpoint digests, and applicable correctness/probe reviews.

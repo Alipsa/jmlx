@@ -112,7 +112,8 @@ Baseline collection and owner qualification are complete within the eight-cell s
 recorded below. Comparison-worker integration, memory/compilation measurements and the full
 default-decision verifier remain outstanding for comparisons and default enablement.
 These preparatory statistics cannot qualify a model or enable an optimization.
-The comparison runbook remains pending. It must include the approved post-session snapshot
+The [comparison runbook](COMPARISON-RUNBOOK.md) is a draft pending execution readiness
+and owner disposition of its proposals. It includes the approved post-session snapshot
 audit; client-locality documentation, handoff steps, OpenCode inactivity and a pre-launch
 runbook gate are reviewer proposals pending owner approval, as distinguished in the plan's
 [comparison quiet-host enforcement section](../../req/plans/phase9-1-plan.md#comparison-quiet-host-enforcement--2026-12-14-keep-the-operating-agent-off-this-host).

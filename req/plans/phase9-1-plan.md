@@ -85,7 +85,8 @@
   the 2026-12-15 note below corrects the consequence recorded in PR #149 rounds 1–2).
   Remaining pending:
   owner re-confirmation of the nine-cell scope under the corrected consequence,
-  the comparison runbook and owner disposition of its proposed requirements,
+  execution readiness of the [draft comparison runbook](../../tools/decode-performance/COMPARISON-RUNBOOK.md)
+  and owner disposition of its proposed requirements,
   comparison workers, memory/startup metrics, default-decision verification,
   and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
@@ -459,7 +460,8 @@ behavior only.
    timeout prevents default-on claims in all nine cells, and recovery needs a
    scope/ordering decision, not an unchanged retry. No comparison session ran;
    owner re-confirmation of the nine-cell scope under the corrected consequence,
-   the comparison runbook, owner disposition of its proposed requirements,
+   execution readiness of the draft comparison runbook, owner disposition of its
+   proposed requirements,
    comparison workers, memory/startup metrics, default-decision verification
    and WP1 probes remain the pending work.
 
@@ -1164,7 +1166,9 @@ conditions or an approved launch gate:
   already approved post-session snapshot audit (which remains a recorded check,
   not an enforcement gate).
 
-The comparison runbook remains pending, as does owner disposition of these
+The [draft comparison runbook](../../tools/decode-performance/COMPARISON-RUNBOOK.md)
+now records the proposed handoff and approved audit. Execution readiness remains
+pending, as does owner disposition of these
 proposals. No owner approval is recorded for them. The operator-local
 `comparison-quiet-host-enforcement-2026-12-14.md` was inspected on 2026-12-15
 and still contains the historical decision and round-1 addendum above, not

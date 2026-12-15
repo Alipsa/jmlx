@@ -5,6 +5,9 @@ Eight fresh GPU JVMs passed all four ownership cases in both TF32 modes,
 The source producer was clean commit
 `51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9`. This is partial WP1 evidence;
 no production API, optimization default or comparison result is qualified.
+This historical run has source/native digests and a classpath-text digest,
+but no digests of the executed Java class/JAR bytes. The corrected runner's
+compiled-byte identities cannot be retroactively added to this run.
 
 `report.json` retains commands, source/native digests, host identity, exact
 memory readings, completion status and elapsed accounting. Per-case stdout

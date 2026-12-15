@@ -1,8 +1,10 @@
 """Offline process-cleanup and budget-accounting checks for the WP1 probe runner."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +15,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/decode-performance'))
 import async_probe
+import budget
+
+COMPILED_IDENTITY = async_probe.compiled_identity
 
 
 class AsyncProbeRunnerTest(unittest.TestCase):
@@ -30,6 +35,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 patch.object(async_probe, 'memory_snapshot',
                              return_value={'unix': 0, 'stdout': 'fixture', 'free_percentage': 96}),
                 patch.object(async_probe, 'evidence_identity', return_value={}),
+                patch.object(async_probe, 'compiled_identity', return_value={'fixture': True}),
                 patch.object(async_probe.sys, 'platform', 'darwin'),
                 patch.dict(os.environ, {k: v for k, v in os.environ.items()
                                        if k != 'MLX_DISABLE_COMPILE'}, clear=True)):
@@ -54,6 +60,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         report = json.loads((self.output / 'report.json').read_text())
         self.assertEqual('incomplete', report['status'])
         self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('failed', report['cases'][0]['status'])
+        self.assertEqual(7, report['cases'][0]['exit_code'])
         self.assertLess(report['charged_seconds'], async_probe.MAXIMUM)
         self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
 
@@ -76,6 +84,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         with patch.object(async_probe, 'run_worker', side_effect=missing):
             with self.assertRaisesRegex(ValueError, 'completion marker missing'):
                 self.launch()
+        row = json.loads((self.output / 'report.json').read_text())['cases'][0]
+        self.assertEqual('failed', row['status'])
 
     def test_interruption_finalizes_after_confirmed_cleanup(self):
         with patch.object(async_probe, 'run_worker',
@@ -84,6 +94,111 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 self.launch()
         report = json.loads((self.output / 'report.json').read_text())
         self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('interrupted', report['cases'][0]['status'])
+
+    @staticmethod
+    def completed(command, directory, environment, deadline, safety):
+        (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-1]} 64\n')
+        return 0
+
+    def test_interrupted_finish_is_retried_and_report_is_persisted(self):
+        publish = budget.atomic_json
+        interrupted = []
+
+        def interrupt_once(path, document):
+            if document['entries'][-1]['state'] == 'finished' and not interrupted:
+                interrupted.append(True)
+                raise async_probe.LauncherInterrupted(2)
+            return publish(path, document)
+
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed), \
+                patch.object(budget, 'atomic_json', side_effect=interrupt_once):
+            with self.assertRaises(async_probe.LauncherInterrupted):
+                self.launch()
+        entry = json.loads(self.ledger.read_text())['entries'][0]
+        self.assertEqual('finished', entry['state'])
+        self.assertLess(entry['charged_seconds'], async_probe.MAXIMUM)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertTrue(report['finalization_retried'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('incomplete', report['status'])
+
+    def test_late_signals_are_ignored_during_finish(self):
+        finish = budget.Budget.finish
+
+        def late_signals(instance):
+            for signum in (async_probe.signal.SIGINT, async_probe.signal.SIGTERM,
+                           async_probe.signal.SIGHUP):
+                async_probe.signal.raise_signal(signum)
+            return finish(instance)
+
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed), \
+                patch.object(budget.Budget, 'finish', late_signals):
+            self.launch()
+        self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
+
+    def test_persistent_finish_failure_records_uncertain_accounting(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed), \
+                patch.object(budget.Budget, 'finish', side_effect=OSError('ledger unavailable')):
+            with self.assertRaisesRegex(OSError, 'ledger unavailable'):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('finalization-unconfirmed', report['reservation_outcome'])
+        self.assertEqual('incomplete', report['status'])
+        self.assertIn('ledger unavailable', report['finalization_error'])
+
+    def test_interrupted_finish_after_failed_probe_preserves_closed_ledger(self):
+        finish = budget.Budget.finish
+        attempts = []
+
+        def interrupt_once(instance):
+            attempts.append(True)
+            if len(attempts) == 1:
+                raise async_probe.LauncherInterrupted(2)
+            return finish(instance)
+
+        with patch.object(async_probe, 'run_worker', return_value=7), \
+                patch.object(budget.Budget, 'finish', interrupt_once):
+            with self.assertRaises(async_probe.LauncherInterrupted):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('failed', report['cases'][0]['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
+
+    def test_timeout_marks_failed_case_with_unknown_exit_code(self):
+        with patch.object(async_probe, 'run_worker',
+                          side_effect=subprocess.TimeoutExpired('fixture', 30)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.launch()
+        row = json.loads((self.output / 'report.json').read_text())['cases'][0]
+        self.assertEqual('timeout', row['status'])
+        self.assertIsNone(row['exit_code'])
+        self.assertIn('finished_unix', row)
+
+    def test_compiled_identity_changes_with_class_and_jar_bytes(self):
+        classes = self.root / 'classes'
+        probe = classes / 'se/alipsa/jmlx/core/Phase91AsyncProbe.class'
+        probe.parent.mkdir(parents=True)
+        probe.write_bytes(b'old probe')
+        jar = self.root / 'ffi.jar'
+        jar.write_bytes(b'old ffi')
+        classpath = os.pathsep.join(map(str, (classes, jar)))
+        before = COMPILED_IDENTITY(classpath)
+        probe.write_bytes(b'new probe')
+        changed = COMPILED_IDENTITY(classpath)
+        self.assertNotEqual(before['probe_class_sha256'], changed['probe_class_sha256'])
+        self.assertNotEqual(before['entries'][0], changed['entries'][0])
+        jar.write_bytes(b'new ffi')
+        self.assertNotEqual(changed['entries'][1], COMPILED_IDENTITY(classpath)['entries'][1])
+
+    def test_compiled_bytes_change_stops_before_worker(self):
+        with patch.object(async_probe, 'compiled_identity',
+                          side_effect=[{'initial': True}, {'changed': True}]), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'compiled classpath bytes changed'):
+                self.launch()
+        worker.assert_not_called()
 
     def test_memory_gate_blocks_worker_start(self):
         with patch.object(async_probe, 'memory_snapshot', return_value={'free_percentage': 49}), \
@@ -122,6 +237,41 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 self.launch()
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+
+class EvidenceVerifierTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / 'evidence'
+        shutil.copytree(ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15', self.root)
+
+    def verify_both_modes(self, expected, message=None):
+        for flags in ([], ['-O']):
+            with self.subTest(flags=flags):
+                result = subprocess.run([sys.executable, *flags, str(self.root / 'verify-evidence.py')],
+                                        capture_output=True, text=True, timeout=10)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                if message:
+                    self.assertIn(message, result.stderr)
+
+    def test_valid_evidence_passes_with_and_without_optimization(self):
+        self.verify_both_modes(0)
+
+    def test_tampered_stdout_fails_with_and_without_optimization(self):
+        (self.root / 'tf32-1-output/stdout.txt').write_text('tampered\n')
+        self.verify_both_modes(1, 'tf32-1-output/stdout.txt')
+
+    def test_missing_source_digest_is_rejected_even_with_updated_file_pin(self):
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['file_sha256']['native/scratch/mlx-c/mlx/c/vector.cpp'] = None
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'missing or invalid source/native digest')
 
 
 if __name__ == '__main__':

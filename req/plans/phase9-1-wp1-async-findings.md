@@ -16,6 +16,14 @@ Reservation `408f910af0cc4385ab06c9a8dc7a8a79` reserved 300 s and finalized
 These are positive initial ownership observations, not proof of arbitrary
 in-flight lifetime safety or completion of WP1.
 
+The original run pins source/native files and classpath text, but not the
+compiled Java bytes. That historical limitation is retained; new digests must
+not be retroactively attributed to its executed classes. The corrected runner
+records the probe class digest, class-directory content digests and each
+classpath JAR digest, and checks for changes before each worker. These identify
+executable bytes; they do not prove that stale classes correspond to HEAD.
+Build from the clean checkout before running, as described below.
+
 The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
 FFM calls in test sources. It adds no production facade. Four cases run in
 separate JVMs in each precision mode, with 64 repetitions each:
@@ -88,6 +96,12 @@ It records a ≥50% pre-launch memory reading and checks the ≥40% floor after
 each completed worker; a breach stops further workers and records
 `condition-breached` with any owner re-run decision pending.
 No model download or comparison/default-enable measurement is involved.
+Late signals are ignored during finalization, and a failed finish is retried
+once using the budget journal's pending finish. Persistent write failure is
+recorded as `finalization-unconfirmed` and requires inspection/recovery; it is
+not reported as a successful refund. Failed/timed-out cases retain explicit
+statuses, errors, finish times and an unknown exit code when none was observed.
+All ten source/native identity files are required before reserving budget.
 
 ## Remaining WP1 work
 

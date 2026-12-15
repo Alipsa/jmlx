@@ -63,7 +63,10 @@
   (dated sections below): step-7 qualification is accepted with an explicit
   disposition — TF32=0 governed by the precision-0 session-1 plus session-2
   pair (maximum threshold 8.134%), TF32=1 by the precision-1 session-1 plus
-  rerun1 pair (all six qwen3-8b-4bit/512 thresholds at the 5% floor), the
+  rerun1 pair (non-floor thresholds: qwen3-0.6b/32 prefill 70.803%, TTFT
+  52.662%; qwen3-0.6b/2048 prefill 12.004%, TTFT 11.886%; qwen3-8b-4bit/32
+  inter-token p50 5.464%, p90 5.162%, streaming throughput 5.042%; all other
+  thresholds at the 5% floor, including all six qwen3-8b-4bit/512 metrics), the
   original contaminated precision-1 session-2 pair preserved unchanged with
   explicit contamination and not governing the acceptance bars, the
   qwen3-0.6b/32 prefill timing-group limitation recorded, and no further runs
@@ -71,9 +74,11 @@
   agent off this host before any comparison session spends the 345,600 s
   allowance; and the 4bit/2048 exclusion does not extend to comparison sessions
   (nine cells; a cold-cache timeout in that cell can end an entire session 2
-  before the other eight cells run — the session-level consequence is stated
-  in that section and accepted knowingly by the owner across PR #149 review
-  rounds 1–2). Remaining pending:
+  before the other eight cells run, leaving all nine cells unable to support
+  default-on claims under §7; an unchanged retry repeats that expected failure.
+  Recovery needs an owner scope/ordering decision as well as run authorization;
+  the section below corrects the consequence recorded in PR #149 rounds 1–2).
+  Remaining pending:
   comparison workers, memory/startup metrics, default-decision verification,
   and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
@@ -438,10 +443,11 @@ behavior only.
    (section below) — this resolves the pending note above, which authorized no
    further server/process intervention and none was performed; (3) the
    2026-12-09 4bit/2048 exclusion does not extend to comparison sessions —
-   comparison sessions retain all nine cells, with the session-level
-   consequence of a cold-cache timeout in that cell stated in the section and
-   accepted knowingly by the owner across PR #149 review rounds 1–2. No comparison
-   session ran; the comparison workers, memory/startup metrics,
+   comparison sessions retain all nine cells. The section below corrects the
+   session-level consequence described in PR #149 rounds 1–2: the expected
+   timeout prevents default-on claims in all nine cells, and recovery needs a
+   scope/ordering decision, not an unchanged retry. No comparison session ran;
+   the comparison workers, memory/startup metrics,
    default-decision verification and WP1 probes remain the pending work.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
@@ -1027,13 +1033,24 @@ committed record alone:
   (`verification-rerun1/repeatability-baseline-precision1-rerun1-2026-12-14.json`);
   all six qwen3-8b-4bit/512 thresholds clamp at the 5% floor (Java block
   throughput medians 76.798–77.216 tokens/s, with no recurrence of the
-  original 47.791 tokens/s block-2 outlier).
+  original 47.791 tokens/s block-2 outlier). The full set of above-floor
+  thresholds is qwen3-0.6b/32 prefill 70.803% and TTFT 52.662%;
+  qwen3-0.6b/2048 prefill 12.004% and TTFT 11.886%; and qwen3-8b-4bit/32
+  inter-token p50 5.464%, inter-token p90 5.162% and streaming decode
+  throughput 5.042%. Every other threshold is at the 5% floor.
 - The original precision-1 session 2 and its repeatability pair remain
   preserved unchanged as historical evidence with their contamination
   explicitly marked (qwen3-8b-4bit/512: streaming throughput 18.937%,
   inter-token p90 35.859%, inter-token p50 30.499%, full generation 28.251% —
-  every one of them above the 5% floor). They do not govern the acceptance
-  bars; no threshold was recalculated or removed.
+  these four thresholds have the interference attribution established in the
+  completion review). That pair also has qwen3-8b-4bit/512 prefill 11.118%
+  and TTFT 11.132%, qwen3-0.6b/512 prefill 20.646% and TTFT 18.474%, and
+  tinymistral-6x248m/512 prefill 13.925% and TTFT 12.391%. These six additional
+  thresholds are classified as session-2-dependent and potentially affected by
+  the quiet-host deviation: all fall to 5% when session 2 is replaced by the
+  rerun, but interference versus timing-group causation is unverified. The
+  original pair as a whole does not govern the acceptance bars; no threshold
+  was recalculated or removed.
 - The qwen3-0.6b/32 prefill timing-group limitation is recorded with the
   qualification: the governing TF32=1 pair retains the 70.803% prefill and
   52.662% TTFT thresholds inherited from session 1 (the original session 2's
@@ -1066,26 +1083,39 @@ Dated owner decision. The decision of record is the operator-local
 this section is the repository-side record.
 
 **Decision.** Before any comparison session runs or spends any part of the
-345,600 s comparison allowance, quiet-host compliance is enforced by keeping
-the operating agent off this host: the agent session served by this host's omlx
-server — the inference client the owner identified as the source of the
-2026-12-14 interference — must not be active on this host during a comparison
-session. The owner operates the comparison launches and monitoring from a
-different client with this agent session shut down, following the
-2026-12-13 operator-handoff pattern. This eliminates the self-interference
-source rather than detecting it: the owner chose this over the two other
-enforcement options the plan carried (carrying the rerun's sampled serving
-guard forward, or requiring the server unloaded or stopped).
+345,600 s comparison allowance, the operating agent is kept off this host.
+The owner operates launches and monitoring from a different client with this
+agent session shut down. The earlier reference to a "2026-12-13
+operator-handoff pattern" did not define an enforceable procedure in this
+repository; it is replaced here by the requirements for the planned comparison
+runbook below. The owner chose this option over carrying the rerun's sampled
+serving guard forward or requiring the server unloaded or stopped.
 
-**Basis.** The original interference was this host's own operating agent; the
-verified rerun showed the guard passes only with the server present but the
-model unloaded (RSS 727,632–727,712 KiB, CPU 0.1%), and a detection-threshold
-guard (CPU ≥5% or RSS ≥1 GiB) could block a launch onto an already-busy
-server — the rerun's guard ran pre-launch as well as at review points — but
-could not prevent interference that starts mid-run. The comparison allowance
-is twice the baseline allowance, and the plan already required a dated owner
-decision before it is spent, because the memory floor and `io_affected:
-false` both missed the original interference.
+**Runbook requirements (PR #149 review clarification).** Before any launch,
+document which client performs
+launches and monitoring, whether it runs on this host or elsewhere, and how it
+avoids inference through this host's omlx-server. Hand the prepared launch
+commands and evidence/stop instructions to the owner, shut down the operating
+agent session before measurement, and keep it inactive through session end.
+The owner-identified OpenCode client must also remain inactive against this
+server during measurement, whether or not it is the operating agent. A
+"different client" alone does not establish quiet-host compliance: a client
+on either this host or another host can load a model through omlx-server.
+The runbook must record these checks and the post-session audit below before
+comparison launches can proceed; the historical handoff reference establishes
+neither client locality nor client identity.
+
+**Basis.** The owner identified OpenCode as the original interfering client.
+The committed evidence does not establish that OpenCode was the operating
+agent's session, so keeping the operating agent off this host alone cannot be
+claimed to remove the known source. The verified rerun's guard passed with
+the server present but the model unloaded (RSS 727,632–727,712 KiB, CPU
+0.0–0.1%). A detection-threshold guard (CPU ≥5% or RSS ≥1 GiB) could block a
+launch onto an already-busy server — the rerun's guard ran pre-launch as well
+as at review points — but could not prevent interference that starts mid-run.
+The comparison allowance is twice the baseline allowance, and the plan already
+required a dated owner decision before it is spent, because the memory floor
+and `io_affected: false` both missed the original interference.
 
 **What this does not do.** No server stop, model unload, process
 reconfiguration or comparison launch by the agent is authorized or implied; the
@@ -1097,14 +1127,14 @@ scheduled by this decision — the comparison runbook and tooling work remains
 to be prepared for the off-host operator.
 
 **Owner review addendum (PR #149 round 1, 2026-12-14).** Keeping this agent
-off the host removes the known interference source but no longer detects
-other clients: omlx-server stays resident, and any client can trigger loading
+off the host does not establish that OpenCode or other clients are inactive:
+omlx-server stays resident, and any client can trigger loading
 a model into it. The comparison runbook must therefore include a post-session
 audit of the archived per-worker `host-before.json`/`host-after.json`
 snapshots — `omlx-server` CPU/RSS, and any process with high CPU or large
 RSS — as a recorded check, not an enforcement gate. It gives recurrence
 detection at no measurement cost and would catch a recurrence from a client
-other than this agent.
+including OpenCode. This audit detects recurrence; it does not prevent it.
 
 ## Comparison session scope — 2026-12-14: the 4bit/2048 exclusion does not extend to comparisons
 
@@ -1118,24 +1148,32 @@ frozen workload manifest, including `qwen3-8b-4bit/2048` (the frozen plan's
 270-worker comparison session). This decides the question the scope amendment
 above flagged and deferred to the owner "when comparison sessions enter scope".
 
-**Session-level consequence — stated and accepted knowingly (PR #149 review
-rounds 1–2, 2026-12-14).** The frozen tools do not confine a failure to its own
-cell: in `tools/decode-performance/launcher.py`, a worker failure or an
-exhausted worker/cell/session deadline stops the whole session — the worker
-loop breaks, every later worker stays `not-started`, and the session closes
-incomplete. The frozen plan builds cells in manifest order and reverses them
-for session 2, so `qwen3-8b-4bit/2048` runs FIRST in session 2, followed by
+**Session-level consequence — correction to PR #149 rounds 1–2.** Section 6
+freezes "Stop on the first exhausted applicable limit": an exhausted
+worker/cell/session deadline stops the session. The current B/P launcher also
+stops on other worker failures, leaving later workers `not-started`, but it
+accepts only `preparatory` and `acceptance` purposes and builds baseline plans.
+No comparison launcher exists yet; extending its non-deadline failure behavior
+to comparisons is an implementation inference, not a frozen comparison rule.
+
+`protocol.session_plan` builds cells in manifest order and reverses them for
+session 2, so `qwen3-8b-4bit/2048` runs FIRST in session 2, followed by
 `qwen3-8b-4bit/512` and `/32`. If that cell's first worker times out cold —
-the 3,600 s worker limit versus the ~7,200 s cold arithmetic this decision
-records — session 2 in each precision mode ends before any of the other eight
-cells run; those eight cells would then have no counterbalanced
-session-1+session-2 comparison pairs, and recovering them needs another
-owner-authorized session (budget and wall-clock). The owner, shown this
-verified consequence, chose to keep the nine cells and accept it knowingly
-rather than extend the exclusion to comparisons or change the frozen
-ordering/failure semantics in the not-yet-built comparison tooling (a change
-of that kind would itself need a protocol decision). On the recorded
-mechanism the timeout is the expected outcome, not an unlikely one: the
+the 3,600 s worker limit versus the ~7,200 s cold arithmetic from the
+2026-12-09 scope amendment — session 2 in each precision mode ends before any
+of the other eight cells run. All nine cells then lack complete counterbalanced
+session-1+session-2 comparison pairs. Under §7, no cell can support a default-on
+claim: every claimed cell needs six complete blocks in each of two independent,
+counterbalanced sessions.
+
+An unchanged session-2 retry starts with the same cell and repeats the expected
+timeout. Another owner-authorized session alone therefore cannot recover the
+pairs. Recovery requires an explicit owner scope or ordering decision, as well
+as authorization for the additional budget and wall-clock use. The owner kept
+the nine cells and declined such a protocol change in rounds 1–2; this correction
+does not record a new owner acceptance of the corrected consequence.
+
+On the recorded mechanism the timeout is the expected outcome, not an unlikely one: the
 envelope-pilot section's "Known limit" records that the 2026-12-09 attempt 2
 launched at 53% free and still thrashed because the failure came from the
 cell's own memory footprint (the 4.6 GB checkpoint's page cache at /2048),
@@ -1148,16 +1186,18 @@ trim does not keep 4.6 GB stably resident even with 65% of RAM free).
 Quiet-host enforcement changes none of that, so the mechanism predicts the
 cold-regime timeout regardless of it; "unverified" remains only in the sense
 that the regime is host/cache-state dependent (the same cell measured
-4.75–5.89 s per request in the Phase 8.2 Python pilot).
+4.75–5.89 s in the Phase 8.2 Python pilot).
 
 **Basis.** The owner's choice between extending the exclusion (eight cells,
 matching the qualified baseline scope) and keeping all nine cells with the
 risk stated above at both its cell level and its session level. The same
 cold-cache arithmetic that excluded the cell from the baseline applies to the
 five-worker comparison blocks, so under non-resident page-cache conditions the
-cell is expected to close `io_affected`/unstable/incomplete; such a cell
-cannot justify enablement (§7). The Phase 8.2 precedent (the controlled
-4bit/2048 cell closing incomplete/unstable) is the recorded context.
+cell is expected to close `io_affected`/unstable/incomplete. Because it runs
+first in session 2, the expected deadline stop prevents every cell from meeting
+§7's two-session requirement; no cell can justify default enablement. The
+Phase 8.2 precedent (the controlled 4bit/2048 cell closing incomplete/unstable)
+is the recorded context.
 
 **What this does not do.** No change to the frozen workload manifest,
 protocol, budgets, session ordering or failure semantics, or the 2026-12-09

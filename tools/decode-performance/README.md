@@ -104,9 +104,12 @@ The digest-pinned `v1/metrics.json` now defines the implemented controlled-headl
 The offline summary tool recomputes B/P metrics and baseline repeatability, while the paired
 comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas,
 the offline comparison verifier and the two native capture workers are available below.
-Comparison-worker integration, memory/compilation measurements and the full default-decision
-verifier remain gates before baseline collection and default enablement. These preparatory statistics cannot qualify a model or
-enable an optimization.
+Baseline collection and owner qualification are complete within the eight-cell scope
+recorded below. Comparison-worker integration, memory/compilation measurements and the full
+default-decision verifier remain outstanding for comparisons and default enablement.
+These preparatory statistics cannot enable an optimization. The planned comparison runbook
+must implement the client handoff, locality/no-serving checks and post-session snapshot audit
+in the plan's [comparison quiet-host enforcement section](../../req/plans/phase9-1-plan.md#comparison-quiet-host-enforcement--2026-12-14-keep-the-operating-agent-off-this-host).
 
 The WP0 qualification captures are complete, verified and accepted: the owner accepted
 step 4's controlled logit/greedy requalification on 2026-12-11, within its documented

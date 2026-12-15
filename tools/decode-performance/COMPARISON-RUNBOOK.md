@@ -16,8 +16,9 @@ arms. There is no comparison launch command to execute yet.
 | --- | --- |
 | Comparison scope | Owner re-confirmation under the corrected consequence, or an explicit scope/ordering amendment, remains pending. |
 | Quiet-host proposals | Client locality, handoff steps, OpenCode inactivity and the proposed pre-launch runbook gate await owner approval. The steps below describe that proposal, not approved conditions. |
+| Comparison-envelope validation (proposal pending owner disposition) | Review a slowest-cell five-worker comparison pilot and its budget, charged to `shared_other`, or record a dated owner decision that baseline validation also covers comparisons. The baseline B/P pilot alone does not establish this coverage. |
 | Comparison implementation | Integrate B/A/C/AC/P workers, memory/startup metrics and default-decision verification; validate their evidence and failure handling. |
-| Optimization readiness | Complete applicable WP1 lifetime/scheduling/compile probes and the subsequent implementation gates before measuring optimization arms. |
+| Optimization readiness | Complete and review WP1 lifetime/scheduling/compile findings, WP2 tested core foundations, WP3 bounded pipelined decode for A/AC, and WP4 compiled hot functions for C/AC. Link the applicable implementation and correctness evidence before WP5 independent evaluation of the four Java arms against P. |
 | Executable handoff | Replace the launch-command placeholder below with reviewed commands for the implemented comparison launcher and selected scope. |
 
 The historical 2026-12-14 scope decision kept nine cells. Under the unchanged
@@ -34,6 +35,19 @@ Record dated owner dispositions in both the repository and the corresponding
 operator-local decision-of-record files named in the plan. Preserve historical
 wording and identify amendments separately. Merging this draft does not itself
 record scope re-confirmation or adoption of the quiet-host proposals.
+
+The ≥40% floor was validated under the B/P baseline pilot; the comparison
+worker/cell/session limits began as linear five-worker versus two-worker
+planning estimates, before extra variability or trace cost. The plan does not
+explicitly require a comparison pilot. The comparison-envelope row above is
+therefore a new proposal for owner disposition, not a claim that the frozen
+protocol already requires one. For the pilot option, first resolve the scope
+and cold-timeout problem above, obtain pilot authorization, and reserve its
+time in the shared 57,600 s pilot/probe allowance (`shared_other`), within the
+total ceiling. Review observed memory, elapsed time and remaining budget
+against five-worker blocks before authorizing full sessions. If the owner
+instead accepts baseline coverage, record the basis and residual uncertainty
+about optimization-arm memory and duration in that dated decision.
 
 ## Proposed handoff for owner review
 
@@ -67,6 +81,9 @@ already satisfied:
 
 - Dated scope decision, quiet-host proposal disposition and run authorization;
   links to matching repository and operator-local records.
+- Comparison-envelope proposal disposition: pilot authorization, `shared_other`
+  reservation, five-worker evidence and budget review, or the dated owner
+  decision accepting baseline validation for comparisons.
 - Clean checkout commit, rebuilt Java worker/classpath identity, native/runtime
   identity, frozen protocol/workload/metric hashes, Python environment and
   checkpoint digests, and applicable correctness/probe reviews.
@@ -74,6 +91,25 @@ already satisfied:
   complete ordered plan and per-worker predecessor identities.
 - Launch/monitoring client identity, location, inference-server usage and the
   owner responsible for launch and stop handling.
+- Immediately-pre-launch gate: exact `/usr/bin/memory_pressure -Q`
+  “System-wide memory free percentage” reading, timestamp and operator name,
+  written in the session's archive notes. Link the first `host-before.json`
+  snapshot as machine-recorded confirmation; the launch reading must be ≥50%.
+- Review coverage: named reviewer and expected boundary times for every cell,
+  including overnight coverage and any reviewer handoff. Record estimates as
+  estimates and update them using observed progress.
+- Each cell-boundary floor review: cell identity, all per-worker snapshot paths,
+  their timestamps and exact free-percentage readings, minimum reading, review
+  time and reviewer's name. Every snapshot must meet ≥40%; a boundary's latest
+  reading alone cannot clear an earlier breach. Include the final post-session
+  floor review.
+- Breach/stop record, when applicable: offending reading and snapshot, detection
+  time, signal sent to the launcher and time sent, termination evidence, partial
+  evidence paths, charged elapsed time, reservation outcome (finalized or full
+  reservation retained/unresolved), and ledger event/report references. Mark
+  the session's feasibility conclusion `condition-breached` and record the
+  owner's dated re-run decision, or explicitly mark it pending. No automatic
+  retry follows a breach.
 - New durable evidence directory and canonical budget ledger:
   `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Record current
   balances and open reservations; never copy/reset the ledger for more budget.
@@ -99,6 +135,17 @@ launcher process, never SIGKILL. Comparison limits are 3,600 s per worker,
 comparison allowance and 576,000 s
 total ceiling. Retries consume the same budget.
 
+A comparison cell contains 30 workers and can take up to eight hours; a
+session can take up to 24 hours. With the operating agent shut down, the named
+operator reviewers must cover every cell boundary. A breach detected only at
+the next boundary can waste up to about eight device-hours. As an additional
+operational recommendation, inspect every worker's snapshots when available,
+rather than waiting for its cell to finish (worker execution is capped at
+3,600 s; snapshot persistence and review can add delay). This supplements the
+required cell-boundary reviews and does not provide continuous monitoring.
+On a breach, preserve the records listed in the session sheet, mark
+`condition-breached`, and leave any re-run to the owner.
+
 Stop on the first exhausted applicable limit and retain partial evidence.
 Stopping on every other worker failure is current B/P launcher behavior, not
 an established comparison rule; comparison implementation review must resolve
@@ -121,6 +168,11 @@ observations and digests. Verify aggregates against the complete evidence set.
 Label incomplete, I/O-affected or unstable cells, inspect predecessor effects,
 and withhold attributed/default-on claims where the plan's gates are unmet.
 Use the accepted precision-specific baseline pairs and metric thresholds from
-the plan; the contaminated original TF32=1 session-2 pair is historical only.
+the plan for the eight qualified baseline cells; the contaminated original
+TF32=1 session-2 pair is historical only. If the nine-cell comparison scope is
+re-confirmed, `qwen3-8b-4bit/2048` still has no qualified baseline spread or
+accepted metric thresholds. Do not assign it the 5% floor by default or borrow
+another cell's spread. Its §7 treatment remains undecided and needs owner
+review before any acceptance/default claim for that cell.
 Publish direct within-block Java ratios and separate session results, including
 absolute latency/memory and startup cost. Transport completion is not acceptance.

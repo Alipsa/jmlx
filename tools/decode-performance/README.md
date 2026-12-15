@@ -86,8 +86,15 @@ dated scope amendment recorded in `req/plans/phase9-1-plan.md` § "Scope amendme
 2026-12-09"; the manifest and the frozen protocol are unchanged, and the exclusion
 is applied at the session job set level through the optional `cells` launch-spec
 field, which selects complete cells of the reconstructed plan and bounds the run by
-the session reservation. Whether the same exclusion extends to comparison
-sessions is deferred there. The four step-7 sessions launch through this tool with
+the session reservation. The historical 2026-12-14 owner decision kept all nine
+comparison cells (the frozen plan's 270-worker comparison session). Owner
+re-confirmation of the nine-cell scope under the corrected consequence is pending:
+a cold timeout in the first session-2 cell prevents all nine cells from supporting
+a default-on claim, and an unchanged retry repeats the expected failure. The
+original consequence and Basis remain as history, with the correction in a separate
+2026-12-15 note in `req/plans/phase9-1-plan.md` § "Comparison session scope —
+2026-12-14"; the operator-local decision file still holds the withdrawn recovery
+claim. The four step-7 sessions launch through this tool with
 `purpose: acceptance` and that eight-cell `cells` set, charging the 48-hour baseline
 allowance (owner decision 2026-12-13, recorded in the plan). An acceptance launch is
 gated to exactly that scope: `cells` must equal the frozen plan's cells minus the
@@ -101,9 +108,14 @@ The digest-pinned `v1/metrics.json` now defines the implemented controlled-headl
 The offline summary tool recomputes B/P metrics and baseline repeatability, while the paired
 comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas,
 the offline comparison verifier and the two native capture workers are available below.
-Comparison-worker integration, memory/compilation measurements and the full default-decision
-verifier remain gates before baseline collection and default enablement. These preparatory statistics cannot qualify a model or
-enable an optimization.
+Baseline collection and owner qualification are complete within the eight-cell scope
+recorded below. Comparison-worker integration, memory/compilation measurements and the full
+default-decision verifier remain outstanding for comparisons and default enablement.
+These preparatory statistics cannot qualify a model or enable an optimization.
+The comparison runbook remains pending. It must include the approved post-session snapshot
+audit; client-locality documentation, handoff steps, OpenCode inactivity and a pre-launch
+runbook gate are reviewer proposals pending owner approval, as distinguished in the plan's
+[comparison quiet-host enforcement section](../../req/plans/phase9-1-plan.md#comparison-quiet-host-enforcement--2026-12-14-keep-the-operating-agent-off-this-host).
 
 The WP0 qualification captures are complete, verified and accepted: the owner accepted
 step 4's controlled logit/greedy requalification on 2026-12-11, within its documented

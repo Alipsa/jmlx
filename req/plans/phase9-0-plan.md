@@ -21,9 +21,10 @@
 - **Next:** [Phase 9.1 WP0][decode]: version the workload/environment and qualify the
   no-optimization baseline before production changes. The runtime selection stands on
   the retained pair with the fresh step-6 recheck the freeze change carries recorded;
-  after the freeze change's merge (the owner's freeze review is that merge), the
-  complete no-optimization baseline sessions, measurements and WP1 probes remain
-  outstanding.
+  the freeze-act PR merged 2026-12-13 (the owner's freeze review was that
+  merge), the complete no-optimization baseline sessions were collected
+  2026-12-14 and qualified by dated owner decision the same day, and the
+  comparison measurements and WP1 probes remain outstanding.
 
 ## 1. Retained runtime decision
 

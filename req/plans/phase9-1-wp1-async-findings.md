@@ -1,0 +1,86 @@
+# Phase 9.1 WP1: initial async ownership probes
+
+Preparation started 2026-12-15. This is the first WP1 slice, not completed WP1
+qualification or approval of the proposed production `MLX.asyncEval` API.
+
+The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
+FFM calls in test sources. It adds no production facade. Four cases run in
+separate JVMs in each precision mode, with 64 repetitions each:
+
+| Case | Release after enqueue | Completion check |
+| --- | --- | --- |
+| vector | Temporary vector and its confined arena | Evaluate retained output; check every matrix element |
+| inputs | Vector, then explicit input array handles | Evaluate retained output; check every matrix element |
+| output | Vector, then explicit output handle | Synchronize retained owner-thread stream |
+| parent | Vector, then parent scope cascading to child inputs/output | Synchronize retained owner-thread stream |
+
+Every case then evaluates a separate valid matrix multiply. GC requests add
+pressure but do not establish that a scope Cleaner ran. The output/parent cases
+check completion and subsequent usability; they cannot read closed outputs.
+Small operations may complete before handles close, so passing these runs alone
+does not prove retention of all resources during arbitrary in-flight work.
+
+## Source review to accompany execution
+
+The staged native pin is MLX 0.32.4 / mlx-c
+`a26f2d584a14ec619ae8db9a09be03becd47598a`.
+Local sources inspected:
+
+- `native/scratch/mlx-c/mlx/c/vector.cpp`: `mlx_vector_array_new_data`
+  copies each C handle's C++ array into a vector.
+- `native/scratch/mlx-c/mlx/c/transforms.cpp`: `mlx_async_eval` passes
+  that vector to `mlx::core::async_eval`; C++ exceptions are converted to
+  the C error handler and a nonzero status.
+- `native/scratch/mlx-release-audit/mlx/transforms.cpp`: `async_eval`
+  accepts the vector by value; `eval_impl` moves outputs into a synchronizer,
+  constructs the tape, attaches events and finalizes touched GPU streams.
+- `native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp`: Metal
+  evaluation retains input/sibling buffer references in completion handlers.
+  This supports the ownership investigation but is not yet a complete audit
+  of output buffers, all primitives or CPU/backend failure paths.
+- `MLXScope` retains a thread's stream beyond individual scope close; this
+  permits same-thread synchronization after the probe's scope has closed.
+
+Source checkout provenance and hashes must accompany actual results; a scratch
+directory name alone does not establish that its contents match the wheel.
+The inspected mlx-c checkout was clean at the pin above; the clean MLX source
+checkout was at tag `v0.32.4`, commit
+`36969c094354086e15d2a327a9c50feb20b9cf11`. A matching release tag supports
+source attribution, but does not prove a reproducible build of the wheel.
+
+## Reproduction and accounting
+
+Build without executing native probes:
+
+```sh
+./gradlew :jmlx-core:writePhase91ProbeClasspath
+```
+
+From a clean checkout, use the built Java 25 executable and a new durable
+directory outside the checkout:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --output /absolute/path/to/new-evidence-directory
+```
+
+The runner reserves 300 s in the canonical ledger's `shared_other` bucket,
+runs eight fresh JVMs sequentially with 30 s timeouts, retains stdout/stderr,
+and confirms process-group termination before finalizing elapsed time. An
+unconfirmed termination retains the full reservation. It refuses inherited
+`MLX_DISABLE_COMPILE`, including an empty value, before native initialization.
+It records a ≥50% pre-launch memory reading and checks the ≥40% floor after
+each completed worker; a breach stops further workers and records
+`condition-breached` with any owner re-run decision pending.
+No model download or comparison/default-enable measurement is involved.
+
+## Remaining WP1 work
+
+Record executed results before claiming these cases passed. Further probes
+must cover varied graph sizes and overlap, proven Cleaner execution, stream
+affinity, completion and delayed failure recovery, compile trace/callback
+lifetime and specialization/cache behavior, global mode controls, and pipeline
+request-state transitions. Production API/lifetime decisions and the WP1
+amendment remain pending until the applicable evidence is complete and reviewed.

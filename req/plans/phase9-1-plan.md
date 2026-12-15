@@ -465,6 +465,11 @@ behavior only.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
+The [initial async ownership probe record](phase9-1-wp1-async-findings.md)
+tracks the first isolated probe slice. It does not complete WP1 or qualify the
+proposed production API; compilation and the remaining lifetime/failure gates
+still require their own evidence and review.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

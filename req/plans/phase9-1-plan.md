@@ -59,8 +59,9 @@
   thresholds are contaminated. The owner-authorized verification rerun
   completed; all six qwen3-8b-4bit/512 thresholds in its separate pair are 5%.
   The distinct TF32=1 qwen3-0.6b/32 prefill timing groups are recorded
-  separately. The three pending owner decisions were decided on 2026-12-14
-  (dated sections below): step-7 qualification is accepted with an explicit
+  separately. Three owner decisions were recorded on 2026-12-14; owner
+  re-confirmation of the nine-cell scope under the corrected consequence is
+  pending (dated sections below). Step-7 qualification is accepted with an explicit
   disposition — TF32=0 governed by the precision-0 session-1 plus session-2
   pair (maximum threshold 8.134%), TF32=1 by the precision-1 session-1 plus
   rerun1 pair (non-floor thresholds: qwen3-0.6b/32 prefill 70.803%, TTFT
@@ -75,13 +76,15 @@
   allowance, with the approved round-1 post-session snapshot audit. Proposed
   client-locality documentation, handoff steps, OpenCode inactivity and a
   pre-launch runbook gate await owner approval (2026-12-15 note below);
-  and the 4bit/2048 exclusion does not extend to comparison sessions
-  (nine cells; a cold-cache timeout in that cell can end an entire session 2
+  the historical scope decision kept all nine comparison cells, but owner
+  re-confirmation under the corrected consequence is pending
+  (nine cells; a cold-cache timeout in qwen3-8b-4bit/2048 can end session 2
   before the other eight cells run, leaving all nine cells unable to support
   default-on claims under §7; an unchanged retry repeats that expected failure.
   Recovery needs an owner scope/ordering decision as well as run authorization;
   the section below corrects the consequence recorded in PR #149 rounds 1–2).
   Remaining pending:
+  owner re-confirmation of the nine-cell scope under the corrected consequence,
   the comparison runbook and owner disposition of its proposed requirements,
   comparison workers, memory/startup metrics, default-decision verification,
   and WP1 async/compile probes and performance runs.
@@ -436,8 +439,9 @@ behavior only.
    client and reported shutting it down. This pending decision authorizes no further
    server/process intervention.
 
-   **Dated owner decisions (2026-12-14).** The three pending decisions were
-   decided the same day, in the recording session after PR #148 merged: (1)
+   **Dated owner decisions (2026-12-14).** Three decisions were recorded in
+   the session after PR #148 merged; scope re-confirmation under the corrected
+   consequence is now pending (2026-12-15 note below): (1)
    step-7 qualification is accepted with an explicit disposition of both the
    contaminated original precision-1 pair and the verification rerun evidence
    (see the dated section "Step 7 baseline qualification acceptance —
@@ -448,12 +452,13 @@ behavior only.
    further server/process intervention and none was performed. The round-1
    snapshot audit is approved; the 2026-12-15 note separately proposes client
    locality documentation, handoff steps, OpenCode inactivity and a pre-launch
-   runbook gate, all pending owner approval; (3) the
-   2026-12-09 4bit/2048 exclusion does not extend to comparison sessions —
-   comparison sessions retain all nine cells. The section below corrects the
+   runbook gate, all pending owner approval; (3) the historical scope decision
+   kept all nine comparison cells. Owner re-confirmation of the nine-cell scope
+   under the corrected consequence is pending. The separate note below corrects the
    session-level consequence described in PR #149 rounds 1–2: the expected
    timeout prevents default-on claims in all nine cells, and recovery needs a
    scope/ordering decision, not an unchanged retry. No comparison session ran;
+   owner re-confirmation of the nine-cell scope under the corrected consequence,
    the comparison runbook, owner disposition of its proposed requirements,
    comparison workers, memory/startup metrics, default-decision verification
    and WP1 probes remain the pending work.
@@ -1181,7 +1186,64 @@ frozen workload manifest, including `qwen3-8b-4bit/2048` (the frozen plan's
 270-worker comparison session). This decides the question the scope amendment
 above flagged and deferred to the owner "when comparison sessions enter scope".
 
-**Session-level consequence — correction to PR #149 rounds 1–2.** Section 6
+**Session-level consequence — stated and accepted knowingly (PR #149 review
+rounds 1–2, 2026-12-14).** The frozen tools do not confine a failure to its own
+cell: in `tools/decode-performance/launcher.py`, a worker failure or an
+exhausted worker/cell/session deadline stops the whole session — the worker
+loop breaks, every later worker stays `not-started`, and the session closes
+incomplete. The frozen plan builds cells in manifest order and reverses them
+for session 2, so `qwen3-8b-4bit/2048` runs FIRST in session 2, followed by
+`qwen3-8b-4bit/512` and `/32`. If that cell's first worker times out cold —
+the 3,600 s worker limit versus the ~7,200 s cold arithmetic this decision
+records — session 2 in each precision mode ends before any of the other eight
+cells run; those eight cells would then have no counterbalanced
+session-1+session-2 comparison pairs, and recovering them needs another
+owner-authorized session (budget and wall-clock). The owner, shown this
+verified consequence, chose to keep the nine cells and accept it knowingly
+rather than extend the exclusion to comparisons or change the frozen
+ordering/failure semantics in the not-yet-built comparison tooling (a change
+of that kind would itself need a protocol decision). On the recorded
+mechanism the timeout is the expected outcome, not an unlikely one: the
+envelope-pilot section's "Known limit" records that the 2026-12-09 attempt 2
+launched at 53% free and still thrashed because the failure came from the
+cell's own memory footprint (the 4.6 GB checkpoint's page cache at /2048),
+not from launch headroom, and the Phase 8.2 reference findings (§7.3) record
+that the cell's fast first request only inherited resident checkpoint pages
+from the preceding cell before the 2048 run's larger KV-cache and
+prefill-activation footprint reclaimed them (a dd-primed request still
+degraded to ~285 ms/token within the same request; the host's file-cache
+trim does not keep 4.6 GB stably resident even with 65% of RAM free).
+Quiet-host enforcement changes none of that, so the mechanism predicts the
+cold-regime timeout regardless of it; "unverified" remains only in the sense
+that the regime is host/cache-state dependent (the same cell measured
+4.75–5.89 s per request in the Phase 8.2 Python pilot).
+
+**Basis.** The owner's choice between extending the exclusion (eight cells,
+matching the qualified baseline scope) and keeping all nine cells with the
+risk stated above at both its cell level and its session level. The same
+cold-cache arithmetic that excluded the cell from the baseline applies to the
+five-worker comparison blocks, so under non-resident page-cache conditions the
+cell is expected to close `io_affected`/unstable/incomplete; such a cell
+cannot justify enablement (§7). The Phase 8.2 precedent (the controlled
+4bit/2048 cell closing incomplete/unstable) is the recorded context.
+
+**What this does not do.** No change to the frozen workload manifest,
+protocol, budgets, session ordering or failure semantics, or the 2026-12-09
+baseline exclusion: the baseline acceptance scope remains eight cells, and no
+baseline, qualification or ratio is claimed for `qwen3-8b-4bit/2048`. No
+comparison launch is authorized by it (the quiet-host decision and the
+comparison tooling work gate that). It does not pre-decide the §7 treatment of
+a completed comparison measurement for a cell without a qualified baseline
+spread — that is resolved when comparison results exist, with owner review if
+ambiguous. Stock `qwen3-8b-4bit/2048` stays blocked per the 2026-11-14
+amendment in `req/phase8-2-benchmark.md`.
+
+**Repository scope correction — 2026-12-15 (not an owner decision).**
+The Session-level consequence and Basis above preserve the 2026-12-14
+rounds 1–2 wording as history, including its withdrawn recovery claim. The
+following correction is not covered by the owner's historical acceptance.
+
+ Section 6
 freezes "Stop on the first exhausted applicable limit": an exhausted
 worker/cell/session deadline stops the session. The current B/P launcher also
 stops on other worker failures, leaving later workers `not-started`, but it
@@ -1202,9 +1264,9 @@ counterbalanced sessions.
 An unchanged session-2 retry starts with the same cell and repeats the expected
 timeout. Another owner-authorized session alone therefore cannot recover the
 pairs. Recovery requires an explicit owner scope or ordering decision, as well
-as authorization for the additional budget and wall-clock use. The owner kept
-the nine cells and declined such a protocol change in rounds 1–2; this correction
-does not record a new owner acceptance of the corrected consequence.
+as authorization for the additional budget and wall-clock use. Owner
+re-confirmation of the nine-cell scope under the corrected consequence is
+pending; no acceptance of that consequence is recorded.
 
 On the recorded mechanism the timeout is the expected outcome, not an unlikely one: the
 envelope-pilot section's "Known limit" records that the 2026-12-09 attempt 2
@@ -1221,27 +1283,17 @@ cold-regime timeout regardless of it; "unverified" remains only in the sense
 that the regime is host/cache-state dependent (the same cell measured
 4.75–5.89 s in the Phase 8.2 Python pilot).
 
-**Basis.** The owner's choice between extending the exclusion (eight cells,
-matching the qualified baseline scope) and keeping all nine cells with the
-risk stated above at both its cell level and its session level. The same
-cold-cache arithmetic that excluded the cell from the baseline applies to the
-five-worker comparison blocks, so under non-resident page-cache conditions the
-cell is expected to close `io_affected`/unstable/incomplete. Because it runs
-first in session 2, the expected deadline stop prevents every cell from meeting
-§7's two-session requirement; no cell can justify default enablement. The
-Phase 8.2 precedent (the controlled 4bit/2048 cell closing incomplete/unstable)
-is the recorded context.
-
-**What this does not do.** No change to the frozen workload manifest,
-protocol, budgets, session ordering or failure semantics, or the 2026-12-09
-baseline exclusion: the baseline acceptance scope remains eight cells, and no
-baseline, qualification or ratio is claimed for `qwen3-8b-4bit/2048`. No
-comparison launch is authorized by it (the quiet-host decision and the
-comparison tooling work gate that). It does not pre-decide the §7 treatment of
-a completed comparison measurement for a cell without a qualified baseline
-spread — that is resolved when comparison results exist, with owner review if
-ambiguous. Stock `qwen3-8b-4bit/2048` stays blocked per the 2026-11-14
-amendment in `req/phase8-2-benchmark.md`.
+The operator-local decision-of-record file
+`~/jmlx-evidence-archive/phase9-1/comparison-scope-2026-12-14.md` was inspected
+on 2026-12-15. It still holds the withdrawn claim that another owner-authorized
+session recovers the lost pairs and that the owner knowingly accepted that
+consequence. Neither the earlier repository correction nor this follow-up
+updates that file. The repository correction is separate from the historical
+decision; it is not an approved amendment to the decision of record. Any owner
+re-confirmation or revised scope/ordering decision must be recorded with its
+date in both the repository and the operator-local file. Until then, the
+nine-cell scope under the corrected consequence remains pending owner
+re-confirmation, rather than a settled acceptance.
 
 [roadmap]: ../full-roadmap.md#91--decode-performance-parity-with-mlx_lm
 [publication]: ../phase8-4-publication-report.md

@@ -243,7 +243,7 @@ class EvidenceVerifierTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name) / 'evidence'
+        self.root = Path(self.temp.name) / 'phase9-1-wp1-async-2026-12-15'
         shutil.copytree(ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15', self.root)
 
     def verify_both_modes(self, expected, message=None):
@@ -272,6 +272,21 @@ class EvidenceVerifierTest(unittest.TestCase):
         index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'missing or invalid source/native digest')
+
+    def test_rerun_requires_executable_probe_digest_in_both_modes(self):
+        rerun = self.root.parent / 'phase9-1-wp1-async-rerun1-2026-12-15'
+        shutil.copytree(ROOT / 'req/plans/evidence' / rerun.name, rerun)
+        self.root = rerun
+        self.verify_both_modes(0)
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['compiled_identity']['probe_class_sha256'] = None
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'compiled probe digest missing')
 
 
 if __name__ == '__main__':

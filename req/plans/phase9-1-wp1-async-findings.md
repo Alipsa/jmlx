@@ -24,6 +24,16 @@ classpath JAR digest, and checks for changes before each worker. These identify
 executable bytes; they do not prove that stale classes correspond to HEAD.
 Build from the clean checkout before running, as described below.
 
+The [separate executable-pinned rerun](evidence/phase9-1-wp1-async-rerun1-2026-12-15/README.md)
+passed the same eight cases from clean producer
+`9f7de97e7e9057beb053142315768711c45401fe`, after rebuilding the classpath.
+It records the probe class and all 17 classpath entries (including core/FFI
+main JARs), all ten source/native digests, and 96% memory readings throughout.
+Its 300 s reservation finalized 1.5443856670026435 s in `shared_other`, with no
+open reservations at inspection. The original run's missing compiled-byte
+identity is not retroactively repaired. Together these runs charge
+3.2203510420004023 s; use the current ledger for future budget decisions.
+
 The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
 FFM calls in test sources. It adds no production facade. Four cases run in
 separate JVMs in each precision mode, with 64 repetitions each:

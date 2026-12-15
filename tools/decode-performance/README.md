@@ -107,9 +107,11 @@ the offline comparison verifier and the two native capture workers are available
 Baseline collection and owner qualification are complete within the eight-cell scope
 recorded below. Comparison-worker integration, memory/compilation measurements and the full
 default-decision verifier remain outstanding for comparisons and default enablement.
-These preparatory statistics cannot enable an optimization. The planned comparison runbook
-must implement the client handoff, locality/no-serving checks and post-session snapshot audit
-in the plan's [comparison quiet-host enforcement section](../../req/plans/phase9-1-plan.md#comparison-quiet-host-enforcement--2026-12-14-keep-the-operating-agent-off-this-host).
+These preparatory statistics cannot qualify a model or enable an optimization.
+The comparison runbook remains pending. It must include the approved post-session snapshot
+audit; client-locality documentation, handoff steps, OpenCode inactivity and a pre-launch
+runbook gate are reviewer proposals pending owner approval, as distinguished in the plan's
+[comparison quiet-host enforcement section](../../req/plans/phase9-1-plan.md#comparison-quiet-host-enforcement--2026-12-14-keep-the-operating-agent-off-this-host).
 
 The WP0 qualification captures are complete, verified and accepted: the owner accepted
 step 4's controlled logit/greedy requalification on 2026-12-11, within its documented

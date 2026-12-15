@@ -72,13 +72,17 @@
   qwen3-0.6b/32 prefill timing-group limitation recorded, and no further runs
   required or authorized; comparison quiet-host enforcement keeps the operating
   agent off this host before any comparison session spends the 345,600 s
-  allowance; and the 4bit/2048 exclusion does not extend to comparison sessions
+  allowance, with the approved round-1 post-session snapshot audit. Proposed
+  client-locality documentation, handoff steps, OpenCode inactivity and a
+  pre-launch runbook gate await owner approval (2026-12-15 note below);
+  and the 4bit/2048 exclusion does not extend to comparison sessions
   (nine cells; a cold-cache timeout in that cell can end an entire session 2
   before the other eight cells run, leaving all nine cells unable to support
   default-on claims under §7; an unchanged retry repeats that expected failure.
   Recovery needs an owner scope/ordering decision as well as run authorization;
   the section below corrects the consequence recorded in PR #149 rounds 1–2).
   Remaining pending:
+  the comparison runbook and owner disposition of its proposed requirements,
   comparison workers, memory/startup metrics, default-decision verification,
   and WP1 async/compile probes and performance runs.
 - **Parent:** [Full roadmap, Phase 9.1][roadmap].
@@ -441,14 +445,18 @@ behavior only.
    comparison quiet-host enforcement keeps the operating agent off this host
    before any comparison session runs or spends the comparison allowance
    (section below) — this resolves the pending note above, which authorized no
-   further server/process intervention and none was performed; (3) the
+   further server/process intervention and none was performed. The round-1
+   snapshot audit is approved; the 2026-12-15 note separately proposes client
+   locality documentation, handoff steps, OpenCode inactivity and a pre-launch
+   runbook gate, all pending owner approval; (3) the
    2026-12-09 4bit/2048 exclusion does not extend to comparison sessions —
    comparison sessions retain all nine cells. The section below corrects the
    session-level consequence described in PR #149 rounds 1–2: the expected
    timeout prevents default-on claims in all nine cells, and recovery needs a
    scope/ordering decision, not an unchanged retry. No comparison session ran;
-   the comparison workers, memory/startup metrics,
-   default-decision verification and WP1 probes remain the pending work.
+   the comparison runbook, owner disposition of its proposed requirements,
+   comparison workers, memory/startup metrics, default-decision verification
+   and WP1 probes remain the pending work.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
 
@@ -1083,39 +1091,26 @@ Dated owner decision. The decision of record is the operator-local
 this section is the repository-side record.
 
 **Decision.** Before any comparison session runs or spends any part of the
-345,600 s comparison allowance, the operating agent is kept off this host.
-The owner operates launches and monitoring from a different client with this
-agent session shut down. The earlier reference to a "2026-12-13
-operator-handoff pattern" did not define an enforceable procedure in this
-repository; it is replaced here by the requirements for the planned comparison
-runbook below. The owner chose this option over carrying the rerun's sampled
-serving guard forward or requiring the server unloaded or stopped.
+345,600 s comparison allowance, quiet-host compliance is enforced by keeping
+the operating agent off this host: the agent session served by this host's omlx
+server — the inference client the owner identified as the source of the
+2026-12-14 interference — must not be active on this host during a comparison
+session. The owner operates the comparison launches and monitoring from a
+different client with this agent session shut down, following the
+2026-12-13 operator-handoff pattern. This eliminates the self-interference
+source rather than detecting it: the owner chose this over the two other
+enforcement options the plan carried (carrying the rerun's sampled serving
+guard forward, or requiring the server unloaded or stopped).
 
-**Runbook requirements (PR #149 review clarification).** Before any launch,
-document which client performs
-launches and monitoring, whether it runs on this host or elsewhere, and how it
-avoids inference through this host's omlx-server. Hand the prepared launch
-commands and evidence/stop instructions to the owner, shut down the operating
-agent session before measurement, and keep it inactive through session end.
-The owner-identified OpenCode client must also remain inactive against this
-server during measurement, whether or not it is the operating agent. A
-"different client" alone does not establish quiet-host compliance: a client
-on either this host or another host can load a model through omlx-server.
-The runbook must record these checks and the post-session audit below before
-comparison launches can proceed; the historical handoff reference establishes
-neither client locality nor client identity.
-
-**Basis.** The owner identified OpenCode as the original interfering client.
-The committed evidence does not establish that OpenCode was the operating
-agent's session, so keeping the operating agent off this host alone cannot be
-claimed to remove the known source. The verified rerun's guard passed with
-the server present but the model unloaded (RSS 727,632–727,712 KiB, CPU
-0.0–0.1%). A detection-threshold guard (CPU ≥5% or RSS ≥1 GiB) could block a
-launch onto an already-busy server — the rerun's guard ran pre-launch as well
-as at review points — but could not prevent interference that starts mid-run.
-The comparison allowance is twice the baseline allowance, and the plan already
-required a dated owner decision before it is spent, because the memory floor
-and `io_affected: false` both missed the original interference.
+**Basis.** The original interference was this host's own operating agent; the
+verified rerun showed the guard passes only with the server present but the
+model unloaded (RSS 727,632–727,712 KiB, CPU 0.1%), and a detection-threshold
+guard (CPU ≥5% or RSS ≥1 GiB) could block a launch onto an already-busy
+server — the rerun's guard ran pre-launch as well as at review points — but
+could not prevent interference that starts mid-run. The comparison allowance
+is twice the baseline allowance, and the plan already required a dated owner
+decision before it is spent, because the memory floor and `io_affected:
+false` both missed the original interference.
 
 **What this does not do.** No server stop, model unload, process
 reconfiguration or comparison launch by the agent is authorized or implied; the
@@ -1127,14 +1122,52 @@ scheduled by this decision — the comparison runbook and tooling work remains
 to be prepared for the off-host operator.
 
 **Owner review addendum (PR #149 round 1, 2026-12-14).** Keeping this agent
-off the host does not establish that OpenCode or other clients are inactive:
-omlx-server stays resident, and any client can trigger loading
+off the host removes the known interference source but no longer detects
+other clients: omlx-server stays resident, and any client can trigger loading
 a model into it. The comparison runbook must therefore include a post-session
 audit of the archived per-worker `host-before.json`/`host-after.json`
 snapshots — `omlx-server` CPU/RSS, and any process with high CPU or large
 RSS — as a recorded check, not an enforcement gate. It gives recurrence
 detection at no measurement cost and would catch a recurrence from a client
-including OpenCode. This audit detects recurrence; it does not prevent it.
+other than this agent.
+
+**Repository review correction and proposals — 2026-12-15 (not an owner
+decision).** The Decision, Basis and round-1 addendum above retain the
+2026-12-14 wording as historical records. Their attribution of the interfering
+client to the operating agent is not established by the committed evidence:
+the owner identified OpenCode, but the record does not show it was this agent's
+session. Keeping the operating agent off this host therefore does not establish
+that OpenCode or other clients are inactive. The rerun guard **passed with** the
+server present and model unloaded (CPU 0.0–0.1%, RSS 727,632–727,712 KiB);
+the evidence does not establish that it passes **only** in that state.
+The post-session audit detects recurrence, including from OpenCode; it does
+not prevent it. These corrections do not revise the owner's recorded decision.
+
+The following are **reviewer proposals pending owner approval**, not binding
+conditions or an approved launch gate:
+
+- Document the launch/monitoring client's identity and whether it runs on this
+  host or elsewhere, and how it avoids inference through this host's omlx-server.
+- Define the handoff: give the owner prepared launch commands and evidence/stop
+  instructions, shut down the operating agent before measurement, and keep it
+  inactive through session end. The historical "2026-12-13 operator-handoff
+  pattern" reference does not define those steps in this repository.
+- Require OpenCode to remain inactive against this host's omlx-server during
+  measurement, whether or not it is the operating agent. A different client,
+  local or remote, can still load a model through that server.
+- Make documentation of these checks a pre-launch runbook gate, alongside the
+  already approved post-session snapshot audit (which remains a recorded check,
+  not an enforcement gate).
+
+The comparison runbook remains pending, as does owner disposition of these
+proposals. No owner approval is recorded for them. The operator-local
+`comparison-quiet-host-enforcement-2026-12-14.md` was inspected on 2026-12-15
+and still contains the historical decision and round-1 addendum above, not
+these proposals. Neither commit `3107f06` nor this follow-up updates any of the
+three operator-local decision-of-record files. Repository review corrections
+and proposals are recorded separately here; they must not be read as approved
+amendments to those files. If the owner adopts an amendment, record that dated
+approval in both the repository and the corresponding decision-of-record file.
 
 ## Comparison session scope — 2026-12-14: the 4bit/2048 exclusion does not extend to comparisons
 

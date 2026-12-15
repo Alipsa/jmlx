@@ -1,7 +1,20 @@
 # Phase 9.1 WP1: initial async ownership probes
 
-Preparation started 2026-12-15. This is the first WP1 slice, not completed WP1
+Initial execution completed 2026-12-15. This is the first WP1 slice, not completed WP1
 qualification or approval of the proposed production `MLX.asyncEval` API.
+
+## Executed result
+
+All eight fresh GPU JVMs passed: four cases × two precision modes × 64
+repetitions, with a separate valid request checked after each repetition.
+The [committed evidence](evidence/phase9-1-wp1-async-2026-12-15/README.md)
+records clean producer commit `51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9`,
+Java 25.0.5+11-LTS, macOS/arm64 identity and native/source hashes.
+Pre-launch and all eight post-worker free-memory readings were 96%.
+Reservation `408f910af0cc4385ab06c9a8dc7a8a79` reserved 300 s and finalized
+1.6759653749977588 s in `shared_other`; no reservation remained open.
+These are positive initial ownership observations, not proof of arbitrary
+in-flight lifetime safety or completion of WP1.
 
 The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
 FFM calls in test sources. It adds no production facade. Four cases run in
@@ -78,8 +91,7 @@ No model download or comparison/default-enable measurement is involved.
 
 ## Remaining WP1 work
 
-Record executed results before claiming these cases passed. Further probes
-must cover varied graph sizes and overlap, proven Cleaner execution, stream
+Further probes must cover varied graph sizes and overlap, proven Cleaner execution, stream
 affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1

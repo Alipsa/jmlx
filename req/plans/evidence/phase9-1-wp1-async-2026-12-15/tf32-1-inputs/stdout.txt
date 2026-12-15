@@ -1,0 +1,2 @@
+Java 25.0.5+11-LTS; TF32=1; default device GPU; matrix size 128
+PHASE91_ASYNC_OK inputs 64

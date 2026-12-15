@@ -82,7 +82,7 @@
   before the other eight cells run, leaving all nine cells unable to support
   default-on claims under §7; an unchanged retry repeats that expected failure.
   Recovery needs an owner scope/ordering decision as well as run authorization;
-  the section below corrects the consequence recorded in PR #149 rounds 1–2).
+  the 2026-12-15 note below corrects the consequence recorded in PR #149 rounds 1–2).
   Remaining pending:
   owner re-confirmation of the nine-cell scope under the corrected consequence,
   the comparison runbook and owner disposition of its proposed requirements,
@@ -1243,8 +1243,7 @@ The Session-level consequence and Basis above preserve the 2026-12-14
 rounds 1–2 wording as history, including its withdrawn recovery claim. The
 following correction is not covered by the owner's historical acceptance.
 
- Section 6
-freezes "Stop on the first exhausted applicable limit": an exhausted
+Section 6 freezes "Stop on the first exhausted applicable limit": an exhausted
 worker/cell/session deadline stops the session. The current B/P launcher also
 stops on other worker failures, leaving later workers `not-started`, but it
 accepts only `preparatory` and `acceptance` purposes and builds baseline plans.
@@ -1268,20 +1267,7 @@ as authorization for the additional budget and wall-clock use. Owner
 re-confirmation of the nine-cell scope under the corrected consequence is
 pending; no acceptance of that consequence is recorded.
 
-On the recorded mechanism the timeout is the expected outcome, not an unlikely one: the
-envelope-pilot section's "Known limit" records that the 2026-12-09 attempt 2
-launched at 53% free and still thrashed because the failure came from the
-cell's own memory footprint (the 4.6 GB checkpoint's page cache at /2048),
-not from launch headroom, and the Phase 8.2 reference findings (§7.3) record
-that the cell's fast first request only inherited resident checkpoint pages
-from the preceding cell before the 2048 run's larger KV-cache and
-prefill-activation footprint reclaimed them (a dd-primed request still
-degraded to ~285 ms/token within the same request; the host's file-cache
-trim does not keep 4.6 GB stably resident even with 65% of RAM free).
-Quiet-host enforcement changes none of that, so the mechanism predicts the
-cold-regime timeout regardless of it; "unverified" remains only in the sense
-that the regime is host/cache-state dependent (the same cell measured
-4.75–5.89 s in the Phase 8.2 Python pilot).
+See the historical mechanism paragraph above for the expected timeout and cache-state caveat.
 
 The operator-local decision-of-record file
 `~/jmlx-evidence-archive/phase9-1/comparison-scope-2026-12-14.md` was inspected

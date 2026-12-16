@@ -137,6 +137,33 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertEqual('failed', report['cases'][0]['status'])
         self.assertEqual('finalized', report['reservation_outcome'])
 
+    def test_matrix_size_marker_must_match_before_next_worker(self):
+        for workload in async_probe.WORKLOADS:
+            size = {'MATMUL_16': 16, 'MATMUL_512': 512}.get(workload, 128)
+            marker = f'default device GPU; matrix size {size}\n'
+            for i, replacement in enumerate(('', marker.replace(str(size), str(size * 10)),
+                                               marker + marker)):
+                with self.subTest(workload=workload, replacement=replacement):
+                    def wrong(command, directory, environment, deadline, safety):
+                        self.completed(command, directory, environment, deadline, safety)
+                        path = directory / 'stdout.txt'
+                        path.write_text(path.read_text().replace(marker, replacement))
+                        return 0
+
+                    output = self.root / f'{workload}-{i}'
+                    with patch.object(async_probe, 'run_worker', side_effect=wrong) as worker:
+                        with self.assertRaisesRegex(ValueError, 'matrix size marker missing or differs'):
+                            async_probe.run(Path(sys.executable).resolve(), self.classpath,
+                                            output, workload)
+                    self.assertEqual(1, worker.call_count)
+                    report = json.loads((output / 'report.json').read_text())
+                    self.assertEqual('incomplete', report['status'])
+                    self.assertEqual('failed', report['cases'][0]['status'])
+                    self.assertEqual(0, report['cases'][0]['exit_code'])
+                    self.assertEqual('finalized', report['reservation_outcome'])
+                    entry = json.loads(self.ledger.read_text())['entries'][-1]
+                    self.assertEqual('finished', entry['state'])
+
     def test_secret_keys_are_rejected_before_budget_or_report(self):
         for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
             with self.subTest(key=key), patch.dict(os.environ, {key: 'fixture-secret-value'}):
@@ -169,6 +196,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
     def test_missing_overlap_marker_stops_before_next_worker(self):
         def missing(command, directory, environment, deadline, safety):
             (directory / 'stdout.txt').write_text(
+                'default device GPU; matrix size 128\n'
                 f'PHASE91_WORKLOAD MATMUL_128\nPHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
             return 0
         with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
@@ -211,7 +239,9 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         case, repetitions = command[-2:]
         workload = next(arg.split('=', 1)[1] for arg in command
                         if arg.startswith('-Djmlx.phase91.workload='))
-        stdout = f'PHASE91_WORKLOAD {workload}\nPHASE91_ASYNC_OK {case} {repetitions}\n'
+        size = {'MATMUL_16': 16, 'MATMUL_512': 512}.get(workload, 128)
+        stdout = (f'default device GPU; matrix size {size}\n'
+                  f'PHASE91_WORKLOAD {workload}\nPHASE91_ASYNC_OK {case} {repetitions}\n')
         if case in async_probe.OVERLAP_CASES:
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         (directory / 'stdout.txt').write_text(stdout)

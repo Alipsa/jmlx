@@ -250,6 +250,10 @@ def run(java, classpath, output, workload='MATMUL_128'):
                                      if line.startswith('PHASE91_WORKLOAD ')]
                             check(lines == ['PHASE91_WORKLOAD ' + workload],
                                   'workload marker missing or differs from requested workload')
+                            size = {'MATMUL_16': 16, 'MATMUL_512': 512}.get(workload, 128)
+                            check(re.findall(r'default device GPU; matrix size (\d+)$',
+                                             stdout, re.MULTILINE) == [str(size)],
+                                  'matrix size marker missing or differs from requested workload')
                             if case in OVERLAP_CASES:
                                 record['pending_at_close'] = pending_at_close(
                                     stdout, case, REPETITIONS)

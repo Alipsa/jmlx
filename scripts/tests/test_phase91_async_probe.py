@@ -19,6 +19,14 @@ import async_probe
 import budget
 
 COMPILED_IDENTITY = async_probe.compiled_identity
+SECRET_VALUES = (
+    ('JAVA_TOOL_OPTIONS', '-Djavax.net.ssl.keyStorePassword=hunter2'),
+    ('JDK_JAVA_OPTIONS', '-Dfixture.SeCrEt =hidden'),
+    ('_JAVA_OPTIONS', '-Dfixture.token=hidden'),
+    ('JAVA_OPTS', '-Dfixture.key=hidden'),
+    ('HF_AUTH', 'hf_abc'),
+    ('HF_AUTH', 'HF_abc'),
+)
 
 
 class AsyncProbeRunnerTest(unittest.TestCase):
@@ -97,6 +105,15 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'secret-bearing') as error:
                     self.launch()
                 self.assertNotIn('fixture-secret-value', str(error.exception))
+                self.assertFalse(self.ledger.exists())
+                self.assertFalse(self.output.exists())
+
+    def test_secret_values_are_rejected_before_budget_or_report(self):
+        for key, value in SECRET_VALUES:
+            with self.subTest(key=key, value=value), patch.dict(os.environ, {key: value}):
+                with self.assertRaisesRegex(ValueError, 'secret-bearing.*value') as error:
+                    self.launch()
+                self.assertNotIn(value, str(error.exception))
                 self.assertFalse(self.ledger.exists())
                 self.assertFalse(self.output.exists())
 
@@ -457,6 +474,21 @@ class EvidenceVerifierTest(unittest.TestCase):
                 path.write_text(json.dumps(report))
                 self.repin_fixture()
                 self.verify_both_modes(1, 'secret-bearing inherited environment key')
+
+    def test_schema2_rejects_secret_values(self):
+        path, report = self.schema2_fixture()
+        for key, value in SECRET_VALUES:
+            with self.subTest(key=key, value=value):
+                report['inherited_environment'] = {key: value}
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'secret-bearing inherited environment value')
+
+    def test_malformed_index_reports_failure_without_traceback(self):
+        for value in ({}, {'schema': 'jmlx-phase91-async-evidence-1', 'files': None}):
+            with self.subTest(value=value):
+                (self.root / 'index.json').write_text(json.dumps(value))
+                self.verify_both_modes(1, 'FAILED:')
 
     def test_valid_evidence_passes_with_and_without_optimization(self):
         self.verify_both_modes(0)

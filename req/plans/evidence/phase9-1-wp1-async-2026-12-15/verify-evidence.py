@@ -91,6 +91,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
                       for key in report['inherited_environment']),
               'secret-bearing inherited environment key')
+        check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|hf_', value, re.IGNORECASE)
+                      for value in report['inherited_environment'].values()),
+              'secret-bearing inherited environment value')
         check(report['precision_environments'] == [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
               'precision environments')
         check(sha256(report['java']['sha256']) and report['java']['path'], 'java identity')
@@ -165,7 +168,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
 def main(*args, **kwargs):
     try:
         verify(*args, **kwargs)
-    except (ValueError, OSError) as exc:
+    except (ValueError, OSError, KeyError, TypeError) as exc:
         print(f'FAILED: {exc}', file=sys.stderr)
         sys.exit(1)
 

@@ -26,11 +26,14 @@ OVERLAP_CASES = ('inputs', 'output', 'parent')
 
 
 def recorded_environment():
-    """Reject secret-bearing variable names before any environment is persisted."""
+    """Reject secret names and recognizable credential values before persistence."""
     environment = filtered_environment()
     check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
                   for key in environment),
           'secret-bearing inherited environment key; unset it before running')
+    check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|hf_', value, re.IGNORECASE)
+                  for value in environment.values()),
+          'secret-bearing inherited environment value; unset it before running')
     return environment
 
 

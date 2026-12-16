@@ -121,8 +121,11 @@ time even above 300 s. This is a soft reservation, not a hard wall-clock limit.
 New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
 precision overrides and Java executable digest. Before recording, the runner
 rejects filtered variable names containing `TOKEN`, `SECRET`, `PASSWORD` or `KEY`
-(case-insensitive), without printing their values; the verifier rejects these
-keys too. The historical schema-1 reports
+(case-insensitive). It also rejects values containing `password=`, `secret=`,
+`token=` or `key=` (allowing whitespace before `=`), or the `hf_` credential
+prefix, case-insensitively. Diagnostics include no environment values, and the
+verifier applies the same checks. This screening detects these recognizable
+patterns, not every possible credential format. The historical schema-1 reports
 lack those identities; neither their environments nor their JVM bytes are
 retroactively verified. A failed post-worker memory observation records a
 host-observation-error, preserves the worker exit code and stops further launches.

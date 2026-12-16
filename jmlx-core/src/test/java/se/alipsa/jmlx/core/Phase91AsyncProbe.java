@@ -3,13 +3,23 @@ package se.alipsa.jmlx.core;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.lang.ref.Reference;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import se.alipsa.jmlx.ffi.NativeMemoryProbe;
 import se.alipsa.jmlx.ffi.mlx_h;
 import se.alipsa.jmlx.memory.MLXScope;
 
 /** Opt-in WP1 ownership probe; run each case in a fresh, externally bounded JVM. */
 public final class Phase91AsyncProbe {
+  private static final int CLEANER_WITNESS_ELEMENTS = 1_000_000;
+  private static final long CLEANER_SLACK_BYTES = 16_384;
+
+  private record Detached(
+      WeakReference<MLXScope> scope, MemorySegment stream, boolean pending, long beforeDropBytes) {}
+
   private static final String WORKLOAD_PROPERTY = "jmlx.phase91.workload";
 
   private enum Workload {
@@ -34,8 +44,12 @@ public final class Phase91AsyncProbe {
 
   private Phase91AsyncProbe() {}
 
-  /** Runs one ownership case without introducing a production async facade. */
-  public static void main(String[] args) {
+  /**
+   * Runs one ownership case without introducing a production async facade.
+   *
+   * @throws InterruptedException if interrupted while waiting for the Cleaner
+   */
+  public static void main(String[] args) throws InterruptedException {
     if (System.getenv().containsKey("MLX_DISABLE_COMPILE")) {
       throw new IllegalStateException("MLX_DISABLE_COMPILE is present (even empty)");
     }
@@ -51,8 +65,12 @@ public final class Phase91AsyncProbe {
     if (!mode.equals("vector")
         && !mode.equals("inputs")
         && !mode.equals("output")
-        && !mode.equals("parent")) {
+        && !mode.equals("parent")
+        && !mode.equals("cleaner")) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
+    }
+    if (mode.equals("cleaner") && workload != Workload.MATMUL_128) {
+      throw new IllegalArgumentException("Cleaner case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
       MemorySegment type = temporary.allocate(ValueLayout.JAVA_INT);
@@ -69,8 +87,21 @@ public final class Phase91AsyncProbe {
             + "; default device GPU; matrix size "
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
+    if (mode.equals("cleaner")) {
+      // Warm the device, kernels, stream and witness allocation before taking baselines.
+      runCase("vector", workload);
+      try (MLXScope warmup = new MLXScope()) {
+        MLX.array(
+            warmup, new float[CLEANER_WITNESS_ELEMENTS], new int[] {CLEANER_WITNESS_ELEMENTS});
+      }
+    }
+    long cleanerDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
     int pendingAtClose = 0;
     for (int i = 0; i < repetitions; i++) {
+      if (mode.equals("cleaner")) {
+        runCleanerCase(i, cleanerDeadline);
+        continue;
+      }
       if (runCase(mode, workload)) {
         pendingAtClose++;
       }
@@ -79,7 +110,7 @@ public final class Phase91AsyncProbe {
         System.gc();
       }
     }
-    if (!mode.equals("vector")) {
+    if (!mode.equals("vector") && !mode.equals("cleaner")) {
       System.out.println(
           "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
     }
@@ -136,6 +167,64 @@ public final class Phase91AsyncProbe {
       verify(MLXOps.matmul(x, x), Workload.MATMUL_128);
     }
     return pending;
+  }
+
+  private static void runCleanerCase(int iteration, long deadline) throws InterruptedException {
+    long baseline = NativeMemoryProbe.activeMemoryBytes();
+    Detached detached = createDetachedAsyncScope();
+    if (detached.beforeDropBytes() - baseline < (long) CLEANER_WITNESS_ELEMENTS * Float.BYTES) {
+      throw new AssertionError("Cleaner witness allocation not visible above baseline");
+    }
+    long after = NativeMemoryProbe.activeMemoryBytes();
+    while ((!detached.scope().refersTo(null) || after > baseline + CLEANER_SLACK_BYTES)
+        && System.nanoTime() < deadline) {
+      System.gc();
+      Thread.sleep(10);
+      after = NativeMemoryProbe.activeMemoryBytes();
+    }
+    if (!detached.scope().refersTo(null) || after > baseline + CLEANER_SLACK_BYTES) {
+      throw new AssertionError("Scope collection/native memory reclamation not observed in time");
+    }
+    // Owner-thread completion is explicit, even when the memory observation suggests completion.
+    synchronize(detached.stream());
+    try (MLXScope next = new MLXScope()) {
+      MLXArray x = MLX.ones(next, new int[] {128, 128}, DType.FLOAT32);
+      verify(MLXOps.matmul(x, x), Workload.MATMUL_128);
+    }
+    System.out.println(
+        "PHASE91_CLEANER_OBS "
+            + iteration
+            + " "
+            + (detached.pending() ? 1 : 0)
+            + " 1 "
+            + baseline
+            + " "
+            + detached.beforeDropBytes()
+            + " "
+            + after);
+  }
+
+  private static Detached createDetachedAsyncScope() {
+    MLXScope scope = new MLXScope();
+    try {
+      // A real, large allocation distinguishes native cleanup from mere weak-reference clearing.
+      MLX.array(scope, new float[CLEANER_WITNESS_ELEMENTS], new int[] {CLEANER_WITNESS_ELEMENTS});
+      MLXArray left = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
+      MLXArray right = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
+      MLXArray output = MLXOps.matmul(left, right);
+      MemorySegment stream = scope.stream();
+      enqueue(output);
+      long beforeDrop = NativeMemoryProbe.activeMemoryBytes();
+      WeakReference<MLXScope> reference = new WeakReference<>(scope);
+      boolean pending = !isAvailable(output);
+      return new Detached(reference, stream, pending, beforeDrop);
+    } catch (RuntimeException | Error exc) {
+      scope.close();
+      throw exc;
+    } finally {
+      // Keep the scope alive through submission/measurement, then let its real backstop reclaim it.
+      Reference.reachabilityFence(scope);
+    }
   }
 
   private static MLXArray operand(MLXScope scope, Workload workload, boolean left) {

@@ -111,7 +111,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
                     async_probe.run(Path(sys.executable).resolve(), self.classpath, output, workload)
                 report = json.loads((output / 'report.json').read_text())
-                self.assertEqual('jmlx-phase91-async-probes-3', report['schema'])
+                self.assertEqual('jmlx-phase91-async-probes-4', report['schema'])
                 self.assertEqual(workload, report['workload'])
                 self.assertEqual(8, worker.call_count)
                 for row in report['cases']:
@@ -163,6 +163,57 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                     self.assertEqual('finalized', report['reservation_outcome'])
                     entry = json.loads(self.ledger.read_text())['entries'][-1]
                     self.assertEqual('finished', entry['state'])
+
+    def test_cleaner_suite_records_two_workers_and_memory_observations(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='cleaner')
+        self.assertEqual(2, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('passed', report['status'])
+        self.assertEqual('cleaner', report['probe_suite'])
+        for row in report['cases']:
+            self.assertEqual('cleaner', row['case'])
+            self.assertNotIn('pending_at_close', row)
+            self.assertEqual(async_probe.REPETITIONS, len(row['cleaner_observations']))
+            self.assertTrue(all(o['scope_collected'] for o in row['cleaner_observations']))
+            self.assertEqual({False, True},
+                             {o['pending_before_drop'] for o in row['cleaner_observations']})
+
+    def test_cleaner_reclamation_failure_stops_and_finalizes(self):
+        def unfreed(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text(path.read_text().replace('4001024 1024', '4001024 4001024'))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=unfreed) as worker:
+            with self.assertRaisesRegex(ValueError, 'native memory reclamation not observed'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='cleaner')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('failed', report['cases'][0]['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_cleaner_marker_rejects_missing_collection_and_invisible_allocations(self):
+        valid = 'PHASE91_CLEANER_OBS 0 1 1 1024 4001024 1024'
+        self.assertTrue(async_probe.cleaner_observations(valid, 1)[0]['scope_collected'])
+        for marker in ('', valid + '\n' + valid, valid.replace('OBS 0', 'OBS 1'),
+                       valid.replace('0 1 1', '0 1 0'), valid.replace('4001024', '1024'),
+                       valid.replace('0 1 1', '0 2 1'), valid.replace('1024', '-1')):
+            with self.subTest(marker=marker):
+                with self.assertRaises(ValueError):
+                    async_probe.cleaner_observations(marker, 1)
+
+    def test_invalid_cleaner_suite_options_are_rejected_before_budget(self):
+        for workload, suite in (('MATMUL_128', 'unknown'), ('MATMUL_512', 'cleaner')):
+            with self.subTest(workload=workload, suite=suite):
+                with self.assertRaises(ValueError):
+                    async_probe.run(Path(sys.executable).resolve(), self.classpath,
+                                    self.output, workload, suite)
+                self.assertFalse(self.output.exists())
+                self.assertFalse(self.ledger.exists())
 
     def test_secret_keys_are_rejected_before_budget_or_report(self):
         for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
@@ -242,6 +293,9 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         size = {'MATMUL_16': 16, 'MATMUL_512': 512}.get(workload, 128)
         stdout = (f'default device GPU; matrix size {size}\n'
                   f'PHASE91_WORKLOAD {workload}\nPHASE91_ASYNC_OK {case} {repetitions}\n')
+        if case == 'cleaner':
+            stdout += ''.join(f'PHASE91_CLEANER_OBS {i} {i % 2} 1 1024 4001024 1024\n'
+                              for i in range(int(repetitions)))
         if case in async_probe.OVERLAP_CASES:
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         (directory / 'stdout.txt').write_text(stdout)
@@ -532,6 +586,9 @@ class EvidenceVerifierTest(unittest.TestCase):
     def workload_fixture(self, schema='jmlx-phase91-async-probes-3'):
         path, report = self.schema2_fixture()
         report['schema'] = schema
+        if schema == 'jmlx-phase91-async-probes-4':
+            for row in report['cases']:
+                row['command'].append(str(report['repetitions']))
         report['workload'] = 'TRANSPOSED_128'
         for row in report['cases']:
             row['command'].insert(1, '-Djmlx.phase91.workload=TRANSPOSED_128')
@@ -622,6 +679,102 @@ class EvidenceVerifierTest(unittest.TestCase):
                     stdout.write_text(text.replace(f'matrix size {size}', wrong))
                     self.repin_fixture()
                     self.verify_both_modes(1, 'matrix size marker')
+
+    def cleaner_fixture(self):
+        path, report = self.workload_fixture(schema='jmlx-phase91-async-probes-4')
+        report['probe_suite'] = 'cleaner'
+        report['workload'] = 'MATMUL_128'
+        for name in ('jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
+                     'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java',
+                     'native/scratch/mlx-c/mlx/c/array.cpp',
+                     'native/scratch/mlx-c/mlx/c/private/array.h'):
+            report['file_sha256'][name] = '0' * 64
+        vectors = [row for row in report['cases'] if row['case'] == 'vector']
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        for row in vectors:
+            old = self.root / f"tf32-{row['precision']}-vector/stdout.txt"
+            stdout = old.read_text().replace('TRANSPOSED_128', 'MATMUL_128')
+            stdout = stdout.replace('PHASE91_ASYNC_OK vector', 'PHASE91_ASYNC_OK cleaner')
+            row['case'] = 'cleaner'
+            row['command'][1] = '-Djmlx.phase91.workload=MATMUL_128'
+            row['command'][-2] = 'cleaner'
+            observations = []
+            for i in range(report['repetitions']):
+                observations.append({'iteration': i, 'pending_before_drop': bool(i % 2),
+                                     'scope_collected': True, 'baseline_bytes': 1024,
+                                     'before_drop_bytes': 4001024, 'after_cleaner_bytes': 1024})
+                stdout += f'PHASE91_CLEANER_OBS {i} {i % 2} 1 1024 4001024 1024\n'
+            row['cleaner_observations'] = observations
+            directory = self.root / f"tf32-{row['precision']}-cleaner"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+        for directory in self.root.glob('tf32-*'):
+            if not directory.name.endswith('-cleaner'):
+                shutil.rmtree(directory)
+        report['cases'] = vectors
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_schema4_ownership_case_set_and_commands_remain_bound(self):
+        path, report = self.workload_fixture(schema='jmlx-phase91-async-probes-4')
+        report['probe_suite'] = 'ownership'
+        for name in ('jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
+                     'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java',
+                     'native/scratch/mlx-c/mlx/c/array.cpp',
+                     'native/scratch/mlx-c/mlx/c/private/array.h'):
+            report['file_sha256'][name] = '0' * 64
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
+        report['cases'][0]['command'][-2] = 'cleaner'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'probe case or repetitions differ from executed command')
+
+    def test_schema4_requires_a_known_suite(self):
+        path, report = self.cleaner_fixture()
+        self.verify_both_modes(0)
+        for suite in (None, 'unknown'):
+            with self.subTest(suite=suite):
+                report['probe_suite'] = suite
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'unknown async probe suite')
+
+    def test_cleaner_evidence_requires_observed_collection_and_memory_reclamation(self):
+        path, original = self.cleaner_fixture()
+        self.verify_both_modes(0)
+        for field, value, message in (
+                ('scope_collected', False, 'invalid Cleaner observation'),
+                ('baseline_bytes', True, 'invalid Cleaner observation'),
+                ('before_drop_bytes', 1024, 'Cleaner native memory reclamation not observed'),
+                ('after_cleaner_bytes', 4001024, 'Cleaner native memory reclamation not observed'),
+                ('iteration', 1, 'invalid Cleaner observation')):
+            with self.subTest(field=field):
+                report = json.loads(json.dumps(original))
+                report['cases'][0]['cleaner_observations'][0][field] = value
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, message)
+        report = json.loads(json.dumps(original))
+        report['cases'][0]['cleaner_observations'].pop()
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'missing or duplicated Cleaner observations')
+
+    def test_cleaner_evidence_requires_matching_stdout(self):
+        self.cleaner_fixture()
+        stdout = self.root / 'tf32-1-cleaner/stdout.txt'
+        stdout.write_text(stdout.read_text().replace('OBS 0 0 1', 'OBS 0 1 1'))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'Cleaner markers missing or differ from report')
 
     def test_schema2_requires_normalized_hostname(self):
         path, report = self.schema2_fixture()

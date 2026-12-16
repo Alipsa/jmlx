@@ -7,11 +7,19 @@ of builds or qualify production async/compile APIs. Select one graph per run wit
 `--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
 `TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
 worker bounds; the report, JVM command and stdout must identify the same workload
-and the stdout matrix size must agree. New reports use schema 3, which requires
+and the stdout matrix size must agree. New reports use schema 4, which requires
 an explicit workload even if the command omits its workload property. Existing
-schema-1/2 evidence remains supported. `FANOUT_128` is the historical identifier
+schema-1/2/3 evidence remains supported. `FANOUT_128` is the historical identifier
 for `add(C, C)`, two edges into one Add node; it does not exercise separate
 consumer nodes.
+
+`--suite ownership` is the default. `--suite cleaner` selects two fresh JVMs
+(one per precision), each requiring 64 scope-collection/native-memory-drop
+observations after async submission. It accepts only `MATMUL_128`, keeps the
+same memory gates/reservation/worker bounds, and adds a shared 20 s polling
+deadline inside each worker after warmup. Schema 4 requires the suite identity
+and per-repetition observations. A cleared weak reference alone is insufficient;
+see the linked findings for the witness allocation and timing limitations.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

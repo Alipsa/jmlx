@@ -139,7 +139,7 @@ executable. Deadline checks run before each case and again after identity
 observations and immediately before process creation. Hashing, host
 observations, process cleanup and finalization can exceed the reservation; the
 ledger charges actual elapsed time even above 300 s. This is a soft reservation,
-not a hard wall-clock limit. Schema-2 and schema-3 reports record the filtered
+not a hard wall-clock limit. Schemas 2–4 record the filtered
 inherited JVM/MLX/dyld environment, precision overrides and Java executable
 digest. Before recording, the runner rejects filtered variable names containing
 `TOKEN`, `SECRET`, `PASSWORD` or `KEY` (case-insensitive). It also rejects
@@ -168,7 +168,7 @@ New inputs/output/parent probes observe `!isAvailable(output)` immediately
 before closing the respective handles, using `_mlx_array_is_available`. This
 mlx-c function is explicitly internal ("use at your own risk") and used only by
 the test probe. Each case prints a pending/total count, which the runner records
-as `pending_at_close`; schema-2 and schema-3 verification require valid counts
+as `pending_at_close`; schemas 2–4 require valid counts
 that agree with stdout and the requested repetitions. This is a point-in-time
 observation; completion may race the subsequent close. The vector case does not
 report this observation. The two earlier schema-1 runs did not collect it and
@@ -216,15 +216,15 @@ python3 -I tools/decode-performance/async_probe.py \
   --output /absolute/path/to/new-evidence-directory
 ```
 
-Each invocation retains the existing soft 300 s reservation, eight sequential
+Each ownership-suite invocation retains the soft 300 s reservation, eight
 fresh JVMs, 30 s worker bounds and 64 repetitions per case. There is no
-automatic workload sweep or retry. New reports use schema 3 and require a
+automatic workload sweep or retry. New reports use schema 4 and require a
 workload identity; the runner and shared verifier bind it to the JVM property
 and exactly one stdout workload marker per case. Both also require the printed
 matrix size to match the workload; a mismatch stops the runner before the next
 JVM and finalizes an incomplete report. Historical schema-1/2 reports retain
 their original format, including the schema-2 varied-graph runs recorded below.
-Schema 3 rejects a missing workload even when every command also omits its
+Schemas 3–4 reject a missing workload even when every command also omits its
 workload property. The property and workloads are probe-only and add no
 production API.
 
@@ -258,6 +258,70 @@ operand and duplicated edges into one Add consumer. They do not prove arbitrary
 graph/resource lifetime safety, Cleaner execution, stream affinity, delayed
 failure recovery, compile behavior or pipeline safety, and do not qualify the
 production API.
+
+## Cleaner observation procedure
+
+`--suite ownership` remains the default eight-JVM run. The separate
+`--suite cleaner` runs one fresh JVM per precision mode, 64 repetitions each,
+using `MATMUL_128` only. Both suites retain the soft 300 s reservation,
+30 s worker timeout, compile-environment rejection and memory gates. The
+Cleaner worker also shares one 20 s polling deadline across its repetitions,
+after warmup. Timeout or missing collection/reclamation evidence fails the
+case and stops the suite; it is not reported as a skip or retried.
+
+Each Cleaner repetition allocates a 1,000,000-element float32 witness in the
+same root scope as the 128×128 matmul, submits async work, samples active
+native memory and output availability, then drops the scope/array wrappers.
+`Reference.reachabilityFence` keeps the scope alive through submission and
+measurement. A helper frame returns only a weak reference, the owner-thread
+stream handle and scalar observations; no scope is explicitly closed on the
+success path and no extra Cleaner registration is installed.
+
+The native active-memory counter must rise at least 4,000,000 bytes above the
+per-repetition baseline. The probe requests GC and polls until the weak
+reference is cleared AND active memory returns within 16,384 bytes of that
+baseline. The unqueued witness remains owned by the scope's native handle;
+GPU completion alone cannot release it. Requiring its substantial memory drop
+therefore distinguishes the real cleanup action from mere referent clearing.
+After both observations, the owner thread synchronizes its retained stream
+and checks every element of a separate valid matmul. Raw per-repetition
+markers and report records preserve the baseline, before-drop and after-GC
+memory counts, scope-collection observation and pending-before-drop flag.
+The runner and independent verifier require all 64 records to agree.
+
+Source inspection accompanies execution: `MLXScope` registers
+`holder::closeAll` with the JVM Cleaner; the static holder captures no scope,
+frees native array handles and closes its shared arena. The witness is
+retained in that holder until cleanup. mlx-c's `array.cpp` delegates
+`mlx_array_free` to `private/array.h`, whose helper deletes the C++ array
+object. These source facts do not prove every destructor/backend path safe
+on the Cleaner thread. Schemas 1–3 keep their original identity file sets;
+schema 4 additionally pins `MLXScope.java`, `NativeMemoryProbe.java`, mlx-c's
+`array.cpp` and `private/array.h` (14 files total). Tracked Java source digests
+are checked against the recorded producer when Git history is available.
+
+New schema-4 reports require `probe_suite` and workload identity. The verifier
+accepts exactly eight ownership cases or two Cleaner cases and still checks
+Java/classpath/workload/size identities. Historical schemas 1–3 and their
+recorded results are unchanged.
+
+After building the probe classpath from a clean checkout:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --suite cleaner \
+  --output /absolute/path/to/new-evidence-directory
+```
+
+This can establish actual Cleaner-driven native-memory reclamation after
+async submission for this finite graph. It cannot establish that cleanup
+ran while GPU work was still pending: completion may precede the GC/cleanup
+action even when the pre-drop availability check was pending. It also cannot
+prove that every native handle was released, general Cleaner thread safety,
+child/parent cascade behavior during pending work, or other graph/backend
+lifetimes. Those limitations remain part of WP1 qualification.
 
 ## Remaining WP1 work
 

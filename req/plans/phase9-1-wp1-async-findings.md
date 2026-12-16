@@ -182,11 +182,11 @@ amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
 
-phase9-1-wp1-async-2026-12-15/index.json SHA-256: `0a792d1e4874da7c9b25935d17a77f2966c17ba39d4691e17a51c7a9eb814e1b`
+phase9-1-wp1-async-2026-12-15/index.json SHA-256: `46937893591a2d0d8d4ed08d52a0154db68004ab79603c503ca17d7b508bd56e`
 
-phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `1ed0b016fc13e37a5369e8bee8cbd96bc35714e8ff6442d7a9838d09c9f3acff`
+phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `02b1d43934867b1729da597514acd17b4c3e15b2e009a6d66e2adf004cb8a021`
 
-phase9-1-wp1-async-overlap-2026-12-16/index.json SHA-256: `2076cd6189285a412172a83483bbb7692631ce6cdcac77f8988ce89c789dd428`
+phase9-1-wp1-async-overlap-2026-12-16/index.json SHA-256: `ad1ba7d8837dc0f4552980a23434c6e5c9ed554d1b177b86ce60a59fccdda7b0`
 
 These anchors detect changes relative to this reviewed findings document; they are
 not signatures or protection against edits to both the evidence and its trust anchor.

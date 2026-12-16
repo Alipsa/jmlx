@@ -22,8 +22,8 @@ No production async API or optimization is qualified by this run.
 
 This is the first executed schema-2 evidence bundle. Its report records the
 pending/total counts and pins the Java executable, probe class, all classpath
-directory files (including resources), classpath JARs and ten native/source
-files. It records the screened inherited environment and both precision
+directory files, classpath JARs and ten native/source files. The test
+resources directory was absent and is recorded as `absent-directory`. It records the screened inherited environment and both precision
 overrides. The verifier requires the counts and their matching stdout markers.
 These are executable-byte identities, not a reproducible-build attestation.
 
@@ -52,3 +52,6 @@ Verify without native execution:
 python3 req/plans/evidence/phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py
 python3 -O req/plans/evidence/phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py
 ```
+
+The committed report also replaces the hostname with `<operator-host>`; the
+original report digest remains in `index.json` as `producer_sha256`.

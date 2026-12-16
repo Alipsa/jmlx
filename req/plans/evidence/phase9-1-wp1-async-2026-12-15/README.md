@@ -34,3 +34,6 @@ Verify the committed bytes and result/receipt consistency without native MLX:
 ```sh
 python3 req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py
 ```
+
+The committed report also replaces the hostname with `<operator-host>`; the
+original report digest remains in `index.json` as `producer_sha256`.

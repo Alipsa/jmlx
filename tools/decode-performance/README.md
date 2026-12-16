@@ -325,6 +325,9 @@ the child's complete environment.
 
 Exact producer files may contain local paths. Keep originals outside `build/` and checkout
 cleanup; normalize only publication copies with original/representation digests as in 9.0.
+Replace home and checkout paths with `<operator-home>` and `<checkout>`, and the
+hostname (`host[1]`) with `<operator-host>`. Keep the original report digest in
+`index.json` as `producer_sha256` and refresh the committed digest and findings anchor.
 
 ## Offline baseline metric verification
 

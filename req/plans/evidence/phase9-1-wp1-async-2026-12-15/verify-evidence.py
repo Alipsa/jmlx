@@ -129,6 +129,16 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     check({(r['precision'], r['case']) for r in report['cases']} == expected_cases, 'case set')
     check(report['prelaunch_memory']['free_percentage'] >= 50, 'prelaunch memory gate')
     for row in report['cases']:
+        command = row['command']
+        if report['schema'] == 'jmlx-phase91-async-probes-2':
+            check(bool(command) and command[0] == report['java']['path'],
+                  'java path differs from executed command')
+        if require_compiled:
+            check(command.count('-cp') == 1 and command.index('-cp') + 1 < len(command),
+                  'executed command classpath missing or invalid')
+            check(command[command.index('-cp') + 1].split(':')
+                  == [entry['path'] for entry in compiled['entries']],
+                  'classpath differs from compiled identity')
         check(row['status'] == 'passed' and row['exit_code'] == 0, 'case did not pass')
         check(row['memory_after']['free_percentage'] >= 40, 'in-run memory floor')
         stdout = (root / f"tf32-{row['precision']}-{row['case']}" / 'stdout.txt').read_text()
@@ -148,6 +158,12 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(lines == [f"PHASE91_PENDING_AT_CLOSE {row['case']} "
                             f"{pending['pending']}/{pending['total']}"],
                   'pending-at-close marker missing or differs from report')
+        elif report['schema'] == 'jmlx-phase91-async-probes-2':
+            check('pending_at_close' not in row,
+                  'unexpected vector pending-at-close observation')
+            check(not any(line.startswith('PHASE91_PENDING_AT_CLOSE')
+                          for line in stdout.splitlines()),
+                  'unexpected vector pending-at-close marker')
     receipt = json.loads((root / 'budget-receipt.json').read_text())
     entry = receipt['entry']
     check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')

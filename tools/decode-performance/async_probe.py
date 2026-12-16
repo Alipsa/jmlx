@@ -286,6 +286,9 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             if case in OVERLAP_CASES:
                                 record['pending_at_close'] = pending_at_close(
                                     stdout, case, REPETITIONS)
+                            else:
+                                check('PHASE91_PENDING_AT_CLOSE' not in stdout,
+                                      f'unexpected pending-at-close marker in {case} case')
                             if case == 'cleaner':
                                 record['cleaner_observations'] = cleaner_observations(stdout, REPETITIONS)
                             else:

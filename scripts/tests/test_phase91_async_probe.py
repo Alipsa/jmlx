@@ -180,6 +180,32 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             self.assertEqual({False, True},
                              {o['pending_before_drop'] for o in row['cleaner_observations']})
 
+    def test_non_overlap_cases_reject_pending_markers_before_next_worker(self):
+        for suite, case in (('ownership', 'vector'), ('cleaner', 'cleaner')):
+            for i, marker in enumerate((f'PHASE91_PENDING_AT_CLOSE {case} 1/64',
+                                        'PHASE91_PENDING_AT_CLOSE malformed')):
+                with self.subTest(suite=suite, marker=marker):
+                    def stray(command, directory, environment, deadline, safety):
+                        self.completed(command, directory, environment, deadline, safety)
+                        path = directory / 'stdout.txt'
+                        path.write_text(path.read_text() + marker + '\n')
+                        return 0
+
+                    output = self.root / f'{suite}-{i}'
+                    with patch.object(async_probe, 'run_worker', side_effect=stray) as worker:
+                        with self.assertRaisesRegex(
+                                ValueError, f'unexpected pending-at-close marker in {case} case'):
+                            async_probe.run(Path(sys.executable).resolve(), self.classpath,
+                                            output, suite=suite)
+                    self.assertEqual(1, worker.call_count)
+                    report = json.loads((output / 'report.json').read_text())
+                    self.assertEqual('incomplete', report['status'])
+                    self.assertEqual('failed', report['cases'][0]['status'])
+                    self.assertEqual(0, report['cases'][0]['exit_code'])
+                    self.assertEqual('finalized', report['reservation_outcome'])
+                    entry = json.loads(self.ledger.read_text())['entries'][-1]
+                    self.assertEqual('finished', entry['state'])
+
     def test_cleaner_reclamation_failure_stops_and_finalizes(self):
         def unfreed(command, directory, environment, deadline, safety):
             self.completed(command, directory, environment, deadline, safety)

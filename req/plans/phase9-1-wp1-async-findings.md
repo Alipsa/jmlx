@@ -286,8 +286,14 @@ therefore distinguishes the real cleanup action from mere referent clearing.
 After both observations, the owner thread synchronizes its retained stream
 and checks every element of a separate valid matmul. Raw per-repetition
 markers and report records preserve the baseline, before-drop and after-GC
-memory counts, scope-collection observation and pending-before-drop flag.
-The runner and independent verifier require all 64 records to agree.
+memory counts, collection-assertion outcome and pending-before-drop flag.
+`scope_collected: true` (the literal `1` in each marker) records that the
+probe's weak-reference-clearing assertion passed. It is not a separate
+observation at print time; a failed assertion throws before any success marker.
+The runner and independent verifier require all 64 records to agree. Pending
+markers are accepted only in inputs/output/parent cases; a stray marker in a
+vector or Cleaner case stops the runner after that JVM and finalizes an
+incomplete report.
 
 Source inspection accompanies execution: `MLXScope` registers
 `holder::closeAll` with the JVM Cleaner; the static holder captures no scope,
@@ -322,6 +328,14 @@ action even when the pre-drop availability check was pending. It also cannot
 prove that every native handle was released, general Cleaner thread safety,
 child/parent cascade behavior during pending work, or other graph/backend
 lifetimes. Those limitations remain part of WP1 qualification.
+
+This producer records neither elapsed time from dropping references to
+reclamation nor GC/sleep poll counts. The loop requests GC and sleeps 10 ms
+before re-reading memory, so the existing records cannot establish cleanup
+latency or its relation to GPU duration. A follow-up producer/run should add
+monotonic elapsed nanoseconds and poll counts to each Cleaner record/marker,
+with matching runner/verifier checks. Preserve the current records and do not
+infer timing values from the sleep interval or retrofit them into this evidence.
 
 ## Cleaner execution — 2026-12-16
 

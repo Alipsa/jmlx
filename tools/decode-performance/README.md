@@ -3,7 +3,10 @@
 WP1's opt-in async ownership probes have a separate
 [record and reproduction procedure](../../req/plans/phase9-1-wp1-async-findings.md).
 They use fresh bounded JVMs and charge `shared_other`; they do not run as part
-of builds or qualify production async/compile APIs.
+of builds or qualify production async/compile APIs. Select one graph per run with
+`--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
+`TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
+worker bounds; the report, JVM command and stdout must identify the same workload.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

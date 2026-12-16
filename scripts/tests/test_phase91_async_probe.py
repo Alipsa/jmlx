@@ -104,6 +104,38 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                          report['java']['sha256'])
         self.assertEqual(async_probe.REPETITIONS, report['repetitions'])
 
+    def test_workload_is_bound_to_every_worker_and_report(self):
+        for workload in async_probe.WORKLOADS:
+            with self.subTest(workload=workload):
+                output = self.root / workload
+                with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+                    async_probe.run(Path(sys.executable).resolve(), self.classpath, output, workload)
+                report = json.loads((output / 'report.json').read_text())
+                self.assertEqual(workload, report['workload'])
+                self.assertEqual(8, worker.call_count)
+                for row in report['cases']:
+                    self.assertIn('-Djmlx.phase91.workload=' + workload, row['command'])
+
+    def test_invalid_workload_is_rejected_before_budget_or_report(self):
+        with self.assertRaisesRegex(ValueError, 'unknown async workload'):
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, 'UNKNOWN')
+        self.assertFalse(self.ledger.exists())
+        self.assertFalse(self.output.exists())
+
+    def test_workload_marker_must_match_before_next_worker(self):
+        def wrong(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text(path.read_text().replace('MATMUL_128', 'MATMUL_16'))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=wrong) as worker:
+            with self.assertRaisesRegex(ValueError, 'workload marker missing or differs'):
+                self.launch()
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('failed', report['cases'][0]['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
     def test_secret_keys_are_rejected_before_budget_or_report(self):
         for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
             with self.subTest(key=key), patch.dict(os.environ, {key: 'fixture-secret-value'}):
@@ -136,7 +168,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
     def test_missing_overlap_marker_stops_before_next_worker(self):
         def missing(command, directory, environment, deadline, safety):
             (directory / 'stdout.txt').write_text(
-                f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
+                f'PHASE91_WORKLOAD MATMUL_128\nPHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
             return 0
         with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
             with self.assertRaisesRegex(ValueError, 'pending-at-close marker missing'):
@@ -176,7 +208,9 @@ class AsyncProbeRunnerTest(unittest.TestCase):
     @staticmethod
     def completed(command, directory, environment, deadline, safety):
         case, repetitions = command[-2:]
-        stdout = f'PHASE91_ASYNC_OK {case} {repetitions}\n'
+        workload = next(arg.split('=', 1)[1] for arg in command
+                        if arg.startswith('-Djmlx.phase91.workload='))
+        stdout = f'PHASE91_WORKLOAD {workload}\nPHASE91_ASYNC_OK {case} {repetitions}\n'
         if case in async_probe.OVERLAP_CASES:
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         (directory / 'stdout.txt').write_text(stdout)
@@ -463,6 +497,37 @@ class EvidenceVerifierTest(unittest.TestCase):
         path.write_text(json.dumps(report))
         self.repin_fixture()
         self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
+
+    def test_workload_identity_is_bound_to_commands_and_stdout(self):
+        path, report = self.schema2_fixture()
+        report['workload'] = 'TRANSPOSED_128'
+        for row in report['cases']:
+            row['command'].insert(1, '-Djmlx.phase91.workload=TRANSPOSED_128')
+            stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+            stdout.write_text(stdout.read_text() + 'PHASE91_WORKLOAD TRANSPOSED_128\n')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
+        del report['workload']
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'workload identity missing from report')
+        report['workload'] = 'TRANSPOSED_128'
+        row = report['cases'][0]
+        row['command'][1] = '-Djmlx.phase91.workload=MATMUL_128'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'workload differs from executed command')
+        row['command'][1] = '-Djmlx.phase91.workload=TRANSPOSED_128'
+        path.write_text(json.dumps(report))
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        stdout.write_text(stdout.read_text().replace('TRANSPOSED_128', 'MATMUL_128'))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'workload marker missing or differs from report')
+        report['workload'] = 'UNKNOWN'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unknown async workload')
 
     def test_schema2_requires_normalized_hostname(self):
         path, report = self.schema2_fixture()

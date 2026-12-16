@@ -23,6 +23,7 @@ TIMEOUT = 30
 MAXIMUM = 300
 REPETITIONS = 64
 OVERLAP_CASES = ('inputs', 'output', 'parent')
+WORKLOADS = ('MATMUL_128', 'MATMUL_16', 'MATMUL_512', 'TRANSPOSED_128', 'FANOUT_128')
 
 
 def recorded_environment():
@@ -162,7 +163,8 @@ def run_worker(command, directory, environment, deadline, safety):
     return code
 
 
-def run(java, classpath, output):
+def run(java, classpath, output, workload='MATMUL_128'):
+    check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
     inherited_environment = recorded_environment()
@@ -183,7 +185,7 @@ def run(java, classpath, output):
               'inherited_environment': inherited_environment,
               'precision_environments': [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
               'java': {'path': str(java), 'sha256': digest(java)},
-              'repetitions': REPETITIONS, 'reservation_limit': 'soft'}
+              'repetitions': REPETITIONS, 'reservation_limit': 'soft', 'workload': workload}
     safety = {'terminated': True}
     handlers = {s: signal.signal(s, interrupt)
                 for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
@@ -206,6 +208,7 @@ def run(java, classpath, output):
                         directory = output / f'tf32-{precision}-{case}'
                         directory.mkdir()
                         command = [str(java), '--enable-native-access=ALL-UNNAMED',
+                                   '-Djmlx.phase91.workload=' + workload,
                                    '-Djmlx.library.path=' + str(ROOT / 'native/install/lib'),
                                    '-XX:ErrorFile=' + str(directory / 'hs_err_pid%p.log'),
                                    '-cp', classpath_text,
@@ -243,6 +246,10 @@ def run(java, classpath, output):
                             stdout = (directory / 'stdout.txt').read_text() if code == 0 else ''
                             check(code == 0 and marker in stdout,
                                   f'probe failed or completion marker missing: {precision}/{case}')
+                            lines = [line for line in stdout.splitlines()
+                                     if line.startswith('PHASE91_WORKLOAD ')]
+                            check(lines == ['PHASE91_WORKLOAD ' + workload],
+                                  'workload marker missing or differs from requested workload')
                             if case in OVERLAP_CASES:
                                 record['pending_at_close'] = pending_at_close(
                                     stdout, case, REPETITIONS)
@@ -272,9 +279,10 @@ if __name__ == '__main__':
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--classpath', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--workload', choices=WORKLOADS, default='MATMUL_128')
     args = parser.parse_args()
     try:
-        run(args.java, args.classpath.resolve(), args.output.resolve())
+        run(args.java, args.classpath.resolve(), args.output.resolve(), args.workload)
     except LauncherInterrupted as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(128 + exc.signum)

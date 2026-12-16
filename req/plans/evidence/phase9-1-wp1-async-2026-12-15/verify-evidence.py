@@ -116,6 +116,11 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
               'invalid repetitions')
     else:
         check(report['schema'] == 'jmlx-phase91-async-probes-1', 'unknown report schema')
+    if 'workload' in report:
+        check(report['schema'] == 'jmlx-phase91-async-probes-2'
+              and report['workload'] in {'MATMUL_128', 'MATMUL_16', 'MATMUL_512',
+                                         'TRANSPOSED_128', 'FANOUT_128'},
+              'unknown async workload')
     if require_compiled:
         compiled = report['compiled_identity']
         check(sha256(compiled['probe_class_sha256']), 'compiled probe digest missing')
@@ -153,12 +158,22 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(command[command.index('-cp') + 1].split(':')
                   == [entry['path'] for entry in compiled['entries']],
                   'classpath differs from compiled identity')
+        workload_args = [arg for arg in command if arg.startswith('-Djmlx.phase91.workload=')]
+        check(not workload_args or 'workload' in report, 'workload identity missing from report')
+        if 'workload' in report:
+            check([arg for arg in command if arg.startswith('-Djmlx.phase91.workload=')]
+                  == ['-Djmlx.phase91.workload=' + report['workload']],
+                  'workload differs from executed command')
         check(row['status'] == 'passed' and row['exit_code'] == 0, 'case did not pass')
         check(row['memory_after']['free_percentage'] >= 40, 'in-run memory floor')
         stdout = (root / f"tf32-{row['precision']}-{row['case']}" / 'stdout.txt').read_text()
         check(f"TF32={row['precision']}; default device GPU" in stdout, 'GPU/precision marker')
         check(f"PHASE91_ASYNC_OK {row['case']} {report.get('repetitions', 64)}" in stdout,
               'completion marker')
+        if 'workload' in report:
+            check([line for line in stdout.splitlines() if line.startswith('PHASE91_WORKLOAD ')]
+                  == ['PHASE91_WORKLOAD ' + report['workload']],
+                  'workload marker missing or differs from report')
         if report['schema'] == 'jmlx-phase91-async-probes-2' and row['case'] in {
                 'inputs', 'output', 'parent'}:
             pending = row.get('pending_at_close')

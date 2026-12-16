@@ -175,6 +175,49 @@ observation. The two earlier schema-1 runs did not collect it and cannot establi
 how many closes overlapped execution. The repetition count is supplied by the runner
 to the JVM.
 
+## Selectable graph workloads
+
+The runner now accepts `--workload` with one workload per eight-JVM run.
+The default `MATMUL_128` retains the original all-ones 128×128 graph.
+Each new workload uses float32 left rows valued `row % 7 + 1` and right
+columns valued `column % 5 + 1`. The exact matmul result at `(row, column)`
+is `size * (row % 7 + 1) * (column % 5 + 1)`. These small integer products
+are exactly representable in float32 and in the inputs to TF32 multiplication.
+
+| Workload | Size | Graph |
+| --- | --- | --- |
+| `MATMUL_128` | 128×128 | Original all-ones matmul; expected value 128 |
+| `MATMUL_16` | 16×16 | Patterned matmul |
+| `MATMUL_512` | 512×512 | Patterned matmul |
+| `TRANSPOSED_128` | 128×128 | Patterned right operand built transposed, then viewed through transpose |
+| `FANOUT_128` | 128×128 | Patterned matmul feeding both edges of an add; expected result doubled |
+
+The inputs-close case releases every explicit input/view/intermediate handle
+before reading the retained output, including the shared matmul in the fanout
+case. The output-close case retains its inputs until stream synchronization;
+the parent-close case cascades to every graph handle before synchronization.
+Vector and inputs cases check every output element. Output and parent cases
+check synchronization and the separate follow-up request, since the closed
+output cannot be read. Every repetition still checks that original follow-up
+request independently of the selected workload.
+
+For example, after rebuilding from a clean checkout:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --workload TRANSPOSED_128 \
+  --output /absolute/path/to/new-evidence-directory
+```
+
+Each invocation retains the existing soft 300 s reservation, eight sequential
+fresh JVMs, 30 s worker bounds and 64 repetitions per case. There is no automatic
+workload sweep or retry. New reports record the workload; the runner and shared
+verifier bind it to the JVM property and exactly one stdout workload marker per
+case. Historical reports without a workload field retain their original format.
+The property and workloads are probe-only and add no production API.
+
 ## Remaining WP1 work
 
 Further probes must cover varied graph sizes and overlap, proven Cleaner execution, stream

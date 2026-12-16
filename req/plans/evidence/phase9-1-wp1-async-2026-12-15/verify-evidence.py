@@ -81,13 +81,21 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                   f'producer source digest mismatch: {name}')
     check(findings.is_file(), 'findings anchor document missing')
     check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
+    host = report.get('host')
+    check(isinstance(host, list) and len(host) > 1 and host[1] == '<operator-host>',
+          'hostname not normalized')
+    for name in sorted(expected):
+        text = (root / name).read_text()
+        # Decode every JSON file so escaped slashes cannot hide local paths.
+        if name.endswith('.json'):
+            text += '\n' + json.dumps(json.loads(text))
+        check(not re.search(r'/(?:Users|home)/[^/<]', text),
+              f'unnormalized absolute home path: {name}')
+        # The producer's macOS hostname is an mDNS name; do not retain .local hosts
+        # in logs or receipts even though the report now contains a placeholder.
+        check(not re.search(r'\b[A-Za-z0-9][A-Za-z0-9-]*\.local\b', text, re.IGNORECASE),
+              f'unnormalized local hostname: {name}')
     if report['schema'] == 'jmlx-phase91-async-probes-2':
-        host = report.get('host')
-        check(isinstance(host, list) and len(host) > 1 and host[1] == '<operator-host>',
-              'hostname not normalized')
-        # Inspect decoded strings so JSON-escaped slashes cannot hide local paths.
-        check(not re.search(r'/(?:Users|home)/[^/<]', json.dumps(report)),
-              'unnormalized absolute home path')
         check(isinstance(report['inherited_environment'], dict)
               and all(isinstance(k, str) and isinstance(v, str)
                       for k, v in report['inherited_environment'].items()),

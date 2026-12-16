@@ -473,6 +473,44 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.repin_fixture()
                 self.verify_both_modes(1, 'hostname not normalized')
 
+    def test_schema1_requires_normalized_hostname(self):
+        self.standalone_checkout()
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['host'][1] = 'fixture.local'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'hostname not normalized')
+
+    def test_all_indexed_files_reject_home_paths_and_local_hostnames(self):
+        self.schema2_fixture()
+        index = json.loads((self.root / 'index.json').read_text())
+        for name in index['files']:
+            path = self.root / name
+            original = path.read_text()
+            for value, message in (('/Users/fixture/archive', 'unnormalized absolute home path'),
+                                   ('/home/fixture/jmlx', 'unnormalized absolute home path'),
+                                   ('fixture.local', 'unnormalized local hostname')):
+                for escaped in ((False, True) if name.endswith('.json') else (False,)):
+                    with self.subTest(name=name, value=value, escaped=escaped):
+                        if name.endswith('.json'):
+                            data = json.loads(original)
+                            if name == 'budget-receipt.json':
+                                data['entry']['output'] = value
+                            else:
+                                data['redaction_fixture'] = value
+                            text = json.dumps(data)
+                            if escaped:
+                                text = text.replace('/', r'\/')
+                        else:
+                            text = original + '\ncwd ' + value + '\n'
+                        path.write_text(text)
+                        self.repin_fixture()
+                        self.verify_both_modes(1, f'{message}: {name}')
+            path.write_text(original)
+            self.repin_fixture()
+        self.verify_both_modes(0)
+
     def test_schema2_rejects_absolute_home_paths(self):
         path, report = self.schema2_fixture()
         for value in ('/Users/fixture/jmlx', '/home/fixture/jmlx'):

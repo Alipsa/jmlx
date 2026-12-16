@@ -293,7 +293,9 @@ observation at print time; a failed assertion throws before any success marker.
 The runner and independent verifier require all 64 records to agree. Pending
 markers are accepted only in inputs/output/parent cases; a stray marker in a
 vector or Cleaner case stops the runner after that JVM and finalizes an
-incomplete report.
+incomplete report. The runner-side stray-marker stop was added after producer
+`efa7cdad`; the recorded bundles were checked for stray markers by the verifier
+only.
 
 Source inspection accompanies execution: `MLXScope` registers
 `holder::closeAll` with the JVM Cleaner; the static holder captures no scope,

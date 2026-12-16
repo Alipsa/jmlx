@@ -18,8 +18,8 @@ second Cleaner registration. `scope_collected: true` records the successful
 weak-reference-clearing assertion before the marker is printed; it is not an
 independent observation at print time. Cleanup elapsed time and GC/sleep poll
 counts were not recorded. Those measurements require a follow-up producer/run.
-The 4 MB witness is separate from the enqueued
-graph and remains owned by the abandoned scope's handle.
+The 4 MB witness is separate from the enqueued graph and remains owned by the
+abandoned scope's handle.
 
 Pending-before-drop observations do not establish that the Cleaner freed
 anything before GPU completion. These are finite observations of one root

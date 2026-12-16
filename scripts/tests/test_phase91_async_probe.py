@@ -1076,7 +1076,9 @@ class EvidenceVerifierTest(unittest.TestCase):
 
     def test_executed_cleaner_and_control_evidence_passes_in_both_modes(self):
         for name in ('phase9-1-wp1-async-cleaner-2026-12-16',
-                     'phase9-1-wp1-async-cleaner-control-2026-12-16'):
+                     'phase9-1-wp1-async-cleaner-control-2026-12-16',
+                     'phase9-1-wp1-async-cleaner-timing-2026-12-16',
+                     'phase9-1-wp1-async-cleaner-timing-control-2026-12-16'):
             with self.subTest(bundle=name):
                 target = self.root.parent / name
                 shutil.copytree(ROOT / 'req/plans/evidence' / name, target)

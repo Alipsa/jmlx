@@ -25,8 +25,8 @@ before synchronization and the follow-up matmul. Each completed GC/10 ms sleep/
 memory-read cycle counts as one poll; zero polls is valid if the first check
 already succeeds. This measures detection delay, including GC and sleep, and
 cannot locate the Cleaner action within that interval or relative to GPU
-completion. A cleared weak reference alone is insufficient;
-see the linked findings for the witness allocation and timing limitations.
+completion. A cleared weak reference alone is insufficient; see the linked
+findings for the witness allocation and timing limitations.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

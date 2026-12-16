@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "bcbfa018ecd008cf8c729fd7681a5ed6e8c7f6785f0b8452394d75f16e7fd070",
+  "history_head": "8c26c3d2a2d271c96fd0f294c26cd2e53e3c08a4eb5d2fc27ac13757d4621f4a",
+  "entry": {
+    "id": "5501ccbbda1d4829a8ec6756f4001a17",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-cleaner",
+    "started_unix": 1797460883.926774,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 2.9909045829990646,
+    "finished_unix": 1797460886.917656
+  },
+  "open_reservations": 0
+}

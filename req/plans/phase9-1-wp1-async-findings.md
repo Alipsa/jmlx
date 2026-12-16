@@ -334,10 +334,10 @@ lifetimes. Those limitations remain part of WP1 qualification.
 This producer records neither elapsed time from dropping references to
 reclamation nor GC/sleep poll counts. The loop requests GC and sleeps 10 ms
 before re-reading memory, so the existing records cannot establish cleanup
-latency or its relation to GPU duration. A follow-up producer/run should add
-monotonic elapsed nanoseconds and poll counts to each Cleaner record/marker,
-with matching runner/verifier checks. Preserve the current records and do not
-infer timing values from the sleep interval or retrofit them into this evidence.
+latency or its relation to GPU duration. The timing follow-up below adds
+monotonic elapsed nanoseconds and poll counts using a new producer/run, with
+matching runner/verifier checks. The original records remain unchanged; timing
+values must not be inferred from the sleep interval or retrofitted into them.
 
 ## Cleaner execution — 2026-12-16
 
@@ -371,7 +371,7 @@ No production async API is qualified by this slice.
 
 ## Cleaner detection timing procedure
 
-The next producer extends the Cleaner marker and per-repetition records with
+The timing producer extends the Cleaner marker and per-repetition records with
 `elapsed_nanos` and `polls`, under schema 5. Existing schema-4 records remain
 unchanged. A `System.nanoTime()` interval starts immediately after the helper
 returns without strong scope/array references and ends after the polling loop,
@@ -388,6 +388,31 @@ can occur before the first read or between polls. These values do not measure
 Cleaner action duration, exact time from last strong reference to reclamation,
 or whether cleanup preceded GPU completion. The finite graph and lifetime
 limitations above continue to apply.
+
+## Cleaner timing execution — 2026-12-16
+
+Clean producer `ff00f9312385c417dc370fc1dfcb5f462f497216` passed the two-JVM
+Cleaner suite and eight-JVM ownership control under schema 5. Both precision
+modes passed 64/64 collection assertions and native-memory-drop guards, with
+all baseline/after-cleanup readings at zero. Every Cleaner repetition required
+one poll and every pre-drop availability check was pending.
+
+| TF32 | Detection minimum (ms) | Median (ms) | Maximum (ms) | Polls |
+| --- | --- | --- | --- | --- |
+| 1 | 12.523916 | 16.555479 | 19.472500 | 1 each |
+| 0 | 14.909334 | 18.2649795 | 21.373875 | 1 each |
+
+This records millisecond-scale detection intervals for this GC/sleep-driven
+probe; it does not measure GPU duration, exact reclamation latency or cleanup
+while work was pending. The 10 ms sleep is included in every observed interval.
+The ownership control passed all 512 repetitions, with 64/64 pending-at-close
+for inputs/output/parent in both modes. All 12 host memory readings were 96%.
+Cleaner and control charged 2.9909045829990646 s and 2.206231250005658 s,
+respectively (5.197135833004722 s total), with zero open reservations at
+post-run inspection. Historical reports and their anchors remain unchanged.
+
+- [Cleaner timing observations](evidence/phase9-1-wp1-async-cleaner-timing-2026-12-16/README.md).
+- [Schema-5 ownership control](evidence/phase9-1-wp1-async-cleaner-timing-control-2026-12-16/README.md).
 
 ## Remaining WP1 work
 
@@ -446,3 +471,7 @@ checkout.
 The Cleaner/control bundles likewise pin feature-branch producer
 `efa7cdad12d761a625a4630dff38d1c2cecdea60`; preserve it through a merge commit
 for the same producer-source verification requirement.
+
+phase9-1-wp1-async-cleaner-timing-2026-12-16/index.json SHA-256: `4089490446e332cf62e5cf1c35d9c0fdf02f7db8e97566b22545445e961bd06c`
+
+phase9-1-wp1-async-cleaner-timing-control-2026-12-16/index.json SHA-256: `8479dca7273e4ab09e08655e683afe91ffcd970cd622eaac4e8d5f09f4ac3ee9`

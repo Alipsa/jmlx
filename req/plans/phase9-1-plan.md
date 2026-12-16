@@ -502,6 +502,15 @@ reservation remained open. The [Cleaner record and limits](phase9-1-wp1-async-fi
 retain the per-repetition evidence. General Cleaner thread safety, other graph
 and cascade lifetimes, stream/failure, compile and pipeline gates remain open.
 
+The Cleaner timing follow-up from clean producer `ff00f931` passed two fresh
+Cleaner JVMs and an eight-JVM ownership control under schema 5. All 128 Cleaner
+observations required one poll, with detection intervals of 12.52–21.37 ms
+including the 10 ms sleep. This measures detection delay, not Cleaner action
+duration or cleanup before GPU completion. All 12 memory readings were 96%;
+the two suites charged 5.197135833004722 s with no open reservations. The
+[timing findings and limits](phase9-1-wp1-async-findings.md#cleaner-timing-execution--2026-12-16)
+preserve the records. The remaining WP1 qualification gates stay open.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

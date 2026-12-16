@@ -423,6 +423,7 @@ class EvidenceVerifierTest(unittest.TestCase):
                       java={'path': '/fixture/java', 'sha256': '0' * 64},
                       repetitions=64, reservation_limit='soft')
         for row in report['cases']:
+            row['command'][0] = report['java']['path']
             if row['case'] in ('inputs', 'output', 'parent'):
                 row['pending_at_close'] = {'pending': 3, 'total': 64}
                 stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
@@ -462,6 +463,118 @@ class EvidenceVerifierTest(unittest.TestCase):
         path.write_text(json.dumps(report))
         self.repin_fixture()
         self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
+
+    def test_schema2_requires_normalized_hostname(self):
+        path, report = self.schema2_fixture()
+        for host in (['Darwin', 'fixture.local', 'arm64'], [], None):
+            with self.subTest(host=host):
+                report['host'] = host
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'hostname not normalized')
+
+    def test_schema1_requires_normalized_hostname(self):
+        self.standalone_checkout()
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['host'][1] = 'fixture.local'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'hostname not normalized')
+
+    def test_all_indexed_files_reject_home_paths_and_local_hostnames(self):
+        self.schema2_fixture()
+        index = json.loads((self.root / 'index.json').read_text())
+        for name in index['files']:
+            path = self.root / name
+            original = path.read_text()
+            for value, message in (('/Users/fixture/archive', 'unnormalized absolute home path'),
+                                   ('/users/fixture/archive', 'unnormalized absolute home path'),
+                                   ('/home/fixture/jmlx', 'unnormalized absolute home path'),
+                                   ('/HOME/fixture/jmlx', 'unnormalized absolute home path'),
+                                   ('fixture.local', 'unnormalized local hostname')):
+                for escaped in ((False, True) if name.endswith('.json') else (False,)):
+                    with self.subTest(name=name, value=value, escaped=escaped):
+                        if name.endswith('.json'):
+                            data = json.loads(original)
+                            if name == 'budget-receipt.json':
+                                data['entry']['output'] = value
+                            else:
+                                data['redaction_fixture'] = value
+                            text = json.dumps(data)
+                            if escaped:
+                                text = text.replace('/', r'\/')
+                        else:
+                            text = original + '\ncwd ' + value + '\n'
+                        path.write_text(text)
+                        self.repin_fixture()
+                        self.verify_both_modes(1, f'{message}: {name}')
+            path.write_text(original)
+            self.repin_fixture()
+        self.verify_both_modes(0)
+
+    def test_schema2_rejects_absolute_home_paths(self):
+        path, report = self.schema2_fixture()
+        for value in ('/Users/fixture/jmlx', '/home/fixture/jmlx'):
+            for escaped in (False, True):
+                with self.subTest(value=value, escaped=escaped):
+                    report['inherited_environment'] = {'HF_HOME': value}
+                    text = json.dumps(report)
+                    path.write_text(text.replace('/', r'\/') if escaped else text)
+                    self.repin_fixture()
+                    self.verify_both_modes(1, 'unnormalized absolute home path')
+
+    def test_schema2_accepts_normalized_home_paths(self):
+        path, report = self.schema2_fixture()
+        report['inherited_environment'] = {'HF_HOME': '<operator-home>/.cache/huggingface'}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
+
+    def test_schema2_rejects_java_command_mismatch(self):
+        path, report = self.schema2_fixture()
+        report['cases'][0]['command'][0] = '/other/java'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'java path differs from executed command')
+
+    def test_schema2_rejects_vector_pending_observations(self):
+        path, report = self.schema2_fixture()
+        row = next(r for r in report['cases'] if r['case'] == 'vector')
+        row['pending_at_close'] = {'pending': 0, 'total': 64}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected vector pending-at-close observation')
+        del row['pending_at_close']
+        path.write_text(json.dumps(report))
+        stdout = self.root / f"tf32-{row['precision']}-vector/stdout.txt"
+        stdout.write_text(stdout.read_text() + 'PHASE91_PENDING_AT_CLOSE vector 0/64\n')
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected vector pending-at-close marker')
+
+    def test_compiled_identity_must_match_executed_classpath(self):
+        rerun = self.root.parent / 'phase9-1-wp1-async-rerun1-2026-12-15'
+        shutil.copytree(ROOT / 'req/plans/evidence' / rerun.name, rerun)
+        self.root = rerun
+        self.standalone_checkout()
+        shared = 'phase9-1-wp1-async-2026-12-15'
+        shutil.copytree(ROOT / 'req/plans/evidence' / shared, self.root.parent / shared)
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        command = report['cases'][0]['command']
+        original = list(command)
+        for classpath in ('/other/classes', None):
+            with self.subTest(classpath=classpath):
+                command[:] = original
+                if classpath is None:
+                    del command[command.index('-cp'):command.index('-cp') + 2]
+                    message = 'executed command classpath missing or invalid'
+                else:
+                    command[command.index('-cp') + 1] = classpath
+                    message = 'classpath differs from compiled identity'
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, message)
 
     def test_schema2_requires_overlap_marker(self):
         self.schema2_fixture()
@@ -562,6 +675,14 @@ class EvidenceVerifierTest(unittest.TestCase):
         index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'evidence index differs from findings anchor')
+
+    def test_executed_schema2_overlap_evidence_passes_in_both_modes(self):
+        overlap = self.root.parent / 'phase9-1-wp1-async-overlap-2026-12-16'
+        shutil.copytree(ROOT / 'req/plans/evidence' / overlap.name, overlap)
+        self.root = overlap
+        # The copied verifier finds neither the findings nor Git in its parents.
+        # Keep cwd=ROOT so its fallback resolves both against the real checkout.
+        self.verify_both_modes(0)
 
 
 if __name__ == '__main__':

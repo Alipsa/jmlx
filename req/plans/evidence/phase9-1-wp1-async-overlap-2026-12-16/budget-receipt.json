@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "3c8e0006e25bcb0b4344625f2541467f4713c074ca8dbc5081f593a94e7a2a6c",
+  "history_head": "95cea8efe3e71ddca245469c459a17b35af9115d9a5c502f3fef16869475f2ad",
+  "entry": {
+    "id": "3238be6418c84b6c957f4c3dfdaa4c3e",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-overlap-2026-12-16",
+    "started_unix": 1797424017.997966,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 2.342147125000338,
+    "finished_unix": 1797424020.3400981
+  },
+  "open_reservations": 0
+}

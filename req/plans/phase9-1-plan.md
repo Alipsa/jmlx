@@ -474,6 +474,13 @@ tracks the first isolated probe slice. It does not complete WP1 or qualify the
 proposed production API; compilation and the remaining lifetime/failure gates
 still require their own evidence and review.
 
+The 2026-12-16 schema-2 run from merged producer `753b25e` passed all eight
+fresh GPU JVMs and recorded 64/64 pending-at-close observations for each of
+inputs/output/parent in both TF32 modes. Completion may race the subsequent
+close. This adds measured overlap and executable/environment identities;
+varied graphs, proven Cleaner execution, stream affinity, failure recovery,
+compilation and pipeline qualification remain pending.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

@@ -369,6 +369,26 @@ finite graph, not cleanup while GPU work is pending or general thread safety.
 The timing and lifetime limitations in the procedure above remain in force.
 No production async API is qualified by this slice.
 
+## Cleaner detection timing procedure
+
+The next producer extends the Cleaner marker and per-repetition records with
+`elapsed_nanos` and `polls`, under schema 5. Existing schema-4 records remain
+unchanged. A `System.nanoTime()` interval starts immediately after the helper
+returns without strong scope/array references and ends after the polling loop,
+before owner-thread synchronization and the independent follow-up matmul.
+Each completed `System.gc()`, 10 ms sleep and memory read counts as one poll.
+Zero polls is valid if collection and the memory drop already pass at the
+first check. Runner and verifier require positive integer elapsed nanoseconds,
+nonnegative integer polls, at least 10 ms per completed poll, and exact stdout
+agreement; malformed records stop the runner before the next worker.
+
+This is detection delay after helper return, including checks, GC and sleeps.
+The scope can become unreachable before the helper returns, and reclamation
+can occur before the first read or between polls. These values do not measure
+Cleaner action duration, exact time from last strong reference to reclamation,
+or whether cleanup preceded GPU completion. The finite graph and lifetime
+limitations above continue to apply.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,

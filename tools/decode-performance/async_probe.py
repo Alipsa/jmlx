@@ -59,16 +59,19 @@ def cleaner_observations(stdout, repetitions):
     check(len(lines) == repetitions, 'missing or duplicated Cleaner observations')
     observations = []
     for i, line in enumerate(lines):
-        match = re.fullmatch(r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+)', line)
+        match = re.fullmatch(r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+) (\d+) (\d+)', line)
         check(match is not None, 'invalid Cleaner observation marker')
-        iteration, pending, collected, baseline, before, after = map(int, match.groups())
+        iteration, pending, collected, baseline, before, after, elapsed, polls = map(int, match.groups())
         check(iteration == i and collected == 1
               and before - baseline >= CLEANER_WITNESS_BYTES
               and after <= baseline + CLEANER_SLACK_BYTES,
               'Cleaner collection or native memory reclamation not observed')
+        check(elapsed > 0 and elapsed >= polls * 10_000_000,
+              'invalid Cleaner detection timing')
         observations.append({'iteration': iteration, 'pending_before_drop': bool(pending),
                              'scope_collected': True, 'baseline_bytes': baseline,
-                             'before_drop_bytes': before, 'after_cleaner_bytes': after})
+                             'before_drop_bytes': before, 'after_cleaner_bytes': after,
+                             'elapsed_nanos': elapsed, 'polls': polls})
     return observations
 
 
@@ -204,7 +207,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-4', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-5', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),

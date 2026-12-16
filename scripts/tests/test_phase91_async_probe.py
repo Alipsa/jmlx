@@ -24,8 +24,9 @@ SECRET_VALUES = (
     ('JDK_JAVA_OPTIONS', '-Dfixture.SeCrEt =hidden'),
     ('_JAVA_OPTIONS', '-Dfixture.token=hidden'),
     ('JAVA_OPTS', '-Dfixture.key=hidden'),
-    ('HF_AUTH', 'hf_abc'),
-    ('HF_AUTH', 'HF_abc'),
+    ('HF_AUTH', 'hf_' + 'a' * 20),
+    ('HF_AUTH', 'HF_' + 'A' * 20),
+    ('HF_AUTH', 'Bearer hf_' + 'aB7' * 10),
 )
 
 
@@ -85,7 +86,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                          {(r['precision'], r['case']) for r in report['cases']})
 
     def test_report_records_inherited_environment_precision_and_java_bytes(self):
-        inherited = {'JAVA_TOOL_OPTIONS': '-Dfixture=true', 'MTL_FIXTURE': '1',
+        inherited = {'HF_HOME': '/data/hf_cache',
+                     'JAVA_TOOL_OPTIONS': '-Dfixture=true', 'MTL_FIXTURE': '1',
                      'DYLD_LIBRARY_PATH': '/fixture', 'MLX_ENABLE_TF32': 'inherited'}
         with patch.dict(os.environ, inherited), \
                 patch.object(async_probe, 'run_worker', side_effect=self.completed):
@@ -483,6 +485,13 @@ class EvidenceVerifierTest(unittest.TestCase):
                 path.write_text(json.dumps(report))
                 self.repin_fixture()
                 self.verify_both_modes(1, 'secret-bearing inherited environment value')
+
+    def test_schema2_accepts_hf_cache_path(self):
+        path, report = self.schema2_fixture()
+        report['inherited_environment'] = {'HF_HOME': '/data/hf_cache'}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
 
     def test_malformed_index_reports_failure_without_traceback(self):
         for value in ({}, {'schema': 'jmlx-phase91-async-evidence-1', 'files': None}):

@@ -91,7 +91,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
                       for key in report['inherited_environment']),
               'secret-bearing inherited environment key')
-        check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|hf_', value, re.IGNORECASE)
+        check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|\bhf_[A-Za-z0-9]{20,}',
+                                value, re.IGNORECASE)
                       for value in report['inherited_environment'].values()),
               'secret-bearing inherited environment value')
         check(report['precision_environments'] == [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],

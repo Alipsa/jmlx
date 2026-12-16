@@ -31,7 +31,8 @@ def recorded_environment():
     check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
                   for key in environment),
           'secret-bearing inherited environment key; unset it before running')
-    check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|hf_', value, re.IGNORECASE)
+    check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|\bhf_[A-Za-z0-9]{20,}',
+                            value, re.IGNORECASE)
                   for value in environment.values()),
           'secret-bearing inherited environment value; unset it before running')
     return environment

@@ -122,8 +122,10 @@ New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
 precision overrides and Java executable digest. Before recording, the runner
 rejects filtered variable names containing `TOKEN`, `SECRET`, `PASSWORD` or `KEY`
 (case-insensitive). It also rejects values containing `password=`, `secret=`,
-`token=` or `key=` (allowing whitespace before `=`), or the `hf_` credential
-prefix, case-insensitively. Diagnostics include no environment values, and the
+`token=` or `key=` (allowing whitespace before `=`), or a word-boundary `hf_`
+prefix followed by at least 20 alphanumeric characters, case-insensitively.
+Ordinary paths such as `/data/hf_cache` are accepted.
+Diagnostics include no environment values, and the
 verifier applies the same checks. This screening detects these recognizable
 patterns, not every possible credential format. The historical schema-1 reports
 lack those identities; neither their environments nor their JVM bytes are

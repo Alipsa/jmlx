@@ -111,6 +111,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
                     async_probe.run(Path(sys.executable).resolve(), self.classpath, output, workload)
                 report = json.loads((output / 'report.json').read_text())
+                self.assertEqual('jmlx-phase91-async-probes-3', report['schema'])
                 self.assertEqual(workload, report['workload'])
                 self.assertEqual(8, worker.call_count)
                 for row in report['cases']:
@@ -498,8 +499,9 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
 
-    def test_workload_identity_is_bound_to_commands_and_stdout(self):
+    def workload_fixture(self, schema='jmlx-phase91-async-probes-3'):
         path, report = self.schema2_fixture()
+        report['schema'] = schema
         report['workload'] = 'TRANSPOSED_128'
         for row in report['cases']:
             row['command'].insert(1, '-Djmlx.phase91.workload=TRANSPOSED_128')
@@ -507,6 +509,10 @@ class EvidenceVerifierTest(unittest.TestCase):
             stdout.write_text(stdout.read_text() + 'PHASE91_WORKLOAD TRANSPOSED_128\n')
         path.write_text(json.dumps(report))
         self.repin_fixture()
+        return path, report
+
+    def test_workload_identity_is_bound_to_commands_and_stdout(self):
+        path, report = self.workload_fixture(schema='jmlx-phase91-async-probes-2')
         self.verify_both_modes(0)
         del report['workload']
         path.write_text(json.dumps(report))
@@ -528,6 +534,64 @@ class EvidenceVerifierTest(unittest.TestCase):
         path.write_text(json.dumps(report))
         self.repin_fixture()
         self.verify_both_modes(1, 'unknown async workload')
+
+    def test_schema3_requires_workload_even_without_command_properties(self):
+        path, report = self.schema2_fixture()
+        report['schema'] = 'jmlx-phase91-async-probes-3'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'workload identity missing from report')
+
+    def test_schema3_requires_workload_property(self):
+        path, report = self.workload_fixture()
+        self.verify_both_modes(0)
+        for row in report['cases']:
+            row['command'] = [arg for arg in row['command']
+                              if not arg.startswith('-Djmlx.phase91.workload=')]
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'workload differs from executed command')
+
+    def test_schema3_preserves_java_and_overlap_guards(self):
+        path, original = self.workload_fixture()
+        self.verify_both_modes(0)
+        for guard in ('java', 'overlap'):
+            with self.subTest(guard=guard):
+                report = json.loads(json.dumps(original))
+                if guard == 'java':
+                    report['cases'][0]['command'][0] = '/other/java'
+                    message = 'java path differs from executed command'
+                else:
+                    row = next(r for r in report['cases'] if r['case'] == 'inputs')
+                    del row['pending_at_close']
+                    message = 'missing or invalid pending-at-close counts'
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, message)
+
+    def test_matrix_size_marker_must_match_each_workload(self):
+        path, report = self.workload_fixture()
+        stdouts = {self.root / f"tf32-{r['precision']}-{r['case']}/stdout.txt"
+                   for r in report['cases']}
+        originals = {p: p.read_text() for p in stdouts}
+        for workload in async_probe.WORKLOADS:
+            with self.subTest(workload=workload):
+                size = {'MATMUL_16': 16, 'MATMUL_512': 512}.get(workload, 128)
+                report['workload'] = workload
+                for row in report['cases']:
+                    row['command'][1] = '-Djmlx.phase91.workload=' + workload
+                path.write_text(json.dumps(report))
+                for stdout, text in originals.items():
+                    stdout.write_text(text.replace('TRANSPOSED_128', workload)
+                                      .replace('matrix size 128', f'matrix size {size}'))
+                self.repin_fixture()
+                self.verify_both_modes(0)
+                stdout = self.root / 'tf32-1-inputs/stdout.txt'
+                text = stdout.read_text()
+                for wrong in (f'matrix size {size * 10}', 'size omitted'):
+                    stdout.write_text(text.replace(f'matrix size {size}', wrong))
+                    self.repin_fixture()
+                    self.verify_both_modes(1, 'matrix size marker')
 
     def test_schema2_requires_normalized_hostname(self):
         path, report = self.schema2_fixture()

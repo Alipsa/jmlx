@@ -6,7 +6,12 @@ They use fresh bounded JVMs and charge `shared_other`; they do not run as part
 of builds or qualify production async/compile APIs. Select one graph per run with
 `--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
 `TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
-worker bounds; the report, JVM command and stdout must identify the same workload.
+worker bounds; the report, JVM command and stdout must identify the same workload
+and the stdout matrix size must agree. New reports use schema 3, which requires
+an explicit workload even if the command omits its workload property. Existing
+schema-1/2 evidence remains supported. `FANOUT_128` is the historical identifier
+for `add(C, C)`, two edges into one Add node; it does not exercise separate
+consumer nodes.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

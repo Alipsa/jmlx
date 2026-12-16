@@ -12,6 +12,10 @@ See the [workload definitions and limitations](../../phase9-1-wp1-async-findings
 | parent | 64/64 | 64/64 |
 | vector | Not observed | Not observed |
 
+`FANOUT_128` is the retained workload identifier for `add(C, C)`: the matmul
+feeds both edges of one Add node. No separate consumer nodes or differing
+consumer lifetimes are exercised by this run.
+
 Availability is observed immediately before close. Completion may race the
 close; these counts do not prove release-before-completion in every repetition.
 Vector/inputs cases check every output element; output/parent cases synchronize

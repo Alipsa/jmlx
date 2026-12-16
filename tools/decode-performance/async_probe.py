@@ -176,7 +176,7 @@ def run(java, classpath, output, workload='MATMUL_128'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-2', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-3', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),

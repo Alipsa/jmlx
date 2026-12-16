@@ -22,13 +22,13 @@ public final class Phase91AsyncProbe {
     final int size;
     final boolean patterned;
     final boolean transposed;
-    final boolean fanout;
+    final boolean duplicatedOperand;
 
-    Workload(int size, boolean patterned, boolean transposed, boolean fanout) {
+    Workload(int size, boolean patterned, boolean transposed, boolean duplicatedOperand) {
       this.size = size;
       this.patterned = patterned;
       this.transposed = transposed;
-      this.fanout = fanout;
+      this.duplicatedOperand = duplicatedOperand;
     }
   }
 
@@ -100,8 +100,9 @@ public final class Phase91AsyncProbe {
         inputs.add(right);
       }
       MLXArray output = MLXOps.matmul(left, right);
-      if (workload.fanout) {
-        // Both add edges share the same matmul; close that intermediate as well.
+      if (workload.duplicatedOperand) {
+        // Duplicate edges into one Add node, not distinct consumer nodes.
+        // Close the matmul intermediate as well as the original inputs.
         inputs.add(output);
         output = MLXOps.add(output, output);
       }
@@ -185,7 +186,7 @@ public final class Phase91AsyncProbe {
     for (int i = 0; i < values.length; i++) {
       // Small integral factors make every result exact in both TF32 modes.
       float expected = workload.patterned ? size * (i / size % 7 + 1) * (i % size % 5 + 1) : size;
-      if (workload.fanout) {
+      if (workload.duplicatedOperand) {
         expected *= 2;
       }
       if (values[i] != expected) {

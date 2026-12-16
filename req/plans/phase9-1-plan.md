@@ -483,7 +483,7 @@ compilation and pipeline qualification remain pending.
 
 The subsequent varied-graph slice from clean feature-branch producer `d48fb6a`
 passed 40 fresh JVMs: the original workload, patterned 16×16 and 512×512
-matmuls, a transposed-input graph and a shared-subgraph fanout, in both modes.
+matmuls, a transposed-input graph and a duplicated-operand add edge, in both modes.
 It records 1,918/1,920 pre-close observations pending (the other two already
 complete), 95% memory readings, 13.041699666002387 s charged to `shared_other`
 and zero open reservations. The five digest-pinned bundles and their limits

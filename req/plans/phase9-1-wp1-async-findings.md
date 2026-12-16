@@ -140,8 +140,8 @@ Deadline checks run before each case and again after identity observations and
 immediately before process creation. Hashing, host observations, process cleanup
 and finalization can exceed the reservation; the ledger charges actual elapsed
 time even above 300 s. This is a soft reservation, not a hard wall-clock limit.
-New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
-precision overrides and Java executable digest. Before recording, the runner
+Schema-2 and schema-3 reports record the filtered inherited JVM/MLX/dyld
+environment, precision overrides and Java executable digest. Before recording, the runner
 rejects filtered variable names containing `TOKEN`, `SECRET`, `PASSWORD` or `KEY`
 (case-insensitive). It also rejects values containing `password=`, `secret=`,
 `token=` or `key=` (allowing whitespace before `=`), or a word-boundary `hf_`
@@ -168,8 +168,8 @@ New inputs/output/parent probes observe `!isAvailable(output)` immediately befor
 closing the respective handles, using `_mlx_array_is_available`. This mlx-c
 function is explicitly internal ("use at your own risk") and used only by the
 test probe. Each case prints a pending/total count, which the runner records as
-`pending_at_close`; schema-2 verification requires valid counts that agree with
-stdout and the requested repetitions. This is a point-in-time observation;
+`pending_at_close`; schema-2 and schema-3 verification require valid counts
+that agree with stdout and the requested repetitions. This is a point-in-time observation;
 completion may race the subsequent close. The vector case does not report this
 observation. The two earlier schema-1 runs did not collect it and cannot establish
 how many closes overlapped execution. The repetition count is supplied by the runner
@@ -192,9 +192,14 @@ are exactly representable in float32 and in the inputs to TF32 multiplication.
 | `TRANSPOSED_128` | 128×128 | Patterned right operand built transposed, then viewed through transpose |
 | `FANOUT_128` | 128×128 | Patterned matmul feeding both edges of an add; expected result doubled |
 
+`FANOUT_128` retains its executed workload identifier. It computes `add(C, C)`:
+two edges from one matmul into a single Add consumer, not separate consumer
+nodes. It does not test an intermediate outliving one consumer while another
+still needs it; that lifetime pattern remains unqualified.
+
 The inputs-close case releases every explicit input/view/intermediate handle
-before reading the retained output, including the shared matmul in the fanout
-case. The output-close case retains its inputs until stream synchronization;
+before reading the retained output, including the matmul in the
+duplicated-operand case. The output-close case retains its inputs until stream synchronization;
 the parent-close case cascades to every graph handle before synchronization.
 Vector and inputs cases check every output element. Output and parent cases
 check synchronization and the separate follow-up request, since the closed
@@ -213,9 +218,11 @@ python3 -I tools/decode-performance/async_probe.py \
 
 Each invocation retains the existing soft 300 s reservation, eight sequential
 fresh JVMs, 30 s worker bounds and 64 repetitions per case. There is no automatic
-workload sweep or retry. New reports record the workload; the runner and shared
-verifier bind it to the JVM property and exactly one stdout workload marker per
-case. Historical reports without a workload field retain their original format.
+workload sweep or retry. New reports use schema 3 and require a workload
+identity; the runner and shared verifier bind it to the JVM property and
+exactly one stdout workload marker per case. Historical schema-1/2 reports retain their original format, including the
+schema-2 varied-graph runs recorded below. Schema 3 rejects a missing workload
+even when every command also omits its workload property.
 The property and workloads are probe-only and add no production API.
 
 ## Varied graph execution — 2026-12-16
@@ -244,8 +251,9 @@ derived receipt; its index is anchored below.
 - [FANOUT_128](evidence/phase9-1-wp1-async-varied-fanout-128-2026-12-16/README.md): 2.4195060830024886 s.
 
 These are finite ownership observations for three matrix sizes, a transposed
-operand and a shared-subgraph fanout. They do not prove arbitrary graph/resource
-lifetime safety, Cleaner execution, stream affinity, delayed failure recovery,
+operand and duplicated edges into one Add consumer. They do not prove
+arbitrary graph/resource lifetime safety, Cleaner execution, stream affinity,
+delayed failure recovery,
 compile behavior or pipeline safety, and do not qualify the production API.
 
 ## Remaining WP1 work
@@ -290,3 +298,10 @@ recorded producer commit; missing producer history fails with a fetch-history
 message. Without Git metadata, successful verification explicitly reports that
 the producer-source comparison was skipped. Missing findings anchors fail with
 an explicit diagnostic. Native digests still identify recorded bytes only.
+
+The varied-graph bundles pin feature-branch producer
+`d48fb6a2d8cb488969e5df5676c8784464ff5f5b`.
+Merge their PR with a merge commit so the producer remains reachable from
+`main` after branch deletion. Squash/rebase merging would discard that ancestry
+and can make the verifier's `git show` producer-source checks fail in a fresh
+checkout.

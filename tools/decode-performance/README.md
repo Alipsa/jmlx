@@ -328,6 +328,12 @@ cleanup; normalize only publication copies with original/representation digests 
 Replace home and checkout paths with `<operator-home>` and `<checkout>`, and the
 hostname (`host[1]`) with `<operator-host>`. Keep the original report digest in
 `index.json` as `producer_sha256` and refresh the committed digest and findings anchor.
+The async evidence verifier scans every bundle file for home paths under the
+`Users` and `home` root directories and for `.local` hostnames, without regard
+to case and including decoded JSON strings. The hostname scan is a heuristic
+limited to `.local` names: the normalized report no longer identifies the
+original host. Review publication copies manually for bare
+hostnames and other identifying paths before committing them.
 
 ## Offline baseline metric verification
 

@@ -489,7 +489,9 @@ class EvidenceVerifierTest(unittest.TestCase):
             path = self.root / name
             original = path.read_text()
             for value, message in (('/Users/fixture/archive', 'unnormalized absolute home path'),
+                                   ('/users/fixture/archive', 'unnormalized absolute home path'),
                                    ('/home/fixture/jmlx', 'unnormalized absolute home path'),
+                                   ('/HOME/fixture/jmlx', 'unnormalized absolute home path'),
                                    ('fixture.local', 'unnormalized local hostname')):
                 for escaped in ((False, True) if name.endswith('.json') else (False,)):
                     with self.subTest(name=name, value=value, escaped=escaped):

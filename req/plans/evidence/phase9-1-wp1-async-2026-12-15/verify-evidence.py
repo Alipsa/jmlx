@@ -89,10 +89,10 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         # Decode every JSON file so escaped slashes cannot hide local paths.
         if name.endswith('.json'):
             text += '\n' + json.dumps(json.loads(text))
-        check(not re.search(r'/(?:Users|home)/[^/<]', text),
+        check(not re.search(r'/(?:Users|home)/[^/<]', text, re.IGNORECASE),
               f'unnormalized absolute home path: {name}')
-        # The producer's macOS hostname is an mDNS name; do not retain .local hosts
-        # in logs or receipts even though the report now contains a placeholder.
+        # This heuristic detects only .local hostnames. The normalized report no
+        # longer identifies the original host, so bare hostnames need manual review.
         check(not re.search(r'\b[A-Za-z0-9][A-Za-z0-9-]*\.local\b', text, re.IGNORECASE),
               f'unnormalized local hostname: {name}')
     if report['schema'] == 'jmlx-phase91-async-probes-2':

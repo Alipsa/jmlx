@@ -218,11 +218,42 @@ verifier bind it to the JVM property and exactly one stdout workload marker per
 case. Historical reports without a workload field retain their original format.
 The property and workloads are probe-only and add no production API.
 
+## Varied graph execution — 2026-12-16
+
+The five selectable workloads each passed all eight fresh GPU JVMs from clean
+feature-branch producer `d48fb6a2d8cb488969e5df5676c8784464ff5f5b`, rebuilt
+with `:jmlx-core:writePhase91ProbeClasspath`: 40 JVMs and 2,560 repetitions.
+Of 1,920 pre-close availability observations, 1,918 were pending. In TF32=1,
+`MATMUL_512` parent and `FANOUT_128` output each observed 63/64 pending;
+every other inputs/output/parent case observed 64/64 in both modes. The vector
+case does not measure availability. Both already-complete observations are
+preserved; passing is not conditional on every repetition being pending.
+Completion can still race every subsequent close.
+
+All 45 memory readings were 95%. The five soft 300 s reservations finalized
+13.041699666002387 s total in `shared_other`; the post-run
+ledger inspection found zero open reservations. Raw outputs remain in the
+operator-local archive. Each linked bundle includes the workload-bound command,
+stdout, executable/source/native identities, original/committed digests and a
+derived receipt; its index is anchored below.
+
+- [MATMUL_128](evidence/phase9-1-wp1-async-varied-matmul-128-2026-12-16/README.md): 2.5489705830004823 s.
+- [MATMUL_16](evidence/phase9-1-wp1-async-varied-matmul-16-2026-12-16/README.md): 2.787937957997201 s.
+- [MATMUL_512](evidence/phase9-1-wp1-async-varied-matmul-512-2026-12-16/README.md): 2.7335906670014083 s.
+- [TRANSPOSED_128](evidence/phase9-1-wp1-async-varied-transposed-128-2026-12-16/README.md): 2.5516943750008068 s.
+- [FANOUT_128](evidence/phase9-1-wp1-async-varied-fanout-128-2026-12-16/README.md): 2.4195060830024886 s.
+
+These are finite ownership observations for three matrix sizes, a transposed
+operand and a shared-subgraph fanout. They do not prove arbitrary graph/resource
+lifetime safety, Cleaner execution, stream affinity, delayed failure recovery,
+compile behavior or pipeline safety, and do not qualify the production API.
+
 ## Remaining WP1 work
 
-Further probes must cover varied graph sizes and overlap, proven Cleaner execution, stream
-affinity, completion and delayed failure recovery, compile trace/callback
-lifetime and specialization/cache behavior, global mode controls, and pipeline
+Further probes must extend these finite graph/overlap observations and establish
+Cleaner execution, stream affinity, completion and delayed failure recovery,
+compile trace/callback lifetime and specialization/cache behavior, global mode
+controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
@@ -233,6 +264,16 @@ phase9-1-wp1-async-2026-12-15/index.json SHA-256: `46937893591a2d0d8d4ed08d52a01
 phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `02b1d43934867b1729da597514acd17b4c3e15b2e009a6d66e2adf004cb8a021`
 
 phase9-1-wp1-async-overlap-2026-12-16/index.json SHA-256: `ad1ba7d8837dc0f4552980a23434c6e5c9ed554d1b177b86ce60a59fccdda7b0`
+
+phase9-1-wp1-async-varied-matmul-128-2026-12-16/index.json SHA-256: `9f6c40b25f798f08131511d8cf3c6f6513e3eacda9fd8ed59cd3b79af5f289f1`
+
+phase9-1-wp1-async-varied-matmul-16-2026-12-16/index.json SHA-256: `6e3f77b87803220561a5e2f679a93fbb362828e4745e79baa789b1824e4a6269`
+
+phase9-1-wp1-async-varied-matmul-512-2026-12-16/index.json SHA-256: `6a40701106273e8458de94a1d623808a549683f15997a349874c54a3790b02c9`
+
+phase9-1-wp1-async-varied-transposed-128-2026-12-16/index.json SHA-256: `469093fe22cbf8ce5bb24bdc9bc839de849f31604b0892920c9dd885949e256b`
+
+phase9-1-wp1-async-varied-fanout-128-2026-12-16/index.json SHA-256: `b2c5d8f5bb1020d0cc4c540ed80fcf6770c284257f8068a2b53d03288e582362`
 
 The hostname normalization superseded these previously reviewed and merged
 schema-1 index anchors (retained for audit, not accepted as current anchors):

@@ -741,6 +741,17 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'evidence index differs from findings anchor')
 
+    def test_executed_varied_workload_evidence_passes_in_both_modes(self):
+        bundles = sorted((ROOT / 'req/plans/evidence').glob('phase9-1-wp1-async-varied-*-2026-12-16'))
+        self.assertEqual(5, len(bundles))
+        for bundle in bundles:
+            with self.subTest(bundle=bundle.name):
+                target = self.root.parent / bundle.name
+                shutil.copytree(bundle, target)
+                self.root = target
+                # The shared copied verifier uses cwd=ROOT for findings and Git.
+                self.verify_both_modes(0)
+
     def test_executed_schema2_overlap_evidence_passes_in_both_modes(self):
         overlap = self.root.parent / 'phase9-1-wp1-async-overlap-2026-12-16'
         shutil.copytree(ROOT / 'req/plans/evidence' / overlap.name, overlap)

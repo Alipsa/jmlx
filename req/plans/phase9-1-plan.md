@@ -481,6 +481,16 @@ close. This adds measured overlap and executable/environment identities;
 varied graphs, proven Cleaner execution, stream affinity, failure recovery,
 compilation and pipeline qualification remain pending.
 
+The subsequent varied-graph slice from clean feature-branch producer `d48fb6a`
+passed 40 fresh JVMs: the original workload, patterned 16×16 and 512×512
+matmuls, a transposed-input graph and a shared-subgraph fanout, in both modes.
+It records 1,918/1,920 pre-close observations pending (the other two already
+complete), 95% memory readings, 13.041699666002387 s charged to `shared_other`
+and zero open reservations. The five digest-pinned bundles and their limits
+are linked in the [findings](phase9-1-wp1-async-findings.md#varied-graph-execution--2026-12-16).
+These finite graph observations do not complete WP1 or qualify production APIs;
+Cleaner, stream, failure, compile and pipeline work remains pending.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

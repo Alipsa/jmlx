@@ -78,6 +78,11 @@ jobs:
           python3 req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-rerun1-2026-12-15/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-varied-fanout-128-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-128-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-16-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-512-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-varied-transposed-128-2026-12-16/verify-evidence.py
 
       # node-version-file rather than a literal: jmlx-jinja/.nvmrc is the same file a
       # developer's `nvm use` reads, so CI and local runs cannot drift apart. Its value is

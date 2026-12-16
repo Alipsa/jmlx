@@ -323,12 +323,42 @@ prove that every native handle was released, general Cleaner thread safety,
 child/parent cascade behavior during pending work, or other graph/backend
 lifetimes. Those limitations remain part of WP1 qualification.
 
+## Cleaner execution — 2026-12-16
+
+The Cleaner suite passed in two fresh GPU JVMs from clean feature-branch
+producer `efa7cdad12d761a625a4630dff38d1c2cecdea60`. Both TF32 modes observed
+64/64 scope collections and native active-memory reclamations after async
+submission. All 128 pre-drop availability checks were pending. Every baseline
+and after-cleanup active-memory reading was 0 bytes; before-drop readings were
+4,210,696 bytes in TF32=1 and 4,341,768 bytes in TF32=0. The independent
+follow-up matmul succeeded after every observation and owner-thread completion.
+
+The separate default ownership control passed all eight JVMs and 512
+repetitions from the same producer. Inputs/output/parent each reported 64/64
+pending-at-close in both modes. The control demonstrates the ownership suite
+still runs under schema 4; it does not observe Cleaner execution.
+
+All 12 host memory readings across the two suites were 95%. The Cleaner suite
+charged 2.90942725000059 s and the ownership control
+2.231386790997931 s, totaling 5.140814040998521 s in
+`shared_other`; the post-run ledger inspection found zero open reservations.
+The normalized, digest-pinned evidence preserves every per-repetition counter
+and original producer digest, with derived budget receipts and anchors below:
+
+- [Cleaner observations](evidence/phase9-1-wp1-async-cleaner-2026-12-16/README.md).
+- [Ownership control](evidence/phase9-1-wp1-async-cleaner-control-2026-12-16/README.md).
+
+These runs establish observed backstop reclamation after submission for this
+finite graph, not cleanup while GPU work is pending or general thread safety.
+The timing and lifetime limitations in the procedure above remain in force.
+No production async API is qualified by this slice.
+
 ## Remaining WP1 work
 
-Further probes must extend these finite graph/overlap observations and establish
-Cleaner execution, stream affinity, completion and delayed failure recovery,
-compile trace/callback lifetime and specialization/cache behavior, global mode
-controls, and pipeline
+Further probes must extend the finite graph/overlap and Cleaner observations,
+including child/parent cleanup and other graph/backend lifetimes, and establish
+stream affinity, completion and delayed failure recovery, compile trace/callback
+lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
@@ -349,6 +379,10 @@ phase9-1-wp1-async-varied-matmul-512-2026-12-16/index.json SHA-256: `6a407011062
 phase9-1-wp1-async-varied-transposed-128-2026-12-16/index.json SHA-256: `469093fe22cbf8ce5bb24bdc9bc839de849f31604b0892920c9dd885949e256b`
 
 phase9-1-wp1-async-varied-fanout-128-2026-12-16/index.json SHA-256: `b2c5d8f5bb1020d0cc4c540ed80fcf6770c284257f8068a2b53d03288e582362`
+
+phase9-1-wp1-async-cleaner-2026-12-16/index.json SHA-256: `83a18ace6abfb1dc45d16712f3cc6c3cec5e486962f79ba239cd07f5e115254f`
+
+phase9-1-wp1-async-cleaner-control-2026-12-16/index.json SHA-256: `a632d326c750a20bb3c018d0d82f63d3bfd86dac64525439d5a6ef6eed96aeb9`
 
 The hostname normalization superseded these previously reviewed and merged
 schema-1 index anchors (retained for audit, not accepted as current anchors):
@@ -372,3 +406,7 @@ Merge their PR with a merge commit so the producer remains reachable from
 `main` after branch deletion. Squash/rebase merging would discard that ancestry
 and can make the verifier's `git show` producer-source checks fail in a fresh
 checkout.
+
+The Cleaner/control bundles likewise pin feature-branch producer
+`efa7cdad12d761a625a4630dff38d1c2cecdea60`; preserve it through a merge commit
+for the same producer-source verification requirement.

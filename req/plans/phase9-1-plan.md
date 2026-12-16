@@ -491,6 +491,17 @@ are linked in the [findings](phase9-1-wp1-async-findings.md#varied-graph-executi
 These finite graph observations do not complete WP1 or qualify production APIs;
 Cleaner, stream, failure, compile and pipeline work remains pending.
 
+The Cleaner slice from clean feature-branch producer `efa7cdad` passed two
+fresh GPU JVMs. Both precision modes observed 64/64 scope collections and
+native active-memory reclamations after async submission, with every baseline
+and after-cleanup reading at 0 bytes. All 128 pre-drop observations were
+pending; this does not establish that cleanup preceded GPU completion. An
+eight-JVM ownership control also passed under schema 4. The two suites charged
+5.140814040998521 s in `shared_other`, all 12 memory readings were 95%, and no
+reservation remained open. The [Cleaner record and limits](phase9-1-wp1-async-findings.md#cleaner-execution--2026-12-16)
+retain the per-repetition evidence. General Cleaner thread safety, other graph
+and cascade lifetimes, stream/failure, compile and pipeline gates remain open.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

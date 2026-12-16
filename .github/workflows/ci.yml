@@ -78,6 +78,8 @@ jobs:
           python3 req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-rerun1-2026-12-15/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-cleaner-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-cleaner-control-2026-12-16/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-varied-fanout-128-2026-12-16/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-128-2026-12-16/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-16-2026-12-16/verify-evidence.py

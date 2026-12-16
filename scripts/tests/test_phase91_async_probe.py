@@ -988,6 +988,16 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'evidence index differs from findings anchor')
 
+    def test_executed_cleaner_and_control_evidence_passes_in_both_modes(self):
+        for name in ('phase9-1-wp1-async-cleaner-2026-12-16',
+                     'phase9-1-wp1-async-cleaner-control-2026-12-16'):
+            with self.subTest(bundle=name):
+                target = self.root.parent / name
+                shutil.copytree(ROOT / 'req/plans/evidence' / name, target)
+                self.root = target
+                # The shared copied verifier uses cwd=ROOT for findings and Git.
+                self.verify_both_modes(0)
+
     def test_executed_varied_workload_evidence_passes_in_both_modes(self):
         bundles = sorted((ROOT / 'req/plans/evidence').glob('phase9-1-wp1-async-varied-*-2026-12-16'))
         self.assertEqual(5, len(bundles))

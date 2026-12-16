@@ -1,0 +1,568 @@
+"""Offline process-cleanup and budget-accounting checks for the WP1 probe runner."""
+
+import hashlib
+import io
+import json
+import os
+import re
+import runpy
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools/decode-performance'))
+import async_probe
+import budget
+
+COMPILED_IDENTITY = async_probe.compiled_identity
+SECRET_VALUES = (
+    ('JAVA_TOOL_OPTIONS', '-Djavax.net.ssl.keyStorePassword=hunter2'),
+    ('JDK_JAVA_OPTIONS', '-Dfixture.SeCrEt =hidden'),
+    ('_JAVA_OPTIONS', '-Dfixture.token=hidden'),
+    ('JAVA_OPTS', '-Dfixture.key=hidden'),
+    ('HF_AUTH', 'hf_' + 'a' * 20),
+    ('HF_AUTH', 'HF_' + 'A' * 20),
+    ('HF_AUTH', 'Bearer hf_' + 'aB7' * 10),
+)
+
+
+class AsyncProbeRunnerTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.classpath = self.root / 'classpath.txt'
+        self.classpath.write_text('fixture-classpath')
+        self.ledger = self.root / 'budget.json'
+        self.output = self.root / 'output'
+        for context in (
+                patch.object(async_probe, 'canonical_ledger', return_value=self.ledger),
+                patch.object(async_probe, 'checkout_identity', return_value='fixture-head'),
+                patch.object(async_probe, 'memory_snapshot',
+                             return_value={'unix': 0, 'stdout': 'fixture', 'free_percentage': 96}),
+                patch.object(async_probe, 'evidence_identity', return_value={}),
+                patch.object(async_probe, 'compiled_identity', return_value={'fixture': True}),
+                patch.object(async_probe.sys, 'platform', 'darwin'),
+                patch.dict(os.environ, {k: v for k, v in os.environ.items()
+                                       if k != 'MLX_DISABLE_COMPILE'
+                                       and not re.search('TOKEN|SECRET|PASSWORD|KEY', k, re.I)}, clear=True)):
+            context.start()
+            self.addCleanup(context.stop)
+
+    def launch(self):
+        async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output)
+
+    def test_worker_timeout_confirms_termination(self):
+        safety = {'terminated': True}
+        with self.assertRaises(subprocess.TimeoutExpired):
+            async_probe.run_worker([sys.executable, '-c', 'import time; time.sleep(60)'],
+                                   self.root, dict(os.environ), time.monotonic() + 0.1, safety)
+        self.assertTrue(safety['terminated'])
+
+    def test_failed_probe_finalizes_and_stops_before_later_cases(self):
+        with patch.object(async_probe, 'run_worker', return_value=7) as worker:
+            with self.assertRaisesRegex(ValueError, 'probe failed'):
+                self.launch()
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('failed', report['cases'][0]['status'])
+        self.assertEqual(7, report['cases'][0]['exit_code'])
+        self.assertLess(report['charged_seconds'], async_probe.MAXIMUM)
+        self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
+
+    def test_all_cases_need_completion_markers_in_both_precision_modes(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            self.launch()
+        self.assertEqual(8, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('passed', report['status'])
+        self.assertEqual({(p, c) for p in ('1', '0') for c in async_probe.CASES},
+                         {(r['precision'], r['case']) for r in report['cases']})
+
+    def test_report_records_inherited_environment_precision_and_java_bytes(self):
+        inherited = {'HF_HOME': '/data/hf_cache',
+                     'JAVA_TOOL_OPTIONS': '-Dfixture=true', 'MTL_FIXTURE': '1',
+                     'DYLD_LIBRARY_PATH': '/fixture', 'MLX_ENABLE_TF32': 'inherited'}
+        with patch.dict(os.environ, inherited), \
+                patch.object(async_probe, 'run_worker', side_effect=self.completed):
+            self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        for key, value in inherited.items():
+            self.assertEqual(value, report['inherited_environment'][key])
+        self.assertEqual([{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+                         report['precision_environments'])
+        self.assertEqual(hashlib.sha256(Path(sys.executable).resolve().read_bytes()).hexdigest(),
+                         report['java']['sha256'])
+        self.assertEqual(async_probe.REPETITIONS, report['repetitions'])
+
+    def test_secret_keys_are_rejected_before_budget_or_report(self):
+        for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
+            with self.subTest(key=key), patch.dict(os.environ, {key: 'fixture-secret-value'}):
+                with self.assertRaisesRegex(ValueError, 'secret-bearing') as error:
+                    self.launch()
+                self.assertNotIn('fixture-secret-value', str(error.exception))
+                self.assertFalse(self.ledger.exists())
+                self.assertFalse(self.output.exists())
+
+    def test_secret_values_are_rejected_before_budget_or_report(self):
+        for key, value in SECRET_VALUES:
+            with self.subTest(key=key, value=value), patch.dict(os.environ, {key: value}):
+                with self.assertRaisesRegex(ValueError, 'secret-bearing.*value') as error:
+                    self.launch()
+                self.assertNotIn(value, str(error.exception))
+                self.assertFalse(self.ledger.exists())
+                self.assertFalse(self.output.exists())
+
+    def test_overlap_counts_are_recorded_for_inputs_output_and_parent(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed):
+            self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        for row in report['cases']:
+            if row['case'] in async_probe.OVERLAP_CASES:
+                self.assertEqual({'pending': 3, 'total': async_probe.REPETITIONS},
+                                 row['pending_at_close'])
+            else:
+                self.assertNotIn('pending_at_close', row)
+
+    def test_missing_overlap_marker_stops_before_next_worker(self):
+        def missing(command, directory, environment, deadline, safety):
+            (directory / 'stdout.txt').write_text(
+                f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'pending-at-close marker missing'):
+                self.launch()
+        self.assertEqual(2, worker.call_count)
+        rows = json.loads((self.output / 'report.json').read_text())['cases']
+        self.assertEqual('inputs', rows[-1]['case'])
+        self.assertEqual('failed', rows[-1]['status'])
+
+    def test_invalid_overlap_markers_are_rejected(self):
+        for marker in ('inputs 65/64', 'inputs 1/63', 'output 1/64', 'inputs -1/64',
+                       'inputs 1/64\nPHASE91_PENDING_AT_CLOSE inputs 1/64'):
+            with self.subTest(marker=marker):
+                with self.assertRaises(ValueError):
+                    async_probe.pending_at_close('PHASE91_PENDING_AT_CLOSE ' + marker,
+                                                 'inputs', 64)
+
+    def test_missing_completion_marker_does_not_count_as_success(self):
+        def missing(command, directory, environment, deadline, safety):
+            (directory / 'stdout.txt').write_text('')
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing):
+            with self.assertRaisesRegex(ValueError, 'completion marker missing'):
+                self.launch()
+        row = json.loads((self.output / 'report.json').read_text())['cases'][0]
+        self.assertEqual('failed', row['status'])
+
+    def test_interruption_finalizes_after_confirmed_cleanup(self):
+        with patch.object(async_probe, 'run_worker',
+                          side_effect=async_probe.LauncherInterrupted(15)):
+            with self.assertRaises(async_probe.LauncherInterrupted):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('interrupted', report['cases'][0]['status'])
+
+    @staticmethod
+    def completed(command, directory, environment, deadline, safety):
+        case, repetitions = command[-2:]
+        stdout = f'PHASE91_ASYNC_OK {case} {repetitions}\n'
+        if case in async_probe.OVERLAP_CASES:
+            stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
+        (directory / 'stdout.txt').write_text(stdout)
+        return 0
+
+    def test_interrupted_finish_is_retried_and_report_is_persisted(self):
+        publish = budget.atomic_json
+        interrupted = []
+
+        def interrupt_once(path, document):
+            if document['entries'][-1]['state'] == 'finished' and not interrupted:
+                interrupted.append(True)
+                raise async_probe.LauncherInterrupted(2)
+            return publish(path, document)
+
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed), \
+                patch.object(budget, 'atomic_json', side_effect=interrupt_once):
+            with self.assertRaises(async_probe.LauncherInterrupted):
+                self.launch()
+        entry = json.loads(self.ledger.read_text())['entries'][0]
+        self.assertEqual('finished', entry['state'])
+        self.assertLess(entry['charged_seconds'], async_probe.MAXIMUM)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertTrue(report['finalization_retried'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('incomplete', report['status'])
+
+    def test_late_signals_are_ignored_during_finish(self):
+        finish = budget.Budget.finish
+
+        def late_signals(instance):
+            for signum in (async_probe.signal.SIGINT, async_probe.signal.SIGTERM,
+                           async_probe.signal.SIGHUP):
+                async_probe.signal.raise_signal(signum)
+            return finish(instance)
+
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed), \
+                patch.object(budget.Budget, 'finish', late_signals):
+            self.launch()
+        self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
+
+    def test_persistent_finish_failure_records_uncertain_accounting(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed), \
+                patch.object(budget.Budget, 'finish', side_effect=OSError('ledger unavailable')):
+            with self.assertRaisesRegex(OSError, 'ledger unavailable'):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('finalization-unconfirmed', report['reservation_outcome'])
+        self.assertEqual('incomplete', report['status'])
+        self.assertIn('ledger unavailable', report['finalization_error'])
+
+    def test_interrupted_finish_after_failed_probe_preserves_closed_ledger(self):
+        finish = budget.Budget.finish
+        attempts = []
+
+        def interrupt_once(instance):
+            attempts.append(True)
+            if len(attempts) == 1:
+                raise async_probe.LauncherInterrupted(2)
+            return finish(instance)
+
+        with patch.object(async_probe, 'run_worker', return_value=7), \
+                patch.object(budget.Budget, 'finish', interrupt_once):
+            with self.assertRaises(async_probe.LauncherInterrupted):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('failed', report['cases'][0]['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
+
+    def test_timeout_marks_failed_case_with_unknown_exit_code(self):
+        with patch.object(async_probe, 'run_worker',
+                          side_effect=subprocess.TimeoutExpired('fixture', 30)):
+            with self.assertRaises(subprocess.TimeoutExpired):
+                self.launch()
+        row = json.loads((self.output / 'report.json').read_text())['cases'][0]
+        self.assertEqual('timeout', row['status'])
+        self.assertIsNone(row['exit_code'])
+        self.assertIn('finished_unix', row)
+
+    def test_expired_deadline_never_starts_worker(self):
+        with patch.object(async_probe.subprocess, 'Popen') as popen:
+            with self.assertRaisesRegex(ValueError, 'deadline exhausted'):
+                async_probe.run_worker([], self.root, {}, time.monotonic() - 1,
+                                       {'terminated': True})
+        popen.assert_not_called()
+
+    def test_signal_setup_failure_preserves_original_error(self):
+        with patch.object(async_probe, 'deferred_interrupts',
+                          side_effect=ValueError('signal setup failed')):
+            with self.assertRaisesRegex(ValueError, 'signal setup failed'):
+                async_probe.run_worker([], self.root, {}, time.monotonic() + 10,
+                                       {'terminated': True})
+
+    def test_native_bytes_change_stops_before_worker(self):
+        with patch.object(async_probe, 'evidence_identity', side_effect=[{}, {'changed': True}]), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'source/native bytes changed'):
+                self.launch()
+        worker.assert_not_called()
+
+    def test_deadline_exhausted_during_observations_stops_before_worker(self):
+        from types import SimpleNamespace
+        clock = iter((0, 0, 301))
+        with patch.object(async_probe, 'time', SimpleNamespace(
+                monotonic=lambda: next(clock), time=time.time)), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'deadline exhausted'):
+                self.launch()
+        worker.assert_not_called()
+
+    def test_memory_snapshot_failure_is_a_host_observation_error(self):
+        for error in (subprocess.TimeoutExpired('memory_pressure', 5),
+                      subprocess.CalledProcessError(1, 'memory_pressure'),
+                      ValueError('memory free percentage missing')):
+            with self.subTest(error=type(error).__name__):
+                output = self.root / type(error).__name__
+                with patch.object(async_probe, 'memory_snapshot',
+                                  side_effect=[{'free_percentage': 96}, error]), \
+                        patch.object(async_probe, 'run_worker', side_effect=self.completed):
+                    with self.assertRaisesRegex(RuntimeError, 'memory observation failed'):
+                        async_probe.run(Path(sys.executable).resolve(), self.classpath, output)
+                row = json.loads((output / 'report.json').read_text())['cases'][0]
+                self.assertEqual('host-observation-error', row['status'])
+                self.assertEqual(0, row['exit_code'])
+                self.assertIn('memory_after_error', row)
+
+    def test_compiled_identity_changes_with_class_and_jar_bytes(self):
+        classes = self.root / 'classes'
+        probe = classes / 'se/alipsa/jmlx/core/Phase91AsyncProbe.class'
+        probe.parent.mkdir(parents=True)
+        probe.write_bytes(b'old probe')
+        jar = self.root / 'ffi.jar'
+        jar.write_bytes(b'old ffi')
+        classpath = os.pathsep.join(map(str, (classes, jar)))
+        before = COMPILED_IDENTITY(classpath)
+        probe.write_bytes(b'new probe')
+        changed = COMPILED_IDENTITY(classpath)
+        self.assertNotEqual(before['probe_class_sha256'], changed['probe_class_sha256'])
+        self.assertNotEqual(before['entries'][0], changed['entries'][0])
+        resource = classes / 'META-INF/services/example'
+        resource.parent.mkdir(parents=True)
+        resource.write_text('provider')
+        self.assertNotEqual(changed['entries'][0], COMPILED_IDENTITY(classpath)['entries'][0])
+        jar.write_bytes(b'new ffi')
+        self.assertNotEqual(changed['entries'][1], COMPILED_IDENTITY(classpath)['entries'][1])
+
+    def test_compiled_bytes_change_stops_before_worker(self):
+        with patch.object(async_probe, 'compiled_identity',
+                          side_effect=[{'initial': True}, {'changed': True}]), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'compiled classpath bytes changed'):
+                self.launch()
+        worker.assert_not_called()
+
+    def test_memory_gate_blocks_worker_start(self):
+        with patch.object(async_probe, 'memory_snapshot', return_value={'free_percentage': 49}), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'pre-launch memory gate'):
+                self.launch()
+        worker.assert_not_called()
+
+    def test_memory_breach_stops_before_next_worker(self):
+        with patch.object(async_probe, 'memory_snapshot',
+                          side_effect=[{'free_percentage': 50}, {'free_percentage': 39}]), \
+                patch.object(async_probe, 'run_worker', return_value=0) as worker:
+            with self.assertRaisesRegex(ValueError, 'memory floor'):
+                self.launch()
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('condition-breached', report['feasibility'])
+        self.assertEqual('pending', report['owner_rerun_decision'])
+
+    def test_unconfirmed_termination_retains_full_reservation(self):
+        def uncertain(command, directory, environment, deadline, safety):
+            safety['terminated'] = False
+            raise RuntimeError('worker termination unconfirmed; full reservation retained')
+        with patch.object(async_probe, 'run_worker', side_effect=uncertain):
+            with self.assertRaisesRegex(RuntimeError, 'termination unconfirmed'):
+                self.launch()
+        entry = json.loads(self.ledger.read_text())['entries'][0]
+        self.assertEqual('reserved', entry['state'])
+        self.assertEqual(async_probe.MAXIMUM, entry['charged_seconds'])
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('full-reservation-retained', report['reservation_outcome'])
+
+    def test_empty_compile_environment_is_rejected_before_budget(self):
+        with patch.dict(os.environ, {'MLX_DISABLE_COMPILE': ''}):
+            with self.assertRaisesRegex(ValueError, 'MLX_DISABLE_COMPILE'):
+                self.launch()
+        self.assertFalse(self.ledger.exists())
+        self.assertFalse(self.output.exists())
+
+
+class EvidenceVerifierTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / 'phase9-1-wp1-async-2026-12-15'
+        shutil.copytree(ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15', self.root)
+
+    def verify_both_modes(self, expected, message=None, stdout_message=None, cwd=ROOT):
+        for flags in ([], ['-O']):
+            with self.subTest(flags=flags):
+                result = subprocess.run([sys.executable, *flags, str(self.root / 'verify-evidence.py')],
+                                        cwd=cwd, capture_output=True, text=True, timeout=10)
+                self.assertEqual(expected, result.returncode, result.stderr)
+                if message:
+                    self.assertIn(message, result.stderr)
+                    self.assertNotIn('Traceback', result.stderr)
+                if stdout_message:
+                    self.assertIn(stdout_message, result.stdout)
+
+    def standalone_checkout(self):
+        """Keep the external anchor in an archive-shaped checkout without Git."""
+        checkout = Path(self.temp.name) / 'standalone'
+        target = checkout / 'req/plans/evidence' / self.root.name
+        shutil.copytree(self.root, target)
+        self.root = target
+        self.findings = checkout / 'req/plans/phase9-1-wp1-async-findings.md'
+        shutil.copyfile(ROOT / 'req/plans/phase9-1-wp1-async-findings.md', self.findings)
+        return checkout
+
+    def repin_fixture(self):
+        """Bless synthetic inputs only to exercise checks beyond the integrity anchor."""
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        for name, pin in index['files'].items():
+            pin['sha256'] = hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        anchor = (f"{self.root.name}/index.json SHA-256: "
+                  f"`{hashlib.sha256(index_path.read_bytes()).hexdigest()}`")
+        lines = self.findings.read_text().splitlines()
+        self.findings.write_text('\n'.join(
+            anchor if line.startswith(self.root.name + '/index.json SHA-256:') else line
+            for line in lines) + '\n')
+
+    def schema2_fixture(self):
+        self.standalone_checkout()
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report.update(schema='jmlx-phase91-async-probes-2', inherited_environment={},
+                      precision_environments=[{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+                      java={'path': '/fixture/java', 'sha256': '0' * 64},
+                      repetitions=64, reservation_limit='soft')
+        for row in report['cases']:
+            if row['case'] in ('inputs', 'output', 'parent'):
+                row['pending_at_close'] = {'pending': 3, 'total': 64}
+                stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+                stdout.write_text(stdout.read_text() +
+                                  f"PHASE91_PENDING_AT_CLOSE {row['case']} 3/64\n")
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        return path, report
+
+    def test_archive_reports_skipped_producer_check(self):
+        self.standalone_checkout()
+        self.verify_both_modes(0, stdout_message='Producer-source check skipped')
+
+    def test_missing_findings_has_explicit_diagnostic(self):
+        self.standalone_checkout()
+        self.findings.unlink()
+        self.verify_both_modes(1, 'findings anchor document missing', cwd=Path(self.temp.name))
+
+    def test_missing_producer_history_has_explicit_diagnostic(self):
+        checkout = self.standalone_checkout()
+        subprocess.run(['git', 'init', '-q', str(checkout)], check=True,
+                       capture_output=True, timeout=10)
+        self.verify_both_modes(1, 'fetch producer history before verification')
+
+    def test_schema2_requires_overlap_record_and_matching_stdout(self):
+        path, report = self.schema2_fixture()
+        self.verify_both_modes(0)
+        row = next(r for r in report['cases'] if r['case'] == 'inputs')
+        for value in (None, {'pending': -1, 'total': 64}, {'pending': 65, 'total': 64},
+                      {'pending': 1, 'total': 63}, {'pending': True, 'total': 64}):
+            with self.subTest(value=value):
+                row['pending_at_close'] = value
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'missing or invalid pending-at-close counts')
+        row['pending_at_close'] = {'pending': 4, 'total': 64}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
+
+    def test_schema2_requires_overlap_marker(self):
+        self.schema2_fixture()
+        stdout = self.root / 'tf32-1-inputs/stdout.txt'
+        stdout.write_text('\n'.join(line for line in stdout.read_text().splitlines()
+                                    if not line.startswith('PHASE91_PENDING_AT_CLOSE ')) + '\n')
+        self.repin_fixture()
+        self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
+
+    def test_schema2_rejects_secret_keys(self):
+        path, report = self.schema2_fixture()
+        for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
+            with self.subTest(key=key):
+                report['inherited_environment'] = {key: 'fixture-secret-value'}
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'secret-bearing inherited environment key')
+
+    def test_schema2_rejects_secret_values(self):
+        path, report = self.schema2_fixture()
+        for key, value in SECRET_VALUES:
+            with self.subTest(key=key, value=value):
+                report['inherited_environment'] = {key: value}
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'secret-bearing inherited environment value')
+
+    def test_schema2_accepts_hf_cache_path(self):
+        path, report = self.schema2_fixture()
+        report['inherited_environment'] = {'HF_HOME': '/data/hf_cache'}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
+
+    def test_malformed_index_reports_failure_without_traceback(self):
+        for value in ({}, {'schema': 'jmlx-phase91-async-evidence-1', 'files': None}):
+            with self.subTest(value=value):
+                (self.root / 'index.json').write_text(json.dumps(value))
+                self.verify_both_modes(1, 'FAILED:')
+
+    def test_valid_evidence_passes_with_and_without_optimization(self):
+        self.verify_both_modes(0)
+
+    def test_shallow_evidence_path_falls_back_to_checkout(self):
+        verify = runpy.run_path(str(self.root / 'verify-evidence.py'))['verify']
+        with patch.object(Path, 'resolve', return_value=Path('/tmp/probe/verify-evidence.py')), \
+                patch.object(Path, 'cwd', return_value=ROOT), redirect_stdout(io.StringIO()):
+            verify(self.root)
+
+    def test_tampered_stdout_fails_with_and_without_optimization(self):
+        (self.root / 'tf32-1-output/stdout.txt').write_text('tampered\n')
+        self.verify_both_modes(1, 'tf32-1-output/stdout.txt')
+
+    def test_missing_source_digest_is_rejected_even_with_updated_file_pin(self):
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['file_sha256']['native/scratch/mlx-c/mlx/c/vector.cpp'] = None
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'missing or invalid source/native digest')
+
+    def test_valid_digest_repin_is_rejected_by_producer_commit(self):
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['file_sha256']['tools/decode-performance/async_probe.py'] = '0' * 64
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'producer source digest mismatch')
+
+    def test_timing_repin_is_rejected_by_external_anchor(self):
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['charged_seconds'] = 1
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'evidence index differs from findings anchor')
+
+    def test_rerun_requires_executable_probe_digest_in_both_modes(self):
+        rerun = self.root.parent / 'phase9-1-wp1-async-rerun1-2026-12-15'
+        shutil.copytree(ROOT / 'req/plans/evidence' / rerun.name, rerun)
+        self.root = rerun
+        self.verify_both_modes(0)
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['compiled_identity']['probe_class_sha256'] = None
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'evidence index differs from findings anchor')
+
+
+if __name__ == '__main__':
+    unittest.main()

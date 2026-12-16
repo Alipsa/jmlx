@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "5f346658f11cc562e88f654ba7572595983bc8cb9f5c376b805f1d2fb266341f",
+  "history_head": "8f92849ff9fe22c723d66cfb6b3e70437e6b7bdcc13f0c05deb3fd4d849a876b",
+  "entry": {
+    "id": "408f910af0cc4385ab06c9a8dc7a8a79",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-ownership-2026-12-15",
+    "started_unix": 1797370682.075613,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 1.6759653749977588,
+    "finished_unix": 1797370683.751555
+  },
+  "open_reservations": 0
+}

@@ -1,0 +1,283 @@
+"""Opt-in, budgeted WP1 async ownership probes; no model or comparison measurements."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from budget import Budget, atomic_json
+from launcher import (LauncherInterrupted, begin_interruption, canonical_ledger,
+                      checkout_identity, deferred_interrupts, ignore_interrupt, interrupt, terminate)
+from protocol import ROOT, check, filtered_environment, load_protocol
+from worker import digest
+
+CASES = ('vector', 'inputs', 'output', 'parent')
+TIMEOUT = 30
+MAXIMUM = 300
+REPETITIONS = 64
+OVERLAP_CASES = ('inputs', 'output', 'parent')
+
+
+def recorded_environment():
+    """Reject secret names and recognizable credential values before persistence."""
+    environment = filtered_environment()
+    check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
+                  for key in environment),
+          'secret-bearing inherited environment key; unset it before running')
+    check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|\bhf_[A-Za-z0-9]{20,}',
+                            value, re.IGNORECASE)
+                  for value in environment.values()),
+          'secret-bearing inherited environment value; unset it before running')
+    return environment
+
+
+def pending_at_close(stdout, case, repetitions):
+    lines = [line for line in stdout.splitlines()
+             if line.startswith('PHASE91_PENDING_AT_CLOSE ')]
+    check(len(lines) == 1, 'pending-at-close marker missing or duplicated')
+    match = re.fullmatch(r'PHASE91_PENDING_AT_CLOSE (\w+) (\d+)/(\d+)', lines[0])
+    check(match is not None and match[1] == case, 'invalid pending-at-close marker')
+    pending, total = int(match[2]), int(match[3])
+    check(total == repetitions and 0 <= pending <= total, 'invalid pending-at-close counts')
+    return {'pending': pending, 'total': total}
+
+
+def memory_snapshot():
+    reading = subprocess.run(['/usr/bin/memory_pressure', '-Q'], capture_output=True,
+                             text=True, timeout=5, check=True)
+    match = re.search(r'System-wide memory free percentage:\s*(\d+)%', reading.stdout)
+    check(match is not None, 'memory free percentage missing')
+    return {'unix': time.time(), 'stdout': reading.stdout,
+            'free_percentage': int(match.group(1))}
+
+
+def evidence_identity():
+    paths = [Path(__file__).relative_to(ROOT),
+             Path('jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java'),
+             Path('native/install/lib/native-pin.properties'),
+             Path('native/install/lib/libmlx.dylib'),
+             Path('native/install/lib/libmlxc.dylib'),
+             Path('native/install/lib/mlx.metallib'),
+             Path('native/scratch/mlx-c/mlx/c/vector.cpp'),
+             Path('native/scratch/mlx-c/mlx/c/transforms.cpp'),
+             Path('native/scratch/mlx-release-audit/mlx/transforms.cpp'),
+             Path('native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp')]
+    for path in paths:
+        check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
+    return {str(p): digest(ROOT / p) for p in paths}
+
+
+def compiled_identity(classpath_text):
+    """Pin executable bytes, including directory contents rather than only path names."""
+    entries = []
+    probe = 'se/alipsa/jmlx/core/Phase91AsyncProbe.class'
+    probe_hash = None
+    for name in classpath_text.split(os.pathsep):
+        path = Path(name)
+        check(path.is_absolute(), f'classpath entry is relative: {name}')
+        record = {'path': str(path)}
+        if not path.exists():
+            check(path.suffix != '.jar', f'classpath jar missing: {name}')
+            # Gradle includes optional resource output directories even when they are absent.
+            record['kind'] = 'absent-directory'
+        elif path.is_dir():
+            files = {str(p.relative_to(path)): digest(p)
+                       for p in sorted(path.rglob('*')) if p.is_file()}
+            record.update(kind='directory', file_count=len(files),
+                          files_sha256=hashlib.sha256(json.dumps(
+                              files, sort_keys=True, separators=(',', ':')).encode()).hexdigest())
+            if probe in files and probe_hash is None:
+                probe_hash = files[probe]
+        else:
+            check(path.suffix == '.jar', f'unsupported classpath file: {path}')
+            record.update(kind='jar', sha256=digest(path))
+        entries.append(record)
+    check(probe_hash is not None, 'compiled Phase91AsyncProbe.class missing from classpath directories')
+    return {'probe_class_sha256': probe_hash, 'entries': entries}
+
+
+def finalize(budget, report, output, terminated):
+    """Ignore late signals, retry an unpublished finish once, and persist the outcome."""
+    deferred_error = None
+    report['reservation_outcome'] = 'finalization-unconfirmed'
+    try:
+        for signum in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            signal.signal(signum, ignore_interrupt)
+        if terminated:
+            try:
+                budget.finish()
+            except BaseException as exc:
+                report['finalization_retried'] = True
+                if not isinstance(exc, OSError):
+                    deferred_error = exc
+                    report.update(status='incomplete', error=f'{type(exc).__name__}: {exc}')
+                budget.finish()
+            report['reservation_outcome'] = 'finalized'
+            report['charged_seconds'] = budget.entry['charged_seconds']
+        else:
+            report['reservation_outcome'] = 'full-reservation-retained'
+    except BaseException as exc:
+        report.update(status='incomplete', finalization_error=f'{type(exc).__name__}: {exc}')
+        raise
+    finally:
+        if output.is_dir():
+            atomic_json(output / 'report.json', report)
+    if deferred_error is not None:
+        raise deferred_error
+
+
+def run_worker(command, directory, environment, deadline, safety):
+    """Retain logs and confirm process-group termination before permitting a refund."""
+    process = None
+    pending = []
+    with (directory / 'stdout.txt').open('xb') as stdout, \
+            (directory / 'stderr.txt').open('xb') as stderr:
+        try:
+            try:
+                with deferred_interrupts() as pending:
+                    check(time.monotonic() < deadline,
+                          'reservation deadline exhausted before start')
+                    process = subprocess.Popen(command, cwd=ROOT, env=environment,
+                                               stdout=stdout, stderr=stderr,
+                                               start_new_session=True)
+                    safety['terminated'] = False
+            except BaseException as exc:
+                if pending:
+                    raise begin_interruption(pending[0]) from exc
+                raise
+            if pending:
+                raise begin_interruption(pending[0])
+            code = process.wait(timeout=max(0, deadline - time.monotonic()))
+        finally:
+            if process is not None:
+                terminate(process)
+                safety['terminated'] = True
+    return code
+
+
+def run(java, classpath, output):
+    check('MLX_DISABLE_COMPILE' not in os.environ,
+          'MLX_DISABLE_COMPILE is present (even empty)')
+    inherited_environment = recorded_environment()
+    check(sys.platform == 'darwin', 'native WP1 probes require macOS')
+    check(java.is_absolute() and java.is_file(), 'java must be an absolute executable path')
+    check(classpath.is_file(), 'build the probe classpath first')
+    check(not output.exists() and not output.is_relative_to(ROOT),
+          'output must be new and outside the checkout')
+    protocol, _ = load_protocol()
+    head = checkout_identity()
+    classpath_text = classpath.read_text().strip()
+    report = {'schema': 'jmlx-phase91-async-probes-2', 'head': head,
+              'classpath_sha256': digest(classpath), 'cases': [],
+              'compiled_identity': compiled_identity(classpath_text),
+              'file_sha256': evidence_identity(), 'host': list(os.uname()),
+              'qualification': 'partial-wp1-evidence', 'default_enablement': False,
+              'compile_environment': {'present': False, 'value': None},
+              'inherited_environment': inherited_environment,
+              'precision_environments': [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+              'java': {'path': str(java), 'sha256': digest(java)},
+              'repetitions': REPETITIONS, 'reservation_limit': 'soft'}
+    safety = {'terminated': True}
+    handlers = {s: signal.signal(s, interrupt)
+                for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
+    try:
+        with Budget(canonical_ledger(protocol), protocol['reservation_budget_seconds'],
+                    protocol['budget_ledger']['id']) as budget:
+            reservation = budget.reserve('shared_other', MAXIMUM, output, minimum=MAXIMUM)
+            report['reservation_id'] = reservation['id']
+            report['reserved_seconds'] = reservation['reserved_seconds']
+            end = time.monotonic() + reservation['reserved_seconds']
+            try:
+                output.mkdir(parents=True, exist_ok=False)
+                report['prelaunch_memory'] = memory_snapshot()
+                check(report['prelaunch_memory']['free_percentage'] >= 50,
+                      'pre-launch memory gate below 50%')
+                for precision in ('1', '0'):
+                    for case in CASES:
+                        check(time.monotonic() < end,
+                              'reservation deadline exhausted before start')
+                        directory = output / f'tf32-{precision}-{case}'
+                        directory.mkdir()
+                        command = [str(java), '--enable-native-access=ALL-UNNAMED',
+                                   '-Djmlx.library.path=' + str(ROOT / 'native/install/lib'),
+                                   '-XX:ErrorFile=' + str(directory / 'hs_err_pid%p.log'),
+                                   '-cp', classpath_text,
+                                   'se.alipsa.jmlx.core.Phase91AsyncProbe', case, str(REPETITIONS)]
+                        environment = dict(os.environ, MLX_ENABLE_TF32=precision)
+                        record = {'case': case, 'precision': precision, 'command': command,
+                                  'started_unix': time.time(), 'status': 'started'}
+                        report['cases'].append(record)
+                        atomic_json(output / 'report.json', report)
+                        try:
+                            check(compiled_identity(classpath_text) == report['compiled_identity'],
+                                  'compiled classpath bytes changed during probe run')
+                            check(evidence_identity() == report['file_sha256'],
+                                  'source/native bytes changed during probe run')
+                            check(digest(java) == report['java']['sha256'],
+                                  'java executable changed during probe run')
+                            check(recorded_environment() == report['inherited_environment'],
+                                  'inherited environment changed during probe run')
+                            check(time.monotonic() < end,
+                                  'reservation deadline exhausted before start')
+                            code = run_worker(command, directory, environment,
+                                              min(end, time.monotonic() + TIMEOUT), safety)
+                            record['exit_code'] = code
+                            try:
+                                record['memory_after'] = memory_snapshot()
+                            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                                record['memory_after_error'] = f'{type(exc).__name__}: {exc}'
+                                record['status'] = 'host-observation-error'
+                                raise RuntimeError('post-worker memory observation failed') from exc
+                            if record['memory_after']['free_percentage'] < 40:
+                                report.update(feasibility='condition-breached',
+                                              owner_rerun_decision='pending')
+                                raise ValueError('in-run memory floor below 40%')
+                            marker = f'PHASE91_ASYNC_OK {case} {REPETITIONS}'
+                            stdout = (directory / 'stdout.txt').read_text() if code == 0 else ''
+                            check(code == 0 and marker in stdout,
+                                  f'probe failed or completion marker missing: {precision}/{case}')
+                            if case in OVERLAP_CASES:
+                                record['pending_at_close'] = pending_at_close(
+                                    stdout, case, REPETITIONS)
+                            record['status'] = 'passed'
+                        except BaseException as exc:
+                            record.update(status=record['status'] if record['status'] == 'host-observation-error'
+                                          else 'timeout' if isinstance(exc, subprocess.TimeoutExpired)
+                                          else 'interrupted' if isinstance(exc, LauncherInterrupted)
+                                          else 'failed', error=f'{type(exc).__name__}: {exc}')
+                            record.setdefault('exit_code', None)
+                            raise
+                        finally:
+                            record['finished_unix'] = time.time()
+                report['status'] = 'passed'
+            except BaseException as exc:
+                report.update(status='incomplete', error=f'{type(exc).__name__}: {exc}')
+                raise
+            finally:
+                finalize(budget, report, output, safety['terminated'])
+    finally:
+        for signum, handler in handlers.items():
+            signal.signal(signum, handler)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--java', type=Path, required=True)
+    parser.add_argument('--classpath', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        run(args.java, args.classpath.resolve(), args.output.resolve())
+    except LauncherInterrupted as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(128 + exc.signum)
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        print(f'FAILED: {exc}', file=sys.stderr)
+        sys.exit(1)

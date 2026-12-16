@@ -1,0 +1,176 @@
+# Phase 9.1 WP1: initial async ownership probes
+
+Initial execution completed 2026-12-15. This is the first WP1 slice, not completed WP1
+qualification or approval of the proposed production `MLX.asyncEval` API.
+
+## Executed result
+
+All eight fresh GPU JVMs passed: four cases × two precision modes × 64
+repetitions, with a separate valid request checked after each repetition.
+The [committed evidence](evidence/phase9-1-wp1-async-2026-12-15/README.md)
+records clean producer commit `51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9`,
+Java 25.0.5+11-LTS, macOS/arm64 identity and native/source hashes.
+Pre-launch and all eight post-worker free-memory readings were 96%.
+Reservation `408f910af0cc4385ab06c9a8dc7a8a79` reserved 300 s and finalized
+1.6759653749977588 s in `shared_other`; no reservation remained open.
+These are positive initial ownership observations, not proof of arbitrary
+in-flight lifetime safety or completion of WP1.
+
+The original run pins source/native files and classpath text, but not the
+compiled Java bytes. That historical limitation is retained; new digests must
+not be retroactively attributed to its executed classes. The corrected runner
+records the probe class digest, directory content digests (including resources) and each
+classpath JAR digest, and checks for changes before each worker. These identify
+executable bytes; they do not prove that stale classes correspond to HEAD.
+Build from the clean checkout before running, as described below.
+
+The [separate executable-pinned rerun](evidence/phase9-1-wp1-async-rerun1-2026-12-15/README.md)
+passed the same eight cases from clean producer
+`9f7de97e7e9057beb053142315768711c45401fe`, after rebuilding the classpath.
+It records the probe class and all 17 classpath entries (including core/FFI
+main JARs), all ten source/native digests, and 96% memory readings throughout.
+Its 300 s reservation finalized 1.5443856670026435 s in `shared_other`, with no
+open reservations at inspection. The original run's missing compiled-byte
+identity is not retroactively repaired. Together these runs charge
+3.2203510420004023 s; use the current ledger for future budget decisions.
+
+The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
+FFM calls in test sources. It adds no production facade. Four cases run in
+separate JVMs in each precision mode, with 64 repetitions each:
+
+| Case | Release after enqueue | Completion check |
+| --- | --- | --- |
+| vector | Temporary vector and its confined arena | Evaluate retained output; check every matrix element |
+| inputs | Vector, then explicit input array handles | Evaluate retained output; check every matrix element |
+| output | Vector, then explicit output handle | Synchronize retained owner-thread stream |
+| parent | Vector, then parent scope cascading to child inputs/output | Synchronize retained owner-thread stream |
+
+Every case then evaluates a separate valid matrix multiply. GC requests add
+pressure but do not establish that a scope Cleaner ran. The output/parent cases
+check completion and subsequent usability; they cannot read closed outputs.
+Small operations may complete before handles close, so passing these runs alone
+does not prove retention of all resources during arbitrary in-flight work.
+
+## Source review to accompany execution
+
+The staged native pin is MLX 0.32.4 / mlx-c
+`a26f2d584a14ec619ae8db9a09be03becd47598a`.
+Local sources inspected:
+
+- `native/scratch/mlx-c/mlx/c/vector.cpp`: `mlx_vector_array_new_data`
+  copies each C handle's C++ array into a vector.
+- `native/scratch/mlx-c/mlx/c/transforms.cpp`: `mlx_async_eval` passes
+  that vector to `mlx::core::async_eval`; C++ exceptions are converted to
+  the C error handler and a nonzero status.
+- `native/scratch/mlx-release-audit/mlx/transforms.cpp`: `async_eval`
+  accepts the vector by value; `eval_impl` moves outputs into a synchronizer,
+  constructs the tape, attaches events and finalizes touched GPU streams.
+- `native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp`: Metal
+  evaluation retains input/sibling buffer references in completion handlers.
+  This supports the ownership investigation but is not yet a complete audit
+  of output buffers, all primitives or CPU/backend failure paths.
+- `MLXScope` retains a thread's stream beyond individual scope close; this
+  permits same-thread synchronization after the probe's scope has closed.
+
+Source checkout provenance and hashes must accompany actual results; a scratch
+directory name alone does not establish that its contents match the wheel.
+The inspected mlx-c checkout was clean at the pin above; the clean MLX source
+checkout was at tag `v0.32.4`, commit
+`36969c094354086e15d2a327a9c50feb20b9cf11`. A matching release tag supports
+source attribution, but does not prove a reproducible build of the wheel.
+
+## Reproduction and accounting
+
+Build without executing native probes:
+
+```sh
+./gradlew :jmlx-core:writePhase91ProbeClasspath
+```
+
+From a clean checkout, use the built Java 25 executable and a new durable
+directory outside the checkout:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --output /absolute/path/to/new-evidence-directory
+```
+
+The runner reserves 300 s in the canonical ledger's `shared_other` bucket,
+uses a soft 300 s launch deadline, runs eight fresh JVMs sequentially with 30 s
+timeouts, retains stdout/stderr,
+and confirms process-group termination before finalizing elapsed time. An
+unconfirmed termination retains the full reservation. It refuses inherited
+`MLX_DISABLE_COMPILE`, including an empty value, before native initialization.
+It records a ≥50% pre-launch memory reading and checks the ≥40% floor after
+each completed worker; a breach stops further workers and records
+`condition-breached` with any owner re-run decision pending.
+No model download or comparison/default-enable measurement is involved.
+Late signals are ignored during finalization, and a failed finish is retried
+once using the budget journal's pending finish. Persistent write failure is
+recorded as `finalization-unconfirmed` and requires inspection/recovery; it is
+not reported as a successful refund. Failed/timed-out cases retain explicit
+statuses, errors, finish times and an unknown exit code when none was observed.
+All ten source/native identity files are required before reserving budget and
+rechecked before each worker, along with classpath files and the Java executable.
+Deadline checks run before each case and again after identity observations and
+immediately before process creation. Hashing, host observations, process cleanup
+and finalization can exceed the reservation; the ledger charges actual elapsed
+time even above 300 s. This is a soft reservation, not a hard wall-clock limit.
+New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
+precision overrides and Java executable digest. Before recording, the runner
+rejects filtered variable names containing `TOKEN`, `SECRET`, `PASSWORD` or `KEY`
+(case-insensitive). It also rejects values containing `password=`, `secret=`,
+`token=` or `key=` (allowing whitespace before `=`), or a word-boundary `hf_`
+prefix followed by at least 20 alphanumeric characters, case-insensitively.
+Ordinary paths such as `/data/hf_cache` are accepted.
+Diagnostics include no environment values, and the
+verifier applies the same checks. This screening detects these recognizable
+patterns, not every possible credential format. The historical schema-1 reports
+lack those identities; neither their environments nor their JVM bytes are
+retroactively verified. A failed post-worker memory observation records a
+host-observation-error, preserves the worker exit code and stops further launches.
+
+The inputs case tests async-specific input-data retention after enqueue. Before
+evaluation, an output graph owns its input arrays through `ArrayDesc`. During
+`eval_impl`, however, `mlx/transforms.cpp` marks the output evaluated and calls
+`arr.detach()` for non-tracers; `mlx/array.cpp` clears its input vector. Metal
+evaluation first captures input `data_shared_ptr()` references in `buffers`,
+then retains them in the command-buffer completion lambda (or completed handler)
+in `mlx/backend/metal/eval.cpp`. After `mlx_async_eval` returns and the explicit
+input handles close, this command-buffer retention keeps input data alive for
+pending work; the retained output graph no longer owns those input arrays.
+
+New inputs/output/parent probes observe `!isAvailable(output)` immediately before
+closing the respective handles, using `_mlx_array_is_available`. This mlx-c
+function is explicitly internal ("use at your own risk") and used only by the
+test probe. Each case prints a pending/total count, which the runner records as
+`pending_at_close`; schema-2 verification requires valid counts that agree with
+stdout and the requested repetitions. This is a point-in-time observation;
+completion may race the subsequent close. The vector case does not report this
+observation. The historical runs did not collect it and cannot establish how
+many closes overlapped execution. The repetition count is supplied by the runner
+to the JVM.
+
+## Remaining WP1 work
+
+Further probes must cover varied graph sizes and overlap, proven Cleaner execution, stream
+affinity, completion and delayed failure recovery, compile trace/callback
+lifetime and specialization/cache behavior, global mode controls, and pipeline
+request-state transitions. Production API/lifetime decisions and the WP1
+amendment remain pending until the applicable evidence is complete and reviewed.
+
+## Evidence integrity anchors
+
+phase9-1-wp1-async-2026-12-15/index.json SHA-256: `0a792d1e4874da7c9b25935d17a77f2966c17ba39d4691e17a51c7a9eb814e1b`
+
+phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `1ed0b016fc13e37a5369e8bee8cbd96bc35714e8ff6442d7a9838d09c9f3acff`
+
+These anchors detect changes relative to this reviewed findings document; they are
+not signatures or protection against edits to both the evidence and its trust anchor.
+When Git is available, the verifier also compares tracked source bytes to each
+recorded producer commit; missing producer history fails with a fetch-history
+message. Without Git metadata, successful verification explicitly reports that
+the producer-source comparison was skipped. Missing findings anchors fail with
+an explicit diagnostic. Native digests still identify recorded bytes only.

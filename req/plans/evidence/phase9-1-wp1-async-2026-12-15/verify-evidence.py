@@ -1,0 +1,178 @@
+"""Verify WP1 async probe evidence without native execution, including under python -O."""
+
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+REQUIRED_FILES = {
+    'tools/decode-performance/async_probe.py',
+    'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
+    'native/install/lib/native-pin.properties',
+    'native/install/lib/libmlx.dylib',
+    'native/install/lib/libmlxc.dylib',
+    'native/install/lib/mlx.metallib',
+    'native/scratch/mlx-c/mlx/c/vector.cpp',
+    'native/scratch/mlx-c/mlx/c/transforms.cpp',
+    'native/scratch/mlx-release-audit/mlx/transforms.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp',
+}
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha256(value):
+    return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
+           require_compiled=False):
+    root = Path(__file__).resolve().parent if root is None else Path(root)
+    # The findings live outside the evidence bundle. Git additionally binds tracked
+    # source digests to the recorded producer, rather than to today's working tree.
+    checkout = next((parent for parent in Path(__file__).resolve().parents
+                     if (parent / 'req/plans/phase9-1-wp1-async-findings.md').is_file()),
+                    Path.cwd())
+    try:
+        checkout = Path(subprocess.check_output(
+            ['git', '-C', str(checkout), 'rev-parse', '--show-toplevel'], stderr=subprocess.DEVNULL,
+            text=True).strip())
+        has_git = True
+    except (OSError, subprocess.CalledProcessError):
+        has_git = False
+    findings = checkout / 'req/plans/phase9-1-wp1-async-findings.md'
+    anchor = f"{root.name}/index.json SHA-256: `{hashlib.sha256((root / 'index.json').read_bytes()).hexdigest()}`"
+
+    index = json.loads((root / 'index.json').read_text())
+    check(index['schema'] == 'jmlx-phase91-async-evidence-1', 'evidence index schema')
+    expected = set(index['files']) | {'README.md', 'index.json', 'verify-evidence.py'}
+    actual = {str(p.relative_to(root)) for p in root.rglob('*') if p.is_file()}
+    check(actual == expected, 'missing or unexpected evidence file')
+    for name, pin in index['files'].items():
+        path = root / name
+        check(not path.is_symlink(), name)
+        check(hashlib.sha256(path.read_bytes()).hexdigest() == pin['sha256'], name)
+    report = json.loads((root / 'report.json').read_text())
+    check(report['head'] == producer, 'producer commit')
+    check(report['status'] == 'passed', 'probe run did not pass')
+    check(report['qualification'] == 'partial-wp1-evidence', 'qualification overclaim')
+    check(report['default_enablement'] is False, 'default enablement overclaim')
+    check(report['compile_environment'] == {'present': False, 'value': None},
+          'inherited compile environment')
+    check(set(report['file_sha256']) == REQUIRED_FILES, 'source/native digest file set')
+    for name, value in report['file_sha256'].items():
+        check(sha256(value), f'missing or invalid source/native digest: {name}')
+        if has_git and name in {
+                'tools/decode-performance/async_probe.py',
+                'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java'}:
+            try:
+                source = subprocess.check_output(['git', '-C', str(checkout), 'show',
+                                                  f'{producer}:{name}'],
+                                                 stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.CalledProcessError):
+                raise ValueError(f'producer source unavailable: {producer}:{name}; '
+                                 'fetch producer history before verification') from None
+            check(hashlib.sha256(source).hexdigest() == value,
+                  f'producer source digest mismatch: {name}')
+    check(findings.is_file(), 'findings anchor document missing')
+    check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
+    if report['schema'] == 'jmlx-phase91-async-probes-2':
+        check(isinstance(report['inherited_environment'], dict)
+              and all(isinstance(k, str) and isinstance(v, str)
+                      for k, v in report['inherited_environment'].items()),
+              'inherited environment missing or invalid')
+        check('MLX_DISABLE_COMPILE' not in report['inherited_environment'],
+              'inherited compile environment')
+        check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
+                      for key in report['inherited_environment']),
+              'secret-bearing inherited environment key')
+        check(not any(re.search(r'(?:PASSWORD|SECRET|TOKEN|KEY)\s*=|\bhf_[A-Za-z0-9]{20,}',
+                                value, re.IGNORECASE)
+                      for value in report['inherited_environment'].values()),
+              'secret-bearing inherited environment value')
+        check(report['precision_environments'] == [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+              'precision environments')
+        check(sha256(report['java']['sha256']) and report['java']['path'], 'java identity')
+        check(type(report['repetitions']) is int and report['repetitions'] > 0,
+              'invalid repetitions')
+    else:
+        check(report['schema'] == 'jmlx-phase91-async-probes-1', 'unknown report schema')
+    if require_compiled:
+        compiled = report['compiled_identity']
+        check(sha256(compiled['probe_class_sha256']), 'compiled probe digest missing')
+        for entry in compiled['entries']:
+            if entry['kind'] == 'jar':
+                check(sha256(entry['sha256']), 'classpath jar digest missing')
+            elif entry['kind'] == 'directory':
+                check(sha256(entry['files_sha256']), 'directory digest missing')
+                check(type(entry['file_count']) is int and entry['file_count'] >= 0,
+                      'invalid file count')
+            elif entry['kind'] == 'class-directory':
+                check(sha256(entry['classes_sha256']), 'class directory digest missing')
+                check(type(entry['class_count']) is int and entry['class_count'] >= 0,
+                      'invalid class count')
+            else:
+                check(entry['kind'] == 'absent-directory', 'unknown classpath entry kind')
+        for module in ('jmlx-core', 'jmlx-ffi'):
+            check(any((e['path'].endswith(module + '/build/classes/java/main')
+                       and e.get('file_count', e.get('class_count', 0)) > 0)
+                      or (e['kind'] == 'jar' and Path(e['path']).name.startswith(module + '-')
+                          and not e['path'].endswith('-test-fixtures.jar'))
+                      for e in compiled['entries']), f'compiled main classes/jar missing: {module}')
+    expected_cases = {(p, c) for p in ('1', '0') for c in ('vector', 'inputs', 'output', 'parent')}
+    check(len(report['cases']) == len(expected_cases), 'case count')
+    check({(r['precision'], r['case']) for r in report['cases']} == expected_cases, 'case set')
+    check(report['prelaunch_memory']['free_percentage'] >= 50, 'prelaunch memory gate')
+    for row in report['cases']:
+        check(row['status'] == 'passed' and row['exit_code'] == 0, 'case did not pass')
+        check(row['memory_after']['free_percentage'] >= 40, 'in-run memory floor')
+        stdout = (root / f"tf32-{row['precision']}-{row['case']}" / 'stdout.txt').read_text()
+        check(f"TF32={row['precision']}; default device GPU" in stdout, 'GPU/precision marker')
+        check(f"PHASE91_ASYNC_OK {row['case']} {report.get('repetitions', 64)}" in stdout,
+              'completion marker')
+        if report['schema'] == 'jmlx-phase91-async-probes-2' and row['case'] in {
+                'inputs', 'output', 'parent'}:
+            pending = row.get('pending_at_close')
+            check(isinstance(pending, dict) and set(pending) == {'pending', 'total'}
+                  and type(pending['pending']) is int and type(pending['total']) is int
+                  and pending['total'] == report['repetitions']
+                  and 0 <= pending['pending'] <= pending['total'],
+                  'missing or invalid pending-at-close counts')
+            lines = [line for line in stdout.splitlines()
+                     if line.startswith('PHASE91_PENDING_AT_CLOSE ')]
+            check(lines == [f"PHASE91_PENDING_AT_CLOSE {row['case']} "
+                            f"{pending['pending']}/{pending['total']}"],
+                  'pending-at-close marker missing or differs from report')
+    receipt = json.loads((root / 'budget-receipt.json').read_text())
+    entry = receipt['entry']
+    check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')
+    check(entry['id'] == report['reservation_id'], 'reservation identity')
+    check(entry['state'] == 'finished' and entry['bucket'] == 'shared_other', 'ledger disposition')
+    check(entry['reserved_seconds'] == report['reserved_seconds'] == 300, 'reserved allowance')
+    check(0 < entry['charged_seconds'] == report['charged_seconds'], 'elapsed charge')
+    if report['schema'] == 'jmlx-phase91-async-probes-1':
+        check(entry['charged_seconds'] < 300, 'historical elapsed charge')
+    else:
+        check(report['reservation_limit'] == 'soft', 'reservation semantics')
+    check(receipt['open_reservations'] == 0, 'open reservations at inspection')
+    print('WP1 async evidence verified: eight cases; partial WP1 only.')
+    if not has_git:
+        print('Producer-source check skipped: Git unavailable or checkout has no Git metadata; '
+              'findings anchor and file checks only.')
+
+
+def main(*args, **kwargs):
+    try:
+        verify(*args, **kwargs)
+    except (ValueError, OSError, KeyError, TypeError) as exc:
+        print(f'FAILED: {exc}', file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()

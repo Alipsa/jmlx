@@ -10,7 +10,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 - mlx-c: `a26f2d584a14ec619ae8db9a09be03becd47598a`
 - generated entries: 801
 - by category: downcall=678, constant=23, layout/accessor=75, upcall interface=24, jextract infrastructure=1
-- by status: implemented=196, planned=9, unplanned=596
+- by status: implemented=196, planned=12, unplanned=593
 
 | Generated binding | Category | Status | Facade / reason | Tests | Probe | Scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.MLX_UINT32` | constant | implemented | DType | MLXNumericTest | — | all handwritten source |
 | `mlx_h.MLX_UINT64` | constant | unplanned | — | — | — | — |
 | `mlx_h.MLX_UINT8` | constant | unplanned | — | — | — | — |
-| `mlx_h._mlx_array_is_available` | downcall | unplanned | — | — | — | — |
+| `mlx_h._mlx_array_is_available` | downcall | planned | WP1 test-only overlap observation; mlx-c array.h marks this internal function use at your own risk; must not be promoted to a production facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h._mlx_array_is_col_contiguous` | downcall | unplanned | — | — | — | — |
 | `mlx_h._mlx_array_is_contiguous` | downcall | unplanned | — | — | — | — |
 | `mlx_h._mlx_array_is_row_contiguous` | downcall | unplanned | — | — | — | — |
@@ -186,7 +186,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_array_tostring` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_as_strided` | downcall | implemented | MLXShape | Phase71OracleTest; StridedViewSafetyTest; Phase71ContractsTest | — | jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java |
 | `mlx_h.mlx_astype` | downcall | implemented | MLXArray | MLXArrayTest; MLXNumericTest | — | all handwritten source |
-| `mlx_h.mlx_async_eval` | downcall | unplanned | — | — | — | — |
+| `mlx_h.mlx_async_eval` | downcall | planned | Phase 9.1 WP1 direct ownership probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h.mlx_atleast_1d` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_atleast_2d` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_atleast_3d` | downcall | unplanned | — | — | — | — |
@@ -679,7 +679,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_sum_axes` | downcall | implemented | MLXOps | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |
 | `mlx_h.mlx_sum_axis` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_swapaxes` | downcall | implemented | MLXShape | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |
-| `mlx_h.mlx_synchronize` | downcall | unplanned | — | — | — | — |
+| `mlx_h.mlx_synchronize` | downcall | planned | Phase 9.1 WP1 direct ownership probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h.mlx_synchronize_default` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_synchronize_thread_local` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_take` | downcall | implemented | MLXShape | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |

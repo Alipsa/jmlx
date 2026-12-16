@@ -140,8 +140,10 @@ These are source findings at `71e2c5b5d032c66fcc69d6474461da3240a60d9a`, not pro
 - `MLXGrad.Fn` already manages upcall arenas, native closures, thread checks, explicit close,
   a Cleaner backstop and original callback-exception recovery. Reuse its reviewed lifecycle
   design; do not assume differentiation's tracing behavior also proves compile behavior.
-- The generated bindings include async evaluation, compile and mode controls, but the
-  inventory marks those capabilities unplanned. Binding availability is not a safe facade.
+- The generated bindings include async evaluation, compile and mode controls.
+  The initial WP1 async evaluation/synchronization probes now have planned,
+  probe-only inventory mappings; compile and mode controls remain unplanned.
+  Binding availability is not a safe facade.
 - The pinned Python `mlx_lm.models.activations.swiglu` is decorated with
   `mx.compile(shapeless=True)` and uses `nn.silu(gate) * x`. Qwen3 calls that helper.
   Reconfirm the loaded source digests and the MoE activation path during qualification.
@@ -466,6 +468,11 @@ behavior only.
    and WP1 probes remain the pending work.
 
 ### WP1 — Probe native lifetime, scheduling and compilation
+
+The [initial async ownership probe record](phase9-1-wp1-async-findings.md)
+tracks the first isolated probe slice. It does not complete WP1 or qualify the
+proposed production API; compilation and the remaining lifetime/failure gates
+still require their own evidence and review.
 
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.

@@ -1,6 +1,24 @@
 {
   "records": [
     {
+      "bindings": ["mlx_h.mlx_async_eval", "mlx_h.mlx_synchronize"],
+      "category": "downcall",
+      "status": "planned",
+      "facadeOrReason": "Phase 9.1 WP1 direct ownership probes only; no production async facade",
+      "tests": "Phase91AsyncProbe",
+      "probe": "req/plans/phase9-1-wp1-async-findings.md",
+      "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java"]
+    },
+    {
+      "binding": "mlx_h._mlx_array_is_available",
+      "category": "downcall",
+      "status": "planned",
+      "facadeOrReason": "WP1 test-only overlap observation; mlx-c array.h marks this internal function use at your own risk; must not be promoted to a production facade",
+      "tests": "Phase91AsyncProbe",
+      "probe": "req/plans/phase9-1-wp1-async-findings.md",
+      "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java"]
+    },
+    {
       "bindings": [
         "mlx_h.mlx_add", "mlx_h.mlx_arange", "mlx_h.mlx_array_new", "mlx_h.mlx_array_new_bool",
         "mlx_h.mlx_array_new_data", "mlx_h.mlx_array_new_float32", "mlx_h.mlx_array_new_int",

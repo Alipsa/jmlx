@@ -1,5 +1,10 @@
 # Decode performance preparation (Phase 9.1 WP0)
 
+WP1's opt-in async ownership probes have a separate
+[record and reproduction procedure](../../req/plans/phase9-1-wp1-async-findings.md).
+They use fresh bounded JVMs and charge `shared_other`; they do not run as part
+of builds or qualify production async/compile APIs.
+
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the
 lifecycle status **frozen** since the 2026-12-12 freeze act (the status flip and the

@@ -10,7 +10,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 - mlx-c: `a26f2d584a14ec619ae8db9a09be03becd47598a`
 - generated entries: 801
 - by category: downcall=678, constant=23, layout/accessor=75, upcall interface=24, jextract infrastructure=1
-- by status: implemented=196, planned=11, unplanned=594
+- by status: implemented=196, planned=12, unplanned=593
 
 | Generated binding | Category | Status | Facade / reason | Tests | Probe | Scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -94,7 +94,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.MLX_UINT32` | constant | implemented | DType | MLXNumericTest | — | all handwritten source |
 | `mlx_h.MLX_UINT64` | constant | unplanned | — | — | — | — |
 | `mlx_h.MLX_UINT8` | constant | unplanned | — | — | — | — |
-| `mlx_h._mlx_array_is_available` | downcall | unplanned | — | — | — | — |
+| `mlx_h._mlx_array_is_available` | downcall | planned | Phase 9.1 WP1 direct ownership probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h._mlx_array_is_col_contiguous` | downcall | unplanned | — | — | — | — |
 | `mlx_h._mlx_array_is_contiguous` | downcall | unplanned | — | — | — | — |
 | `mlx_h._mlx_array_is_row_contiguous` | downcall | unplanned | — | — | — | — |

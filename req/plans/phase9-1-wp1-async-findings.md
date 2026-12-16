@@ -19,7 +19,7 @@ in-flight lifetime safety or completion of WP1.
 The original run pins source/native files and classpath text, but not the
 compiled Java bytes. That historical limitation is retained; new digests must
 not be retroactively attributed to its executed classes. The corrected runner
-records the probe class digest, class-directory content digests and each
+records the probe class digest, directory content digests (including resources) and each
 classpath JAR digest, and checks for changes before each worker. These identify
 executable bytes; they do not prove that stale classes correspond to HEAD.
 Build from the clean checkout before running, as described below.
@@ -98,7 +98,8 @@ python3 -I tools/decode-performance/async_probe.py \
 ```
 
 The runner reserves 300 s in the canonical ledger's `shared_other` bucket,
-runs eight fresh JVMs sequentially with 30 s timeouts, retains stdout/stderr,
+uses a soft 300 s launch deadline, runs eight fresh JVMs sequentially with 30 s
+timeouts, retains stdout/stderr,
 and confirms process-group termination before finalizing elapsed time. An
 unconfirmed termination retains the full reservation. It refuses inherited
 `MLX_DISABLE_COMPILE`, including an empty value, before native initialization.
@@ -111,7 +112,26 @@ once using the budget journal's pending finish. Persistent write failure is
 recorded as `finalization-unconfirmed` and requires inspection/recovery; it is
 not reported as a successful refund. Failed/timed-out cases retain explicit
 statuses, errors, finish times and an unknown exit code when none was observed.
-All ten source/native identity files are required before reserving budget.
+All ten source/native identity files are required before reserving budget and
+rechecked before each worker, along with classpath files and the Java executable.
+Deadline checks run before each case and again after identity observations and
+immediately before process creation. Hashing, host observations, process cleanup
+and finalization can exceed the reservation; the ledger charges actual elapsed
+time even above 300 s. This is a soft reservation, not a hard wall-clock limit.
+New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
+precision overrides and Java executable digest. The historical schema-1 reports
+lack those identities; neither their environments nor their JVM bytes are
+retroactively verified. A failed post-worker memory observation records a
+host-observation-error, preserves the worker exit code and stops further launches.
+
+The inputs case is a handle-release regression check, not independent evidence
+of async-specific input retention: `mlx/array.h` stores `std::vector<array>`
+inputs in a shared `ArrayDesc`, so a retained output graph owns its inputs even
+before async evaluation. New output/parent probes report the count observed
+unavailable immediately before close using `_mlx_array_is_available`. This is a
+point-in-time observation; completion may race the subsequent close. The historical
+runs did not collect it and cannot establish how many closes overlapped execution.
+The repetition count is supplied by the runner to the JVM.
 
 ## Remaining WP1 work
 
@@ -120,3 +140,14 @@ affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
+
+## Evidence integrity anchors
+
+phase9-1-wp1-async-2026-12-15/index.json SHA-256: `0a792d1e4874da7c9b25935d17a77f2966c17ba39d4691e17a51c7a9eb814e1b`
+
+phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `1ed0b016fc13e37a5369e8bee8cbd96bc35714e8ff6442d7a9838d09c9f3acff`
+
+These anchors detect changes relative to this reviewed findings document; they are
+not signatures or protection against edits to both the evidence and its trust anchor.
+When Git is available, the verifier also compares tracked source bytes to each
+recorded producer commit. Native digests still identify recorded bytes only.

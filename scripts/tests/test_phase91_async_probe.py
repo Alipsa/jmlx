@@ -67,7 +67,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
 
     def test_all_cases_need_completion_markers_in_both_precision_modes(self):
         def completed(command, directory, environment, deadline, safety):
-            (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-1]} 64\n')
+            (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
             return 0
         with patch.object(async_probe, 'run_worker', side_effect=completed) as worker:
             self.launch()
@@ -76,6 +76,21 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertEqual('passed', report['status'])
         self.assertEqual({(p, c) for p in ('1', '0') for c in async_probe.CASES},
                          {(r['precision'], r['case']) for r in report['cases']})
+
+    def test_report_records_inherited_environment_precision_and_java_bytes(self):
+        inherited = {'JAVA_TOOL_OPTIONS': '-Dfixture=true', 'MTL_FIXTURE': '1',
+                     'DYLD_LIBRARY_PATH': '/fixture', 'MLX_ENABLE_TF32': 'inherited'}
+        with patch.dict(os.environ, inherited), \
+                patch.object(async_probe, 'run_worker', side_effect=self.completed):
+            self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        for key, value in inherited.items():
+            self.assertEqual(value, report['inherited_environment'][key])
+        self.assertEqual([{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+                         report['precision_environments'])
+        self.assertEqual(hashlib.sha256(Path(sys.executable).resolve().read_bytes()).hexdigest(),
+                         report['java']['sha256'])
+        self.assertEqual(async_probe.REPETITIONS, report['repetitions'])
 
     def test_missing_completion_marker_does_not_count_as_success(self):
         def missing(command, directory, environment, deadline, safety):
@@ -98,7 +113,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
 
     @staticmethod
     def completed(command, directory, environment, deadline, safety):
-        (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-1]} 64\n')
+        (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
         return 0
 
     def test_interrupted_finish_is_retried_and_report_is_persisted(self):
@@ -176,6 +191,53 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertIsNone(row['exit_code'])
         self.assertIn('finished_unix', row)
 
+    def test_expired_deadline_never_starts_worker(self):
+        with patch.object(async_probe.subprocess, 'Popen') as popen:
+            with self.assertRaisesRegex(ValueError, 'deadline exhausted'):
+                async_probe.run_worker([], self.root, {}, time.monotonic() - 1,
+                                       {'terminated': True})
+        popen.assert_not_called()
+
+    def test_signal_setup_failure_preserves_original_error(self):
+        with patch.object(async_probe, 'deferred_interrupts',
+                          side_effect=ValueError('signal setup failed')):
+            with self.assertRaisesRegex(ValueError, 'signal setup failed'):
+                async_probe.run_worker([], self.root, {}, time.monotonic() + 10,
+                                       {'terminated': True})
+
+    def test_native_bytes_change_stops_before_worker(self):
+        with patch.object(async_probe, 'evidence_identity', side_effect=[{}, {'changed': True}]), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'source/native bytes changed'):
+                self.launch()
+        worker.assert_not_called()
+
+    def test_deadline_exhausted_during_observations_stops_before_worker(self):
+        from types import SimpleNamespace
+        clock = iter((0, 0, 301))
+        with patch.object(async_probe, 'time', SimpleNamespace(
+                monotonic=lambda: next(clock), time=time.time)), \
+                patch.object(async_probe, 'run_worker') as worker:
+            with self.assertRaisesRegex(ValueError, 'deadline exhausted'):
+                self.launch()
+        worker.assert_not_called()
+
+    def test_memory_snapshot_failure_is_a_host_observation_error(self):
+        for error in (subprocess.TimeoutExpired('memory_pressure', 5),
+                      subprocess.CalledProcessError(1, 'memory_pressure'),
+                      ValueError('memory free percentage missing')):
+            with self.subTest(error=type(error).__name__):
+                output = self.root / type(error).__name__
+                with patch.object(async_probe, 'memory_snapshot',
+                                  side_effect=[{'free_percentage': 96}, error]), \
+                        patch.object(async_probe, 'run_worker', side_effect=self.completed):
+                    with self.assertRaisesRegex(RuntimeError, 'memory observation failed'):
+                        async_probe.run(Path(sys.executable).resolve(), self.classpath, output)
+                row = json.loads((output / 'report.json').read_text())['cases'][0]
+                self.assertEqual('host-observation-error', row['status'])
+                self.assertEqual(0, row['exit_code'])
+                self.assertIn('memory_after_error', row)
+
     def test_compiled_identity_changes_with_class_and_jar_bytes(self):
         classes = self.root / 'classes'
         probe = classes / 'se/alipsa/jmlx/core/Phase91AsyncProbe.class'
@@ -189,6 +251,10 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         changed = COMPILED_IDENTITY(classpath)
         self.assertNotEqual(before['probe_class_sha256'], changed['probe_class_sha256'])
         self.assertNotEqual(before['entries'][0], changed['entries'][0])
+        resource = classes / 'META-INF/services/example'
+        resource.parent.mkdir(parents=True)
+        resource.write_text('provider')
+        self.assertNotEqual(changed['entries'][0], COMPILED_IDENTITY(classpath)['entries'][0])
         jar.write_bytes(b'new ffi')
         self.assertNotEqual(changed['entries'][1], COMPILED_IDENTITY(classpath)['entries'][1])
 
@@ -273,6 +339,28 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'missing or invalid source/native digest')
 
+    def test_valid_digest_repin_is_rejected_by_producer_commit(self):
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['file_sha256']['tools/decode-performance/async_probe.py'] = '0' * 64
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'producer source digest mismatch')
+
+    def test_timing_repin_is_rejected_by_external_anchor(self):
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report['charged_seconds'] = 1
+        path.write_text(json.dumps(report))
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        self.verify_both_modes(1, 'evidence index differs from findings anchor')
+
     def test_rerun_requires_executable_probe_digest_in_both_modes(self):
         rerun = self.root.parent / 'phase9-1-wp1-async-rerun1-2026-12-15'
         shutil.copytree(ROOT / 'req/plans/evidence' / rerun.name, rerun)
@@ -286,7 +374,7 @@ class EvidenceVerifierTest(unittest.TestCase):
         index = json.loads(index_path.read_text())
         index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
         index_path.write_text(json.dumps(index))
-        self.verify_both_modes(1, 'compiled probe digest missing')
+        self.verify_both_modes(1, 'evidence index differs from findings anchor')
 
 
 if __name__ == '__main__':

@@ -203,7 +203,7 @@ tasks.register('phase71NativeProbe', Test) {
 
 // Build only; the opt-in WP1 runner supplies fresh JVMs, deadlines and budget accounting.
 tasks.register('writePhase91ProbeClasspath') {
-    group = 'verification'
+    group = 'build'
     description = 'Builds WP1 probe classes and writes their runtime classpath without running them.'
     def probeClasspath = sourceSets.test.runtimeClasspath
     def outputFile = rootProject.layout.buildDirectory.file('phase91-probes/core-test-classpath.txt')

@@ -15,12 +15,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from budget import Budget, atomic_json
 from launcher import (LauncherInterrupted, begin_interruption, canonical_ledger,
                       checkout_identity, deferred_interrupts, ignore_interrupt, interrupt, terminate)
-from protocol import ROOT, check, load_protocol
+from protocol import ROOT, check, filtered_environment, load_protocol
 from worker import digest
 
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
+REPETITIONS = 64
 
 
 def memory_snapshot():
@@ -62,13 +63,13 @@ def compiled_identity(classpath_text):
             # Gradle includes optional resource output directories even when they are absent.
             record['kind'] = 'absent-directory'
         elif path.is_dir():
-            classes = {str(p.relative_to(path)): digest(p)
-                       for p in sorted(path.rglob('*.class')) if p.is_file()}
-            record.update(kind='class-directory', class_count=len(classes),
-                          classes_sha256=hashlib.sha256(json.dumps(
-                              classes, sort_keys=True, separators=(',', ':')).encode()).hexdigest())
-            if probe in classes and probe_hash is None:
-                probe_hash = classes[probe]
+            files = {str(p.relative_to(path)): digest(p)
+                       for p in sorted(path.rglob('*')) if p.is_file()}
+            record.update(kind='directory', file_count=len(files),
+                          files_sha256=hashlib.sha256(json.dumps(
+                              files, sort_keys=True, separators=(',', ':')).encode()).hexdigest())
+            if probe in files and probe_hash is None:
+                probe_hash = files[probe]
         else:
             check(path.suffix == '.jar', f'unsupported classpath file: {path}')
             record.update(kind='jar', sha256=digest(path))
@@ -110,11 +111,14 @@ def finalize(budget, report, output, terminated):
 def run_worker(command, directory, environment, deadline, safety):
     """Retain logs and confirm process-group termination before permitting a refund."""
     process = None
+    pending = []
     with (directory / 'stdout.txt').open('xb') as stdout, \
             (directory / 'stderr.txt').open('xb') as stderr:
         try:
             try:
                 with deferred_interrupts() as pending:
+                    check(time.monotonic() < deadline,
+                          'reservation deadline exhausted before start')
                     process = subprocess.Popen(command, cwd=ROOT, env=environment,
                                                stdout=stdout, stderr=stderr,
                                                start_new_session=True)
@@ -144,12 +148,16 @@ def run(java, classpath, output):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-1', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-2', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),
               'qualification': 'partial-wp1-evidence', 'default_enablement': False,
-              'compile_environment': {'present': False, 'value': None}}
+              'compile_environment': {'present': False, 'value': None},
+              'inherited_environment': filtered_environment(),
+              'precision_environments': [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+              'java': {'path': str(java), 'sha256': digest(java)},
+              'repetitions': REPETITIONS, 'reservation_limit': 'soft'}
     safety = {'terminated': True}
     handlers = {s: signal.signal(s, interrupt)
                 for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
@@ -167,13 +175,15 @@ def run(java, classpath, output):
                       'pre-launch memory gate below 50%')
                 for precision in ('1', '0'):
                     for case in CASES:
+                        check(time.monotonic() < end,
+                              'reservation deadline exhausted before start')
                         directory = output / f'tf32-{precision}-{case}'
                         directory.mkdir()
                         command = [str(java), '--enable-native-access=ALL-UNNAMED',
                                    '-Djmlx.library.path=' + str(ROOT / 'native/install/lib'),
                                    '-XX:ErrorFile=' + str(directory / 'hs_err_pid%p.log'),
                                    '-cp', classpath_text,
-                                   'se.alipsa.jmlx.core.Phase91AsyncProbe', case]
+                                   'se.alipsa.jmlx.core.Phase91AsyncProbe', case, str(REPETITIONS)]
                         environment = dict(os.environ, MLX_ENABLE_TF32=precision)
                         record = {'case': case, 'precision': precision, 'command': command,
                                   'started_unix': time.time(), 'status': 'started'}
@@ -182,20 +192,34 @@ def run(java, classpath, output):
                         try:
                             check(compiled_identity(classpath_text) == report['compiled_identity'],
                                   'compiled classpath bytes changed during probe run')
+                            check(evidence_identity() == report['file_sha256'],
+                                  'source/native bytes changed during probe run')
+                            check(digest(java) == report['java']['sha256'],
+                                  'java executable changed during probe run')
+                            check(filtered_environment() == report['inherited_environment'],
+                                  'inherited environment changed during probe run')
+                            check(time.monotonic() < end,
+                                  'reservation deadline exhausted before start')
                             code = run_worker(command, directory, environment,
                                               min(end, time.monotonic() + TIMEOUT), safety)
                             record['exit_code'] = code
-                            record['memory_after'] = memory_snapshot()
+                            try:
+                                record['memory_after'] = memory_snapshot()
+                            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                                record['memory_after_error'] = f'{type(exc).__name__}: {exc}'
+                                record['status'] = 'host-observation-error'
+                                raise RuntimeError('post-worker memory observation failed') from exc
                             if record['memory_after']['free_percentage'] < 40:
                                 report.update(feasibility='condition-breached',
                                               owner_rerun_decision='pending')
                                 raise ValueError('in-run memory floor below 40%')
-                            marker = f'PHASE91_ASYNC_OK {case} 64'
+                            marker = f'PHASE91_ASYNC_OK {case} {REPETITIONS}'
                             check(code == 0 and marker in (directory / 'stdout.txt').read_text(),
                                   f'probe failed or completion marker missing: {precision}/{case}')
                             record['status'] = 'passed'
                         except BaseException as exc:
-                            record.update(status='timeout' if isinstance(exc, subprocess.TimeoutExpired)
+                            record.update(status=record['status'] if record['status'] == 'host-observation-error'
+                                          else 'timeout' if isinstance(exc, subprocess.TimeoutExpired)
                                           else 'interrupted' if isinstance(exc, LauncherInterrupted)
                                           else 'failed', error=f'{type(exc).__name__}: {exc}')
                             record.setdefault('exit_code', None)

@@ -9,7 +9,6 @@ import se.alipsa.jmlx.memory.MLXScope;
 /** Opt-in WP1 ownership probe; run each case in a fresh, externally bounded JVM. */
 public final class Phase91AsyncProbe {
   private static final int SIZE = 128;
-  private static final int REPETITIONS = 64;
 
   private Phase91AsyncProbe() {}
 
@@ -18,8 +17,12 @@ public final class Phase91AsyncProbe {
     if (System.getenv().containsKey("MLX_DISABLE_COMPILE")) {
       throw new IllegalStateException("MLX_DISABLE_COMPILE is present (even empty)");
     }
-    if (args.length != 1) {
-      throw new IllegalArgumentException("Expected vector, inputs, output or parent");
+    if (args.length != 2) {
+      throw new IllegalArgumentException("Expected ownership case and positive repetition count");
+    }
+    int repetitions = Integer.parseInt(args[1]);
+    if (repetitions <= 0) {
+      throw new IllegalArgumentException("Repetitions must be positive");
     }
     String mode = args[0];
     if (!mode.equals("vector")
@@ -42,17 +45,23 @@ public final class Phase91AsyncProbe {
             + System.getenv("MLX_ENABLE_TF32")
             + "; default device GPU; matrix size "
             + SIZE);
-    for (int i = 0; i < REPETITIONS; i++) {
-      runCase(mode);
+    int pendingAtClose = 0;
+    for (int i = 0; i < repetitions; i++) {
+      if (runCase(mode)) {
+        pendingAtClose++;
+      }
       if (i % 8 == 0) {
         // Pressure only: this does not establish that the scope Cleaner ran.
         System.gc();
       }
     }
-    System.out.println("PHASE91_ASYNC_OK " + mode + " " + REPETITIONS);
+    System.out.println(
+        "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
+    System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
   }
 
-  private static void runCase(String mode) {
+  private static boolean runCase(String mode) {
+    boolean pending = false;
     try (MLXScope parent = new MLXScope();
         MLXScope child = parent.newChild()) {
       MLXArray left = MLX.ones(child, new int[] {SIZE, SIZE}, DType.FLOAT32);
@@ -68,10 +77,12 @@ public final class Phase91AsyncProbe {
           verify(output);
         }
         case "output" -> {
+          pending = !isAvailable(output);
           output.close();
           synchronize(stream);
         }
         case "parent" -> {
+          pending = !isAvailable(output);
           parent.close();
           synchronize(stream);
         }
@@ -82,6 +93,15 @@ public final class Phase91AsyncProbe {
     try (MLXScope next = new MLXScope()) {
       MLXArray x = MLX.ones(next, new int[] {SIZE, SIZE}, DType.FLOAT32);
       verify(MLXOps.matmul(x, x));
+    }
+    return pending;
+  }
+
+  private static boolean isAvailable(MLXArray output) {
+    try (Arena temporary = Arena.ofConfined()) {
+      MemorySegment available = temporary.allocate(ValueLayout.JAVA_BOOLEAN);
+      NativeOps.checked(() -> mlx_h._mlx_array_is_available(available, output.handle()));
+      return available.get(ValueLayout.JAVA_BOOLEAN, 0);
     }
   }
 

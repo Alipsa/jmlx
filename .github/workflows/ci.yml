@@ -44,6 +44,9 @@ jobs:
         -Dorg.gradle.java.installations.auto-download=false
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Evidence source digests are checked against historical producer commits.
+          fetch-depth: 0
 
       - uses: actions/setup-java@v6
         with:

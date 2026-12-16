@@ -1,7 +1,7 @@
 {
   "records": [
     {
-      "bindings": ["mlx_h.mlx_async_eval", "mlx_h.mlx_synchronize"],
+      "bindings": ["mlx_h.mlx_async_eval", "mlx_h.mlx_synchronize", "mlx_h._mlx_array_is_available"],
       "category": "downcall",
       "status": "planned",
       "facadeOrReason": "Phase 9.1 WP1 direct ownership probes only; no production async facade",

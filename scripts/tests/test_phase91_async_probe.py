@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -38,7 +39,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 patch.object(async_probe, 'compiled_identity', return_value={'fixture': True}),
                 patch.object(async_probe.sys, 'platform', 'darwin'),
                 patch.dict(os.environ, {k: v for k, v in os.environ.items()
-                                       if k != 'MLX_DISABLE_COMPILE'}, clear=True)):
+                                       if k != 'MLX_DISABLE_COMPILE'
+                                       and not re.search('TOKEN|SECRET|PASSWORD|KEY', k, re.I)}, clear=True)):
             context.start()
             self.addCleanup(context.stop)
 
@@ -66,10 +68,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertEqual('finished', json.loads(self.ledger.read_text())['entries'][0]['state'])
 
     def test_all_cases_need_completion_markers_in_both_precision_modes(self):
-        def completed(command, directory, environment, deadline, safety):
-            (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
-            return 0
-        with patch.object(async_probe, 'run_worker', side_effect=completed) as worker:
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
             self.launch()
         self.assertEqual(8, worker.call_count)
         report = json.loads((self.output / 'report.json').read_text())
@@ -92,6 +91,47 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                          report['java']['sha256'])
         self.assertEqual(async_probe.REPETITIONS, report['repetitions'])
 
+    def test_secret_keys_are_rejected_before_budget_or_report(self):
+        for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
+            with self.subTest(key=key), patch.dict(os.environ, {key: 'fixture-secret-value'}):
+                with self.assertRaisesRegex(ValueError, 'secret-bearing') as error:
+                    self.launch()
+                self.assertNotIn('fixture-secret-value', str(error.exception))
+                self.assertFalse(self.ledger.exists())
+                self.assertFalse(self.output.exists())
+
+    def test_overlap_counts_are_recorded_for_inputs_output_and_parent(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed):
+            self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        for row in report['cases']:
+            if row['case'] in async_probe.OVERLAP_CASES:
+                self.assertEqual({'pending': 3, 'total': async_probe.REPETITIONS},
+                                 row['pending_at_close'])
+            else:
+                self.assertNotIn('pending_at_close', row)
+
+    def test_missing_overlap_marker_stops_before_next_worker(self):
+        def missing(command, directory, environment, deadline, safety):
+            (directory / 'stdout.txt').write_text(
+                f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'pending-at-close marker missing'):
+                self.launch()
+        self.assertEqual(2, worker.call_count)
+        rows = json.loads((self.output / 'report.json').read_text())['cases']
+        self.assertEqual('inputs', rows[-1]['case'])
+        self.assertEqual('failed', rows[-1]['status'])
+
+    def test_invalid_overlap_markers_are_rejected(self):
+        for marker in ('inputs 65/64', 'inputs 1/63', 'output 1/64', 'inputs -1/64',
+                       'inputs 1/64\nPHASE91_PENDING_AT_CLOSE inputs 1/64'):
+            with self.subTest(marker=marker):
+                with self.assertRaises(ValueError):
+                    async_probe.pending_at_close('PHASE91_PENDING_AT_CLOSE ' + marker,
+                                                 'inputs', 64)
+
     def test_missing_completion_marker_does_not_count_as_success(self):
         def missing(command, directory, environment, deadline, safety):
             (directory / 'stdout.txt').write_text('')
@@ -113,7 +153,11 @@ class AsyncProbeRunnerTest(unittest.TestCase):
 
     @staticmethod
     def completed(command, directory, environment, deadline, safety):
-        (directory / 'stdout.txt').write_text(f'PHASE91_ASYNC_OK {command[-2]} {command[-1]}\n')
+        case, repetitions = command[-2:]
+        stdout = f'PHASE91_ASYNC_OK {case} {repetitions}\n'
+        if case in async_probe.OVERLAP_CASES:
+            stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
+        (directory / 'stdout.txt').write_text(stdout)
         return 0
 
     def test_interrupted_finish_is_retried_and_report_is_persisted(self):
@@ -312,14 +356,107 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.root = Path(self.temp.name) / 'phase9-1-wp1-async-2026-12-15'
         shutil.copytree(ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15', self.root)
 
-    def verify_both_modes(self, expected, message=None):
+    def verify_both_modes(self, expected, message=None, stdout_message=None, cwd=ROOT):
         for flags in ([], ['-O']):
             with self.subTest(flags=flags):
                 result = subprocess.run([sys.executable, *flags, str(self.root / 'verify-evidence.py')],
-                                        capture_output=True, text=True, timeout=10)
+                                        cwd=cwd, capture_output=True, text=True, timeout=10)
                 self.assertEqual(expected, result.returncode, result.stderr)
                 if message:
                     self.assertIn(message, result.stderr)
+                    self.assertNotIn('Traceback', result.stderr)
+                if stdout_message:
+                    self.assertIn(stdout_message, result.stdout)
+
+    def standalone_checkout(self):
+        """Keep the external anchor in an archive-shaped checkout without Git."""
+        checkout = Path(self.temp.name) / 'standalone'
+        target = checkout / 'req/plans/evidence' / self.root.name
+        shutil.copytree(self.root, target)
+        self.root = target
+        self.findings = checkout / 'req/plans/phase9-1-wp1-async-findings.md'
+        shutil.copyfile(ROOT / 'req/plans/phase9-1-wp1-async-findings.md', self.findings)
+        return checkout
+
+    def repin_fixture(self):
+        """Bless synthetic inputs only to exercise checks beyond the integrity anchor."""
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        for name, pin in index['files'].items():
+            pin['sha256'] = hashlib.sha256((self.root / name).read_bytes()).hexdigest()
+        index_path.write_text(json.dumps(index))
+        anchor = (f"{self.root.name}/index.json SHA-256: "
+                  f"`{hashlib.sha256(index_path.read_bytes()).hexdigest()}`")
+        lines = self.findings.read_text().splitlines()
+        self.findings.write_text('\n'.join(
+            anchor if line.startswith(self.root.name + '/index.json SHA-256:') else line
+            for line in lines) + '\n')
+
+    def schema2_fixture(self):
+        self.standalone_checkout()
+        path = self.root / 'report.json'
+        report = json.loads(path.read_text())
+        report.update(schema='jmlx-phase91-async-probes-2', inherited_environment={},
+                      precision_environments=[{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
+                      java={'path': '/fixture/java', 'sha256': '0' * 64},
+                      repetitions=64, reservation_limit='soft')
+        for row in report['cases']:
+            if row['case'] in ('inputs', 'output', 'parent'):
+                row['pending_at_close'] = {'pending': 3, 'total': 64}
+                stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+                stdout.write_text(stdout.read_text() +
+                                  f"PHASE91_PENDING_AT_CLOSE {row['case']} 3/64\n")
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        return path, report
+
+    def test_archive_reports_skipped_producer_check(self):
+        self.standalone_checkout()
+        self.verify_both_modes(0, stdout_message='Producer-source check skipped')
+
+    def test_missing_findings_has_explicit_diagnostic(self):
+        self.standalone_checkout()
+        self.findings.unlink()
+        self.verify_both_modes(1, 'findings anchor document missing', cwd=Path(self.temp.name))
+
+    def test_missing_producer_history_has_explicit_diagnostic(self):
+        checkout = self.standalone_checkout()
+        subprocess.run(['git', 'init', '-q', str(checkout)], check=True,
+                       capture_output=True, timeout=10)
+        self.verify_both_modes(1, 'fetch producer history before verification')
+
+    def test_schema2_requires_overlap_record_and_matching_stdout(self):
+        path, report = self.schema2_fixture()
+        self.verify_both_modes(0)
+        row = next(r for r in report['cases'] if r['case'] == 'inputs')
+        for value in (None, {'pending': -1, 'total': 64}, {'pending': 65, 'total': 64},
+                      {'pending': 1, 'total': 63}, {'pending': True, 'total': 64}):
+            with self.subTest(value=value):
+                row['pending_at_close'] = value
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'missing or invalid pending-at-close counts')
+        row['pending_at_close'] = {'pending': 4, 'total': 64}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
+
+    def test_schema2_requires_overlap_marker(self):
+        self.schema2_fixture()
+        stdout = self.root / 'tf32-1-inputs/stdout.txt'
+        stdout.write_text('\n'.join(line for line in stdout.read_text().splitlines()
+                                    if not line.startswith('PHASE91_PENDING_AT_CLOSE ')) + '\n')
+        self.repin_fixture()
+        self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
+
+    def test_schema2_rejects_secret_keys(self):
+        path, report = self.schema2_fixture()
+        for key in ('HF_TOKEN', 'JAVA_SECRET', 'MLX_PASSWORD', 'MTL_KEY', 'HF_token'):
+            with self.subTest(key=key):
+                report['inherited_environment'] = {key: 'fixture-secret-value'}
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'secret-bearing inherited environment key')
 
     def test_valid_evidence_passes_with_and_without_optimization(self):
         self.verify_both_modes(0)

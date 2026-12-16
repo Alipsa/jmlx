@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 REQUIRED_FILES = {
     'tools/decode-performance/async_probe.py',
@@ -69,10 +70,16 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if has_git and name in {
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java'}:
-            source = subprocess.check_output(['git', '-C', str(checkout), 'show',
-                                              f'{producer}:{name}'])
+            try:
+                source = subprocess.check_output(['git', '-C', str(checkout), 'show',
+                                                  f'{producer}:{name}'],
+                                                 stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.CalledProcessError):
+                raise ValueError(f'producer source unavailable: {producer}:{name}; '
+                                 'fetch producer history before verification') from None
             check(hashlib.sha256(source).hexdigest() == value,
                   f'producer source digest mismatch: {name}')
+    check(findings.is_file(), 'findings anchor document missing')
     check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
     if report['schema'] == 'jmlx-phase91-async-probes-2':
         check(isinstance(report['inherited_environment'], dict)
@@ -81,6 +88,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
               'inherited environment missing or invalid')
         check('MLX_DISABLE_COMPILE' not in report['inherited_environment'],
               'inherited compile environment')
+        check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
+                      for key in report['inherited_environment']),
+              'secret-bearing inherited environment key')
         check(report['precision_environments'] == [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
               'precision environments')
         check(sha256(report['java']['sha256']) and report['java']['path'], 'java identity')
@@ -121,6 +131,19 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(f"TF32={row['precision']}; default device GPU" in stdout, 'GPU/precision marker')
         check(f"PHASE91_ASYNC_OK {row['case']} {report.get('repetitions', 64)}" in stdout,
               'completion marker')
+        if report['schema'] == 'jmlx-phase91-async-probes-2' and row['case'] in {
+                'inputs', 'output', 'parent'}:
+            pending = row.get('pending_at_close')
+            check(isinstance(pending, dict) and set(pending) == {'pending', 'total'}
+                  and type(pending['pending']) is int and type(pending['total']) is int
+                  and pending['total'] == report['repetitions']
+                  and 0 <= pending['pending'] <= pending['total'],
+                  'missing or invalid pending-at-close counts')
+            lines = [line for line in stdout.splitlines()
+                     if line.startswith('PHASE91_PENDING_AT_CLOSE ')]
+            check(lines == [f"PHASE91_PENDING_AT_CLOSE {row['case']} "
+                            f"{pending['pending']}/{pending['total']}"],
+                  'pending-at-close marker missing or differs from report')
     receipt = json.loads((root / 'budget-receipt.json').read_text())
     entry = receipt['entry']
     check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')
@@ -134,7 +157,18 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(report['reservation_limit'] == 'soft', 'reservation semantics')
     check(receipt['open_reservations'] == 0, 'open reservations at inspection')
     print('WP1 async evidence verified: eight cases; partial WP1 only.')
+    if not has_git:
+        print('Producer-source check skipped: Git unavailable or checkout has no Git metadata; '
+              'findings anchor and file checks only.')
+
+
+def main(*args, **kwargs):
+    try:
+        verify(*args, **kwargs)
+    except (ValueError, OSError) as exc:
+        print(f'FAILED: {exc}', file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == '__main__':
-    verify()
+    main()

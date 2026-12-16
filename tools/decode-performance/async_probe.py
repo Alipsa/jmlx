@@ -22,6 +22,27 @@ CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
 REPETITIONS = 64
+OVERLAP_CASES = ('inputs', 'output', 'parent')
+
+
+def recorded_environment():
+    """Reject secret-bearing variable names before any environment is persisted."""
+    environment = filtered_environment()
+    check(not any(re.search('TOKEN|SECRET|PASSWORD|KEY', key, re.IGNORECASE)
+                  for key in environment),
+          'secret-bearing inherited environment key; unset it before running')
+    return environment
+
+
+def pending_at_close(stdout, case, repetitions):
+    lines = [line for line in stdout.splitlines()
+             if line.startswith('PHASE91_PENDING_AT_CLOSE ')]
+    check(len(lines) == 1, 'pending-at-close marker missing or duplicated')
+    match = re.fullmatch(r'PHASE91_PENDING_AT_CLOSE (\w+) (\d+)/(\d+)', lines[0])
+    check(match is not None and match[1] == case, 'invalid pending-at-close marker')
+    pending, total = int(match[2]), int(match[3])
+    check(total == repetitions and 0 <= pending <= total, 'invalid pending-at-close counts')
+    return {'pending': pending, 'total': total}
 
 
 def memory_snapshot():
@@ -140,6 +161,7 @@ def run_worker(command, directory, environment, deadline, safety):
 def run(java, classpath, output):
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
+    inherited_environment = recorded_environment()
     check(sys.platform == 'darwin', 'native WP1 probes require macOS')
     check(java.is_absolute() and java.is_file(), 'java must be an absolute executable path')
     check(classpath.is_file(), 'build the probe classpath first')
@@ -154,7 +176,7 @@ def run(java, classpath, output):
               'file_sha256': evidence_identity(), 'host': list(os.uname()),
               'qualification': 'partial-wp1-evidence', 'default_enablement': False,
               'compile_environment': {'present': False, 'value': None},
-              'inherited_environment': filtered_environment(),
+              'inherited_environment': inherited_environment,
               'precision_environments': [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
               'java': {'path': str(java), 'sha256': digest(java)},
               'repetitions': REPETITIONS, 'reservation_limit': 'soft'}
@@ -196,7 +218,7 @@ def run(java, classpath, output):
                                   'source/native bytes changed during probe run')
                             check(digest(java) == report['java']['sha256'],
                                   'java executable changed during probe run')
-                            check(filtered_environment() == report['inherited_environment'],
+                            check(recorded_environment() == report['inherited_environment'],
                                   'inherited environment changed during probe run')
                             check(time.monotonic() < end,
                                   'reservation deadline exhausted before start')
@@ -214,8 +236,12 @@ def run(java, classpath, output):
                                               owner_rerun_decision='pending')
                                 raise ValueError('in-run memory floor below 40%')
                             marker = f'PHASE91_ASYNC_OK {case} {REPETITIONS}'
-                            check(code == 0 and marker in (directory / 'stdout.txt').read_text(),
+                            stdout = (directory / 'stdout.txt').read_text() if code == 0 else ''
+                            check(code == 0 and marker in stdout,
                                   f'probe failed or completion marker missing: {precision}/{case}')
+                            if case in OVERLAP_CASES:
+                                record['pending_at_close'] = pending_at_close(
+                                    stdout, case, REPETITIONS)
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

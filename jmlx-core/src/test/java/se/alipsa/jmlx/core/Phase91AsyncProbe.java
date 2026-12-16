@@ -55,8 +55,10 @@ public final class Phase91AsyncProbe {
         System.gc();
       }
     }
-    System.out.println(
-        "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
+    if (!mode.equals("vector")) {
+      System.out.println(
+          "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
+    }
     System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
   }
 
@@ -72,6 +74,7 @@ public final class Phase91AsyncProbe {
       switch (mode) {
         case "vector" -> verify(output);
         case "inputs" -> {
+          pending = !isAvailable(output);
           left.close();
           right.close();
           verify(output);

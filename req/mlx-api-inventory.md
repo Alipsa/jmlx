@@ -94,7 +94,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.MLX_UINT32` | constant | implemented | DType | MLXNumericTest | — | all handwritten source |
 | `mlx_h.MLX_UINT64` | constant | unplanned | — | — | — | — |
 | `mlx_h.MLX_UINT8` | constant | unplanned | — | — | — | — |
-| `mlx_h._mlx_array_is_available` | downcall | planned | Phase 9.1 WP1 direct ownership probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h._mlx_array_is_available` | downcall | planned | WP1 test-only overlap observation; mlx-c array.h marks this internal function use at your own risk; must not be promoted to a production facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h._mlx_array_is_col_contiguous` | downcall | unplanned | — | — | — | — |
 | `mlx_h._mlx_array_is_contiguous` | downcall | unplanned | — | — | — | — |
 | `mlx_h._mlx_array_is_row_contiguous` | downcall | unplanned | — | — | — | — |

@@ -119,19 +119,34 @@ immediately before process creation. Hashing, host observations, process cleanup
 and finalization can exceed the reservation; the ledger charges actual elapsed
 time even above 300 s. This is a soft reservation, not a hard wall-clock limit.
 New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
-precision overrides and Java executable digest. The historical schema-1 reports
+precision overrides and Java executable digest. Before recording, the runner
+rejects filtered variable names containing `TOKEN`, `SECRET`, `PASSWORD` or `KEY`
+(case-insensitive), without printing their values; the verifier rejects these
+keys too. The historical schema-1 reports
 lack those identities; neither their environments nor their JVM bytes are
 retroactively verified. A failed post-worker memory observation records a
 host-observation-error, preserves the worker exit code and stops further launches.
 
-The inputs case is a handle-release regression check, not independent evidence
-of async-specific input retention: `mlx/array.h` stores `std::vector<array>`
-inputs in a shared `ArrayDesc`, so a retained output graph owns its inputs even
-before async evaluation. New output/parent probes report the count observed
-unavailable immediately before close using `_mlx_array_is_available`. This is a
-point-in-time observation; completion may race the subsequent close. The historical
-runs did not collect it and cannot establish how many closes overlapped execution.
-The repetition count is supplied by the runner to the JVM.
+The inputs case tests async-specific input-data retention after enqueue. Before
+evaluation, an output graph owns its input arrays through `ArrayDesc`. During
+`eval_impl`, however, `mlx/transforms.cpp` marks the output evaluated and calls
+`arr.detach()` for non-tracers; `mlx/array.cpp` clears its input vector. Metal
+evaluation first captures input `data_shared_ptr()` references in `buffers`,
+then retains them in the command-buffer completion lambda (or completed handler)
+in `mlx/backend/metal/eval.cpp`. After `mlx_async_eval` returns and the explicit
+input handles close, this command-buffer retention keeps input data alive for
+pending work; the retained output graph no longer owns those input arrays.
+
+New inputs/output/parent probes observe `!isAvailable(output)` immediately before
+closing the respective handles, using `_mlx_array_is_available`. This mlx-c
+function is explicitly internal ("use at your own risk") and used only by the
+test probe. Each case prints a pending/total count, which the runner records as
+`pending_at_close`; schema-2 verification requires valid counts that agree with
+stdout and the requested repetitions. This is a point-in-time observation;
+completion may race the subsequent close. The vector case does not report this
+observation. The historical runs did not collect it and cannot establish how
+many closes overlapped execution. The repetition count is supplied by the runner
+to the JVM.
 
 ## Remaining WP1 work
 
@@ -150,4 +165,7 @@ phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `1ed0b016fc13e37a5369e8
 These anchors detect changes relative to this reviewed findings document; they are
 not signatures or protection against edits to both the evidence and its trust anchor.
 When Git is available, the verifier also compares tracked source bytes to each
-recorded producer commit. Native digests still identify recorded bytes only.
+recorded producer commit; missing producer history fails with a fetch-history
+message. Without Git metadata, successful verification explicitly reports that
+the producer-source comparison was skipped. Missing findings anchors fail with
+an explicit diagnostic. Native digests still identify recorded bytes only.

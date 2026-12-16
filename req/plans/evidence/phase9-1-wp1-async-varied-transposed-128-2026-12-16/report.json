@@ -1,0 +1,374 @@
+{
+  "schema": "jmlx-phase91-async-probes-2",
+  "head": "d48fb6a2d8cb488969e5df5676c8784464ff5f5b",
+  "classpath_sha256": "b249bc1dbdc5f5d6c80fc2c6806dbac8641c87f3151ae5ffe42f0f12c0f9e720",
+  "cases": [
+    {
+      "case": "vector",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-1-vector/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "vector",
+        "64"
+      ],
+      "started_unix": 1797451340.0947359,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451340.510954,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "finished_unix": 1797451340.511072
+    },
+    {
+      "case": "inputs",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-1-inputs/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "inputs",
+        "64"
+      ],
+      "started_unix": 1797451340.5111969,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451340.811214,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "pending_at_close": {
+        "pending": 64,
+        "total": 64
+      },
+      "finished_unix": 1797451340.811423
+    },
+    {
+      "case": "output",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-1-output/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "output",
+        "64"
+      ],
+      "started_unix": 1797451340.811532,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451341.1099331,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "pending_at_close": {
+        "pending": 64,
+        "total": 64
+      },
+      "finished_unix": 1797451341.110044
+    },
+    {
+      "case": "parent",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-1-parent/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "parent",
+        "64"
+      ],
+      "started_unix": 1797451341.110155,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451341.408831,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "pending_at_close": {
+        "pending": 64,
+        "total": 64
+      },
+      "finished_unix": 1797451341.408937
+    },
+    {
+      "case": "vector",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-0-vector/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "vector",
+        "64"
+      ],
+      "started_unix": 1797451341.409058,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451341.749938,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "finished_unix": 1797451341.7500448
+    },
+    {
+      "case": "inputs",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-0-inputs/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "inputs",
+        "64"
+      ],
+      "started_unix": 1797451341.750158,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451342.050194,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "pending_at_close": {
+        "pending": 64,
+        "total": 64
+      },
+      "finished_unix": 1797451342.050297
+    },
+    {
+      "case": "output",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-0-output/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "output",
+        "64"
+      ],
+      "started_unix": 1797451342.050412,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451342.347105,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "pending_at_close": {
+        "pending": 64,
+        "total": 64
+      },
+      "finished_unix": 1797451342.3473668
+    },
+    {
+      "case": "parent",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=TRANSPOSED_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128/tf32-0-parent/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "parent",
+        "64"
+      ],
+      "started_unix": 1797451342.347497,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797451342.6423721,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+        "free_percentage": 95
+      },
+      "pending_at_close": {
+        "pending": 64,
+        "total": 64
+      },
+      "finished_unix": 1797451342.6424918
+    }
+  ],
+  "compiled_identity": {
+    "probe_class_sha256": "2122c44f4760611c5d13424404b5c91f92d4735362f0d0dc6bb552584d2a8b4b",
+    "entries": [
+      {
+        "path": "<checkout>/jmlx-core/build/classes/java/test",
+        "kind": "directory",
+        "file_count": 93,
+        "files_sha256": "741037e1677975a7ddae6841eb10072c7604417d8b40b781aa3b504f97eba58a"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/resources/test",
+        "kind": "absent-directory"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "1955afc4242acb5b9379767c646aba0295357f5c7eb5f620457d7f1365b2caf6"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "29bc00e8060a15aa313705d31c7e92a2234f11aa1be92d9911ddd7fb1d8ba5aa"
+      },
+      {
+        "path": "<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "f8b01c59915c5bb73c0d07c01da683bd8e3e2c64fdb08b1e3294499352560f77"
+      },
+      {
+        "path": "<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "cc2b25c99025fceb5bb20fc41f19d99d433309f6e81160789255fb501dabdebb"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "1dec64b1fc0b7c47a11302aa5b4d37d8160c041b396e27067709ce775601a7b6"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "414559e78bbfa3bdb2eab009ac3ab1e22369ac31117c270a0bd666da115c5c6c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "05c51cedba2c06a9770707391e006cee825876937dea580b94a265ce145d4939"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "555d6cf20fa1710884dd01b86cc5785397ba73e21ada2d4b784f5f1a14dcafc4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "21ad7ad3a35beda16387979317be1833a72a71d812f9a66ee4b9a7bafb56334c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "a4774ae923c109544034aeae7c762cf017fbcdd1342403ba90e0921984b608c3"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "6b0a14075c74221de53047e363860b7d19fce802bebc152df2c35c4089c6c379"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "1496eda4c353276416bd4f672fb3f98be95fb4c86707e8ffcebe04425d63aa63"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "856b7348bd08efe5791cf617cc3bed21f5f4a02569507c61e946666d13c33ba4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar",
+        "kind": "jar",
+        "sha256": "e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "kind": "jar",
+        "sha256": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+      }
+    ]
+  },
+  "file_sha256": {
+    "tools/decode-performance/async_probe.py": "ba4c7da90e7c6a59e28304ce5b0f158348fd55e393e044f510c667d13937cd04",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java": "338e5dd7fc5f62a0d629ed83ee0caa5f4e61ca7f3edee2333a436308837c3ad8",
+    "native/install/lib/native-pin.properties": "9fbdc2f67202c57a6e86adbae8f3ab318c89cbbc222df34c197aedf14f5739b7",
+    "native/install/lib/libmlx.dylib": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6",
+    "native/install/lib/libmlxc.dylib": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d",
+    "native/install/lib/mlx.metallib": "c6d7a3facb83568f6e4cb2cf4a8c736ee29302571a48343cb9a3a4d1cd3e3893",
+    "native/scratch/mlx-c/mlx/c/vector.cpp": "38b9e32b4c553521877e1e834c71175c84e1164ad8146102a2a6e22bca9e1451",
+    "native/scratch/mlx-c/mlx/c/transforms.cpp": "021fc75a8da67355d8fe2b58fdabe4e475b7dd86d9d7ce931f3d569293f3a88d",
+    "native/scratch/mlx-release-audit/mlx/transforms.cpp": "f37ce2b416a38e75fe26ed1762f1bb99bb0e0475d925051a5abb5040bd8e56da",
+    "native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp": "b03bd6c3aabda6f246a5d15ae21dc7e856d18f5af0d488c25e02e484718dce50"
+  },
+  "host": [
+    "Darwin",
+    "<operator-host>",
+    "27.3.0",
+    "Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:30 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6050",
+    "arm64"
+  ],
+  "qualification": "partial-wp1-evidence",
+  "default_enablement": false,
+  "compile_environment": {
+    "present": false,
+    "value": null
+  },
+  "inherited_environment": {
+    "JAVA_HOME": "<operator-home>/.sdkman/candidates/java/current"
+  },
+  "precision_environments": [
+    {
+      "MLX_ENABLE_TF32": "1"
+    },
+    {
+      "MLX_ENABLE_TF32": "0"
+    }
+  ],
+  "java": {
+    "path": "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+    "sha256": "95db057beaac270262b148288e1799756ad886d8f9d2d2ab9e9c2e8c73df8473"
+  },
+  "repetitions": 64,
+  "reservation_limit": "soft",
+  "workload": "TRANSPOSED_128",
+  "reservation_id": "f5ddd3c1dd304390915dc90f15948d45",
+  "reserved_seconds": 300,
+  "prelaunch_memory": {
+    "unix": 1797451340.094593,
+    "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 95%\n",
+    "free_percentage": 95
+  },
+  "status": "passed",
+  "reservation_outcome": "finalized",
+  "charged_seconds": 2.5516943750008068
+}

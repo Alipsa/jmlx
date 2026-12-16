@@ -119,40 +119,40 @@ python3 -I tools/decode-performance/async_probe.py \
   --output /absolute/path/to/new-evidence-directory
 ```
 
-The runner reserves 300 s in the canonical ledger's `shared_other` bucket,
-uses a soft 300 s launch deadline, runs eight fresh JVMs sequentially with 30 s
-timeouts, retains stdout/stderr,
-and confirms process-group termination before finalizing elapsed time. An
-unconfirmed termination retains the full reservation. It refuses inherited
-`MLX_DISABLE_COMPILE`, including an empty value, before native initialization.
-It records a ≥50% pre-launch memory reading and checks the ≥40% floor after
-each completed worker; a breach stops further workers and records
-`condition-breached` with any owner re-run decision pending.
-No model download or comparison/default-enable measurement is involved.
-Late signals are ignored during finalization, and a failed finish is retried
-once using the budget journal's pending finish. Persistent write failure is
-recorded as `finalization-unconfirmed` and requires inspection/recovery; it is
-not reported as a successful refund. Failed/timed-out cases retain explicit
+The runner reserves 300 s in the canonical ledger's `shared_other` bucket, uses
+a soft 300 s launch deadline, runs eight fresh JVMs sequentially with 30 s
+timeouts, retains stdout/stderr, and confirms process-group termination before
+finalizing elapsed time. An unconfirmed termination retains the full
+reservation. It refuses inherited `MLX_DISABLE_COMPILE`, including an empty
+value, before native initialization. It records a ≥50% pre-launch memory reading
+and checks the ≥40% floor after each completed worker; a breach stops further
+workers and records `condition-breached` with any owner re-run decision pending.
+No model download or comparison/default-enable measurement is involved. Late
+signals are ignored during finalization, and a failed finish is retried once
+using the budget journal's pending finish. Persistent write failure is recorded
+as `finalization-unconfirmed` and requires inspection/recovery; it is not
+reported as a successful refund. Failed/timed-out cases retain explicit
 statuses, errors, finish times and an unknown exit code when none was observed.
 All ten source/native identity files are required before reserving budget and
-rechecked before each worker, along with classpath files and the Java executable.
-Deadline checks run before each case and again after identity observations and
-immediately before process creation. Hashing, host observations, process cleanup
-and finalization can exceed the reservation; the ledger charges actual elapsed
-time even above 300 s. This is a soft reservation, not a hard wall-clock limit.
-New schema-2 reports record the filtered inherited JVM/MLX/dyld environment,
-precision overrides and Java executable digest. Before recording, the runner
-rejects filtered variable names containing `TOKEN`, `SECRET`, `PASSWORD` or `KEY`
-(case-insensitive). It also rejects values containing `password=`, `secret=`,
-`token=` or `key=` (allowing whitespace before `=`), or a word-boundary `hf_`
-prefix followed by at least 20 alphanumeric characters, case-insensitively.
-Ordinary paths such as `/data/hf_cache` are accepted.
-Diagnostics include no environment values, and the
-verifier applies the same checks. This screening detects these recognizable
+rechecked before each worker, along with classpath files and the Java
+executable. Deadline checks run before each case and again after identity
+observations and immediately before process creation. Hashing, host
+observations, process cleanup and finalization can exceed the reservation; the
+ledger charges actual elapsed time even above 300 s. This is a soft reservation,
+not a hard wall-clock limit. Schema-2 and schema-3 reports record the filtered
+inherited JVM/MLX/dyld environment, precision overrides and Java executable
+digest. Before recording, the runner rejects filtered variable names containing
+`TOKEN`, `SECRET`, `PASSWORD` or `KEY` (case-insensitive). It also rejects
+values containing `password=`, `secret=`, `token=` or `key=` (allowing
+whitespace before `=`), or a word-boundary `hf_` prefix followed by at least 20
+alphanumeric characters, case-insensitively. Ordinary paths such as
+`/data/hf_cache` are accepted. Diagnostics include no environment values, and
+the verifier applies the same checks. This screening detects these recognizable
 patterns, not every possible credential format. The historical schema-1 reports
 lack those identities; neither their environments nor their JVM bytes are
 retroactively verified. A failed post-worker memory observation records a
-host-observation-error, preserves the worker exit code and stops further launches.
+host-observation-error, preserves the worker exit code and stops further
+launches.
 
 The inputs case tests async-specific input-data retention after enqueue. Before
 evaluation, an output graph owns its input arrays through `ArrayDesc`. During
@@ -164,22 +164,107 @@ in `mlx/backend/metal/eval.cpp`. After `mlx_async_eval` returns and the explicit
 input handles close, this command-buffer retention keeps input data alive for
 pending work; the retained output graph no longer owns those input arrays.
 
-New inputs/output/parent probes observe `!isAvailable(output)` immediately before
-closing the respective handles, using `_mlx_array_is_available`. This mlx-c
-function is explicitly internal ("use at your own risk") and used only by the
-test probe. Each case prints a pending/total count, which the runner records as
-`pending_at_close`; schema-2 verification requires valid counts that agree with
-stdout and the requested repetitions. This is a point-in-time observation;
-completion may race the subsequent close. The vector case does not report this
-observation. The two earlier schema-1 runs did not collect it and cannot establish
-how many closes overlapped execution. The repetition count is supplied by the runner
-to the JVM.
+New inputs/output/parent probes observe `!isAvailable(output)` immediately
+before closing the respective handles, using `_mlx_array_is_available`. This
+mlx-c function is explicitly internal ("use at your own risk") and used only by
+the test probe. Each case prints a pending/total count, which the runner records
+as `pending_at_close`; schema-2 and schema-3 verification require valid counts
+that agree with stdout and the requested repetitions. This is a point-in-time
+observation; completion may race the subsequent close. The vector case does not
+report this observation. The two earlier schema-1 runs did not collect it and
+cannot establish how many closes overlapped execution. The repetition count is
+supplied by the runner to the JVM.
+
+## Selectable graph workloads
+
+The runner now accepts `--workload` with one workload per eight-JVM run.
+The default `MATMUL_128` retains the original all-ones 128×128 graph.
+Each new workload uses float32 left rows valued `row % 7 + 1` and right
+columns valued `column % 5 + 1`. The exact matmul result at `(row, column)`
+is `size * (row % 7 + 1) * (column % 5 + 1)`. These small integer products
+are exactly representable in float32 and in the inputs to TF32 multiplication.
+
+| Workload | Size | Graph |
+| --- | --- | --- |
+| `MATMUL_128` | 128×128 | Original all-ones matmul; expected value 128 |
+| `MATMUL_16` | 16×16 | Patterned matmul |
+| `MATMUL_512` | 512×512 | Patterned matmul |
+| `TRANSPOSED_128` | 128×128 | Patterned right operand built transposed, then viewed through transpose |
+| `FANOUT_128` | 128×128 | Patterned matmul feeding both edges of an add; expected result doubled |
+
+`FANOUT_128` retains its executed workload identifier. It computes `add(C, C)`:
+two edges from one matmul into a single Add consumer, not separate consumer
+nodes. It does not test an intermediate outliving one consumer while another
+still needs it; that lifetime pattern remains unqualified.
+
+The inputs-close case releases every explicit input/view/intermediate handle
+before reading the retained output, including the matmul in the
+duplicated-operand case. The output-close case retains its inputs until stream
+synchronization; the parent-close case cascades to every graph handle before
+synchronization. Vector and inputs cases check every output element. Output and
+parent cases check synchronization and the separate follow-up request, since the
+closed output cannot be read. Every repetition still checks that original
+follow-up request independently of the selected workload.
+
+For example, after rebuilding from a clean checkout:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --workload TRANSPOSED_128 \
+  --output /absolute/path/to/new-evidence-directory
+```
+
+Each invocation retains the existing soft 300 s reservation, eight sequential
+fresh JVMs, 30 s worker bounds and 64 repetitions per case. There is no
+automatic workload sweep or retry. New reports use schema 3 and require a
+workload identity; the runner and shared verifier bind it to the JVM property
+and exactly one stdout workload marker per case. Both also require the printed
+matrix size to match the workload; a mismatch stops the runner before the next
+JVM and finalizes an incomplete report. Historical schema-1/2 reports retain
+their original format, including the schema-2 varied-graph runs recorded below.
+Schema 3 rejects a missing workload even when every command also omits its
+workload property. The property and workloads are probe-only and add no
+production API.
+
+## Varied graph execution — 2026-12-16
+
+The five selectable workloads each passed all eight fresh GPU JVMs from clean
+feature-branch producer `d48fb6a2d8cb488969e5df5676c8784464ff5f5b`, rebuilt
+with `:jmlx-core:writePhase91ProbeClasspath`: 40 JVMs and 2,560 repetitions.
+Of 1,920 pre-close availability observations, 1,918 were pending. In TF32=1,
+`MATMUL_512` parent and `FANOUT_128` output each observed 63/64 pending;
+every other inputs/output/parent case observed 64/64 in both modes. The vector
+case does not measure availability. Both already-complete observations are
+preserved; passing is not conditional on every repetition being pending.
+Completion can still race every subsequent close.
+
+All 45 memory readings were 95%. The five soft 300 s reservations finalized
+13.041699666002387 s total in `shared_other`; the post-run
+ledger inspection found zero open reservations. Raw outputs remain in the
+operator-local archive. Each linked bundle includes the workload-bound command,
+stdout, executable/source/native identities, original/committed digests and a
+derived receipt; its index is anchored below.
+
+- [MATMUL_128](evidence/phase9-1-wp1-async-varied-matmul-128-2026-12-16/README.md): 2.5489705830004823 s.
+- [MATMUL_16](evidence/phase9-1-wp1-async-varied-matmul-16-2026-12-16/README.md): 2.787937957997201 s.
+- [MATMUL_512](evidence/phase9-1-wp1-async-varied-matmul-512-2026-12-16/README.md): 2.7335906670014083 s.
+- [TRANSPOSED_128](evidence/phase9-1-wp1-async-varied-transposed-128-2026-12-16/README.md): 2.5516943750008068 s.
+- [FANOUT_128](evidence/phase9-1-wp1-async-varied-fanout-128-2026-12-16/README.md): 2.4195060830024886 s.
+
+These are finite ownership observations for three matrix sizes, a transposed
+operand and duplicated edges into one Add consumer. They do not prove arbitrary
+graph/resource lifetime safety, Cleaner execution, stream affinity, delayed
+failure recovery, compile behavior or pipeline safety, and do not qualify the
+production API.
 
 ## Remaining WP1 work
 
-Further probes must cover varied graph sizes and overlap, proven Cleaner execution, stream
-affinity, completion and delayed failure recovery, compile trace/callback
-lifetime and specialization/cache behavior, global mode controls, and pipeline
+Further probes must extend these finite graph/overlap observations and establish
+Cleaner execution, stream affinity, completion and delayed failure recovery,
+compile trace/callback lifetime and specialization/cache behavior, global mode
+controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
@@ -190,6 +275,16 @@ phase9-1-wp1-async-2026-12-15/index.json SHA-256: `46937893591a2d0d8d4ed08d52a01
 phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `02b1d43934867b1729da597514acd17b4c3e15b2e009a6d66e2adf004cb8a021`
 
 phase9-1-wp1-async-overlap-2026-12-16/index.json SHA-256: `ad1ba7d8837dc0f4552980a23434c6e5c9ed554d1b177b86ce60a59fccdda7b0`
+
+phase9-1-wp1-async-varied-matmul-128-2026-12-16/index.json SHA-256: `9f6c40b25f798f08131511d8cf3c6f6513e3eacda9fd8ed59cd3b79af5f289f1`
+
+phase9-1-wp1-async-varied-matmul-16-2026-12-16/index.json SHA-256: `6e3f77b87803220561a5e2f679a93fbb362828e4745e79baa789b1824e4a6269`
+
+phase9-1-wp1-async-varied-matmul-512-2026-12-16/index.json SHA-256: `6a40701106273e8458de94a1d623808a549683f15997a349874c54a3790b02c9`
+
+phase9-1-wp1-async-varied-transposed-128-2026-12-16/index.json SHA-256: `469093fe22cbf8ce5bb24bdc9bc839de849f31604b0892920c9dd885949e256b`
+
+phase9-1-wp1-async-varied-fanout-128-2026-12-16/index.json SHA-256: `b2c5d8f5bb1020d0cc4c540ed80fcf6770c284257f8068a2b53d03288e582362`
 
 The hostname normalization superseded these previously reviewed and merged
 schema-1 index anchors (retained for audit, not accepted as current anchors):
@@ -206,3 +301,10 @@ recorded producer commit; missing producer history fails with a fetch-history
 message. Without Git metadata, successful verification explicitly reports that
 the producer-source comparison was skipped. Missing findings anchors fail with
 an explicit diagnostic. Native digests still identify recorded bytes only.
+
+The varied-graph bundles pin feature-branch producer
+`d48fb6a2d8cb488969e5df5676c8784464ff5f5b`.
+Merge their PR with a merge commit so the producer remains reachable from
+`main` after branch deletion. Squash/rebase merging would discard that ancestry
+and can make the verifier's `git show` producer-source checks fail in a fresh
+checkout.

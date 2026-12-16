@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "6f99a73b3d943fee53778c7d9567ca45fee4ff8b2c61523d547b7f437134d00b",
+  "history_head": "74c7e0ba3179e95ed2440c92e94f5884cdb17c377d843f16dc4f0cc7d6ed9deb",
+  "entry": {
+    "id": "f5ddd3c1dd304390915dc90f15948d45",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128",
+    "started_unix": 1797451340.090435,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 2.5516943750008068,
+    "finished_unix": 1797451342.642517
+  },
+  "open_reservations": 0
+}

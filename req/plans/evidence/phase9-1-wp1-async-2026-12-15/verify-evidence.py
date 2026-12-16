@@ -58,6 +58,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(not path.is_symlink(), name)
         check(hashlib.sha256(path.read_bytes()).hexdigest() == pin['sha256'], name)
     report = json.loads((root / 'report.json').read_text())
+    runtime_identity = report['schema'] in {
+        'jmlx-phase91-async-probes-2', 'jmlx-phase91-async-probes-3'}
     check(report['head'] == producer, 'producer commit')
     check(report['status'] == 'passed', 'probe run did not pass')
     check(report['qualification'] == 'partial-wp1-evidence', 'qualification overclaim')
@@ -95,7 +97,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         # longer identifies the original host, so bare hostnames need manual review.
         check(not re.search(r'\b[A-Za-z0-9][A-Za-z0-9-]*\.local\b', text, re.IGNORECASE),
               f'unnormalized local hostname: {name}')
-    if report['schema'] == 'jmlx-phase91-async-probes-2':
+    if runtime_identity:
         check(isinstance(report['inherited_environment'], dict)
               and all(isinstance(k, str) and isinstance(v, str)
                       for k, v in report['inherited_environment'].items()),
@@ -116,6 +118,13 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
               'invalid repetitions')
     else:
         check(report['schema'] == 'jmlx-phase91-async-probes-1', 'unknown report schema')
+    if report['schema'] == 'jmlx-phase91-async-probes-3':
+        check('workload' in report, 'workload identity missing from report')
+    if 'workload' in report:
+        check(runtime_identity
+              and report['workload'] in {'MATMUL_128', 'MATMUL_16', 'MATMUL_512',
+                                         'TRANSPOSED_128', 'FANOUT_128'},
+              'unknown async workload')
     if require_compiled:
         compiled = report['compiled_identity']
         check(sha256(compiled['probe_class_sha256']), 'compiled probe digest missing')
@@ -144,7 +153,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     check(report['prelaunch_memory']['free_percentage'] >= 50, 'prelaunch memory gate')
     for row in report['cases']:
         command = row['command']
-        if report['schema'] == 'jmlx-phase91-async-probes-2':
+        if runtime_identity:
             check(bool(command) and command[0] == report['java']['path'],
                   'java path differs from executed command')
         if require_compiled:
@@ -153,13 +162,25 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(command[command.index('-cp') + 1].split(':')
                   == [entry['path'] for entry in compiled['entries']],
                   'classpath differs from compiled identity')
+        workload_args = [arg for arg in command if arg.startswith('-Djmlx.phase91.workload=')]
+        check(not workload_args or 'workload' in report, 'workload identity missing from report')
+        if 'workload' in report:
+            check(workload_args == ['-Djmlx.phase91.workload=' + report['workload']],
+                  'workload differs from executed command')
         check(row['status'] == 'passed' and row['exit_code'] == 0, 'case did not pass')
         check(row['memory_after']['free_percentage'] >= 40, 'in-run memory floor')
         stdout = (root / f"tf32-{row['precision']}-{row['case']}" / 'stdout.txt').read_text()
         check(f"TF32={row['precision']}; default device GPU" in stdout, 'GPU/precision marker')
+        size = {'MATMUL_16': 16, 'MATMUL_512': 512}.get(report.get('workload'), 128)
+        check(re.findall(r'default device GPU; matrix size (\d+)$', stdout, re.MULTILINE)
+              == [str(size)], 'matrix size marker')
         check(f"PHASE91_ASYNC_OK {row['case']} {report.get('repetitions', 64)}" in stdout,
               'completion marker')
-        if report['schema'] == 'jmlx-phase91-async-probes-2' and row['case'] in {
+        if 'workload' in report:
+            check([line for line in stdout.splitlines() if line.startswith('PHASE91_WORKLOAD ')]
+                  == ['PHASE91_WORKLOAD ' + report['workload']],
+                  'workload marker missing or differs from report')
+        if runtime_identity and row['case'] in {
                 'inputs', 'output', 'parent'}:
             pending = row.get('pending_at_close')
             check(isinstance(pending, dict) and set(pending) == {'pending', 'total'}
@@ -172,7 +193,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(lines == [f"PHASE91_PENDING_AT_CLOSE {row['case']} "
                             f"{pending['pending']}/{pending['total']}"],
                   'pending-at-close marker missing or differs from report')
-        elif report['schema'] == 'jmlx-phase91-async-probes-2':
+        elif runtime_identity:
             check('pending_at_close' not in row,
                   'unexpected vector pending-at-close observation')
             check(not any(line.startswith('PHASE91_PENDING_AT_CLOSE')

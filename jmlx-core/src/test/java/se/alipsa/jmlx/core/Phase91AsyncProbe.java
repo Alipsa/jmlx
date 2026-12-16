@@ -3,12 +3,34 @@ package se.alipsa.jmlx.core;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.util.ArrayList;
+import java.util.List;
 import se.alipsa.jmlx.ffi.mlx_h;
 import se.alipsa.jmlx.memory.MLXScope;
 
 /** Opt-in WP1 ownership probe; run each case in a fresh, externally bounded JVM. */
 public final class Phase91AsyncProbe {
-  private static final int SIZE = 128;
+  private static final String WORKLOAD_PROPERTY = "jmlx.phase91.workload";
+
+  private enum Workload {
+    MATMUL_128(128, false, false, false),
+    MATMUL_16(16, true, false, false),
+    MATMUL_512(512, true, false, false),
+    TRANSPOSED_128(128, true, true, false),
+    FANOUT_128(128, true, false, true);
+
+    final int size;
+    final boolean patterned;
+    final boolean transposed;
+    final boolean duplicatedOperand;
+
+    Workload(int size, boolean patterned, boolean transposed, boolean duplicatedOperand) {
+      this.size = size;
+      this.patterned = patterned;
+      this.transposed = transposed;
+      this.duplicatedOperand = duplicatedOperand;
+    }
+  }
 
   private Phase91AsyncProbe() {}
 
@@ -24,6 +46,7 @@ public final class Phase91AsyncProbe {
     if (repetitions <= 0) {
       throw new IllegalArgumentException("Repetitions must be positive");
     }
+    Workload workload = Workload.valueOf(System.getProperty(WORKLOAD_PROPERTY, "MATMUL_128"));
     String mode = args[0];
     if (!mode.equals("vector")
         && !mode.equals("inputs")
@@ -44,10 +67,11 @@ public final class Phase91AsyncProbe {
             + "; TF32="
             + System.getenv("MLX_ENABLE_TF32")
             + "; default device GPU; matrix size "
-            + SIZE);
+            + workload.size);
+    System.out.println("PHASE91_WORKLOAD " + workload.name());
     int pendingAtClose = 0;
     for (int i = 0; i < repetitions; i++) {
-      if (runCase(mode)) {
+      if (runCase(mode, workload)) {
         pendingAtClose++;
       }
       if (i % 8 == 0) {
@@ -62,22 +86,36 @@ public final class Phase91AsyncProbe {
     System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
   }
 
-  private static boolean runCase(String mode) {
+  private static boolean runCase(String mode, Workload workload) {
     boolean pending = false;
     try (MLXScope parent = new MLXScope();
         MLXScope child = parent.newChild()) {
-      MLXArray left = MLX.ones(child, new int[] {SIZE, SIZE}, DType.FLOAT32);
-      MLXArray right = MLX.ones(child, new int[] {SIZE, SIZE}, DType.FLOAT32);
+      List<MLXArray> inputs = new ArrayList<>();
+      MLXArray left = operand(child, workload, true);
+      MLXArray right = operand(child, workload, false);
+      inputs.add(left);
+      inputs.add(right);
+      if (workload.transposed) {
+        right = MLXShape.transpose(right);
+        inputs.add(right);
+      }
       MLXArray output = MLXOps.matmul(left, right);
+      if (workload.duplicatedOperand) {
+        // Duplicate edges into one Add node, not distinct consumer nodes.
+        // Close the matmul intermediate as well as the original inputs.
+        inputs.add(output);
+        output = MLXOps.add(output, output);
+      }
       MemorySegment stream = child.stream();
       enqueue(output);
       switch (mode) {
-        case "vector" -> verify(output);
+        case "vector" -> verify(output, workload);
         case "inputs" -> {
           pending = !isAvailable(output);
-          left.close();
-          right.close();
-          verify(output);
+          for (MLXArray input : inputs.reversed()) {
+            input.close();
+          }
+          verify(output, workload);
         }
         case "output" -> {
           pending = !isAvailable(output);
@@ -94,10 +132,24 @@ public final class Phase91AsyncProbe {
     }
     // A separate valid request must still complete after every close-order case.
     try (MLXScope next = new MLXScope()) {
-      MLXArray x = MLX.ones(next, new int[] {SIZE, SIZE}, DType.FLOAT32);
-      verify(MLXOps.matmul(x, x));
+      MLXArray x = MLX.ones(next, new int[] {128, 128}, DType.FLOAT32);
+      verify(MLXOps.matmul(x, x), Workload.MATMUL_128);
     }
     return pending;
+  }
+
+  private static MLXArray operand(MLXScope scope, Workload workload, boolean left) {
+    int size = workload.size;
+    if (!workload.patterned) {
+      return MLX.ones(scope, new int[] {size, size}, DType.FLOAT32);
+    }
+    float[] values = new float[size * size];
+    for (int row = 0; row < size; row++) {
+      for (int col = 0; col < size; col++) {
+        values[row * size + col] = left ? row % 7 + 1 : (workload.transposed ? row : col) % 5 + 1;
+      }
+    }
+    return MLX.array(scope, values, new int[] {size, size});
   }
 
   private static boolean isAvailable(MLXArray output) {
@@ -124,15 +176,21 @@ public final class Phase91AsyncProbe {
     NativeOps.checked("probe synchronize", () -> mlx_h.mlx_synchronize(stream));
   }
 
-  private static void verify(MLXArray output) {
+  private static void verify(MLXArray output, Workload workload) {
+    int size = workload.size;
     MLX.eval(output);
     float[] values = output.toFloatArray();
-    if (values.length != SIZE * SIZE) {
+    if (values.length != size * size) {
       throw new AssertionError("Unexpected output size: " + values.length);
     }
-    for (float value : values) {
-      if (value != SIZE) {
-        throw new AssertionError("Expected " + SIZE + ", got " + value);
+    for (int i = 0; i < values.length; i++) {
+      // Small integral factors make every result exact in both TF32 modes.
+      float expected = workload.patterned ? size * (i / size % 7 + 1) * (i % size % 5 + 1) : size;
+      if (workload.duplicatedOperand) {
+        expected *= 2;
+      }
+      if (values[i] != expected) {
+        throw new AssertionError("At " + i + ": expected " + expected + ", got " + values[i]);
       }
     }
   }

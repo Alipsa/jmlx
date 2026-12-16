@@ -49,7 +49,10 @@ file identities, and requires pending counts matching stdout. All nine memory
 readings were 95%. Its soft 300 s reservation finalized 2.342147125000338 s in
 `shared_other`, with zero open reservations at receipt inspection. The three
 ownership runs together charge 5.5624981670007403 s; use the current ledger for
-future budget decisions. The two historical schema-1 bundles remain unchanged.
+future budget decisions. In the two historical schema-1 reports, only the
+hostname was normalized to `<operator-host>`. Their results and
+`producer_sha256` values are unchanged; their README normalization notes,
+committed report/index digests and findings anchors were refreshed.
 
 The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
 FFM calls in test sources. It adds no production facade. Four cases run in
@@ -187,6 +190,14 @@ phase9-1-wp1-async-2026-12-15/index.json SHA-256: `46937893591a2d0d8d4ed08d52a01
 phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `02b1d43934867b1729da597514acd17b4c3e15b2e009a6d66e2adf004cb8a021`
 
 phase9-1-wp1-async-overlap-2026-12-16/index.json SHA-256: `ad1ba7d8837dc0f4552980a23434c6e5c9ed554d1b177b86ce60a59fccdda7b0`
+
+The hostname normalization superseded these previously reviewed and merged
+schema-1 index anchors (retained for audit, not accepted as current anchors):
+
+- `phase9-1-wp1-async-2026-12-15/index.json`:
+  `0a792d1e4874da7c9b25935d17a77f2966c17ba39d4691e17a51c7a9eb814e1b`
+- `phase9-1-wp1-async-rerun1-2026-12-15/index.json`:
+  `1ed0b016fc13e37a5369e8bee8cbd96bc35714e8ff6442d7a9838d09c9f3acff`
 
 These anchors detect changes relative to this reviewed findings document; they are
 not signatures or protection against edits to both the evidence and its trust anchor.

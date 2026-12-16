@@ -23,8 +23,8 @@ No production async API or optimization is qualified by this run.
 This is the first executed schema-2 evidence bundle. Its report records the
 pending/total counts and pins the Java executable, probe class, all classpath
 directory files, classpath JARs and ten native/source files. The test
-resources directory was absent and is recorded as `absent-directory`. It records the screened inherited environment and both precision
-overrides. The verifier requires the counts and their matching stdout markers.
+resources directory was absent and is recorded as `absent-directory`. It
+records the screened inherited environment and both precision overrides. The verifier requires the counts and their matching stdout markers.
 These are executable-byte identities, not a reproducible-build attestation.
 
 All nine memory readings were 95%. Reservation

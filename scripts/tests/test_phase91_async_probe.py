@@ -464,6 +464,33 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         self.verify_both_modes(1, 'pending-at-close marker missing or differs from report')
 
+    def test_schema2_requires_normalized_hostname(self):
+        path, report = self.schema2_fixture()
+        for host in (['Darwin', 'fixture.local', 'arm64'], [], None):
+            with self.subTest(host=host):
+                report['host'] = host
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'hostname not normalized')
+
+    def test_schema2_rejects_absolute_home_paths(self):
+        path, report = self.schema2_fixture()
+        for value in ('/Users/fixture/jmlx', '/home/fixture/jmlx'):
+            for escaped in (False, True):
+                with self.subTest(value=value, escaped=escaped):
+                    report['inherited_environment'] = {'HF_HOME': value}
+                    text = json.dumps(report)
+                    path.write_text(text.replace('/', r'\/') if escaped else text)
+                    self.repin_fixture()
+                    self.verify_both_modes(1, 'unnormalized absolute home path')
+
+    def test_schema2_accepts_normalized_home_paths(self):
+        path, report = self.schema2_fixture()
+        report['inherited_environment'] = {'HF_HOME': '<operator-home>/.cache/huggingface'}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
+
     def test_schema2_rejects_java_command_mismatch(self):
         path, report = self.schema2_fixture()
         report['cases'][0]['command'][0] = '/other/java'

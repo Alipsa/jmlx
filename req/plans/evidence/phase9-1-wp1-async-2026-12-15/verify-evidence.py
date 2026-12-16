@@ -82,6 +82,12 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     check(findings.is_file(), 'findings anchor document missing')
     check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
     if report['schema'] == 'jmlx-phase91-async-probes-2':
+        host = report.get('host')
+        check(isinstance(host, list) and len(host) > 1 and host[1] == '<operator-host>',
+              'hostname not normalized')
+        # Inspect decoded strings so JSON-escaped slashes cannot hide local paths.
+        check(not re.search(r'/(?:Users|home)/[^/<]', json.dumps(report)),
+              'unnormalized absolute home path')
         check(isinstance(report['inherited_environment'], dict)
               and all(isinstance(k, str) and isinstance(v, str)
                       for k, v in report['inherited_environment'].items()),

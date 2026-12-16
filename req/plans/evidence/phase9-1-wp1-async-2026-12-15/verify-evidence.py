@@ -35,9 +35,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     root = Path(__file__).resolve().parent if root is None else Path(root)
     # The findings live outside the evidence bundle. Git additionally binds tracked
     # source digests to the recorded producer, rather than to today's working tree.
-    checkout = Path(__file__).resolve().parents[4]
-    if not (checkout / 'req/plans/phase9-1-wp1-async-findings.md').is_file():
-        checkout = Path.cwd()
+    checkout = next((parent for parent in Path(__file__).resolve().parents
+                     if (parent / 'req/plans/phase9-1-wp1-async-findings.md').is_file()),
+                    Path.cwd())
     try:
         checkout = Path(subprocess.check_output(
             ['git', '-C', str(checkout), 'rev-parse', '--show-toplevel'], stderr=subprocess.DEVNULL,

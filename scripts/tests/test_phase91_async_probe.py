@@ -1,9 +1,11 @@
 """Offline process-cleanup and budget-accounting checks for the WP1 probe runner."""
 
 import hashlib
+import io
 import json
 import os
 import re
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -11,6 +13,7 @@ import sys
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stdout
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -501,6 +504,12 @@ class EvidenceVerifierTest(unittest.TestCase):
 
     def test_valid_evidence_passes_with_and_without_optimization(self):
         self.verify_both_modes(0)
+
+    def test_shallow_evidence_path_falls_back_to_checkout(self):
+        verify = runpy.run_path(str(self.root / 'verify-evidence.py'))['verify']
+        with patch.object(Path, 'resolve', return_value=Path('/tmp/probe/verify-evidence.py')), \
+                patch.object(Path, 'cwd', return_value=ROOT), redirect_stdout(io.StringIO()):
+            verify(self.root)
 
     def test_tampered_stdout_fails_with_and_without_optimization(self):
         (self.root / 'tf32-1-output/stdout.txt').write_text('tampered\n')

@@ -563,6 +563,12 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'evidence index differs from findings anchor')
 
+    def test_executed_schema2_overlap_evidence_passes_in_both_modes(self):
+        overlap = self.root.parent / 'phase9-1-wp1-async-overlap-2026-12-16'
+        shutil.copytree(ROOT / 'req/plans/evidence' / overlap.name, overlap)
+        self.root = overlap
+        self.verify_both_modes(0)
+
 
 if __name__ == '__main__':
     unittest.main()

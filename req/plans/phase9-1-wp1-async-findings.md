@@ -34,6 +34,23 @@ open reservations at inspection. The original run's missing compiled-byte
 identity is not retroactively repaired. Together these runs charge
 3.2203510420004023 s; use the current ledger for future budget decisions.
 
+The [schema-2 overlap run](evidence/phase9-1-wp1-async-overlap-2026-12-16/README.md)
+completed on 2026-12-16 from clean merged producer
+`753b25e3cef2f17ec136d4609b51549d1ad8798d`, after rebuilding the classpath.
+All eight GPU JVMs passed. In both TF32 modes, each inputs/output/parent case
+observed an unavailable output immediately before close in 64/64 repetitions:
+384/384 pending-at-close observations across the six cases. The vector case
+has no availability observation. Completion can still race the close; these
+counts strengthen the overlap evidence without proving release-before-completion
+for every repetition or arbitrary graph/resource lifetime safety.
+
+This run records the new environment, Java executable and complete classpath
+file identities, and requires pending counts matching stdout. All nine memory
+readings were 95%. Its soft 300 s reservation finalized 2.342147125000338 s in
+`shared_other`, with zero open reservations at receipt inspection. The three
+ownership runs together charge 5.5624981670007403 s; use the current ledger for
+future budget decisions. The two historical schema-1 bundles remain unchanged.
+
 The opt-in `Phase91AsyncProbe` uses package-private vector construction and raw
 FFM calls in test sources. It adds no production facade. Four cases run in
 separate JVMs in each precision mode, with 64 repetitions each:
@@ -49,7 +66,9 @@ Every case then evaluates a separate valid matrix multiply. GC requests add
 pressure but do not establish that a scope Cleaner ran. The output/parent cases
 check completion and subsequent usability; they cannot read closed outputs.
 Small operations may complete before handles close, so passing these runs alone
-does not prove retention of all resources during arbitrary in-flight work.
+does not prove retention of all resources during arbitrary in-flight work. The
+new run measures output unavailability just before close, with the race
+limitation above; the earlier two runs did not measure it.
 
 ## Source review to accompany execution
 
@@ -149,8 +168,8 @@ test probe. Each case prints a pending/total count, which the runner records as
 `pending_at_close`; schema-2 verification requires valid counts that agree with
 stdout and the requested repetitions. This is a point-in-time observation;
 completion may race the subsequent close. The vector case does not report this
-observation. The historical runs did not collect it and cannot establish how
-many closes overlapped execution. The repetition count is supplied by the runner
+observation. The two earlier schema-1 runs did not collect it and cannot establish
+how many closes overlapped execution. The repetition count is supplied by the runner
 to the JVM.
 
 ## Remaining WP1 work
@@ -166,6 +185,8 @@ amendment remain pending until the applicable evidence is complete and reviewed.
 phase9-1-wp1-async-2026-12-15/index.json SHA-256: `0a792d1e4874da7c9b25935d17a77f2966c17ba39d4691e17a51c7a9eb814e1b`
 
 phase9-1-wp1-async-rerun1-2026-12-15/index.json SHA-256: `1ed0b016fc13e37a5369e8bee8cbd96bc35714e8ff6442d7a9838d09c9f3acff`
+
+phase9-1-wp1-async-overlap-2026-12-16/index.json SHA-256: `2076cd6189285a412172a83483bbb7692631ce6cdcac77f8988ce89c789dd428`
 
 These anchors detect changes relative to this reviewed findings document; they are
 not signatures or protection against edits to both the evidence and its trust anchor.

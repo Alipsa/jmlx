@@ -59,19 +59,29 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(hashlib.sha256(path.read_bytes()).hexdigest() == pin['sha256'], name)
     report = json.loads((root / 'report.json').read_text())
     runtime_identity = report['schema'] in {
-        'jmlx-phase91-async-probes-2', 'jmlx-phase91-async-probes-3'}
+        'jmlx-phase91-async-probes-2', 'jmlx-phase91-async-probes-3',
+        'jmlx-phase91-async-probes-4'}
     check(report['head'] == producer, 'producer commit')
     check(report['status'] == 'passed', 'probe run did not pass')
     check(report['qualification'] == 'partial-wp1-evidence', 'qualification overclaim')
     check(report['default_enablement'] is False, 'default enablement overclaim')
     check(report['compile_environment'] == {'present': False, 'value': None},
           'inherited compile environment')
-    check(set(report['file_sha256']) == REQUIRED_FILES, 'source/native digest file set')
+    required_files = REQUIRED_FILES
+    if report['schema'] == 'jmlx-phase91-async-probes-4':
+        required_files = required_files | {
+            'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
+            'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java',
+            'native/scratch/mlx-c/mlx/c/array.cpp',
+            'native/scratch/mlx-c/mlx/c/private/array.h'}
+    check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
         if has_git and name in {
                 'tools/decode-performance/async_probe.py',
-                'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java'}:
+                'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
+                'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java'}:
             try:
                 source = subprocess.check_output(['git', '-C', str(checkout), 'show',
                                                   f'{producer}:{name}'],
@@ -118,7 +128,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
               'invalid repetitions')
     else:
         check(report['schema'] == 'jmlx-phase91-async-probes-1', 'unknown report schema')
-    if report['schema'] == 'jmlx-phase91-async-probes-3':
+    if report['schema'] in {'jmlx-phase91-async-probes-3', 'jmlx-phase91-async-probes-4'}:
         check('workload' in report, 'workload identity missing from report')
     if 'workload' in report:
         check(runtime_identity
@@ -147,12 +157,22 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                       or (e['kind'] == 'jar' and Path(e['path']).name.startswith(module + '-')
                           and not e['path'].endswith('-test-fixtures.jar'))
                       for e in compiled['entries']), f'compiled main classes/jar missing: {module}')
-    expected_cases = {(p, c) for p in ('1', '0') for c in ('vector', 'inputs', 'output', 'parent')}
+    cases = ('vector', 'inputs', 'output', 'parent')
+    if report['schema'] == 'jmlx-phase91-async-probes-4':
+        check(report.get('probe_suite') in {'ownership', 'cleaner'}, 'unknown async probe suite')
+        if report['probe_suite'] == 'cleaner':
+            check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
+            cases = ('cleaner',)
+    expected_cases = {(p, c) for p in ('1', '0') for c in cases}
     check(len(report['cases']) == len(expected_cases), 'case count')
     check({(r['precision'], r['case']) for r in report['cases']} == expected_cases, 'case set')
     check(report['prelaunch_memory']['free_percentage'] >= 50, 'prelaunch memory gate')
     for row in report['cases']:
         command = row['command']
+        if report['schema'] == 'jmlx-phase91-async-probes-4':
+            check(command[-3:] == ['se.alipsa.jmlx.core.Phase91AsyncProbe',
+                                   row['case'], str(report['repetitions'])],
+                  'probe case or repetitions differ from executed command')
         if runtime_identity:
             check(bool(command) and command[0] == report['java']['path'],
                   'java path differs from executed command')
@@ -195,10 +215,38 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                   'pending-at-close marker missing or differs from report')
         elif runtime_identity:
             check('pending_at_close' not in row,
-                  'unexpected vector pending-at-close observation')
+                  f"unexpected {row['case']} pending-at-close observation")
             check(not any(line.startswith('PHASE91_PENDING_AT_CLOSE')
                           for line in stdout.splitlines()),
-                  'unexpected vector pending-at-close marker')
+                  f"unexpected {row['case']} pending-at-close marker")
+        if row['case'] == 'cleaner':
+            observations = row.get('cleaner_observations')
+            check(isinstance(observations, list) and len(observations) == report['repetitions'],
+                  'missing or duplicated Cleaner observations')
+            expected_lines = []
+            for i, observation in enumerate(observations):
+                check(isinstance(observation, dict) and set(observation) == {
+                    'iteration', 'pending_before_drop', 'scope_collected', 'baseline_bytes',
+                    'before_drop_bytes', 'after_cleaner_bytes'}, 'invalid Cleaner observation')
+                check(type(observation['iteration']) is int and observation['iteration'] == i
+                      and type(observation['pending_before_drop']) is bool
+                      and observation['scope_collected'] is True
+                      and all(type(observation[k]) is int and observation[k] >= 0 for k in (
+                          'baseline_bytes', 'before_drop_bytes', 'after_cleaner_bytes')),
+                      'invalid Cleaner observation')
+                baseline = observation['baseline_bytes']
+                before = observation['before_drop_bytes']
+                after = observation['after_cleaner_bytes']
+                check(before - baseline >= 4_000_000 and after <= baseline + 16_384,
+                      'Cleaner native memory reclamation not observed')
+                expected_lines.append(f"PHASE91_CLEANER_OBS {i} "
+                                      f"{int(observation['pending_before_drop'])} 1 "
+                                      f"{baseline} {before} {after}")
+            check([line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
+                  == expected_lines, 'Cleaner markers missing or differ from report')
+        else:
+            check('cleaner_observations' not in row and 'PHASE91_CLEANER_OBS' not in stdout,
+                  'unexpected Cleaner observations in ownership case')
     receipt = json.loads((root / 'budget-receipt.json').read_text())
     entry = receipt['entry']
     check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')
@@ -211,7 +259,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     else:
         check(report['reservation_limit'] == 'soft', 'reservation semantics')
     check(receipt['open_reservations'] == 0, 'open reservations at inspection')
-    print('WP1 async evidence verified: eight cases; partial WP1 only.')
+    print(f"WP1 async evidence verified: {len(report['cases'])} cases; partial WP1 only.")
     if not has_git:
         print('Producer-source check skipped: Git unavailable or checkout has no Git metadata; '
               'findings anchor and file checks only.')

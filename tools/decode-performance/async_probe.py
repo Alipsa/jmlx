@@ -23,6 +23,9 @@ TIMEOUT = 30
 MAXIMUM = 300
 REPETITIONS = 64
 OVERLAP_CASES = ('inputs', 'output', 'parent')
+SUITES = ('ownership', 'cleaner')
+CLEANER_WITNESS_BYTES = 4_000_000
+CLEANER_SLACK_BYTES = 16_384
 WORKLOADS = ('MATMUL_128', 'MATMUL_16', 'MATMUL_512', 'TRANSPOSED_128', 'FANOUT_128')
 
 
@@ -50,6 +53,25 @@ def pending_at_close(stdout, case, repetitions):
     return {'pending': pending, 'total': total}
 
 
+def cleaner_observations(stdout, repetitions):
+    """Require both scope collection and a material native-memory drop per repetition."""
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
+    check(len(lines) == repetitions, 'missing or duplicated Cleaner observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+)', line)
+        check(match is not None, 'invalid Cleaner observation marker')
+        iteration, pending, collected, baseline, before, after = map(int, match.groups())
+        check(iteration == i and collected == 1
+              and before - baseline >= CLEANER_WITNESS_BYTES
+              and after <= baseline + CLEANER_SLACK_BYTES,
+              'Cleaner collection or native memory reclamation not observed')
+        observations.append({'iteration': iteration, 'pending_before_drop': bool(pending),
+                             'scope_collected': True, 'baseline_bytes': baseline,
+                             'before_drop_bytes': before, 'after_cleaner_bytes': after})
+    return observations
+
+
 def memory_snapshot():
     reading = subprocess.run(['/usr/bin/memory_pressure', '-Q'], capture_output=True,
                              text=True, timeout=5, check=True)
@@ -69,7 +91,11 @@ def evidence_identity():
              Path('native/scratch/mlx-c/mlx/c/vector.cpp'),
              Path('native/scratch/mlx-c/mlx/c/transforms.cpp'),
              Path('native/scratch/mlx-release-audit/mlx/transforms.cpp'),
-             Path('native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp')]
+             Path('native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp'),
+             Path('jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java'),
+             Path('jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java'),
+             Path('native/scratch/mlx-c/mlx/c/array.cpp'),
+             Path('native/scratch/mlx-c/mlx/c/private/array.h')]
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -163,7 +189,9 @@ def run_worker(command, directory, environment, deadline, safety):
     return code
 
 
-def run(java, classpath, output, workload='MATMUL_128'):
+def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
+    check(suite in SUITES, 'unknown async probe suite')
+    check(suite != 'cleaner' or workload == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
@@ -176,7 +204,7 @@ def run(java, classpath, output, workload='MATMUL_128'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-3', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-4', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),
@@ -185,7 +213,8 @@ def run(java, classpath, output, workload='MATMUL_128'):
               'inherited_environment': inherited_environment,
               'precision_environments': [{'MLX_ENABLE_TF32': p} for p in ('1', '0')],
               'java': {'path': str(java), 'sha256': digest(java)},
-              'repetitions': REPETITIONS, 'reservation_limit': 'soft', 'workload': workload}
+              'repetitions': REPETITIONS, 'reservation_limit': 'soft', 'workload': workload,
+              'probe_suite': suite}
     safety = {'terminated': True}
     handlers = {s: signal.signal(s, interrupt)
                 for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)}
@@ -202,7 +231,7 @@ def run(java, classpath, output, workload='MATMUL_128'):
                 check(report['prelaunch_memory']['free_percentage'] >= 50,
                       'pre-launch memory gate below 50%')
                 for precision in ('1', '0'):
-                    for case in CASES:
+                    for case in (CASES if suite == 'ownership' else ('cleaner',)):
                         check(time.monotonic() < end,
                               'reservation deadline exhausted before start')
                         directory = output / f'tf32-{precision}-{case}'
@@ -257,6 +286,14 @@ def run(java, classpath, output, workload='MATMUL_128'):
                             if case in OVERLAP_CASES:
                                 record['pending_at_close'] = pending_at_close(
                                     stdout, case, REPETITIONS)
+                            else:
+                                check('PHASE91_PENDING_AT_CLOSE' not in stdout,
+                                      f'unexpected pending-at-close marker in {case} case')
+                            if case == 'cleaner':
+                                record['cleaner_observations'] = cleaner_observations(stdout, REPETITIONS)
+                            else:
+                                check('PHASE91_CLEANER_OBS' not in stdout,
+                                      'unexpected Cleaner observations in ownership case')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'
@@ -283,10 +320,11 @@ if __name__ == '__main__':
     parser.add_argument('--java', type=Path, required=True)
     parser.add_argument('--classpath', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--suite', choices=SUITES, default='ownership')
     parser.add_argument('--workload', choices=WORKLOADS, default='MATMUL_128')
     args = parser.parse_args()
     try:
-        run(args.java, args.classpath.resolve(), args.output.resolve(), args.workload)
+        run(args.java, args.classpath.resolve(), args.output.resolve(), args.workload, args.suite)
     except LauncherInterrupted as exc:
         print(str(exc), file=sys.stderr)
         sys.exit(128 + exc.signum)

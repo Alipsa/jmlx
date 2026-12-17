@@ -172,6 +172,9 @@ public final class Phase91AsyncProbe {
   private static void runCleanerCase(int iteration, long deadline) throws InterruptedException {
     long baseline = NativeMemoryProbe.activeMemoryBytes();
     Detached detached = createDetachedAsyncScope();
+    // Detection interval starts after the helper releases its strong references.
+    long observationStart = System.nanoTime();
+    int polls = 0;
     if (detached.beforeDropBytes() - baseline < (long) CLEANER_WITNESS_ELEMENTS * Float.BYTES) {
       throw new AssertionError("Cleaner witness allocation not visible above baseline");
     }
@@ -181,7 +184,10 @@ public final class Phase91AsyncProbe {
       System.gc();
       Thread.sleep(10);
       after = NativeMemoryProbe.activeMemoryBytes();
+      polls++;
     }
+    // Capture before synchronization; final permits the required distance to its first use.
+    final long elapsedNanos = System.nanoTime() - observationStart;
     if (!detached.scope().refersTo(null) || after > baseline + CLEANER_SLACK_BYTES) {
       throw new AssertionError("Scope collection/native memory reclamation not observed in time");
     }
@@ -201,7 +207,11 @@ public final class Phase91AsyncProbe {
             + " "
             + detached.beforeDropBytes()
             + " "
-            + after);
+            + after
+            + " "
+            + elapsedNanos
+            + " "
+            + polls);
   }
 
   private static Detached createDetachedAsyncScope() {

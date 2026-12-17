@@ -7,9 +7,9 @@ of builds or qualify production async/compile APIs. Select one graph per run wit
 `--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
 `TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
 worker bounds; the report, JVM command and stdout must identify the same workload
-and the stdout matrix size must agree. New reports use schema 4, which requires
+and the stdout matrix size must agree. New reports use schema 5, which requires
 an explicit workload even if the command omits its workload property. Existing
-schema-1/2/3 evidence remains supported. `FANOUT_128` is the historical identifier
+schema-1/2/3/4 evidence remains supported. `FANOUT_128` is the historical identifier
 for `add(C, C)`, two edges into one Add node; it does not exercise separate
 consumer nodes.
 
@@ -17,9 +17,20 @@ consumer nodes.
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the
 same memory gates/reservation/worker bounds, and adds a shared 20 s polling
-deadline inside each worker after warmup. Schema 4 requires the suite identity
-and per-repetition observations. A cleared weak reference alone is insufficient;
-see the linked findings for the witness allocation and timing limitations.
+deadline inside each worker after warmup. Schema 5 requires the suite identity
+and per-repetition observations, including `elapsed_nanos` and `polls`. The
+monotonic interval starts immediately after the helper returns without strong
+scope/array references and ends after the collection/memory polling loop,
+before synchronization and the follow-up matmul. Each completed GC/10 ms sleep/
+memory-read cycle counts as one poll; zero polls is valid if the first check
+already succeeds. Timing validation requires at least 10 ms per completed poll
+(assuming the pinned HotSpot JDK 25 sleep behavior), at most 2,000 polls, and
+elapsed time at most 21 s (20 s deadline plus 1 s slack), or 100 ms for zero
+polls. These are plausibility caps; long JVM pauses can exceed them.
+This measures detection delay, including GC and sleep, and
+cannot locate the Cleaner action within that interval or relative to GPU
+completion. A cleared weak reference alone is insufficient; see the linked
+findings for the witness allocation and timing limitations.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

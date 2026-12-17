@@ -1,0 +1,1489 @@
+{
+  "schema": "jmlx-phase91-async-probes-5",
+  "head": "ff00f9312385c417dc370fc1dfcb5f462f497216",
+  "classpath_sha256": "b249bc1dbdc5f5d6c80fc2c6806dbac8641c87f3151ae5ffe42f0f12c0f9e720",
+  "cases": [
+    {
+      "case": "cleaner",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-cleaner/tf32-1-cleaner/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "cleaner",
+        "64"
+      ],
+      "started_unix": 1797460883.9316459,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797460885.3560672,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 96%\n",
+        "free_percentage": 96
+      },
+      "cleaner_observations": [
+        {
+          "iteration": 0,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15641791,
+          "polls": 1
+        },
+        {
+          "iteration": 1,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15110958,
+          "polls": 1
+        },
+        {
+          "iteration": 2,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 12523916,
+          "polls": 1
+        },
+        {
+          "iteration": 3,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14913542,
+          "polls": 1
+        },
+        {
+          "iteration": 4,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15009250,
+          "polls": 1
+        },
+        {
+          "iteration": 5,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15115125,
+          "polls": 1
+        },
+        {
+          "iteration": 6,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15177000,
+          "polls": 1
+        },
+        {
+          "iteration": 7,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15220083,
+          "polls": 1
+        },
+        {
+          "iteration": 8,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 13573250,
+          "polls": 1
+        },
+        {
+          "iteration": 9,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15420125,
+          "polls": 1
+        },
+        {
+          "iteration": 10,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15766542,
+          "polls": 1
+        },
+        {
+          "iteration": 11,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15682667,
+          "polls": 1
+        },
+        {
+          "iteration": 12,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16214834,
+          "polls": 1
+        },
+        {
+          "iteration": 13,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16377292,
+          "polls": 1
+        },
+        {
+          "iteration": 14,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16641708,
+          "polls": 1
+        },
+        {
+          "iteration": 15,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17151291,
+          "polls": 1
+        },
+        {
+          "iteration": 16,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16063125,
+          "polls": 1
+        },
+        {
+          "iteration": 17,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15826375,
+          "polls": 1
+        },
+        {
+          "iteration": 18,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17340125,
+          "polls": 1
+        },
+        {
+          "iteration": 19,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18069875,
+          "polls": 1
+        },
+        {
+          "iteration": 20,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17899917,
+          "polls": 1
+        },
+        {
+          "iteration": 21,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16786125,
+          "polls": 1
+        },
+        {
+          "iteration": 22,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16164084,
+          "polls": 1
+        },
+        {
+          "iteration": 23,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17280208,
+          "polls": 1
+        },
+        {
+          "iteration": 24,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18422500,
+          "polls": 1
+        },
+        {
+          "iteration": 25,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18239791,
+          "polls": 1
+        },
+        {
+          "iteration": 26,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18594917,
+          "polls": 1
+        },
+        {
+          "iteration": 27,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17758875,
+          "polls": 1
+        },
+        {
+          "iteration": 28,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18109459,
+          "polls": 1
+        },
+        {
+          "iteration": 29,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18328291,
+          "polls": 1
+        },
+        {
+          "iteration": 30,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18417167,
+          "polls": 1
+        },
+        {
+          "iteration": 31,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17187458,
+          "polls": 1
+        },
+        {
+          "iteration": 32,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18768792,
+          "polls": 1
+        },
+        {
+          "iteration": 33,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18595750,
+          "polls": 1
+        },
+        {
+          "iteration": 34,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18508500,
+          "polls": 1
+        },
+        {
+          "iteration": 35,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19019375,
+          "polls": 1
+        },
+        {
+          "iteration": 36,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17956708,
+          "polls": 1
+        },
+        {
+          "iteration": 37,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18779042,
+          "polls": 1
+        },
+        {
+          "iteration": 38,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17779333,
+          "polls": 1
+        },
+        {
+          "iteration": 39,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17786083,
+          "polls": 1
+        },
+        {
+          "iteration": 40,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15720833,
+          "polls": 1
+        },
+        {
+          "iteration": 41,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15280042,
+          "polls": 1
+        },
+        {
+          "iteration": 42,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14966167,
+          "polls": 1
+        },
+        {
+          "iteration": 43,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14879208,
+          "polls": 1
+        },
+        {
+          "iteration": 44,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14854083,
+          "polls": 1
+        },
+        {
+          "iteration": 45,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14877750,
+          "polls": 1
+        },
+        {
+          "iteration": 46,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14965000,
+          "polls": 1
+        },
+        {
+          "iteration": 47,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15177000,
+          "polls": 1
+        },
+        {
+          "iteration": 48,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15251208,
+          "polls": 1
+        },
+        {
+          "iteration": 49,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15292250,
+          "polls": 1
+        },
+        {
+          "iteration": 50,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15634166,
+          "polls": 1
+        },
+        {
+          "iteration": 51,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15819084,
+          "polls": 1
+        },
+        {
+          "iteration": 52,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16122334,
+          "polls": 1
+        },
+        {
+          "iteration": 53,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16039417,
+          "polls": 1
+        },
+        {
+          "iteration": 54,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16469250,
+          "polls": 1
+        },
+        {
+          "iteration": 55,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16989958,
+          "polls": 1
+        },
+        {
+          "iteration": 56,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17195667,
+          "polls": 1
+        },
+        {
+          "iteration": 57,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17467416,
+          "polls": 1
+        },
+        {
+          "iteration": 58,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19472500,
+          "polls": 1
+        },
+        {
+          "iteration": 59,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17058416,
+          "polls": 1
+        },
+        {
+          "iteration": 60,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18056875,
+          "polls": 1
+        },
+        {
+          "iteration": 61,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18457208,
+          "polls": 1
+        },
+        {
+          "iteration": 62,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19182417,
+          "polls": 1
+        },
+        {
+          "iteration": 63,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4210696,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19362167,
+          "polls": 1
+        }
+      ],
+      "finished_unix": 1797460885.356812
+    },
+    {
+      "case": "cleaner",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-cleaner/tf32-0-cleaner/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "cleaner",
+        "64"
+      ],
+      "started_unix": 1797460885.357079,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797460886.917066,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 96%\n",
+        "free_percentage": 96
+      },
+      "cleaner_observations": [
+        {
+          "iteration": 0,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15805000,
+          "polls": 1
+        },
+        {
+          "iteration": 1,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15230792,
+          "polls": 1
+        },
+        {
+          "iteration": 2,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 14909334,
+          "polls": 1
+        },
+        {
+          "iteration": 3,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15014250,
+          "polls": 1
+        },
+        {
+          "iteration": 4,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15013583,
+          "polls": 1
+        },
+        {
+          "iteration": 5,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15149541,
+          "polls": 1
+        },
+        {
+          "iteration": 6,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15333625,
+          "polls": 1
+        },
+        {
+          "iteration": 7,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15390500,
+          "polls": 1
+        },
+        {
+          "iteration": 8,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15356708,
+          "polls": 1
+        },
+        {
+          "iteration": 9,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15318208,
+          "polls": 1
+        },
+        {
+          "iteration": 10,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15848167,
+          "polls": 1
+        },
+        {
+          "iteration": 11,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 15965041,
+          "polls": 1
+        },
+        {
+          "iteration": 12,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16554166,
+          "polls": 1
+        },
+        {
+          "iteration": 13,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16435084,
+          "polls": 1
+        },
+        {
+          "iteration": 14,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16871541,
+          "polls": 1
+        },
+        {
+          "iteration": 15,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17145541,
+          "polls": 1
+        },
+        {
+          "iteration": 16,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18826959,
+          "polls": 1
+        },
+        {
+          "iteration": 17,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17220208,
+          "polls": 1
+        },
+        {
+          "iteration": 18,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17942667,
+          "polls": 1
+        },
+        {
+          "iteration": 19,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18381542,
+          "polls": 1
+        },
+        {
+          "iteration": 20,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17665917,
+          "polls": 1
+        },
+        {
+          "iteration": 21,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17166833,
+          "polls": 1
+        },
+        {
+          "iteration": 22,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17688625,
+          "polls": 1
+        },
+        {
+          "iteration": 23,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19233042,
+          "polls": 1
+        },
+        {
+          "iteration": 24,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18681208,
+          "polls": 1
+        },
+        {
+          "iteration": 25,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18902583,
+          "polls": 1
+        },
+        {
+          "iteration": 26,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19721417,
+          "polls": 1
+        },
+        {
+          "iteration": 27,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19187625,
+          "polls": 1
+        },
+        {
+          "iteration": 28,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19078917,
+          "polls": 1
+        },
+        {
+          "iteration": 29,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17284958,
+          "polls": 1
+        },
+        {
+          "iteration": 30,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17996750,
+          "polls": 1
+        },
+        {
+          "iteration": 31,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19863375,
+          "polls": 1
+        },
+        {
+          "iteration": 32,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19474750,
+          "polls": 1
+        },
+        {
+          "iteration": 33,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16339958,
+          "polls": 1
+        },
+        {
+          "iteration": 34,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18749834,
+          "polls": 1
+        },
+        {
+          "iteration": 35,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19855750,
+          "polls": 1
+        },
+        {
+          "iteration": 36,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18889208,
+          "polls": 1
+        },
+        {
+          "iteration": 37,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 20633292,
+          "polls": 1
+        },
+        {
+          "iteration": 38,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18072958,
+          "polls": 1
+        },
+        {
+          "iteration": 39,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18496917,
+          "polls": 1
+        },
+        {
+          "iteration": 40,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19389041,
+          "polls": 1
+        },
+        {
+          "iteration": 41,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 20416292,
+          "polls": 1
+        },
+        {
+          "iteration": 42,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17913083,
+          "polls": 1
+        },
+        {
+          "iteration": 43,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17657250,
+          "polls": 1
+        },
+        {
+          "iteration": 44,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18616792,
+          "polls": 1
+        },
+        {
+          "iteration": 45,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17101167,
+          "polls": 1
+        },
+        {
+          "iteration": 46,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19656292,
+          "polls": 1
+        },
+        {
+          "iteration": 47,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16677208,
+          "polls": 1
+        },
+        {
+          "iteration": 48,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 16282750,
+          "polls": 1
+        },
+        {
+          "iteration": 49,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19259208,
+          "polls": 1
+        },
+        {
+          "iteration": 50,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19379000,
+          "polls": 1
+        },
+        {
+          "iteration": 51,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18479875,
+          "polls": 1
+        },
+        {
+          "iteration": 52,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 17127375,
+          "polls": 1
+        },
+        {
+          "iteration": 53,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19372000,
+          "polls": 1
+        },
+        {
+          "iteration": 54,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18182084,
+          "polls": 1
+        },
+        {
+          "iteration": 55,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 18347875,
+          "polls": 1
+        },
+        {
+          "iteration": 56,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 20302250,
+          "polls": 1
+        },
+        {
+          "iteration": 57,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19138375,
+          "polls": 1
+        },
+        {
+          "iteration": 58,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 21373875,
+          "polls": 1
+        },
+        {
+          "iteration": 59,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 20174166,
+          "polls": 1
+        },
+        {
+          "iteration": 60,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19756292,
+          "polls": 1
+        },
+        {
+          "iteration": 61,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 20906917,
+          "polls": 1
+        },
+        {
+          "iteration": 62,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 20237583,
+          "polls": 1
+        },
+        {
+          "iteration": 63,
+          "pending_before_drop": true,
+          "scope_collected": true,
+          "baseline_bytes": 0,
+          "before_drop_bytes": 4341768,
+          "after_cleaner_bytes": 0,
+          "elapsed_nanos": 19118250,
+          "polls": 1
+        }
+      ],
+      "finished_unix": 1797460886.917613
+    }
+  ],
+  "compiled_identity": {
+    "probe_class_sha256": "17e1c28e31b85047d6f9003d3d6532d0889494d319e728a7e77df332fc2639fc",
+    "entries": [
+      {
+        "path": "<checkout>/jmlx-core/build/classes/java/test",
+        "kind": "directory",
+        "file_count": 94,
+        "files_sha256": "fe45f07b697acc102e484cd7ba74d22bc2fe35a60062cded741e4d94384d5756"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/resources/test",
+        "kind": "absent-directory"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "1955afc4242acb5b9379767c646aba0295357f5c7eb5f620457d7f1365b2caf6"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "29bc00e8060a15aa313705d31c7e92a2234f11aa1be92d9911ddd7fb1d8ba5aa"
+      },
+      {
+        "path": "<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "f8b01c59915c5bb73c0d07c01da683bd8e3e2c64fdb08b1e3294499352560f77"
+      },
+      {
+        "path": "<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "cc2b25c99025fceb5bb20fc41f19d99d433309f6e81160789255fb501dabdebb"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "1dec64b1fc0b7c47a11302aa5b4d37d8160c041b396e27067709ce775601a7b6"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "414559e78bbfa3bdb2eab009ac3ab1e22369ac31117c270a0bd666da115c5c6c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "05c51cedba2c06a9770707391e006cee825876937dea580b94a265ce145d4939"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "555d6cf20fa1710884dd01b86cc5785397ba73e21ada2d4b784f5f1a14dcafc4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "21ad7ad3a35beda16387979317be1833a72a71d812f9a66ee4b9a7bafb56334c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "a4774ae923c109544034aeae7c762cf017fbcdd1342403ba90e0921984b608c3"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "6b0a14075c74221de53047e363860b7d19fce802bebc152df2c35c4089c6c379"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "1496eda4c353276416bd4f672fb3f98be95fb4c86707e8ffcebe04425d63aa63"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "856b7348bd08efe5791cf617cc3bed21f5f4a02569507c61e946666d13c33ba4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar",
+        "kind": "jar",
+        "sha256": "e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "kind": "jar",
+        "sha256": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+      }
+    ]
+  },
+  "file_sha256": {
+    "tools/decode-performance/async_probe.py": "5ee1e824ee9787798f856838acd357e0f5ee6221e4bfbe28c48d78f0b6bb9463",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java": "30f1bf74c08dec6e0748a1fb12bb2cce5c2757222fc6d05c89911c0d960a2292",
+    "native/install/lib/native-pin.properties": "9fbdc2f67202c57a6e86adbae8f3ab318c89cbbc222df34c197aedf14f5739b7",
+    "native/install/lib/libmlx.dylib": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6",
+    "native/install/lib/libmlxc.dylib": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d",
+    "native/install/lib/mlx.metallib": "c6d7a3facb83568f6e4cb2cf4a8c736ee29302571a48343cb9a3a4d1cd3e3893",
+    "native/scratch/mlx-c/mlx/c/vector.cpp": "38b9e32b4c553521877e1e834c71175c84e1164ad8146102a2a6e22bca9e1451",
+    "native/scratch/mlx-c/mlx/c/transforms.cpp": "021fc75a8da67355d8fe2b58fdabe4e475b7dd86d9d7ce931f3d569293f3a88d",
+    "native/scratch/mlx-release-audit/mlx/transforms.cpp": "f37ce2b416a38e75fe26ed1762f1bb99bb0e0475d925051a5abb5040bd8e56da",
+    "native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp": "b03bd6c3aabda6f246a5d15ae21dc7e856d18f5af0d488c25e02e484718dce50",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java": "bf4692df33dcb90b8307cf453df8b7e9be83a6e56af161d2179c0d9803d8a9c0",
+    "jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java": "8dd871cb0e5e1bbea5ab97a287a2b038e1c1bc0b90d03ea35ba1fb071e8be888",
+    "native/scratch/mlx-c/mlx/c/array.cpp": "76b5896664763d503ec59f715e6a1048923f93ffa5e36d4966254547554630cc",
+    "native/scratch/mlx-c/mlx/c/private/array.h": "d3bab0904e1f6ba1477a439ef8268b8156b36b02fc924cf13fc5938246fea7f0"
+  },
+  "host": [
+    "Darwin",
+    "<operator-host>",
+    "27.3.0",
+    "Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:30 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6050",
+    "arm64"
+  ],
+  "qualification": "partial-wp1-evidence",
+  "default_enablement": false,
+  "compile_environment": {
+    "present": false,
+    "value": null
+  },
+  "inherited_environment": {
+    "JAVA_HOME": "<operator-home>/.sdkman/candidates/java/current"
+  },
+  "precision_environments": [
+    {
+      "MLX_ENABLE_TF32": "1"
+    },
+    {
+      "MLX_ENABLE_TF32": "0"
+    }
+  ],
+  "java": {
+    "path": "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+    "sha256": "95db057beaac270262b148288e1799756ad886d8f9d2d2ab9e9c2e8c73df8473"
+  },
+  "repetitions": 64,
+  "reservation_limit": "soft",
+  "workload": "MATMUL_128",
+  "probe_suite": "cleaner",
+  "reservation_id": "5501ccbbda1d4829a8ec6756f4001a17",
+  "reserved_seconds": 300,
+  "prelaunch_memory": {
+    "unix": 1797460883.931537,
+    "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 96%\n",
+    "free_percentage": 96
+  },
+  "status": "passed",
+  "reservation_outcome": "finalized",
+  "charged_seconds": 2.9909045829990646
+}

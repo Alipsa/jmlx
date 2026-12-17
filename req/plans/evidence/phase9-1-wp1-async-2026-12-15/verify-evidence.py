@@ -7,6 +7,12 @@ import re
 import subprocess
 import sys
 
+# Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
+CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
+CLEANER_MAX_POLLS = 2_000
+CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
+SCHEMA_4_PLUS = {'jmlx-phase91-async-probes-4', 'jmlx-phase91-async-probes-5'}
+
 REQUIRED_FILES = {
     'tools/decode-performance/async_probe.py',
     'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
@@ -58,9 +64,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(not path.is_symlink(), name)
         check(hashlib.sha256(path.read_bytes()).hexdigest() == pin['sha256'], name)
     report = json.loads((root / 'report.json').read_text())
+    cleaner_timing = report['schema'] == 'jmlx-phase91-async-probes-5'
     runtime_identity = report['schema'] in {
-        'jmlx-phase91-async-probes-2', 'jmlx-phase91-async-probes-3',
-        'jmlx-phase91-async-probes-4'}
+        'jmlx-phase91-async-probes-2', 'jmlx-phase91-async-probes-3'} | SCHEMA_4_PLUS
     check(report['head'] == producer, 'producer commit')
     check(report['status'] == 'passed', 'probe run did not pass')
     check(report['qualification'] == 'partial-wp1-evidence', 'qualification overclaim')
@@ -68,7 +74,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     check(report['compile_environment'] == {'present': False, 'value': None},
           'inherited compile environment')
     required_files = REQUIRED_FILES
-    if report['schema'] == 'jmlx-phase91-async-probes-4':
+    if report['schema'] in SCHEMA_4_PLUS:
         required_files = required_files | {
             'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
             'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java',
@@ -128,7 +134,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
               'invalid repetitions')
     else:
         check(report['schema'] == 'jmlx-phase91-async-probes-1', 'unknown report schema')
-    if report['schema'] in {'jmlx-phase91-async-probes-3', 'jmlx-phase91-async-probes-4'}:
+    if report['schema'] in {'jmlx-phase91-async-probes-3'} | SCHEMA_4_PLUS:
         check('workload' in report, 'workload identity missing from report')
     if 'workload' in report:
         check(runtime_identity
@@ -158,7 +164,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                           and not e['path'].endswith('-test-fixtures.jar'))
                       for e in compiled['entries']), f'compiled main classes/jar missing: {module}')
     cases = ('vector', 'inputs', 'output', 'parent')
-    if report['schema'] == 'jmlx-phase91-async-probes-4':
+    if report['schema'] in SCHEMA_4_PLUS:
         check(report.get('probe_suite') in {'ownership', 'cleaner'}, 'unknown async probe suite')
         if report['probe_suite'] == 'cleaner':
             check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
@@ -169,7 +175,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     check(report['prelaunch_memory']['free_percentage'] >= 50, 'prelaunch memory gate')
     for row in report['cases']:
         command = row['command']
-        if report['schema'] == 'jmlx-phase91-async-probes-4':
+        if report['schema'] in SCHEMA_4_PLUS:
             check(command[-3:] == ['se.alipsa.jmlx.core.Phase91AsyncProbe',
                                    row['case'], str(report['repetitions'])],
                   'probe case or repetitions differ from executed command')
@@ -227,7 +233,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             for i, observation in enumerate(observations):
                 check(isinstance(observation, dict) and set(observation) == {
                     'iteration', 'pending_before_drop', 'scope_collected', 'baseline_bytes',
-                    'before_drop_bytes', 'after_cleaner_bytes'}, 'invalid Cleaner observation')
+                    'before_drop_bytes', 'after_cleaner_bytes'} |
+                    ({'elapsed_nanos', 'polls'} if cleaner_timing else set()),
+                    'invalid Cleaner observation')
                 check(type(observation['iteration']) is int and observation['iteration'] == i
                       and type(observation['pending_before_drop']) is bool
                       and observation['scope_collected'] is True
@@ -242,6 +250,15 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 expected_lines.append(f"PHASE91_CLEANER_OBS {i} "
                                       f"{int(observation['pending_before_drop'])} 1 "
                                       f"{baseline} {before} {after}")
+                if cleaner_timing:
+                    elapsed, polls = observation['elapsed_nanos'], observation['polls']
+                    # Assumes the pinned HotSpot JDK 25 sleeps at least 10 ms per poll.
+                    check(type(elapsed) is int and type(polls) is int
+                          and 0 < elapsed <= CLEANER_MAX_ELAPSED_NANOS
+                          and 0 <= polls <= CLEANER_MAX_POLLS and elapsed >= polls * 10_000_000
+                          and (polls > 0 or elapsed <= CLEANER_ZERO_POLL_MAX_NANOS),
+                          'invalid Cleaner detection timing')
+                    expected_lines[-1] += f' {elapsed} {polls}'
             check([line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
                   == expected_lines, 'Cleaner markers missing or differ from report')
         else:

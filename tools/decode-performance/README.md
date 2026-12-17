@@ -7,9 +7,9 @@ of builds or qualify production async/compile APIs. Select one graph per run wit
 `--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
 `TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
 worker bounds; the report, JVM command and stdout must identify the same workload
-and the stdout matrix size must agree. New reports use schema 5, which requires
+and the stdout matrix size must agree. New reports use schema 7, which requires
 an explicit workload even if the command omits its workload property. Existing
-schema-1/2/3/4 evidence remains supported. `FANOUT_128` is the historical identifier
+schema-1/2/3/4/5/6 evidence remains supported. `FANOUT_128` is the historical identifier
 for `add(C, C)`, two edges into one Add node; it does not exercise separate
 consumer nodes.
 
@@ -17,7 +17,7 @@ consumer nodes.
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the
 same memory gates/reservation/worker bounds, and adds a shared 20 s polling
-deadline inside each worker after warmup. Schema 5 requires the suite identity
+deadline inside each worker after warmup. Schemas 5–7 require the suite identity
 and per-repetition observations, including `elapsed_nanos` and `polls`. The
 monotonic interval starts immediately after the helper returns without strong
 scope/array references and ends after the collection/memory polling loop,
@@ -31,6 +31,33 @@ This measures detection delay, including GC and sleep, and
 cannot locate the Cleaner action within that interval or relative to GPU
 completion. A cleared weak reference alone is insufficient; see the linked
 findings for the witness allocation and timing limitations.
+
+`--suite cleaner-scopes` selects four fresh JVMs: `cleaner-child` and
+`cleaner-tree`, each in both precision modes with 64 repetitions. It requires
+`MATMUL_128` and retains the 300 s reservation, 30 s worker timeout, 20 s shared
+polling deadline per JVM, and timing plausibility checks. The child case drops
+only a child while retaining its parent and a material 65,536-byte parent input;
+it observes child collection and a 4 MB witness drop, then checks the parent's
+original input with a new matmul. The tree case drops a root and its child,
+requires both weak references cleared and an 8 MB witness drop (4 MB per scope).
+Schema 6 adds `collected_scopes` and `parent_verified` only to these new cases,
+with exact stdout agreement. Historical suites keep their observation keys.
+These are case identity/assertion fields: scope count is the number of weak
+references that must clear, and parent verification is implied by printing only
+after all parent assertions pass. Schema 7 additionally requires nonnegative
+`pre_parent_bytes` in the child case and a measured baseline increase of at
+least 65,536 bytes above that pre-allocation reading. The previous absolute
+baseline check could be satisfied by unrelated memory. Historical schema-6
+records retain that earlier contract.
+The parent check occurs after the detection interval and before synchronization
+and the independent follow-up request. The tree observation cannot distinguish
+parent-first cascading cleanup from independent Cleaner actions, or establish
+cleanup before GPU completion. The child's strong parent reference prevents
+observing parent collection while the child remains reachable. Cleaner-closed
+child holders stay in a live parent's children set until that parent closes;
+repeated abandoned children under one long-lived parent can grow Java heap.
+These probes use a fresh parent each repetition and do not test that retention;
+a future probe needs a retained parent and a child-count test hook.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

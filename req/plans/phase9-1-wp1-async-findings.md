@@ -418,16 +418,243 @@ post-run inspection. Historical reports and their anchors remain unchanged.
 - [Cleaner timing observations](evidence/phase9-1-wp1-async-cleaner-timing-2026-12-16/README.md).
 - [Schema-5 ownership control](evidence/phase9-1-wp1-async-cleaner-timing-control-2026-12-16/README.md).
 
+## Child and parent Cleaner procedure — 2026-12-17
+
+The schema-6 `cleaner-scopes` suite adds four fresh, bounded GPU JVMs:
+`cleaner-child` and `cleaner-tree` in both precision modes, with 64 repetitions
+per case. It retains the reservation, worker timeout, memory gates, shared
+20 s polling deadline per JVM and poll-cycle timing method above.
+
+- `cleaner-child` keeps the parent and its material 128×128 FLOAT32 input
+  strongly reachable while dropping the child and all child arrays. The child
+  holds an unqueued 4 MB witness and submits the original async matmul. After
+  the child's weak reference clears and native active memory returns within
+  16,384 bytes of baseline, the probe checks that the parent's 65,536-byte input
+  allocation remains visible and uses that original input for an exact matmul.
+  The parent is explicitly closed only after the observation is recorded.
+- `cleaner-tree` drops a root and its child together. Each scope owns an
+  independent unqueued 4 MB witness, and the child submits the async matmul.
+  Both weak references must clear and active memory must return within
+  16,384 bytes of baseline; the before-drop reading must include at least 8 MB
+  above baseline. Neither scope is explicitly closed on the success path.
+
+Both cases synchronize on the owner thread and run a separate valid request
+before printing success. Detection timing ends before the parent check,
+synchronization and follow-up. Schema 6 adds `collected_scopes` (1 or 2) and
+`parent_verified` (true only for the child case) to these cases' observation
+records and stdout; the runner and verifier check the exact field set, memory
+bounds, case identities and marker agreement. Historical schemas and evidence
+keep their original contracts; the new suite is rejected under schemas 4/5.
+The old ownership and root-Cleaner suites remain available under schema 6.
+
+Source inspection: a parent's `Holder.children` set retains child holders,
+not child scopes. This permits child-scope collection while its parent stays
+reachable. A child scope itself strongly retains its parent via the `parent`
+field, so a reachable child prevents parent collection. The parent's
+`Holder.closeAll()` cascades to children before freeing its own handles;
+child cleanup and later parent cleanup can also encounter the same holder,
+whose closed guard makes subsequent cleanup a no-op. The source/native identity
+set still pins these implementations and mlx-c's array deletion helpers.
+
+The Cleaner calls only `Holder.closeAll()`, which has no parent reference and
+cannot remove the closed holder from the live parent's `children` set. Only
+explicit `MLXScope.close()` removes it. Repeatedly abandoning children under
+one long-lived parent therefore retains closed holders (including their
+closed arenas and empty sets) and can grow Java heap without bound even when
+native memory is reclaimed. This probe creates and closes a fresh parent per
+repetition, so it cannot detect that accumulation. A later probe should keep
+one parent across repetitions and inspect its child count through a test hook;
+production cleanup changes and lock-order analysis remain separate work.
+
+The tree case observes eventual reclamation, not which Cleaner action ran
+first, whether the parent's cascade freed the child, or coverage of all
+possible races. Neither case establishes cleanup while GPU work remains
+pending or general backend thread safety. Finer timing remains future work.
+No production API or WP1 completion is qualified by these probes.
+
+Reproduce after building the classpath from a clean committed producer:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --suite cleaner-scopes \
+  --output /absolute/path/to/new-evidence-directory
+```
+
+## Child and parent Cleaner execution — 2026-12-17
+
+Clean producer `f0de773b31967041f9b57c1f23eb44019787515f` passed all four
+new GPU JVMs under schema 6. Each case/precision passed all 64 repetitions:
+
+| TF32 | Case | Baseline/after bytes | Before-drop bytes | Detection min/median/max (ms) |
+| --- | --- | --- | --- | --- |
+| 1 | `cleaner-child` | 65536 | 4276232 | 13.956000/16.565708/19.996542 |
+| 1 | `cleaner-tree` | 0 | 8224776 | 14.172834/17.821875/20.476208 |
+| 0 | `cleaner-child` | 65536 | 4407304 | 13.763875/18.263645/21.332584 |
+| 0 | `cleaner-tree` | 0 | 8355848 | 15.041375/17.910750/20.831792 |
+
+All 256 pre-drop availability checks were pending, and every observation
+required one poll. The child's collection and 4 MB witness reclamation left
+the live parent's allocation unchanged at 65,536 bytes and its original input
+usable. The tree cases observed both weak references cleared and active
+memory returned to zero after dropping both scopes, with an 8 MB witness
+required above baseline before dropping references. These observations do
+not identify which Cleaner action ran first or whether cleanup preceded GPU
+completion; the procedure's limitations remain in force.
+
+The eight-JVM ownership control passed all 512 repetitions, with 64/64
+pending-at-close for inputs/output/parent in both modes. The two-JVM root
+Cleaner control passed all 128 observations with zero baseline/after readings
+and one poll each. All 17 memory readings across the three suites were 95–96%.
+Charges in `shared_other` were 6.2667638750001515 s (new cases),
+2.2244868749999114 s (ownership control), and
+2.945173625000052 s (root-Cleaner control), totaling
+11.436424375000115 s. Post-run ledger inspection found zero open reservations.
+Historical evidence remains unchanged.
+
+- [Child and parent observations](evidence/phase9-1-wp1-async-cleaner-scopes-2026-12-17/README.md).
+- [Schema-6 ownership control](evidence/phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/README.md).
+- [Schema-6 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/README.md).
+
+## Parent allocation delta procedure — 2026-12-17
+
+Schema 6's `baseline >= 65536` check does not prove that the baseline contains
+the parent's input: unrelated live allocations could satisfy it. The recorded
+schema-6 child baselines are exactly 65,536 bytes and the other cases have zero
+baselines, consistent with the intended allocation, but that is not an enforced
+allocation delta. Historical reports and indexes retain their original bytes.
+
+Schema 7 adds `pre_parent_bytes` only to `cleaner-child`. The owner thread reads
+active memory immediately before allocating the material parent input, then
+records the baseline before creating the child. Java, runner and verifier
+require `baseline_bytes - pre_parent_bytes >= 65536`; the verifier requires a
+nonnegative integer and exact stdout agreement. The after-cleanup reading must
+still lie within 16,384 bytes of baseline, and the original parent input must
+still produce an exact matmul result. A high unrelated baseline without a
+parent allocation increase is rejected. This is aggregate active-memory
+accounting, not per-allocation attribution or a Java-heap retention check.
+
+`collected_scopes` and `parent_verified` are case identity/assertion fields,
+not separately measured counters. The former counts the weak references created
+for the case, all of which must clear before success. The latter is true for
+the child case because failed parent checks throw before any observation is
+printed. The timing method and the limits on cascade-order conclusions are
+unchanged. Closed child-holder accumulation under a long-lived parent remains
+an open qualification issue.
+
+## Parent allocation delta execution — 2026-12-17
+
+Clean producer `ba1e2757b7800d36da26b0d86d381ad99c1b97ad` passed four
+scope JVMs, eight ownership-control JVMs and two root-Cleaner-control JVMs
+under schema 7. All 128 child observations measured pre-parent memory of
+zero, a baseline rise to 65,536 bytes and after-cleanup memory of 65,536 bytes;
+the original parent input remained usable. All 128 whole-tree observations
+returned active memory to zero after both weak references cleared.
+
+| TF32 | Case | Pending before drop | Detection min/median/max (ms) |
+| --- | --- | --- | --- |
+| 1 | `cleaner-child` | 63/64 | 13.356125/16.019604/20.021500 |
+| 1 | `cleaner-tree` | 64/64 | 13.294375/18.245271/20.480917 |
+| 0 | `cleaner-child` | 64/64 | 12.904458/17.901395/20.552916 |
+| 0 | `cleaner-tree` | 64/64 | 14.818125/17.976354/20.060458 |
+
+One TF32=1 child pre-drop check was already complete. All 256 scope
+observations and 128 root-Cleaner controls required one poll. The latter
+retained zero baseline/after memory and all-pending pre-drop checks. The
+ownership control passed 512 repetitions with 64/64 pending-at-close for
+inputs/output/parent in both modes. All 17 memory readings were 96%.
+
+The scope suite charged 6.080572083000334 s, ownership control
+2.2898902910001198 s, and root-Cleaner control
+2.9022389159999875 s, totaling 11.272701290000441 s in
+`shared_other`. All reservations finalized and post-run inspection found
+zero open reservations. Earlier schema-6 reports and index pins are unchanged.
+Timing remains one poll cycle, and these results do not resolve Java-heap
+retention under a long-lived parent, cascade order or cleanup before GPU
+completion.
+
+- [Parent allocation delta observations](evidence/phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/README.md).
+- [Schema-7 ownership control](evidence/phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/README.md).
+- [Schema-7 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
-including child/parent cleanup and other graph/backend lifetimes, and establish
+including cascade ordering/races, Java-heap retention of closed child holders
+under a long-lived parent, and other graph/backend lifetimes, and establish
 stream affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/index.json SHA-256: `b348a82c342f7e99d86257aa7b241a9b2ff0e834da2412b969149a16255479b2`
+
+phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `3265862acdcb0284c9b3b74b5a93f5d95a593510da1dcc6d4bef4488bcaeb403`
+
+phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
+
+Shared WP1 verifier SHA-256: `f2f0b26a538463e5f5cdae7085957892107ad531761048f641fd6a441ecf2b86`
+
+This digest pins the shared verifier's bytes separately from bundle indexes.
+The verifier and an independent CI regression test require exactly one shared
+pin, equal to the current file's digest. Keeping a stale pin alongside a new
+one fails rather than allowing a reverted verifier to match the older pin.
+The independent test still hashes the shared file if its own checks change.
+Intentional rule changes require reviewing and replacing this pin. Like the
+index anchors, this detects drift relative to the findings, not edits to both
+code and anchor.
+
+Each bundle launcher is also pinned below. During manual verification, the
+shared verifier requires exactly one current pin for the bundle's own launcher.
+An independent CI test additionally compares the complete launcher inventory
+and digests, rejecting missing, duplicate, stale or changed scripts. This
+protects the producer argument and `require_compiled=True` as well as the rest
+of each launcher; removing compiled classpath checks fails both manual bundle
+verification and CI. The original 2026-12-15 script is the shared verifier
+itself and uses the separate shared pin above.
+
+WP1 launcher phase9-1-wp1-async-cleaner-2026-12-16/verify-evidence.py SHA-256: `d597c468ed29fcf9848a940aa0cf7f4008efe99ae1069605a5d5bdce19587edb`
+
+WP1 launcher phase9-1-wp1-async-cleaner-control-2026-12-16/verify-evidence.py SHA-256: `d597c468ed29fcf9848a940aa0cf7f4008efe99ae1069605a5d5bdce19587edb`
+
+WP1 launcher phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/verify-evidence.py SHA-256: `885bc9d776765eb633b7c2aec26e810946cffcfbd4e04bcc17cee221bfb6f1b8`
+
+WP1 launcher phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/verify-evidence.py SHA-256: `885bc9d776765eb633b7c2aec26e810946cffcfbd4e04bcc17cee221bfb6f1b8`
+
+WP1 launcher phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/verify-evidence.py SHA-256: `885bc9d776765eb633b7c2aec26e810946cffcfbd4e04bcc17cee221bfb6f1b8`
+
+WP1 launcher phase9-1-wp1-async-cleaner-scopes-2026-12-17/verify-evidence.py SHA-256: `4049c095383259a0f9df872887d2a5fa9a3be88794027f0e2de15fdbf7f38204`
+
+WP1 launcher phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/verify-evidence.py SHA-256: `4049c095383259a0f9df872887d2a5fa9a3be88794027f0e2de15fdbf7f38204`
+
+WP1 launcher phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/verify-evidence.py SHA-256: `4049c095383259a0f9df872887d2a5fa9a3be88794027f0e2de15fdbf7f38204`
+
+WP1 launcher phase9-1-wp1-async-cleaner-timing-2026-12-16/verify-evidence.py SHA-256: `8b76d6a1e5d48e96dcd8609e3d0451313656c993564fe7634cfcce8631656008`
+
+WP1 launcher phase9-1-wp1-async-cleaner-timing-control-2026-12-16/verify-evidence.py SHA-256: `8b76d6a1e5d48e96dcd8609e3d0451313656c993564fe7634cfcce8631656008`
+
+WP1 launcher phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py SHA-256: `fc58baeb4cb5144f746656ddc7897ec3c7d8482d3844a0d99472bc51757e321d`
+
+WP1 launcher phase9-1-wp1-async-rerun1-2026-12-15/verify-evidence.py SHA-256: `208822a3a045c4b561b766a9b7ec96aabfec9c8767c87e6971b5dd0e5abba4db`
+
+WP1 launcher phase9-1-wp1-async-varied-fanout-128-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-matmul-128-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-matmul-16-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-matmul-512-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-transposed-128-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/index.json SHA-256: `36235b7761ae96a8174a8ff4526eee3cada257f30bfa752c0566925621319a39`
+
+phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/index.json SHA-256: `91fa3574cb4a09a8e630f8d03b8c2fb9d6bd4e1864eaf4863d198aeef4241a91`
+
+phase9-1-wp1-async-cleaner-scopes-2026-12-17/index.json SHA-256: `819e6b5ad08f2954e7cbc6c289f421e9fa963b45e5ad656cd0ce9d6f86cb2a28`
 
 phase9-1-wp1-async-2026-12-15/index.json SHA-256: `46937893591a2d0d8d4ed08d52a0154db68004ab79603c503ca17d7b508bd56e`
 

@@ -11,7 +11,9 @@ import sys
 CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
-SCHEMA_4_PLUS = {'jmlx-phase91-async-probes-4', 'jmlx-phase91-async-probes-5'}
+SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6', 'jmlx-phase91-async-probes-7'}
+SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
+SCHEMA_4_PLUS = {'jmlx-phase91-async-probes-4'} | SCHEMA_5_PLUS
 
 REQUIRED_FILES = {
     'tools/decode-performance/async_probe.py',
@@ -64,7 +66,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(not path.is_symlink(), name)
         check(hashlib.sha256(path.read_bytes()).hexdigest() == pin['sha256'], name)
     report = json.loads((root / 'report.json').read_text())
-    cleaner_timing = report['schema'] == 'jmlx-phase91-async-probes-5'
+    cleaner_timing = report['schema'] in SCHEMA_5_PLUS
+    scope_cases = ('cleaner-child', 'cleaner-tree')
     runtime_identity = report['schema'] in {
         'jmlx-phase91-async-probes-2', 'jmlx-phase91-async-probes-3'} | SCHEMA_4_PLUS
     check(report['head'] == producer, 'producer commit')
@@ -98,7 +101,18 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(hashlib.sha256(source).hexdigest() == value,
                   f'producer source digest mismatch: {name}')
     check(findings.is_file(), 'findings anchor document missing')
-    check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
+    findings_text = findings.read_text()
+    check(anchor in findings_text, 'evidence index differs from findings anchor')
+    verifier_pins = re.findall(r'^Shared WP1 verifier SHA-256: `([0-9a-f]{64})`$',
+                               findings_text, re.MULTILINE)
+    check(verifier_pins == [hashlib.sha256(Path(__file__).read_bytes()).hexdigest()],
+          'shared verifier differs from findings anchor (expected exactly one pin)')
+    if root.name != 'phase9-1-wp1-async-2026-12-15':
+        prefix = f'WP1 launcher {root.name}/verify-evidence.py SHA-256: `'
+        launcher_pins = re.findall(rf'^{re.escape(prefix)}([0-9a-f]{{64}})`$',
+                                   findings_text, re.MULTILINE)
+        launcher_digest = hashlib.sha256((root / 'verify-evidence.py').read_bytes()).hexdigest()
+        check(launcher_pins == [launcher_digest], 'bundle launcher differs from findings pin')
     host = report.get('host')
     check(isinstance(host, list) and len(host) > 1 and host[1] == '<operator-host>',
           'hostname not normalized')
@@ -165,7 +179,13 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                       for e in compiled['entries']), f'compiled main classes/jar missing: {module}')
     cases = ('vector', 'inputs', 'output', 'parent')
     if report['schema'] in SCHEMA_4_PLUS:
-        check(report.get('probe_suite') in {'ownership', 'cleaner'}, 'unknown async probe suite')
+        suites = {'ownership', 'cleaner'}
+        if report['schema'] in SCHEMA_6_PLUS:
+            suites.add('cleaner-scopes')
+        check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'cleaner-scopes':
+            check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
+            cases = scope_cases
         if report['probe_suite'] == 'cleaner':
             check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
             cases = ('cleaner',)
@@ -225,7 +245,11 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(not any(line.startswith('PHASE91_PENDING_AT_CLOSE')
                           for line in stdout.splitlines()),
                   f"unexpected {row['case']} pending-at-close marker")
-        if row['case'] == 'cleaner':
+        if row['case'] == 'cleaner' or row['case'] in scope_cases:
+            scoped = row['case'] in scope_cases
+            child_only = row['case'] == 'cleaner-child'
+            parent_delta = child_only and report['schema'] == 'jmlx-phase91-async-probes-7'
+            scope_count = 2 if row['case'] == 'cleaner-tree' else 1
             observations = row.get('cleaner_observations')
             check(isinstance(observations, list) and len(observations) == report['repetitions'],
                   'missing or duplicated Cleaner observations')
@@ -234,7 +258,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 check(isinstance(observation, dict) and set(observation) == {
                     'iteration', 'pending_before_drop', 'scope_collected', 'baseline_bytes',
                     'before_drop_bytes', 'after_cleaner_bytes'} |
-                    ({'elapsed_nanos', 'polls'} if cleaner_timing else set()),
+                    ({'elapsed_nanos', 'polls'} if cleaner_timing else set()) |
+                    ({'collected_scopes', 'parent_verified'} if scoped else set()) |
+                    ({'pre_parent_bytes'} if parent_delta else set()),
                     'invalid Cleaner observation')
                 check(type(observation['iteration']) is int and observation['iteration'] == i
                       and type(observation['pending_before_drop']) is bool
@@ -245,7 +271,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 baseline = observation['baseline_bytes']
                 before = observation['before_drop_bytes']
                 after = observation['after_cleaner_bytes']
-                check(before - baseline >= 4_000_000 and after <= baseline + 16_384,
+                check(before - baseline >= scope_count * 4_000_000 and after <= baseline + 16_384,
                       'Cleaner native memory reclamation not observed')
                 expected_lines.append(f"PHASE91_CLEANER_OBS {i} "
                                       f"{int(observation['pending_before_drop'])} 1 "
@@ -259,6 +285,22 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                           and (polls > 0 or elapsed <= CLEANER_ZERO_POLL_MAX_NANOS),
                           'invalid Cleaner detection timing')
                     expected_lines[-1] += f' {elapsed} {polls}'
+                if scoped:
+                    check(type(observation['collected_scopes']) is int
+                          and observation['collected_scopes'] == scope_count
+                          and type(observation['parent_verified']) is bool
+                          and observation['parent_verified'] == child_only,
+                          'invalid Cleaner scope/parent observation')
+                    if child_only:
+                        check(baseline >= 128 * 128 * 4 and after >= baseline - 16_384,
+                              'retained parent allocation missing')
+                    expected_lines[-1] += f' {scope_count} {int(child_only)}'
+                    if parent_delta:
+                        pre_parent = observation['pre_parent_bytes']
+                        check(type(pre_parent) is int and pre_parent >= 0
+                              and baseline - pre_parent >= 128 * 128 * 4,
+                              'parent allocation delta missing or invalid')
+                        expected_lines[-1] += f' {pre_parent}'
             check([line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
                   == expected_lines, 'Cleaner markers missing or differ from report')
         else:

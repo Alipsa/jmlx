@@ -1,0 +1,29 @@
+{
+  "schema": "jmlx-phase91-async-evidence-1",
+  "files": {
+    "budget-receipt.json": {
+      "sha256": "68bde2e98b28a20c673f08011962e615b7f9de87f2f42ca5ef02ecca290c65da",
+      "producer_sha256": "ccf1ae364680120318cb46a08cd4c5c7677c20bb4b17b0b6e8c7fdb617c4118a"
+    },
+    "report.json": {
+      "sha256": "6f6c253c76197dcf5f5984078b28425c65c18e6c5d2dd4323dc941cdcd40fe71",
+      "producer_sha256": "0d32023f590526316761de1262b05e0f401cc5986261231d5595b9fac1f7bf77"
+    },
+    "tf32-0-cleaner/stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tf32-0-cleaner/stdout.txt": {
+      "sha256": "b676a4901dcc7ddd42dce8ad181b73a5865eb8afccb51bd3c362ca9a6aec9561",
+      "producer_sha256": "b676a4901dcc7ddd42dce8ad181b73a5865eb8afccb51bd3c362ca9a6aec9561"
+    },
+    "tf32-1-cleaner/stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tf32-1-cleaner/stdout.txt": {
+      "sha256": "37230e2be04e44df2220fed25abfc7c54e280d2d5b9f15bf875d770daa29edb5",
+      "producer_sha256": "37230e2be04e44df2220fed25abfc7c54e280d2d5b9f15bf875d770daa29edb5"
+    }
+  }
+}

@@ -511,6 +511,31 @@ the two suites charged 5.197135833004722 s with no open reservations. The
 [timing findings and limits](phase9-1-wp1-async-findings.md#cleaner-timing-execution--2026-12-16)
 preserve the records. The remaining WP1 qualification gates stay open.
 
+The child/parent Cleaner follow-up from clean producer `f0de773b`
+passed four new GPU JVMs under schema 6, plus an eight-JVM ownership control
+and two-JVM root-Cleaner control. All 256 child/tree observations passed:
+child collection preserved the live parent's 65,536-byte allocation and
+original input, and whole-tree collection reclaimed two 4 MB witnesses with
+zero active memory afterward. Every pre-drop check was pending and every
+Cleaner observation took one poll. The three suites charged 11.436424375000115 s
+in `shared_other`; all 17 memory readings were 95–96%, with no open reservation.
+The [scope-tree findings and limits](phase9-1-wp1-async-findings.md#child-and-parent-cleaner-execution--2026-12-17)
+do not establish cascade order, cleanup before GPU completion or general
+Cleaner thread safety. Remaining stream/failure, compile and pipeline gates
+stay open.
+
+The schema-7 review follow-up from clean producer `ba1e2757` passed
+the same 14-JVM scope/control set. Each child observation now requires a
+measured parent allocation increase of at least 65,536 bytes; all 128 recorded
+increases were exactly that amount. Of the 256 scope pre-drop checks, 255 were
+pending and one was complete. All Cleaner observations still took one poll.
+The three suites charged 11.272701290000441 s in `shared_other`, all 17 memory
+readings were 96%, and no reservation remained open. The
+[parent-delta findings](phase9-1-wp1-async-findings.md#parent-allocation-delta-execution--2026-12-17)
+retain the earlier schema-6 evidence and explicitly leave long-lived-parent
+retention of Cleaner-closed child holders open. The shared verifier now has
+its own findings digest and an independent CI check.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

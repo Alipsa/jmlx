@@ -543,6 +543,41 @@ printed. The timing method and the limits on cascade-order conclusions are
 unchanged. Closed child-holder accumulation under a long-lived parent remains
 an open qualification issue.
 
+## Parent allocation delta execution — 2026-12-17
+
+Clean producer `ba1e2757b7800d36da26b0d86d381ad99c1b97ad` passed four
+scope JVMs, eight ownership-control JVMs and two root-Cleaner-control JVMs
+under schema 7. All 128 child observations measured pre-parent memory of
+zero, a baseline rise to 65,536 bytes and after-cleanup memory of 65,536 bytes;
+the original parent input remained usable. All 128 whole-tree observations
+returned active memory to zero after both weak references cleared.
+
+| TF32 | Case | Pending before drop | Detection min/median/max (ms) |
+| --- | --- | --- | --- |
+| 1 | `cleaner-child` | 63/64 | 13.356125/16.019604/20.021500 |
+| 1 | `cleaner-tree` | 64/64 | 13.294375/18.245271/20.480917 |
+| 0 | `cleaner-child` | 64/64 | 12.904458/17.901395/20.552916 |
+| 0 | `cleaner-tree` | 64/64 | 14.818125/17.976354/20.060458 |
+
+One TF32=1 child pre-drop check was already complete. All 256 scope
+observations and 128 root-Cleaner controls required one poll. The latter
+retained zero baseline/after memory and all-pending pre-drop checks. The
+ownership control passed 512 repetitions with 64/64 pending-at-close for
+inputs/output/parent in both modes. All 17 memory readings were 96%.
+
+The scope suite charged 6.080572083000334 s, ownership control
+2.2898902910001198 s, and root-Cleaner control
+2.9022389159999875 s, totaling 11.272701290000441 s in
+`shared_other`. All reservations finalized and post-run inspection found
+zero open reservations. Earlier schema-6 reports and index pins are unchanged.
+Timing remains one poll cycle, and these results do not resolve Java-heap
+retention under a long-lived parent, cascade order or cleanup before GPU
+completion.
+
+- [Parent allocation delta observations](evidence/phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/README.md).
+- [Schema-7 ownership control](evidence/phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/README.md).
+- [Schema-7 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
@@ -554,6 +589,12 @@ request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/index.json SHA-256: `b348a82c342f7e99d86257aa7b241a9b2ff0e834da2412b969149a16255479b2`
+
+phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `3265862acdcb0284c9b3b74b5a93f5d95a593510da1dcc6d4bef4488bcaeb403`
+
+phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
 Shared WP1 verifier SHA-256: `b7b4a09aeeef9bd2ca61d932355a15b91e682b54974c5b3cd557561d21bfe9e6`
 

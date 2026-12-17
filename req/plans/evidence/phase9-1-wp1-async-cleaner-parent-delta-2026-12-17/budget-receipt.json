@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "1964a9bd303ab7a1129d4f20e3144b4e9de37d8df7eb111030575621dccba4c1",
+  "history_head": "bd7bf29ceb67cf0661039d5ec38a4916b36c9d9c30c4c622bc11bcd7b7e127d9",
+  "entry": {
+    "id": "69c5d49bbc8f46c98bffff26077ef20c",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-2026-12-17",
+    "started_unix": 1797509870.391055,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 6.080572083000334,
+    "finished_unix": 1797509876.471599
+  },
+  "open_reservations": 0
+}

@@ -6,6 +6,7 @@ import java.lang.foreign.ValueLayout;
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import se.alipsa.jmlx.ffi.NativeMemoryProbe;
@@ -112,13 +113,14 @@ public final class Phase91AsyncProbe {
         if (mode.equals("cleaner-child")) {
           try (MLXScope parent = new MLXScope()) {
             // A material parent allocation remains live across the child's Cleaner observation.
+            long preParentBytes = NativeMemoryProbe.activeMemoryBytes();
             float[] values = new float[128 * 128];
-            java.util.Arrays.fill(values, 1);
+            Arrays.fill(values, 1);
             MLXArray retained = MLX.array(parent, values, new int[] {128, 128});
-            runCleanerCase(i, cleanerDeadline, mode, parent, retained);
+            runCleanerCase(i, cleanerDeadline, mode, parent, retained, preParentBytes);
           }
         } else {
-          runCleanerCase(i, cleanerDeadline, mode, null, null);
+          runCleanerCase(i, cleanerDeadline, mode, null, null, 0);
         }
         continue;
       }
@@ -190,9 +192,17 @@ public final class Phase91AsyncProbe {
   }
 
   private static void runCleanerCase(
-      int iteration, long deadline, String mode, MLXScope parent, MLXArray retained)
+      int iteration,
+      long deadline,
+      String mode,
+      MLXScope parent,
+      MLXArray retained,
+      long preParentBytes)
       throws InterruptedException {
     long baseline = NativeMemoryProbe.activeMemoryBytes();
+    if (retained != null && baseline - preParentBytes < 128L * 128 * Float.BYTES) {
+      throw new AssertionError("Parent allocation not visible above pre-parent memory");
+    }
     Detached detached = createDetachedAsyncScope(mode, parent);
     // Detection interval starts after the helper releases its strong references.
     long observationStart = System.nanoTime();
@@ -221,7 +231,6 @@ public final class Phase91AsyncProbe {
       }
       // Check the original parent-owned input and a new graph after child cleanup.
       verify(MLXOps.matmul(retained, retained), Workload.MATMUL_128);
-      parent.checkAccess();
     }
     // Owner-thread completion is explicit, even when the memory observation suggests completion.
     synchronize(detached.stream());
@@ -244,17 +253,17 @@ public final class Phase91AsyncProbe {
             + elapsedNanos
             + " "
             + polls
-            + (mode.equals("cleaner")
-                ? ""
-                : " " + collectedScopes + " " + (parent != null ? 1 : 0)));
-    Reference.reachabilityFence(parent);
-    Reference.reachabilityFence(retained);
+            + (mode.equals("cleaner") ? "" : " " + collectedScopes + " " + (parent != null ? 1 : 0))
+            + (retained == null ? "" : " " + preParentBytes));
   }
 
   private static Detached createDetachedAsyncScope(String mode, MLXScope parent) {
     MLXScope root = parent == null ? new MLXScope() : parent.newChild();
-    MLXScope scope = mode.equals("cleaner-tree") ? root.newChild() : root;
+    MLXScope scope = root;
     try {
+      if (mode.equals("cleaner-tree")) {
+        scope = root.newChild();
+      }
       // A real, large allocation distinguishes native cleanup from mere weak-reference clearing.
       MLX.array(scope, new float[CLEANER_WITNESS_ELEMENTS], new int[] {CLEANER_WITNESS_ELEMENTS});
       if (scope != root) {

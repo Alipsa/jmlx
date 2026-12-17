@@ -111,7 +111,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
                     async_probe.run(Path(sys.executable).resolve(), self.classpath, output, workload)
                 report = json.loads((output / 'report.json').read_text())
-                self.assertEqual('jmlx-phase91-async-probes-6', report['schema'])
+                self.assertEqual('jmlx-phase91-async-probes-7', report['schema'])
                 self.assertEqual(workload, report['workload'])
                 self.assertEqual(8, worker.call_count)
                 for row in report['cases']:
@@ -278,7 +278,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                             suite='cleaner-scopes')
         self.assertEqual(4, worker.call_count)
         report = json.loads((self.output / 'report.json').read_text())
-        self.assertEqual('jmlx-phase91-async-probes-6', report['schema'])
+        self.assertEqual('jmlx-phase91-async-probes-7', report['schema'])
         self.assertEqual('passed', report['status'])
         self.assertEqual({(p, c) for p in ('1', '0')
                           for c in ('cleaner-child', 'cleaner-tree')},
@@ -292,7 +292,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
     def test_cleaner_scopes_rejects_missing_witness_parent_and_scope_markers(self):
         prefix = 'PHASE91_CLEANER_OBS 0 1 1'
         for case, valid in (
-                ('cleaner-child', f'{prefix} 65536 4065536 65536 12000000 1 1 1'),
+                ('cleaner-child', f'{prefix} 65536 4065536 65536 12000000 1 1 1 0'),
                 ('cleaner-tree', f'{prefix} 0 8000000 0 12000000 1 2 0')):
             self.assertTrue(async_probe.cleaner_observations(valid, 1, case))
             invalid = [valid.rsplit(' ', 2)[0], valid.rsplit(' ', 1)[0] + ' 2',
@@ -300,7 +300,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             if case == 'cleaner-child':
                 invalid.extend((valid.replace('65536 4065536 65536', '65536 4065536 0'),
                                 valid.replace('65536 4065536 65536', '0 4000000 0'),
-                                valid[:-1] + '0'))
+                                valid.replace('12000000 1 1 1', '12000000 1 1 0')))
             else:
                 invalid.extend((valid.replace('8000000', '4000000'),
                                 valid.replace(' 2 0', ' 1 0'), valid[:-1] + '1'))
@@ -316,6 +316,30 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             return 0
         with patch.object(async_probe, 'run_worker', side_effect=invalid) as worker:
             with self.assertRaisesRegex(ValueError, 'invalid Cleaner scope/parent observation'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='cleaner-scopes')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_parent_delta_rejects_unrelated_baseline_memory(self):
+        prefix = 'PHASE91_CLEANER_OBS 0 1 1 165536 4165536 165536 12000000 1 1 1'
+        self.assertEqual(100000, async_probe.cleaner_observations(
+            prefix + ' 100000', 1, 'cleaner-child')[0]['pre_parent_bytes'])
+        for suffix in ('', ' -1', ' 100001', ' 165536', ' 200000', ' true'):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                async_probe.cleaner_observations(prefix + suffix, 1, 'cleaner-child')
+
+    def test_missing_parent_delta_stops_and_finalizes(self):
+        def invalid(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text(path.read_text().replace('12000000 1 1 1 0',
+                                                    '12000000 1 1 1 65536'))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=invalid) as worker:
+            with self.assertRaisesRegex(ValueError, 'retained parent allocation missing'):
                 async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
                                 suite='cleaner-scopes')
         self.assertEqual(1, worker.call_count)
@@ -408,7 +432,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             scopes = 2 if case == 'cleaner-tree' else 1
             stdout = stdout.replace('1024 4001024 1024 12000000 1',
                                     f'65536 {65536 + scopes * 4000000} 65536 12000000 1'
-                                    f' {scopes} {int(case == "cleaner-child")}')
+                                    f' {scopes} {int(case == "cleaner-child")}'
+                                    + (' 0' if case == 'cleaner-child' else ''))
         if case in async_probe.OVERLAP_CASES:
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         (directory / 'stdout.txt').write_text(stdout)
@@ -601,6 +626,15 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 self.launch()
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+
+class SharedVerifierPinTest(unittest.TestCase):
+    def test_shared_verifier_matches_external_findings_pin(self):
+        # Independent of the verifier: loosening its own checks must not bypass this CI check.
+        path = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
+        pin = 'Shared WP1 verifier SHA-256: `' + hashlib.sha256(path.read_bytes()).hexdigest() + '`'
+        findings = (ROOT / 'req/plans/phase9-1-wp1-async-findings.md').read_text()
+        self.assertIn(pin, findings)
 
 
 class EvidenceVerifierTest(unittest.TestCase):
@@ -913,9 +947,9 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         return path, report
 
-    def scoped_cleaner_fixture(self):
+    def scoped_cleaner_fixture(self, schema=6):
         path, report = self.timed_cleaner_fixture()
-        report.update(schema='jmlx-phase91-async-probes-6', probe_suite='cleaner-scopes')
+        report.update(schema=f'jmlx-phase91-async-probes-{schema}', probe_suite='cleaner-scopes')
         rows = []
         index_path = self.root / 'index.json'
         index = json.loads(index_path.read_text())
@@ -936,6 +970,12 @@ class EvidenceVerifierTest(unittest.TestCase):
                 stdout = stdout.replace('1024 4001024 1024 12000000 1',
                                         f'65536 {65536 + scopes * 4000000} 65536 12000000 1'
                                         f' {scopes} {int(case == "cleaner-child")}')
+                if schema == 7 and case == 'cleaner-child':
+                    for observation in row['cleaner_observations']:
+                        observation['pre_parent_bytes'] = 0
+                    stdout = '\n'.join(
+                        line + ' 0' if line.startswith('PHASE91_CLEANER_OBS') else line
+                        for line in stdout.splitlines()) + '\n'
                 directory = self.root / f"tf32-{row['precision']}-{case}"
                 directory.mkdir()
                 (directory / 'stdout.txt').write_text(stdout)
@@ -950,6 +990,54 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.repin_fixture()
         return path, report
+
+    def test_schema7_requires_measured_parent_delta_and_stdout_agreement(self):
+        path, report = self.scoped_cleaner_fixture(schema=7)
+        self.verify_both_modes(0)
+        first = report['cases'][0]['cleaner_observations'][0]
+        first.update(pre_parent_bytes=100000, baseline_bytes=165536,
+                     before_drop_bytes=4165536, after_cleaner_bytes=165536)
+        stdout = self.root / 'tf32-1-cleaner-child/stdout.txt'
+        text = stdout.read_text().replace('65536 4065536 65536 12000000 1 1 1 0',
+                                          '165536 4165536 165536 12000000 1 1 1 100000', 1)
+        stdout.write_text(text)
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(0)
+        for value in (True, -1, 100001, 165536, 200000):
+            with self.subTest(value=value):
+                first['pre_parent_bytes'] = value
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'parent allocation delta missing or invalid')
+        first['pre_parent_bytes'] = 100000
+        path.write_text(json.dumps(report))
+        stdout.write_text(text.replace(' 1 1 1 100000', ' 1 1 1 99999', 1))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'Cleaner markers missing or differ from report')
+        del first['pre_parent_bytes']
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'invalid Cleaner observation')
+
+    def test_schema7_parent_delta_only_belongs_to_child_case(self):
+        path, report = self.scoped_cleaner_fixture(schema=7)
+        report['cases'][1]['cleaner_observations'][0]['pre_parent_bytes'] = 0
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'invalid Cleaner observation')
+
+    def test_schema6_rejects_parent_delta_fields(self):
+        path, report = self.scoped_cleaner_fixture()
+        report['cases'][0]['cleaner_observations'][0]['pre_parent_bytes'] = 0
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'invalid Cleaner observation')
+
+    def test_modified_shared_verifier_fails_its_findings_pin(self):
+        verifier = self.root / 'verify-evidence.py'
+        verifier.write_text(verifier.read_text() + '\n# Unreviewed verifier change.\n')
+        self.verify_both_modes(1, 'shared verifier differs from findings anchor')
 
     def test_schema6_scope_evidence_passes_and_requires_matching_stdout(self):
         self.scoped_cleaner_fixture()

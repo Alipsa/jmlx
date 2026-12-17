@@ -64,23 +64,28 @@ def cleaner_observations(stdout, repetitions, case='cleaner'):
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
     check(len(lines) == repetitions, 'missing or duplicated Cleaner observations')
     observations = []
+    scoped = case in SUITE_CASES['cleaner-scopes']
+    scope_count = 2 if case == 'cleaner-tree' else 1
+    pattern = r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+) (\d+) (\d+)'
+    if scoped:
+        pattern += r' (\d+) ([01])'
+    if case == 'cleaner-child':
+        pattern += r' (\d+)'
     for i, line in enumerate(lines):
-        scoped = case in SUITE_CASES['cleaner-scopes']
-        pattern = r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+) (\d+) (\d+)'
-        match = re.fullmatch(pattern + (r' (\d+) ([01])' if scoped else ''), line)
+        match = re.fullmatch(pattern, line)
         check(match is not None, 'invalid Cleaner observation marker')
         fields = list(map(int, match.groups()))
         iteration, pending, collected, baseline, before, after, elapsed, polls = fields[:8]
-        scope_count = 2 if case == 'cleaner-tree' else 1
         check(iteration == i and collected == 1
               and before - baseline >= scope_count * CLEANER_WITNESS_BYTES
               and after <= baseline + CLEANER_SLACK_BYTES,
               'Cleaner collection or native memory reclamation not observed')
         if scoped:
-            check(fields[8:] == [scope_count, int(case == 'cleaner-child')],
+            check(fields[8:10] == [scope_count, int(case == 'cleaner-child')],
                   'invalid Cleaner scope/parent observation')
             if case == 'cleaner-child':
-                check(baseline >= 128 * 128 * 4 and after >= baseline - CLEANER_SLACK_BYTES,
+                check(baseline - fields[10] >= 128 * 128 * 4
+                      and after >= baseline - CLEANER_SLACK_BYTES,
                       'retained parent allocation missing')
         # Assumes the pinned HotSpot JDK 25 sleeps at least 10 ms per completed poll.
         check(0 < elapsed <= CLEANER_MAX_ELAPSED_NANOS
@@ -94,6 +99,8 @@ def cleaner_observations(stdout, repetitions, case='cleaner'):
         if scoped:
             observations[-1].update(collected_scopes=scope_count,
                                     parent_verified=case == 'cleaner-child')
+        if case == 'cleaner-child':
+            observations[-1]['pre_parent_bytes'] = fields[10]
     return observations
 
 
@@ -229,7 +236,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-6', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-7', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),

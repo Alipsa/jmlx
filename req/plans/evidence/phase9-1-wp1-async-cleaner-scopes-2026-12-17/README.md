@@ -30,7 +30,16 @@ parent after the detection interval and before synchronization.
 The whole-tree case cannot distinguish parent-first cascading cleanup from
 independent Cleaner actions. A child strongly references its parent, so
 a reachable child prevents parent collection. Neither case qualifies
-general Cleaner thread safety or a production async API. See the
+general Cleaner thread safety or a production async API. Cleaner-closed child
+holders remain in a live parent's children set until that parent closes, so a
+long-lived parent can accumulate Java-heap state. Each repetition here closes
+its own parent; this run does not test that accumulation.
+
+`collected_scopes` and `parent_verified` are case identity/assertion fields,
+not separately measured counters: all expected weak references must clear, and
+failed parent checks throw before printing an observation. This schema-6 run
+checks only an absolute parent baseline, which unrelated allocations could
+satisfy; it does not record a pre-parent allocation delta. See the
 [procedure and limits](../../phase9-1-wp1-async-findings.md#child-and-parent-cleaner-procedure--2026-12-17).
 
 All 5 host memory readings were 95–96%. Reservation

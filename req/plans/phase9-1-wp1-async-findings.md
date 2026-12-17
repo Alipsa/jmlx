@@ -456,6 +456,16 @@ child cleanup and later parent cleanup can also encounter the same holder,
 whose closed guard makes subsequent cleanup a no-op. The source/native identity
 set still pins these implementations and mlx-c's array deletion helpers.
 
+The Cleaner calls only `Holder.closeAll()`, which has no parent reference and
+cannot remove the closed holder from the live parent's `children` set. Only
+explicit `MLXScope.close()` removes it. Repeatedly abandoning children under
+one long-lived parent therefore retains closed holders (including their
+closed arenas and empty sets) and can grow Java heap without bound even when
+native memory is reclaimed. This probe creates and closes a fresh parent per
+repetition, so it cannot detect that accumulation. A later probe should keep
+one parent across repetitions and inspect its child count through a test hook;
+production cleanup changes and lock-order analysis remain separate work.
+
 The tree case observes eventual reclamation, not which Cleaner action ran
 first, whether the parent's cascade freed the child, or coverage of all
 possible races. Neither case establishes cleanup while GPU work remains
@@ -507,16 +517,51 @@ Historical evidence remains unchanged.
 - [Schema-6 ownership control](evidence/phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/README.md).
 - [Schema-6 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/README.md).
 
+## Parent allocation delta procedure — 2026-12-17
+
+Schema 6's `baseline >= 65536` check does not prove that the baseline contains
+the parent's input: unrelated live allocations could satisfy it. The recorded
+schema-6 child baselines are exactly 65,536 bytes and the other cases have zero
+baselines, consistent with the intended allocation, but that is not an enforced
+allocation delta. Historical reports and indexes retain their original bytes.
+
+Schema 7 adds `pre_parent_bytes` only to `cleaner-child`. The owner thread reads
+active memory immediately before allocating the material parent input, then
+records the baseline before creating the child. Java, runner and verifier
+require `baseline_bytes - pre_parent_bytes >= 65536`; the verifier requires a
+nonnegative integer and exact stdout agreement. The after-cleanup reading must
+still lie within 16,384 bytes of baseline, and the original parent input must
+still produce an exact matmul result. A high unrelated baseline without a
+parent allocation increase is rejected. This is aggregate active-memory
+accounting, not per-allocation attribution or a Java-heap retention check.
+
+`collected_scopes` and `parent_verified` are case identity/assertion fields,
+not separately measured counters. The former counts the weak references created
+for the case, all of which must clear before success. The latter is true for
+the child case because failed parent checks throw before any observation is
+printed. The timing method and the limits on cascade-order conclusions are
+unchanged. Closed child-holder accumulation under a long-lived parent remains
+an open qualification issue.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
-including cascade ordering/races and other graph/backend lifetimes, and establish
+including cascade ordering/races, Java-heap retention of closed child holders
+under a long-lived parent, and other graph/backend lifetimes, and establish
 stream affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+Shared WP1 verifier SHA-256: `b7b4a09aeeef9bd2ca61d932355a15b91e682b54974c5b3cd557561d21bfe9e6`
+
+This digest pins the shared verifier's bytes separately from bundle indexes.
+The verifier checks it against this document, and an independent CI regression
+test hashes the shared file even if its own checks are changed. Intentional
+rule changes require reviewing and updating this pin. Like the index anchors,
+this detects drift relative to the findings, not edits to both code and anchor.
 
 phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/index.json SHA-256: `36235b7761ae96a8174a8ff4526eee3cada257f30bfa752c0566925621319a39`
 

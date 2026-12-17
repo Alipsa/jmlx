@@ -23,7 +23,9 @@ TIMEOUT = 30
 MAXIMUM = 300
 REPETITIONS = 64
 OVERLAP_CASES = ('inputs', 'output', 'parent')
-SUITES = ('ownership', 'cleaner')
+SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
+               'cleaner-scopes': ('cleaner-child', 'cleaner-tree')}
+SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -57,19 +59,29 @@ def pending_at_close(stdout, case, repetitions):
     return {'pending': pending, 'total': total}
 
 
-def cleaner_observations(stdout, repetitions):
+def cleaner_observations(stdout, repetitions, case='cleaner'):
     """Require both scope collection and a material native-memory drop per repetition."""
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
     check(len(lines) == repetitions, 'missing or duplicated Cleaner observations')
     observations = []
     for i, line in enumerate(lines):
-        match = re.fullmatch(r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+) (\d+) (\d+)', line)
+        scoped = case in SUITE_CASES['cleaner-scopes']
+        pattern = r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+) (\d+) (\d+)'
+        match = re.fullmatch(pattern + (r' (\d+) ([01])' if scoped else ''), line)
         check(match is not None, 'invalid Cleaner observation marker')
-        iteration, pending, collected, baseline, before, after, elapsed, polls = map(int, match.groups())
+        fields = list(map(int, match.groups()))
+        iteration, pending, collected, baseline, before, after, elapsed, polls = fields[:8]
+        scope_count = 2 if case == 'cleaner-tree' else 1
         check(iteration == i and collected == 1
-              and before - baseline >= CLEANER_WITNESS_BYTES
+              and before - baseline >= scope_count * CLEANER_WITNESS_BYTES
               and after <= baseline + CLEANER_SLACK_BYTES,
               'Cleaner collection or native memory reclamation not observed')
+        if scoped:
+            check(fields[8:] == [scope_count, int(case == 'cleaner-child')],
+                  'invalid Cleaner scope/parent observation')
+            if case == 'cleaner-child':
+                check(baseline >= 128 * 128 * 4 and after >= baseline - CLEANER_SLACK_BYTES,
+                      'retained parent allocation missing')
         # Assumes the pinned HotSpot JDK 25 sleeps at least 10 ms per completed poll.
         check(0 < elapsed <= CLEANER_MAX_ELAPSED_NANOS
               and 0 <= polls <= CLEANER_MAX_POLLS and elapsed >= polls * 10_000_000
@@ -79,6 +91,9 @@ def cleaner_observations(stdout, repetitions):
                              'scope_collected': True, 'baseline_bytes': baseline,
                              'before_drop_bytes': before, 'after_cleaner_bytes': after,
                              'elapsed_nanos': elapsed, 'polls': polls})
+        if scoped:
+            observations[-1].update(collected_scopes=scope_count,
+                                    parent_verified=case == 'cleaner-child')
     return observations
 
 
@@ -201,7 +216,7 @@ def run_worker(command, directory, environment, deadline, safety):
 
 def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(suite in SUITES, 'unknown async probe suite')
-    check(suite != 'cleaner' or workload == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
+    check(suite == 'ownership' or workload == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
@@ -214,7 +229,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-5', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-6', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),
@@ -241,7 +256,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                 check(report['prelaunch_memory']['free_percentage'] >= 50,
                       'pre-launch memory gate below 50%')
                 for precision in ('1', '0'):
-                    for case in (CASES if suite == 'ownership' else ('cleaner',)):
+                    for case in SUITE_CASES[suite]:
                         check(time.monotonic() < end,
                               'reservation deadline exhausted before start')
                         directory = output / f'tf32-{precision}-{case}'
@@ -299,8 +314,9 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_PENDING_AT_CLOSE' not in stdout,
                                       f'unexpected pending-at-close marker in {case} case')
-                            if case == 'cleaner':
-                                record['cleaner_observations'] = cleaner_observations(stdout, REPETITIONS)
+                            if case.startswith('cleaner'):
+                                record['cleaner_observations'] = cleaner_observations(
+                                    stdout, REPETITIONS, case)
                             else:
                                 check('PHASE91_CLEANER_OBS' not in stdout,
                                       'unexpected Cleaner observations in ownership case')

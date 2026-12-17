@@ -18,7 +18,14 @@ public final class Phase91AsyncProbe {
   private static final long CLEANER_SLACK_BYTES = 16_384;
 
   private record Detached(
-      WeakReference<MLXScope> scope, MemorySegment stream, boolean pending, long beforeDropBytes) {}
+      List<WeakReference<MLXScope>> scopes,
+      MemorySegment stream,
+      boolean pending,
+      long beforeDropBytes) {
+    boolean collected() {
+      return scopes.stream().allMatch(reference -> reference.refersTo(null));
+    }
+  }
 
   private static final String WORKLOAD_PROPERTY = "jmlx.phase91.workload";
 
@@ -66,10 +73,13 @@ public final class Phase91AsyncProbe {
         && !mode.equals("inputs")
         && !mode.equals("output")
         && !mode.equals("parent")
-        && !mode.equals("cleaner")) {
+        && !mode.equals("cleaner")
+        && !mode.equals("cleaner-child")
+        && !mode.equals("cleaner-tree")) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
     }
-    if (mode.equals("cleaner") && workload != Workload.MATMUL_128) {
+    boolean cleaner = mode.startsWith("cleaner");
+    if (cleaner && workload != Workload.MATMUL_128) {
       throw new IllegalArgumentException("Cleaner case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
@@ -87,7 +97,7 @@ public final class Phase91AsyncProbe {
             + "; default device GPU; matrix size "
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
-    if (mode.equals("cleaner")) {
+    if (cleaner) {
       // Warm the device, kernels, stream and witness allocation before taking baselines.
       runCase("vector", workload);
       try (MLXScope warmup = new MLXScope()) {
@@ -98,8 +108,18 @@ public final class Phase91AsyncProbe {
     long cleanerDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
     int pendingAtClose = 0;
     for (int i = 0; i < repetitions; i++) {
-      if (mode.equals("cleaner")) {
-        runCleanerCase(i, cleanerDeadline);
+      if (cleaner) {
+        if (mode.equals("cleaner-child")) {
+          try (MLXScope parent = new MLXScope()) {
+            // A material parent allocation remains live across the child's Cleaner observation.
+            float[] values = new float[128 * 128];
+            java.util.Arrays.fill(values, 1);
+            MLXArray retained = MLX.array(parent, values, new int[] {128, 128});
+            runCleanerCase(i, cleanerDeadline, mode, parent, retained);
+          }
+        } else {
+          runCleanerCase(i, cleanerDeadline, mode, null, null);
+        }
         continue;
       }
       if (runCase(mode, workload)) {
@@ -110,7 +130,7 @@ public final class Phase91AsyncProbe {
         System.gc();
       }
     }
-    if (!mode.equals("vector") && !mode.equals("cleaner")) {
+    if (!mode.equals("vector") && !cleaner) {
       System.out.println(
           "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
     }
@@ -169,17 +189,21 @@ public final class Phase91AsyncProbe {
     return pending;
   }
 
-  private static void runCleanerCase(int iteration, long deadline) throws InterruptedException {
+  private static void runCleanerCase(
+      int iteration, long deadline, String mode, MLXScope parent, MLXArray retained)
+      throws InterruptedException {
     long baseline = NativeMemoryProbe.activeMemoryBytes();
-    Detached detached = createDetachedAsyncScope();
+    Detached detached = createDetachedAsyncScope(mode, parent);
     // Detection interval starts after the helper releases its strong references.
     long observationStart = System.nanoTime();
     int polls = 0;
-    if (detached.beforeDropBytes() - baseline < (long) CLEANER_WITNESS_ELEMENTS * Float.BYTES) {
+    int collectedScopes = detached.scopes().size();
+    if (detached.beforeDropBytes() - baseline
+        < (long) collectedScopes * CLEANER_WITNESS_ELEMENTS * Float.BYTES) {
       throw new AssertionError("Cleaner witness allocation not visible above baseline");
     }
     long after = NativeMemoryProbe.activeMemoryBytes();
-    while ((!detached.scope().refersTo(null) || after > baseline + CLEANER_SLACK_BYTES)
+    while ((!detached.collected() || after > baseline + CLEANER_SLACK_BYTES)
         && System.nanoTime() < deadline) {
       System.gc();
       Thread.sleep(10);
@@ -188,8 +212,16 @@ public final class Phase91AsyncProbe {
     }
     // Capture before synchronization; final permits the required distance to its first use.
     final long elapsedNanos = System.nanoTime() - observationStart;
-    if (!detached.scope().refersTo(null) || after > baseline + CLEANER_SLACK_BYTES) {
+    if (!detached.collected() || after > baseline + CLEANER_SLACK_BYTES) {
       throw new AssertionError("Scope collection/native memory reclamation not observed in time");
+    }
+    if (retained != null) {
+      if (after < baseline - CLEANER_SLACK_BYTES) {
+        throw new AssertionError("Retained parent's allocation disappeared");
+      }
+      // Check the original parent-owned input and a new graph after child cleanup.
+      verify(MLXOps.matmul(retained, retained), Workload.MATMUL_128);
+      parent.checkAccess();
     }
     // Owner-thread completion is explicit, even when the memory observation suggests completion.
     synchronize(detached.stream());
@@ -211,29 +243,42 @@ public final class Phase91AsyncProbe {
             + " "
             + elapsedNanos
             + " "
-            + polls);
+            + polls
+            + (mode.equals("cleaner")
+                ? ""
+                : " " + collectedScopes + " " + (parent != null ? 1 : 0)));
+    Reference.reachabilityFence(parent);
+    Reference.reachabilityFence(retained);
   }
 
-  private static Detached createDetachedAsyncScope() {
-    MLXScope scope = new MLXScope();
+  private static Detached createDetachedAsyncScope(String mode, MLXScope parent) {
+    MLXScope root = parent == null ? new MLXScope() : parent.newChild();
+    MLXScope scope = mode.equals("cleaner-tree") ? root.newChild() : root;
     try {
       // A real, large allocation distinguishes native cleanup from mere weak-reference clearing.
       MLX.array(scope, new float[CLEANER_WITNESS_ELEMENTS], new int[] {CLEANER_WITNESS_ELEMENTS});
+      if (scope != root) {
+        MLX.array(root, new float[CLEANER_WITNESS_ELEMENTS], new int[] {CLEANER_WITNESS_ELEMENTS});
+      }
       MLXArray left = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
       MLXArray right = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
       MLXArray output = MLXOps.matmul(left, right);
       MemorySegment stream = scope.stream();
       enqueue(output);
       long beforeDrop = NativeMemoryProbe.activeMemoryBytes();
-      WeakReference<MLXScope> reference = new WeakReference<>(scope);
+      List<WeakReference<MLXScope>> references =
+          scope == root
+              ? List.of(new WeakReference<>(scope))
+              : List.of(new WeakReference<>(root), new WeakReference<>(scope));
       boolean pending = !isAvailable(output);
-      return new Detached(reference, stream, pending, beforeDrop);
+      return new Detached(references, stream, pending, beforeDrop);
     } catch (RuntimeException | Error exc) {
-      scope.close();
+      root.close();
       throw exc;
     } finally {
       // Keep the scope alive through submission/measurement, then let its real backstop reclaim it.
       Reference.reachabilityFence(scope);
+      Reference.reachabilityFence(root);
     }
   }
 

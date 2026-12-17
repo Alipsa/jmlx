@@ -418,6 +418,60 @@ post-run inspection. Historical reports and their anchors remain unchanged.
 - [Cleaner timing observations](evidence/phase9-1-wp1-async-cleaner-timing-2026-12-16/README.md).
 - [Schema-5 ownership control](evidence/phase9-1-wp1-async-cleaner-timing-control-2026-12-16/README.md).
 
+## Child and parent Cleaner procedure — 2026-12-17
+
+The schema-6 `cleaner-scopes` suite adds four fresh, bounded GPU JVMs:
+`cleaner-child` and `cleaner-tree` in both precision modes, with 64 repetitions
+per case. It retains the reservation, worker timeout, memory gates, shared
+20 s polling deadline per JVM and poll-cycle timing method above.
+
+- `cleaner-child` keeps the parent and its material 128×128 FLOAT32 input
+  strongly reachable while dropping the child and all child arrays. The child
+  holds an unqueued 4 MB witness and submits the original async matmul. After
+  the child's weak reference clears and native active memory returns within
+  16,384 bytes of baseline, the probe checks that the parent's 65,536-byte input
+  allocation remains visible and uses that original input for an exact matmul.
+  The parent is explicitly closed only after the observation is recorded.
+- `cleaner-tree` drops a root and its child together. Each scope owns an
+  independent unqueued 4 MB witness, and the child submits the async matmul.
+  Both weak references must clear and active memory must return within
+  16,384 bytes of baseline; the before-drop reading must include at least 8 MB
+  above baseline. Neither scope is explicitly closed on the success path.
+
+Both cases synchronize on the owner thread and run a separate valid request
+before printing success. Detection timing ends before the parent check,
+synchronization and follow-up. Schema 6 adds `collected_scopes` (1 or 2) and
+`parent_verified` (true only for the child case) to these cases' observation
+records and stdout; the runner and verifier check the exact field set, memory
+bounds, case identities and marker agreement. Historical schemas and evidence
+keep their original contracts; the new suite is rejected under schemas 4/5.
+The old ownership and root-Cleaner suites remain available under schema 6.
+
+Source inspection: a parent's `Holder.children` set retains child holders,
+not child scopes. This permits child-scope collection while its parent stays
+reachable. A child scope itself strongly retains its parent via the `parent`
+field, so a reachable child prevents parent collection. The parent's
+`Holder.closeAll()` cascades to children before freeing its own handles;
+child cleanup and later parent cleanup can also encounter the same holder,
+whose closed guard makes subsequent cleanup a no-op. The source/native identity
+set still pins these implementations and mlx-c's array deletion helpers.
+
+The tree case observes eventual reclamation, not which Cleaner action ran
+first, whether the parent's cascade freed the child, or coverage of all
+possible races. Neither case establishes cleanup while GPU work remains
+pending or general backend thread safety. Finer timing remains future work.
+No production API or WP1 completion is qualified by these probes.
+
+Reproduce after building the classpath from a clean committed producer:
+
+```sh
+python3 -I tools/decode-performance/async_probe.py \
+  --java /absolute/path/to/java25/bin/java \
+  --classpath build/phase91-probes/core-test-classpath.txt \
+  --suite cleaner-scopes \
+  --output /absolute/path/to/new-evidence-directory
+```
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,

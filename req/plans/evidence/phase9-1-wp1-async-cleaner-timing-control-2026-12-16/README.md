@@ -27,10 +27,9 @@ requires the suite and workload identities and, for Cleaner observations,
 positive `elapsed_nanos` and nonnegative `polls` matching stdout, with at least
 10 ms per completed poll. Plausibility limits cap elapsed time at 21 s (the
 20 s deadline plus 1 s slack), polls at 2,000, and zero-poll intervals at 100 ms.
-The report
-pins Java, compiled classpath bytes and 14 source/native files. The test
-resources directory was absent and is recorded as such. Executable-byte
-identities do not attest a reproducible build.
+The report pins Java, compiled classpath bytes and 14 source/native files.
+The test resources directory was absent and is recorded as such.
+Executable-byte identities do not attest a reproducible build.
 
 Raw producer files and derived receipts remain in the canonical operator-local
 archive. Publication copies replace checkout/home paths and the hostname with

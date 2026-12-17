@@ -456,7 +456,8 @@ child cleanup and later parent cleanup can also encounter the same holder,
 whose closed guard makes subsequent cleanup a no-op. The source/native identity
 set still pins these implementations and mlx-c's array deletion helpers.
 
-The Cleaner calls only `Holder.closeAll()`, which has no parent reference and
+In the schema-6/7 producers, the Cleaner calls only `Holder.closeAll()`, which
+has no parent reference and
 cannot remove the closed holder from the live parent's `children` set. Only
 explicit `MLXScope.close()` removes it. Repeatedly abandoning children under
 one long-lived parent therefore retains closed holders (including their
@@ -578,11 +579,55 @@ completion.
 - [Schema-7 ownership control](evidence/phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/README.md).
 - [Schema-7 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/README.md).
 
+## Retained-parent cleanup procedure — 2026-12-17
+
+The next slice addresses the holder retention identified during PR 156 review.
+The registered cleanup action is now created by a static factory that captures
+only the child holder and its parent holder, never either scope. It runs the
+child's `closeAll()` and only after that method releases its monitor removes
+the child from the parent's set. Cascades still call `closeAll()` directly and
+clear their own child sets. No parent monitor is acquired while holding a child
+monitor, preserving the existing parent-before-child cascade lock order.
+Explicit close and late cleanup remain idempotent.
+
+Package-private test hooks expose the registered child-holder count and the
+actual `Cleaner.Cleanable` to same-package regression tests. The opt-in probe
+uses a read-only adapter in test sources; no public runtime API is added.
+Deterministic tests exercise repeated registered cleanup under one parent,
+cleanup of descendants, and concurrent registered parent/child callbacks.
+A mutation that omits detachment must fail the repeated-cleanup regression;
+these callback tests do not depend on GC scheduling. They do not prove all
+possible interleavings.
+
+The schema-8 `cleaner-retention` suite runs two fresh GPU JVMs, one per TF32
+mode. Each keeps one parent and its original material input alive across all
+64 repetitions. Before each child is created the registered child-holder count
+must be zero. The helper samples the count as one while the child is still
+strongly reachable, alongside its before-drop memory and availability checks.
+Polling then requires collection, the native witness drop, and zero remaining
+child holders. This also waits for detachment if native cleanup finishes first.
+The original parent input must produce an exact matmul result after each
+observation; that verification output is explicitly closed before the next
+repetition so it cannot accumulate native allocations in the retained parent.
+
+The marker retains schema 7's collection, timing, parent allocation delta and
+case assertion fields, adding measured `registered_children` and
+`remaining_children` counts (required to be 1 and 0). Baseline and pre-parent
+memory must remain constant across all repetitions within a worker. Schema 8
+also pins the test adapter source, expanding the identity set to 15 files.
+Historical schemas keep their original field/file sets and evidence bytes.
+
+Worker/reservation deadlines, memory gates and poll-cycle timing stay unchanged.
+The suite observes the real GC/Cleaner path and directly checks the collection
+that retained closed holders; it does not measure total Java heap or establish
+all backend destructor safety. Cleanup before GPU completion and general
+async API qualification remain open.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
-including cascade ordering/races, Java-heap retention of closed child holders
-under a long-lived parent, and other graph/backend lifetimes, and establish
+including additional cascade/race schedules, deeper scope trees and other
+graph/backend lifetimes, and establish
 stream affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
@@ -596,7 +641,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `f2f0b26a538463e5f5cdae7085957892107ad531761048f641fd6a441ecf2b86`
+Shared WP1 verifier SHA-256: `1e0455ba4656abd14e589b10dd21b5a7561f7df4015d0687605ee29bc37ce8f9`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

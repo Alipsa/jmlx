@@ -111,7 +111,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
                     async_probe.run(Path(sys.executable).resolve(), self.classpath, output, workload)
                 report = json.loads((output / 'report.json').read_text())
-                self.assertEqual('jmlx-phase91-async-probes-7', report['schema'])
+                self.assertEqual('jmlx-phase91-async-probes-8', report['schema'])
                 self.assertEqual(workload, report['workload'])
                 self.assertEqual(8, worker.call_count)
                 for row in report['cases']:
@@ -278,7 +278,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                             suite='cleaner-scopes')
         self.assertEqual(4, worker.call_count)
         report = json.loads((self.output / 'report.json').read_text())
-        self.assertEqual('jmlx-phase91-async-probes-7', report['schema'])
+        self.assertEqual('jmlx-phase91-async-probes-8', report['schema'])
         self.assertEqual('passed', report['status'])
         self.assertEqual({(p, c) for p in ('1', '0')
                           for c in ('cleaner-child', 'cleaner-tree')},
@@ -342,6 +342,48 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'retained parent allocation missing'):
                 async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
                                 suite='cleaner-scopes')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_retention_suite_records_two_workers_and_holder_reclamation(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='cleaner-retention')
+        self.assertEqual(2, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('passed', report['status'])
+        for row in report['cases']:
+            self.assertEqual('cleaner-retained-parent', row['case'])
+            for observation in row['cleaner_observations']:
+                self.assertEqual(1, observation['registered_children'])
+                self.assertEqual(0, observation['remaining_children'])
+
+    def test_retention_marker_rejects_accumulated_holders_and_baseline_drift(self):
+        first = 'PHASE91_CLEANER_OBS 0 1 1 65536 4065536 65536 12000000 1 1 1 0 1 0'
+        self.assertEqual(0, async_probe.cleaner_observations(
+            first, 1, 'cleaner-retained-parent')[0]['remaining_children'])
+        for suffix in ('', ' 0 0', ' 1 1', ' 2 0'):
+            marker = first.rsplit(' ', 2)[0] + suffix
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                async_probe.cleaner_observations(marker, 1, 'cleaner-retained-parent')
+        second = first.replace('OBS 0', 'OBS 1').replace('65536 4065536 65536',
+                                                                     '131072 4131072 131072')
+        with self.assertRaisesRegex(ValueError, 'retained parent baseline changed'):
+            async_probe.cleaner_observations(first + '\n' + second, 2, 'cleaner-retained-parent')
+
+    def test_retained_holders_stop_and_finalize_before_next_worker(self):
+        def invalid(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text(path.read_text().replace('12000000 1 1 1 0 1 0',
+                                                    '12000000 1 1 1 0 1 1'))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=invalid) as worker:
+            with self.assertRaisesRegex(ValueError, 'child-holder counts invalid'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='cleaner-retention')
         self.assertEqual(1, worker.call_count)
         report = json.loads((self.output / 'report.json').read_text())
         self.assertEqual('incomplete', report['status'])
@@ -428,12 +470,13 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         if case.startswith('cleaner'):
             stdout += ''.join(f'PHASE91_CLEANER_OBS {i} {i % 2} 1 1024 4001024 1024 12000000 1\n'
                               for i in range(int(repetitions)))
-        if case in async_probe.SUITE_CASES['cleaner-scopes']:
+        if case in async_probe.SUITE_CASES['cleaner-scopes'] or case == 'cleaner-retained-parent':
             scopes = 2 if case == 'cleaner-tree' else 1
             stdout = stdout.replace('1024 4001024 1024 12000000 1',
                                     f'65536 {65536 + scopes * 4000000} 65536 12000000 1'
-                                    f' {scopes} {int(case == "cleaner-child")}'
-                                    + (' 0' if case == 'cleaner-child' else ''))
+                                    f' {scopes} {int(case != "cleaner-tree")}'
+                                    + (' 0' if case != 'cleaner-tree' else '')
+                                    + (' 1 0' if case == 'cleaner-retained-parent' else ''))
         if case in async_probe.OVERLAP_CASES:
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         (directory / 'stdout.txt').write_text(stdout)
@@ -1004,6 +1047,84 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.repin_fixture()
         return path, report
+
+    def retention_fixture(self):
+        path, report = self.scoped_cleaner_fixture(schema=7)
+        report.update(schema='jmlx-phase91-async-probes-8', probe_suite='cleaner-retention')
+        report['file_sha256'][
+            'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'] = '0' * 64
+        rows = []
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        for row in report['cases']:
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            if row['case'] == 'cleaner-tree':
+                shutil.rmtree(directory)
+                continue
+            row['case'] = row['command'][-2] = 'cleaner-retained-parent'
+            for observation in row['cleaner_observations']:
+                observation.update(registered_children=1, remaining_children=0)
+            target = self.root / f"tf32-{row['precision']}-cleaner-retained-parent"
+            directory.rename(target)
+            stdout = (target / 'stdout.txt').read_text().replace('cleaner-child', 'cleaner-retained-parent')
+            (target / 'stdout.txt').write_text('\n'.join(
+                line + ' 1 0' if line.startswith('PHASE91_CLEANER_OBS') else line
+                for line in stdout.splitlines()) + '\n')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{target.name}/{name}'] = {'sha256': '0' * 64}
+            rows.append(row)
+        report['cases'] = rows
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_schema8_retention_requires_holder_counts_and_stable_parent(self):
+        path, original = self.retention_fixture()
+        self.verify_both_modes(0)
+        for field, value in (('registered_children', True), ('registered_children', 0),
+                             ('registered_children', 2), ('remaining_children', False),
+                             ('remaining_children', 1)):
+            with self.subTest(field=field, value=value):
+                report = json.loads(json.dumps(original))
+                report['cases'][0]['cleaner_observations'][0][field] = value
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'child-holder counts invalid')
+        report = json.loads(json.dumps(original))
+        report['cases'][0]['cleaner_observations'][1].update(
+            baseline_bytes=131072, before_drop_bytes=4131072, after_cleaner_bytes=131072)
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'retained parent baseline changed')
+        for field in ('registered_children', 'remaining_children'):
+            report = json.loads(json.dumps(original))
+            del report['cases'][0]['cleaner_observations'][0][field]
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, 'invalid Cleaner observation')
+
+    def test_schema8_retention_requires_matching_stdout_and_source_hook(self):
+        path, original = self.retention_fixture()
+        stdout = self.root / 'tf32-1-cleaner-retained-parent/stdout.txt'
+        stdout.write_text(stdout.read_text().replace('12000000 1 1 1 0 1 0',
+                                                    '12000000 1 1 1 0 1 1'))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'Cleaner markers missing or differ from report')
+        report = json.loads(json.dumps(original))
+        del report['file_sha256']['jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java']
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'source/native digest file set')
+
+    def test_schema7_rejects_retention_suite(self):
+        path, report = self.retention_fixture()
+        report['schema'] = 'jmlx-phase91-async-probes-7'
+        del report['file_sha256']['jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java']
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unknown async probe suite')
 
     def test_schema7_requires_measured_parent_delta_and_stdout_agreement(self):
         path, report = self.scoped_cleaner_fixture(schema=7)

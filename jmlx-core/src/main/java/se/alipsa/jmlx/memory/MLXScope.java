@@ -162,7 +162,7 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
       children.add(child);
     }
 
-    // Called only from MLXScope.close(), after THIS Holder's own closeAll()
+    // Called from MLXScope.close() and the registered Cleaner action, after the child's closeAll()
     // has returned and released its monitor -- never from inside a Holder
     // method. The cascade below takes the parent's monitor and then each
     // child's (parent-then-child); calling this from inside closeAll()
@@ -222,6 +222,10 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
       return handles.size();
     }
 
+    synchronized int childCount() {
+      return children.size();
+    }
+
     // Unsynchronized on purpose -- see the field javadoc above.
     boolean isClosed() {
       return closed;
@@ -229,7 +233,7 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
   }
 
   private final Holder holder = new Holder();
-  private final Cleaner.Cleanable cleanable = CLEANER.register(this, holder::closeAll);
+  private final Cleaner.Cleanable cleanable;
   private final Thread owner = Thread.currentThread();
   private final MLXScope parent;
   private final MemorySegment stream;
@@ -257,9 +261,23 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
     // A child shares its parent's owner thread (newChild() checks access first), so it shares the
     // parent's stream; only a root consults the per-thread cache.
     this.stream = parent != null ? parent.stream : THREAD_STREAM.get();
+    cleanable =
+        CLEANER.register(this, cleanupAction(holder, parent == null ? null : parent.holder));
     if (parent != null) {
       parent.holder.addChild(holder);
     }
+  }
+
+  private static Runnable cleanupAction(Holder holder, Holder parentHolder) {
+    // Capture only holders, never either scope. A live parent must not retain cleaned children.
+    return () -> {
+      holder.closeAll();
+      // closeAll has released the child's monitor. Never acquire parent while holding child:
+      // a concurrent parent cascade acquires those monitors in the opposite order.
+      if (parentHolder != null) {
+        parentHolder.removeChild(holder);
+      }
+    };
   }
 
   /**
@@ -358,6 +376,17 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
    */
   int handleCount() {
     return holder.handleCount();
+  }
+
+  /** Registered direct-child holder count, including closed holders if cleanup failed to detach. */
+  int childCount() {
+    checkAccess();
+    return holder.childCount();
+  }
+
+  /** Actual registered cleanup action, exposed only to deterministic tests in this package. */
+  Cleaner.Cleanable cleanableForTesting() {
+    return cleanable;
   }
 
   /**

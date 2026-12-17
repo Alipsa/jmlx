@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.WeakReference;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,77 @@ import se.alipsa.jmlx.ffi.NativeMemoryProbe;
  */
 @EnabledIfNativeAvailable
 class MLXScopeTest {
+
+  @Test
+  void registeredCleanupDetachesChildrenFromALongLivedParent() {
+    try (MLXScope parent = new MLXScope()) {
+      for (int i = 0; i < 256; i++) {
+        MLXScope child = parent.newChild();
+        MLXArray array = MLX.array(child, new float[] {i}, new int[] {1});
+        assertArrayEquals(new float[] {i}, array.toFloatArray());
+        assertEquals(1, parent.childCount());
+        child.cleanableForTesting().clean();
+        assertEquals(0, parent.childCount(), "closed child retained at iteration " + i);
+        assertThrows(IllegalStateException.class, array::shape);
+        assertDoesNotThrow(child::close);
+      }
+      MLXArray next = MLX.array(parent, new float[] {7}, new int[] {1});
+      assertArrayEquals(new float[] {7}, next.toFloatArray());
+    }
+  }
+
+  @Test
+  void registeredChildCleanupCascadesBeforeDetachingFromParent() {
+    try (MLXScope parent = new MLXScope();
+        MLXScope child = parent.newChild();
+        MLXScope grandchild = child.newChild()) {
+      MLXArray array = MLX.array(grandchild, new float[] {3}, new int[] {1});
+      child.cleanableForTesting().clean();
+      assertEquals(0, parent.childCount());
+      assertThrows(IllegalStateException.class, array::shape);
+      assertDoesNotThrow(grandchild::close);
+      assertDoesNotThrow(child::close);
+    }
+  }
+
+  @Test
+  @Timeout(value = 15, unit = TimeUnit.SECONDS)
+  void registeredParentAndChildCleanupCanRaceWithoutLockInversion() throws InterruptedException {
+    for (int i = 0; i < 64; i++) {
+      MLXScope parent = new MLXScope();
+      MLXScope child = parent.newChild();
+      MLXArray array = MLX.array(child, new float[] {i}, new int[] {1});
+      assertArrayEquals(new float[] {i}, array.toFloatArray());
+      CountDownLatch start = new CountDownLatch(1);
+      AtomicReference<Throwable> caught = new AtomicReference<>();
+      Thread parentCleaner = cleanupThread(parent, start, caught);
+      Thread childCleaner = cleanupThread(child, start, caught);
+      start.countDown();
+      parentCleaner.join(2000);
+      childCleaner.join(2000);
+      assertTrue(!parentCleaner.isAlive() && !childCleaner.isAlive(), "cleanup threads deadlocked");
+      assertNull(caught.get());
+      assertThrows(IllegalStateException.class, array::shape);
+      assertDoesNotThrow(child::close);
+      assertDoesNotThrow(parent::close);
+    }
+  }
+
+  private static Thread cleanupThread(
+      MLXScope scope, CountDownLatch start, AtomicReference<Throwable> caught) {
+    var action = scope.cleanableForTesting();
+    return Thread.ofPlatform()
+        .daemon(true)
+        .start(
+            () -> {
+              try {
+                start.await();
+                action.clean();
+              } catch (Throwable exc) {
+                caught.compareAndSet(null, exc);
+              }
+            });
+  }
 
   @Test
   void childScopesShareTheirParentsStream() {

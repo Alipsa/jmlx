@@ -536,6 +536,18 @@ retain the earlier schema-6 evidence and explicitly leave long-lived-parent
 retention of Cleaner-closed child holders open. The shared verifier now has
 its own findings digest and an independent CI check.
 
+The retained-parent follow-up from clean producer `57f3c706` fixes
+Cleaner-path child-holder retention after native cleanup, detaching outside
+the child monitor to preserve cascade lock order. The new schema-8 suite keeps
+one parent per JVM across 64 repetitions and measured 1 registered holder and
+0 remaining after cleanup in every observation, with stable 65,536-byte parent
+memory. All two probe JVMs and 14 control JVMs passed; four finalized
+reservations charged 13.370313748993794 s, with no open reservations. The
+[retention findings](phase9-1-wp1-async-findings.md#retained-parent-cleanup-execution--2026-12-17)
+include the old-behavior mutation regression, full core checks, source capture/
+lock-order reasoning and bounded callback races. This closes the identified
+normal-path holder-retention bug; broader async qualification remains open.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

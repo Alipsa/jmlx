@@ -261,10 +261,19 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
     // A child shares its parent's owner thread (newChild() checks access first), so it shares the
     // parent's stream; only a root consults the per-thread cache.
     this.stream = parent != null ? parent.stream : THREAD_STREAM.get();
-    cleanable =
-        CLEANER.register(this, cleanupAction(holder, parent == null ? null : parent.holder));
     if (parent != null) {
       parent.holder.addChild(holder);
+    }
+    // Attach before registration: an immediately eligible child must not clean before insertion.
+    try {
+      cleanable =
+          CLEANER.register(this, cleanupAction(holder, parent == null ? null : parent.holder));
+    } catch (RuntimeException | Error exc) {
+      holder.closeAll();
+      if (parent != null) {
+        parent.holder.removeChild(holder);
+      }
+      throw exc;
     }
   }
 

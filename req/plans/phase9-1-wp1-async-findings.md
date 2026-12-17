@@ -588,7 +588,10 @@ child's `closeAll()` and only after that method releases its monitor removes
 the child from the parent's set. Cascades still call `closeAll()` directly and
 clear their own child sets. No parent monitor is acquired while holding a child
 monitor, preserving the existing parent-before-child cascade lock order.
-Explicit close and late cleanup remain idempotent.
+Explicit close and late cleanup remain idempotent. The final constructor
+attaches the holder before registering its Cleaner, preventing an immediately
+eligible scope from cleaning before insertion. Registration failure closes the
+holder and removes the attachment before propagating the original exception.
 
 Package-private test hooks expose the registered child-holder count and the
 actual `Cleaner.Cleanable` to same-package regression tests. The opt-in probe
@@ -623,6 +626,50 @@ that retained closed holders; it does not measure total Java heap or establish
 all backend destructor safety. Cleanup before GPU completion and general
 async API qualification remain open.
 
+## Retained-parent cleanup execution — 2026-12-17
+
+Clean producer `57f3c706f6a6660c44e0b11d99a6b78ed92eec2d` passed the new two-JVM
+retention suite and all 14 control JVMs under schema 8. Both retained-parent
+workers recorded 64/64 holder registrations at one and remaining counts at
+zero after real Cleaner cleanup, while keeping the same parent alive across
+all repetitions. Pre-parent memory was zero and baseline/after memory remained
+65,536 bytes throughout. Every original-parent input check and independent
+follow-up request passed. All 128 pre-drop checks in the retention suite were
+pending, and every observation took one poll.
+
+The mutation check disabled callback detachment while retaining the other
+cleanup work. `registeredCleanupDetachesChildrenFromALongLivedParent` then
+failed on iteration 0 with expected child count 0, actual 1. Restoring the fix
+passed all 27 scope tests, including repeated registered cleanup, descendant
+cleanup and 64 concurrent parent/child callback pairs. The full core check
+passed 453 ordinary tests (one additional test was skipped) and 42 strict
+float32 tests. These finite callback races supplement the lock-order source
+argument; they do not prove all interleavings.
+
+| TF32 | Retained-parent detection min/median/max (ms) | Holders before/after |
+| --- | --- | --- |
+| 1 | 14.034625/15.894666/16.748250 | 1/0 each |
+| 0 | 13.471250/16.193979/17.124666 | 1/0 each |
+
+Scope-tree control passed 256 observations, ownership control passed 512
+repetitions, and root-Cleaner control passed 128 observations. Scope pre-drop
+checks were all pending; root-Cleaner TF32=1 had 63/64 pending and TF32=0 had
+64/64. Every Cleaner observation took one poll. All 20 host memory readings
+were 96–96%. Charges in `shared_other` were
+2.8080462079960853 s (`cleaner-retention`),
+5.637719708000077 s (`cleaner-scopes`),
+2.2033093749996624 s (`ownership`),
+2.72123845799797 s (`cleaner`),
+totaling 13.370313748993794 s. All four reservations finalized and post-run
+inspection found zero open reservations. Historical source/evidence pins stay
+unchanged. This fixes normal Cleaner-path holder retention under a live parent;
+general Cleaner/backend safety and cleanup before GPU completion remain open.
+
+- [Retained-parent observations](evidence/phase9-1-wp1-async-cleaner-retention-2026-12-17/README.md).
+- [Scope-tree control](evidence/phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17/README.md).
+- [Ownership control](evidence/phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/README.md).
+- [Root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
@@ -634,6 +681,22 @@ request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/index.json SHA-256: `ad590ee96c4de25a84ec457809b3f308ae4d9a3c7f68f43a6c83af6820922dfc`
+
+phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/index.json SHA-256: `c6fd118d107a1e27ab75ea5b76b449959f127aeb53af61bf118f902ae15b6af3`
+
+phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17/index.json SHA-256: `0bfba63aff5306d58a1eaa4e35d3dd721d516e4da5773bb76824f8f1e6ba3363`
+
+phase9-1-wp1-async-cleaner-retention-2026-12-17/index.json SHA-256: `80c7e02eec9ed562e0c340cc0bfa9c9e4f03ca3cea5d7a26ae1516ad080aa886`
 
 phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/index.json SHA-256: `b348a82c342f7e99d86257aa7b241a9b2ff0e834da2412b969149a16255479b2`
 

@@ -235,7 +235,13 @@ class AsyncProbeRunnerTest(unittest.TestCase):
     def test_cleaner_timing_marker_rejects_missing_or_impossible_timing(self):
         prefix = 'PHASE91_CLEANER_OBS 0 1 1 1024 4001024 1024'
         self.assertEqual(0, async_probe.cleaner_observations(prefix + ' 1 0', 1)[0]['polls'])
-        for suffix in ('', ' 0 0', ' -1 1', ' 1 -1', ' 9999999 1', ' 10000000 2'):
+        for elapsed, polls in ((10_000_000, 1), (21_000_000_000, 2_000),
+                               (100_000_000, 0)):
+            with self.subTest(elapsed=elapsed, polls=polls):
+                observed = async_probe.cleaner_observations(prefix + f' {elapsed} {polls}', 1)
+                self.assertEqual(elapsed, observed[0]['elapsed_nanos'])
+        for suffix in ('', ' 0 0', ' -1 1', ' 1 -1', ' 9999999 1', ' 10000000 2',
+                       ' 21000000001 1', ' 21000000000 2001', ' 100000001 0'):
             with self.subTest(suffix=suffix), self.assertRaises(ValueError):
                 async_probe.cleaner_observations(prefix + suffix, 1)
 
@@ -787,6 +793,17 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         self.verify_both_modes(1, 'probe case or repetitions differ from executed command')
 
+    def test_schema4_rejects_cleaner_timing_fields(self):
+        path, original = self.cleaner_fixture()
+        for fields in ({'elapsed_nanos': 12_000_000}, {'polls': 1},
+                       {'elapsed_nanos': 12_000_000, 'polls': 1}):
+            with self.subTest(fields=fields):
+                report = json.loads(json.dumps(original))
+                report['cases'][0]['cleaner_observations'][0].update(fields)
+                path.write_text(json.dumps(report))
+                self.repin_fixture()
+                self.verify_both_modes(1, 'invalid Cleaner observation')
+
     def test_schema4_requires_a_known_suite(self):
         path, report = self.cleaner_fixture()
         self.verify_both_modes(0)
@@ -838,11 +855,31 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         return path, report
 
+    def test_schema5_cleaner_timing_boundaries(self):
+        path, original = self.timed_cleaner_fixture()
+        stdout = self.root / 'tf32-1-cleaner/stdout.txt'
+        original_stdout = stdout.read_text()
+        for elapsed, polls, valid in ((1, 0, True), (100_000_000, 0, True),
+                                     (100_000_001, 0, False), (10_000_000, 1, True),
+                                     (21_000_000_000, 2_000, True),
+                                     (21_000_000_001, 1, False),
+                                     (21_000_000_000, 2_001, False)):
+            with self.subTest(elapsed=elapsed, polls=polls):
+                report = json.loads(json.dumps(original))
+                report['cases'][0]['cleaner_observations'][0].update(
+                    elapsed_nanos=elapsed, polls=polls)
+                path.write_text(json.dumps(report))
+                stdout.write_text(original_stdout.replace('12000000 1', f'{elapsed} {polls}', 1))
+                self.repin_fixture()
+                self.verify_both_modes(0 if valid else 1,
+                                       '' if valid else 'invalid Cleaner detection timing')
+
     def test_schema5_requires_valid_cleaner_timing_and_matching_stdout(self):
         path, original = self.timed_cleaner_fixture()
         self.verify_both_modes(0)
         for field, value in (('elapsed_nanos', True), ('elapsed_nanos', 0),
-                             ('elapsed_nanos', 9_999_999), ('polls', True),
+                             ('elapsed_nanos', 9_999_999), ('elapsed_nanos', 21_000_000_001),
+                             ('polls', 2_001), ('polls', True),
                              ('polls', -1), ('polls', 2)):
             with self.subTest(field=field, value=value):
                 report = json.loads(json.dumps(original))

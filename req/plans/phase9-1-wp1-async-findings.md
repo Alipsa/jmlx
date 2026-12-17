@@ -380,7 +380,11 @@ Each completed `System.gc()`, 10 ms sleep and memory read counts as one poll.
 Zero polls is valid if collection and the memory drop already pass at the
 first check. Runner and verifier require positive integer elapsed nanoseconds,
 nonnegative integer polls, at least 10 ms per completed poll, and exact stdout
-agreement; malformed records stop the runner before the next worker.
+agreement. Plausibility limits cap elapsed time at 21 s (the 20 s deadline
+plus 1 s GC/scheduling slack), polls at 2,000, and zero-poll intervals at 100 ms.
+The lower bound assumes the pinned HotSpot JDK 25 completes each sleep only
+after 10 ms; the sleep API itself does not guarantee this. Long JVM pauses can
+exceed the plausibility caps. Malformed records stop the runner before the next worker.
 
 This is detection delay after helper return, including checks, GC and sleeps.
 The scope can become unreachable before the helper returns, and reclamation

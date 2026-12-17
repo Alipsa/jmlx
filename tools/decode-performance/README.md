@@ -23,7 +23,11 @@ monotonic interval starts immediately after the helper returns without strong
 scope/array references and ends after the collection/memory polling loop,
 before synchronization and the follow-up matmul. Each completed GC/10 ms sleep/
 memory-read cycle counts as one poll; zero polls is valid if the first check
-already succeeds. This measures detection delay, including GC and sleep, and
+already succeeds. Timing validation requires at least 10 ms per completed poll
+(assuming the pinned HotSpot JDK 25 sleep behavior), at most 2,000 polls, and
+elapsed time at most 21 s (20 s deadline plus 1 s slack), or 100 ms for zero
+polls. These are plausibility caps; long JVM pauses can exceed them.
+This measures detection delay, including GC and sleep, and
 cannot locate the Cleaner action within that interval or relative to GPU
 completion. A cleared weak reference alone is insufficient; see the linked
 findings for the witness allocation and timing limitations.

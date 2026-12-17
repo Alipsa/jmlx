@@ -186,6 +186,7 @@ public final class Phase91AsyncProbe {
       after = NativeMemoryProbe.activeMemoryBytes();
       polls++;
     }
+    // Capture before synchronization; final permits the required distance to its first use.
     final long elapsedNanos = System.nanoTime() - observationStart;
     if (!detached.scope().refersTo(null) || after > baseline + CLEANER_SLACK_BYTES) {
       throw new AssertionError("Scope collection/native memory reclamation not observed in time");

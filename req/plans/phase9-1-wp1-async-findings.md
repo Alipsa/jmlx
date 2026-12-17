@@ -655,7 +655,7 @@ Scope-tree control passed 256 observations, ownership control passed 512
 repetitions, and root-Cleaner control passed 128 observations. Scope pre-drop
 checks were all pending; root-Cleaner TF32=1 had 63/64 pending and TF32=0 had
 64/64. Every Cleaner observation took one poll. All 20 host memory readings
-were 96–96%. Charges in `shared_other` were
+were 96%. Charges in `shared_other` were
 2.8080462079960853 s (`cleaner-retention`),
 5.637719708000077 s (`cleaner-scopes`),
 2.2033093749996624 s (`ownership`),
@@ -670,6 +670,30 @@ general Cleaner/backend safety and cleanup before GPU completion remain open.
 - [Ownership control](evidence/phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/README.md).
 - [Root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/README.md).
 
+## Retained-parent final constructor check — 2026-12-17
+
+Clean producer `bf66b5e88c4cbee2376ec7097303b6a14b3c3631` adds constructor ordering
+that attaches the child before registering its Cleaner and rolls back attachment
+if registration fails. The full core check passed again. Both fresh GPU JVMs using the
+retained-parent case passed 64/64 observations: each measured holder count 1 before
+dropping references and 0 after cleanup, with constant pre-parent memory of
+zero and baseline/after memory of 65,536 bytes. Original-parent matmul and
+independent follow-up checks all passed. Every pre-drop check was pending
+and every observation took one poll.
+
+| TF32 | Pending before drop | Detection min/median/max (ms) | Holders before/after |
+| --- | --- | --- | --- |
+| 1 | 64/64 | 12.758042/18.281979/20.161000 | 1/0 each |
+| 0 | 64/64 | 14.142375/18.914729/19.881334 | 1/0 each |
+
+All 3 memory readings were 96%. The finalized reservation charged
+3.1123332909992314 s in `shared_other`, with zero open reservations
+at inspection. The earlier 16-JVM controls remain pinned to producer
+`57f3c706`; this final two-JVM run pins the final constructor implementation.
+Broader race/backend and async qualification limits remain unchanged.
+
+- [Final constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
@@ -681,6 +705,10 @@ request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-final-2026-12-17/verify-evidence.py SHA-256: `e7ea4d09c7ed1538ad97b46ffa680295b8ab6ce32a1674419e3886bf87a246fe`
+
+phase9-1-wp1-async-cleaner-retention-final-2026-12-17/index.json SHA-256: `bb5cbf953d86ad09726567e69987b5f619e819e07fe21d31f0b82ebaad1447ce`
 
 WP1 launcher phase9-1-wp1-async-cleaner-retention-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
 

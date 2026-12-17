@@ -30,7 +30,7 @@ least 10 ms per completed poll (assuming pinned HotSpot JDK 25 sleep behavior),
 at most 2,000 polls, at most 21 s elapsed (20 s deadline plus 1 s slack), and
 at most 100 ms for zero polls. Long JVM pauses can exceed plausibility caps.
 
-All 3 host memory readings were 96–96%. Reservation
+All 3 host memory readings were 96%. Reservation
 `206e51e4f78d42c0bcb7fcabacccb722` reserved a soft 300 s in `shared_other`
 and finalized 2.72123845799797 s; post-run inspection found zero open
 reservations.

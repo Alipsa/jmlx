@@ -632,9 +632,23 @@ class SharedVerifierPinTest(unittest.TestCase):
     def test_shared_verifier_matches_external_findings_pin(self):
         # Independent of the verifier: loosening its own checks must not bypass this CI check.
         path = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
-        pin = 'Shared WP1 verifier SHA-256: `' + hashlib.sha256(path.read_bytes()).hexdigest() + '`'
         findings = (ROOT / 'req/plans/phase9-1-wp1-async-findings.md').read_text()
-        self.assertIn(pin, findings)
+        pins = re.findall(r'^Shared WP1 verifier SHA-256: `([0-9a-f]{64})`$',
+                          findings, re.MULTILINE)
+        self.assertEqual([hashlib.sha256(path.read_bytes()).hexdigest()], pins)
+
+    def test_all_bundle_launchers_match_external_findings_pins(self):
+        # Pin the complete scripts, including require_compiled=True and the producer argument.
+        paths = (ROOT / 'req/plans/evidence').glob('phase9-1-wp1-async*/verify-evidence.py')
+        expected = sorted((f'{path.parent.name}/{path.name}',
+                           hashlib.sha256(path.read_bytes()).hexdigest())
+                          for path in paths if path.parent.name != 'phase9-1-wp1-async-2026-12-15')
+        self.assertTrue(expected)
+        findings = (ROOT / 'req/plans/phase9-1-wp1-async-findings.md').read_text()
+        pins = re.findall(r'^WP1 launcher (\S+/verify-evidence.py) SHA-256: `([0-9a-f]{64})`$',
+                          findings, re.MULTILINE)
+        # Comparing lists also rejects duplicate, stale and missing launcher pins.
+        self.assertEqual(expected, sorted(pins))
 
 
 class EvidenceVerifierTest(unittest.TestCase):
@@ -1038,6 +1052,18 @@ class EvidenceVerifierTest(unittest.TestCase):
         verifier = self.root / 'verify-evidence.py'
         verifier.write_text(verifier.read_text() + '\n# Unreviewed verifier change.\n')
         self.verify_both_modes(1, 'shared verifier differs from findings anchor')
+
+    def test_shared_verifier_requires_exactly_one_current_pin(self):
+        self.standalone_checkout()
+        original = self.findings.read_text()
+        pin = re.search(r'^Shared WP1 verifier SHA-256: `[0-9a-f]{64}`$',
+                        original, re.MULTILINE).group()
+        stale = 'Shared WP1 verifier SHA-256: `' + '0' * 64 + '`'
+        for replacement in ('', stale, pin + '\n' + stale, stale + '\n' + pin,
+                            pin + '\n' + pin):
+            with self.subTest(replacement=replacement):
+                self.findings.write_text(original.replace(pin, replacement))
+                self.verify_both_modes(1, 'shared verifier differs from findings anchor')
 
     def test_schema6_scope_evidence_passes_and_requires_matching_stdout(self):
         self.scoped_cleaner_fixture()

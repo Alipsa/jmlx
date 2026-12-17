@@ -596,13 +596,57 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `b7b4a09aeeef9bd2ca61d932355a15b91e682b54974c5b3cd557561d21bfe9e6`
+Shared WP1 verifier SHA-256: `4490f4fbd71c26bff07671f22ed7c57087dd6f959fd45c50e8e40d8f3a7e14c5`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
-The verifier checks it against this document, and an independent CI regression
-test hashes the shared file even if its own checks are changed. Intentional
-rule changes require reviewing and updating this pin. Like the index anchors,
-this detects drift relative to the findings, not edits to both code and anchor.
+The verifier and an independent CI regression test require exactly one shared
+pin, equal to the current file's digest. Keeping a stale pin alongside a new
+one fails rather than allowing a reverted verifier to match the older pin.
+The independent test still hashes the shared file if its own checks change.
+Intentional rule changes require reviewing and replacing this pin. Like the
+index anchors, this detects drift relative to the findings, not edits to both
+code and anchor.
+
+Each bundle launcher is also pinned below. An independent CI test compares
+the complete launcher inventory and digests, rejecting missing, duplicate,
+stale or changed scripts. This protects the producer argument and
+`require_compiled=True` as well as the rest of each launcher; removing compiled
+classpath checks cannot silently pass CI. The original 2026-12-15 script is
+the shared verifier itself and uses the separate shared pin above.
+
+WP1 launcher phase9-1-wp1-async-cleaner-2026-12-16/verify-evidence.py SHA-256: `d597c468ed29fcf9848a940aa0cf7f4008efe99ae1069605a5d5bdce19587edb`
+
+WP1 launcher phase9-1-wp1-async-cleaner-control-2026-12-16/verify-evidence.py SHA-256: `d597c468ed29fcf9848a940aa0cf7f4008efe99ae1069605a5d5bdce19587edb`
+
+WP1 launcher phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/verify-evidence.py SHA-256: `885bc9d776765eb633b7c2aec26e810946cffcfbd4e04bcc17cee221bfb6f1b8`
+
+WP1 launcher phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/verify-evidence.py SHA-256: `885bc9d776765eb633b7c2aec26e810946cffcfbd4e04bcc17cee221bfb6f1b8`
+
+WP1 launcher phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/verify-evidence.py SHA-256: `885bc9d776765eb633b7c2aec26e810946cffcfbd4e04bcc17cee221bfb6f1b8`
+
+WP1 launcher phase9-1-wp1-async-cleaner-scopes-2026-12-17/verify-evidence.py SHA-256: `4049c095383259a0f9df872887d2a5fa9a3be88794027f0e2de15fdbf7f38204`
+
+WP1 launcher phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/verify-evidence.py SHA-256: `4049c095383259a0f9df872887d2a5fa9a3be88794027f0e2de15fdbf7f38204`
+
+WP1 launcher phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/verify-evidence.py SHA-256: `4049c095383259a0f9df872887d2a5fa9a3be88794027f0e2de15fdbf7f38204`
+
+WP1 launcher phase9-1-wp1-async-cleaner-timing-2026-12-16/verify-evidence.py SHA-256: `8b76d6a1e5d48e96dcd8609e3d0451313656c993564fe7634cfcce8631656008`
+
+WP1 launcher phase9-1-wp1-async-cleaner-timing-control-2026-12-16/verify-evidence.py SHA-256: `8b76d6a1e5d48e96dcd8609e3d0451313656c993564fe7634cfcce8631656008`
+
+WP1 launcher phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py SHA-256: `fc58baeb4cb5144f746656ddc7897ec3c7d8482d3844a0d99472bc51757e321d`
+
+WP1 launcher phase9-1-wp1-async-rerun1-2026-12-15/verify-evidence.py SHA-256: `208822a3a045c4b561b766a9b7ec96aabfec9c8767c87e6971b5dd0e5abba4db`
+
+WP1 launcher phase9-1-wp1-async-varied-fanout-128-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-matmul-128-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-matmul-16-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-matmul-512-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
+
+WP1 launcher phase9-1-wp1-async-varied-transposed-128-2026-12-16/verify-evidence.py SHA-256: `ce879909ef59f14aa0effd0710c8d31f1ccfd4354c410b0084e2113bb07c8669`
 
 phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/index.json SHA-256: `36235b7761ae96a8174a8ff4526eee3cada257f30bfa752c0566925621319a39`
 

@@ -102,9 +102,10 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                   f'producer source digest mismatch: {name}')
     check(findings.is_file(), 'findings anchor document missing')
     check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
-    verifier_pin = ('Shared WP1 verifier SHA-256: `'
-                    + hashlib.sha256(Path(__file__).read_bytes()).hexdigest() + '`')
-    check(verifier_pin in findings.read_text(), 'shared verifier differs from findings anchor')
+    verifier_pins = re.findall(r'^Shared WP1 verifier SHA-256: `([0-9a-f]{64})`$',
+                               findings.read_text(), re.MULTILINE)
+    check(verifier_pins == [hashlib.sha256(Path(__file__).read_bytes()).hexdigest()],
+          'shared verifier differs from findings anchor (expected exactly one pin)')
     host = report.get('host')
     check(isinstance(host, list) and len(host) > 1 and host[1] == '<operator-host>',
           'hostname not normalized')

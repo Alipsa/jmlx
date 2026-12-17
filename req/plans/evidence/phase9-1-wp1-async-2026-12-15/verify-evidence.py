@@ -101,11 +101,18 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(hashlib.sha256(source).hexdigest() == value,
                   f'producer source digest mismatch: {name}')
     check(findings.is_file(), 'findings anchor document missing')
-    check(anchor in findings.read_text(), 'evidence index differs from findings anchor')
+    findings_text = findings.read_text()
+    check(anchor in findings_text, 'evidence index differs from findings anchor')
     verifier_pins = re.findall(r'^Shared WP1 verifier SHA-256: `([0-9a-f]{64})`$',
-                               findings.read_text(), re.MULTILINE)
+                               findings_text, re.MULTILINE)
     check(verifier_pins == [hashlib.sha256(Path(__file__).read_bytes()).hexdigest()],
           'shared verifier differs from findings anchor (expected exactly one pin)')
+    if root.name != 'phase9-1-wp1-async-2026-12-15':
+        prefix = f'WP1 launcher {root.name}/verify-evidence.py SHA-256: `'
+        launcher_pins = re.findall(rf'^{re.escape(prefix)}([0-9a-f]{{64}})`$',
+                                   findings_text, re.MULTILINE)
+        launcher_digest = hashlib.sha256((root / 'verify-evidence.py').read_bytes()).hexdigest()
+        check(launcher_pins == [launcher_digest], 'bundle launcher differs from findings pin')
     host = report.get('host')
     check(isinstance(host, list) and len(host) > 1 and host[1] == '<operator-host>',
           'hostname not normalized')

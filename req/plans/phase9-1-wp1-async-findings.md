@@ -596,7 +596,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `4490f4fbd71c26bff07671f22ed7c57087dd6f959fd45c50e8e40d8f3a7e14c5`
+Shared WP1 verifier SHA-256: `f2f0b26a538463e5f5cdae7085957892107ad531761048f641fd6a441ecf2b86`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared
@@ -607,12 +607,14 @@ Intentional rule changes require reviewing and replacing this pin. Like the
 index anchors, this detects drift relative to the findings, not edits to both
 code and anchor.
 
-Each bundle launcher is also pinned below. An independent CI test compares
-the complete launcher inventory and digests, rejecting missing, duplicate,
-stale or changed scripts. This protects the producer argument and
-`require_compiled=True` as well as the rest of each launcher; removing compiled
-classpath checks cannot silently pass CI. The original 2026-12-15 script is
-the shared verifier itself and uses the separate shared pin above.
+Each bundle launcher is also pinned below. During manual verification, the
+shared verifier requires exactly one current pin for the bundle's own launcher.
+An independent CI test additionally compares the complete launcher inventory
+and digests, rejecting missing, duplicate, stale or changed scripts. This
+protects the producer argument and `require_compiled=True` as well as the rest
+of each launcher; removing compiled classpath checks fails both manual bundle
+verification and CI. The original 2026-12-15 script is the shared verifier
+itself and uses the separate shared pin above.
 
 WP1 launcher phase9-1-wp1-async-cleaner-2026-12-16/verify-evidence.py SHA-256: `d597c468ed29fcf9848a940aa0cf7f4008efe99ae1069605a5d5bdce19587edb`
 

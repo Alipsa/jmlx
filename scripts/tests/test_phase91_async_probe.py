@@ -645,7 +645,7 @@ class SharedVerifierPinTest(unittest.TestCase):
                           for path in paths if path.parent.name != 'phase9-1-wp1-async-2026-12-15')
         self.assertTrue(expected)
         findings = (ROOT / 'req/plans/phase9-1-wp1-async-findings.md').read_text()
-        pins = re.findall(r'^WP1 launcher (\S+/verify-evidence.py) SHA-256: `([0-9a-f]{64})`$',
+        pins = re.findall(r'^WP1 launcher (\S+/verify-evidence\.py) SHA-256: `([0-9a-f]{64})`$',
                           findings, re.MULTILINE)
         # Comparing lists also rejects duplicate, stale and missing launcher pins.
         self.assertEqual(expected, sorted(pins))
@@ -1383,6 +1383,37 @@ class EvidenceVerifierTest(unittest.TestCase):
         index['files']['report.json']['sha256'] = hashlib.sha256(path.read_bytes()).hexdigest()
         index_path.write_text(json.dumps(index))
         self.verify_both_modes(1, 'evidence index differs from findings anchor')
+
+    def standalone_launcher(self):
+        self.standalone_checkout()
+        target = self.root.parent / 'phase9-1-wp1-async-rerun1-2026-12-15'
+        shutil.copytree(ROOT / 'req/plans/evidence' / target.name, target)
+        self.root = target
+        return target / 'verify-evidence.py'
+
+    def test_manual_verification_rejects_disabled_compiled_checks_in_launcher(self):
+        launcher = self.standalone_launcher()
+        self.verify_both_modes(0)
+        source = launcher.read_text()
+        self.assertIn(', require_compiled=True', source)
+        for argument in ('', ', require_compiled=False'):
+            with self.subTest(argument=argument):
+                launcher.write_text(source.replace(', require_compiled=True', argument))
+                self.verify_both_modes(1, 'bundle launcher differs from findings pin')
+
+    def test_manual_verification_requires_exactly_one_current_launcher_pin(self):
+        launcher = self.standalone_launcher()
+        original = self.findings.read_text()
+        prefix = f'WP1 launcher {self.root.name}/verify-evidence.py SHA-256: `'
+        digest = hashlib.sha256(launcher.read_bytes()).hexdigest()
+        pin = prefix + digest + '`'
+        self.assertIn(pin, original)
+        stale = prefix + '0' * 64 + '`'
+        for replacement in ('', stale, pin + '\n' + stale, stale + '\n' + pin,
+                            pin + '\n' + pin):
+            with self.subTest(replacement=replacement):
+                self.findings.write_text(original.replace(pin, replacement))
+                self.verify_both_modes(1, 'bundle launcher differs from findings pin')
 
     def test_executed_cleaner_and_control_evidence_passes_in_both_modes(self):
         for name in ('phase9-1-wp1-async-cleaner-2026-12-16',

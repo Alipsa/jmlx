@@ -472,16 +472,57 @@ python3 -I tools/decode-performance/async_probe.py \
   --output /absolute/path/to/new-evidence-directory
 ```
 
+## Child and parent Cleaner execution — 2026-12-17
+
+Clean producer `f0de773b31967041f9b57c1f23eb44019787515f` passed all four
+new GPU JVMs under schema 6. Each case/precision passed all 64 repetitions:
+
+| TF32 | Case | Baseline/after bytes | Before-drop bytes | Detection min/median/max (ms) |
+| --- | --- | --- | --- | --- |
+| 1 | `cleaner-child` | 65536 | 4276232 | 13.956000/16.565708/19.996542 |
+| 1 | `cleaner-tree` | 0 | 8224776 | 14.172834/17.821875/20.476208 |
+| 0 | `cleaner-child` | 65536 | 4407304 | 13.763875/18.263645/21.332584 |
+| 0 | `cleaner-tree` | 0 | 8355848 | 15.041375/17.910750/20.831792 |
+
+All 256 pre-drop availability checks were pending, and every observation
+required one poll. The child's collection and 4 MB witness reclamation left
+the live parent's allocation unchanged at 65,536 bytes and its original input
+usable. The tree cases observed both weak references cleared and active
+memory returned to zero after dropping both scopes, with an 8 MB witness
+required above baseline before dropping references. These observations do
+not identify which Cleaner action ran first or whether cleanup preceded GPU
+completion; the procedure's limitations remain in force.
+
+The eight-JVM ownership control passed all 512 repetitions, with 64/64
+pending-at-close for inputs/output/parent in both modes. The two-JVM root
+Cleaner control passed all 128 observations with zero baseline/after readings
+and one poll each. All 17 memory readings across the three suites were 95–96%.
+Charges in `shared_other` were 6.2667638750001515 s (new cases),
+2.2244868749999114 s (ownership control), and
+2.945173625000052 s (root-Cleaner control), totaling
+11.436424375000115 s. Post-run ledger inspection found zero open reservations.
+Historical evidence remains unchanged.
+
+- [Child and parent observations](evidence/phase9-1-wp1-async-cleaner-scopes-2026-12-17/README.md).
+- [Schema-6 ownership control](evidence/phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/README.md).
+- [Schema-6 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
-including child/parent cleanup and other graph/backend lifetimes, and establish
+including cascade ordering/races and other graph/backend lifetimes, and establish
 stream affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+phase9-1-wp1-async-cleaner-scopes-root-control-2026-12-17/index.json SHA-256: `36235b7761ae96a8174a8ff4526eee3cada257f30bfa752c0566925621319a39`
+
+phase9-1-wp1-async-cleaner-scopes-control-2026-12-17/index.json SHA-256: `91fa3574cb4a09a8e630f8d03b8c2fb9d6bd4e1864eaf4863d198aeef4241a91`
+
+phase9-1-wp1-async-cleaner-scopes-2026-12-17/index.json SHA-256: `819e6b5ad08f2954e7cbc6c289f421e9fa963b45e5ad656cd0ce9d6f86cb2a28`
 
 phase9-1-wp1-async-2026-12-15/index.json SHA-256: `46937893591a2d0d8d4ed08d52a0154db68004ab79603c503ca17d7b508bd56e`
 

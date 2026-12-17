@@ -1,0 +1,45 @@
+{
+  "schema": "jmlx-phase91-async-evidence-1",
+  "files": {
+    "budget-receipt.json": {
+      "sha256": "c78de3be606943016e166d1956fc9394a72acccd7824169853fcd89312a7eff6",
+      "producer_sha256": "108839b54e5ecd844e9bf28dd24e07a77e6d1810590c8a72b8220b1febc4d28a"
+    },
+    "report.json": {
+      "sha256": "f6f7ae0cf4d33f645795113f414886c53a72922c27c356c057d8cef189a16063",
+      "producer_sha256": "588ecfa454808ebf0e43f3207c4825442a290791b0aa0769ab488eaf8d26a231"
+    },
+    "tf32-0-cleaner-child/stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tf32-0-cleaner-child/stdout.txt": {
+      "sha256": "a005e78c357abefde0418fd0c2139a26fe7a020acc63dc1153b7c5090dafeabc",
+      "producer_sha256": "a005e78c357abefde0418fd0c2139a26fe7a020acc63dc1153b7c5090dafeabc"
+    },
+    "tf32-0-cleaner-tree/stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tf32-0-cleaner-tree/stdout.txt": {
+      "sha256": "b837c9553513c5481055935f3102e660a8826e9fe3dd05ad75347d74ed124f86",
+      "producer_sha256": "b837c9553513c5481055935f3102e660a8826e9fe3dd05ad75347d74ed124f86"
+    },
+    "tf32-1-cleaner-child/stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tf32-1-cleaner-child/stdout.txt": {
+      "sha256": "4d23f3b68c5ec7152ecb8aea46ff1eb63e54b5c844392cb2de54ba06b3b24751",
+      "producer_sha256": "4d23f3b68c5ec7152ecb8aea46ff1eb63e54b5c844392cb2de54ba06b3b24751"
+    },
+    "tf32-1-cleaner-tree/stderr.txt": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "tf32-1-cleaner-tree/stdout.txt": {
+      "sha256": "ba684c55d1290bded51f38784b590c875bfbfd5683a23a97e55838d9a785716e",
+      "producer_sha256": "ba684c55d1290bded51f38784b590c875bfbfd5683a23a97e55838d9a785716e"
+    }
+  }
+}

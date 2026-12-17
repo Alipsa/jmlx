@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "1908276f3e083a7f6657dada0d59e60afcff1d7d5a56f796e14cf30f114bb4ae",
+  "history_head": "5b95120c3873f845f4073ca75499a145a57aca9dc8a075abf89f448a4c521b7c",
+  "entry": {
+    "id": "6be29248feef4eb9a27650082c1a5c9c",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-root-control-2026-12-17",
+    "started_unix": 1797508605.970834,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 2.945173625000052,
+    "finished_unix": 1797508608.915977
+  },
+  "open_reservations": 0
+}

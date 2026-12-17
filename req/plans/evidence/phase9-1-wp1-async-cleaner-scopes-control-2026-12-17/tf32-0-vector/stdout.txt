@@ -1,0 +1,3 @@
+Java 25.0.5+11-LTS; TF32=0; default device GPU; matrix size 128
+PHASE91_WORKLOAD MATMUL_128
+PHASE91_ASYNC_OK vector 64

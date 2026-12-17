@@ -511,6 +511,19 @@ the two suites charged 5.197135833004722 s with no open reservations. The
 [timing findings and limits](phase9-1-wp1-async-findings.md#cleaner-timing-execution--2026-12-16)
 preserve the records. The remaining WP1 qualification gates stay open.
 
+The child/parent Cleaner follow-up from clean producer `f0de773b`
+passed four new GPU JVMs under schema 6, plus an eight-JVM ownership control
+and two-JVM root-Cleaner control. All 256 child/tree observations passed:
+child collection preserved the live parent's 65,536-byte allocation and
+original input, and whole-tree collection reclaimed two 4 MB witnesses with
+zero active memory afterward. Every pre-drop check was pending and every
+Cleaner observation took one poll. The three suites charged 11.436424375000115 s
+in `shared_other`; all 17 memory readings were 95–96%, with no open reservation.
+The [scope-tree findings and limits](phase9-1-wp1-async-findings.md#child-and-parent-cleaner-execution--2026-12-17)
+do not establish cascade order, cleanup before GPU completion or general
+Cleaner thread safety. Remaining stream/failure, compile and pipeline gates
+stay open.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

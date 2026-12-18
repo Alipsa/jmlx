@@ -456,7 +456,8 @@ child cleanup and later parent cleanup can also encounter the same holder,
 whose closed guard makes subsequent cleanup a no-op. The source/native identity
 set still pins these implementations and mlx-c's array deletion helpers.
 
-The Cleaner calls only `Holder.closeAll()`, which has no parent reference and
+In the schema-6/7 producers, the Cleaner calls only `Holder.closeAll()`, which
+has no parent reference and
 cannot remove the closed holder from the live parent's `children` set. Only
 explicit `MLXScope.close()` removes it. Repeatedly abandoning children under
 one long-lived parent therefore retains closed holders (including their
@@ -578,11 +579,145 @@ completion.
 - [Schema-7 ownership control](evidence/phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/README.md).
 - [Schema-7 root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/README.md).
 
+## Retained-parent cleanup procedure — 2026-12-17
+
+The next slice addresses the holder retention identified during PR 156 review.
+The registered cleanup action is now created by a static factory that captures
+only the child holder and its parent holder, never either scope. It runs the
+child's `closeAll()` and only after that method releases its monitor removes
+the child from the parent's set. Cascades still call `closeAll()` directly and
+clear their own child sets. No parent monitor is acquired while holding a child
+monitor, preserving the existing parent-before-child cascade lock order.
+Explicit close and late cleanup remain idempotent. The constructor
+attaches the holder before registering its Cleaner, preventing an immediately
+eligible scope from cleaning before insertion. Registration failure closes the
+holder and removes the attachment before propagating the original exception.
+
+Package-private test hooks expose the registered child-holder count and the
+actual `Cleaner.Cleanable` to same-package regression tests. The opt-in probe
+uses a read-only adapter in test sources; no public runtime API is added.
+Deterministic tests exercise repeated registered cleanup under one parent,
+cleanup of descendants, and concurrent registered parent/child callbacks.
+A mutation that omits detachment must fail the repeated-cleanup regression;
+these callback tests do not depend on GC scheduling. They do not prove all
+possible interleavings.
+
+PR 157 review adds an ordinary `MLXScopeTest` GC regression that drops a child
+while its parent stays open, waits for both collection and registered-action
+detachment, and verifies the parent still supports native operations. The suite
+is also required by the CI/release native execution inventory. Detachment runs
+in `finally`, including constructor rollback, which suppresses cleanup failures
+onto the original registration exception. Explicit close waits for holder cleanup
+and delegates detachment to the registered action, avoiding a second parent-lock
+acquisition. The action retains the parent holder until child cleanup; successful
+parent cleanup has already released its native resources and emptied its sets.
+
+This hardening is committed as `85e2cdbc`. Local `:jmlx-core:check` and formatting
+checks passed, with all 28 `MLXScopeTest` tests passing, including the GC-driven
+child-detachment test. Disabling detachment made that new GC regression fail as
+expected. CI was still pending when this follow-up was recorded. The retained-parent
+GPU suite was not rerun on this code: `bf66b5e8` remains the last GPU-probed producer.
+The later hardening's normal-path equivalence has not been verified by that suite.
+
+The schema-8 `cleaner-retention` suite runs two fresh GPU JVMs, one per TF32
+mode. Each keeps one parent and its original material input alive across all
+64 repetitions. Before each child is created the registered child-holder count
+must be zero. The helper samples the count as one while the child is still
+strongly reachable, alongside its before-drop memory and availability checks.
+Polling then requires collection, the native witness drop, and zero remaining
+child holders. This also waits for detachment if native cleanup finishes first.
+The original parent input must produce an exact matmul result after each
+observation; that verification output is explicitly closed before the next
+repetition so it cannot accumulate native allocations in the retained parent.
+
+The marker retains schema 7's collection, timing, parent allocation delta and
+case assertion fields, adding measured `registered_children` and
+`remaining_children` counts (required to be 1 and 0). Baseline and pre-parent
+memory must remain constant across all repetitions within a worker. Schema 8
+also pins the test adapter source, expanding the identity set to 15 files.
+Historical schemas keep their original field/file sets and evidence bytes.
+
+Worker/reservation deadlines, memory gates and poll-cycle timing stay unchanged.
+The suite observes the real GC/Cleaner path and directly checks the collection
+that retained closed holders; it does not measure total Java heap or establish
+all backend destructor safety. Cleanup before GPU completion and general
+async API qualification remain open.
+
+## Retained-parent cleanup execution — 2026-12-17
+
+Clean producer `57f3c706f6a6660c44e0b11d99a6b78ed92eec2d` passed the new two-JVM
+retention suite and all 14 control JVMs under schema 8. Both retained-parent
+workers recorded 64/64 holder registrations at one and remaining counts at
+zero after real Cleaner cleanup, while keeping the same parent alive across
+all repetitions. Pre-parent memory was zero and baseline/after memory remained
+65,536 bytes throughout. Every original-parent input check and independent
+follow-up request passed. All 128 pre-drop checks in the retention suite were
+pending, and every observation took one poll.
+
+The mutation check disabled callback detachment while retaining the other
+cleanup work. `registeredCleanupDetachesChildrenFromALongLivedParent` then
+failed on iteration 0 with expected child count 0, actual 1. Restoring the fix
+passed all 27 scope tests, including repeated registered cleanup, descendant
+cleanup and 64 concurrent parent/child callback pairs. The full core check
+passed 453 ordinary tests (one additional test was skipped) and 42 strict
+float32 tests. These finite callback races supplement the lock-order source
+argument; they do not prove all interleavings.
+
+| TF32 | Retained-parent detection min/median/max (ms) | Holders before/after |
+| --- | --- | --- |
+| 1 | 14.034625/15.894666/16.748250 | 1/0 each |
+| 0 | 13.471250/16.193979/17.124666 | 1/0 each |
+
+Scope-tree control passed 256 observations, ownership control passed 512
+repetitions, and root-Cleaner control passed 128 observations. Scope pre-drop
+checks were all pending; root-Cleaner TF32=1 had 63/64 pending and TF32=0 had
+64/64. Every Cleaner observation took one poll. All 20 host memory readings
+were 96%. Charges in `shared_other` were
+2.8080462079960853 s (`cleaner-retention`),
+5.637719708000077 s (`cleaner-scopes`),
+2.2033093749996624 s (`ownership`),
+2.72123845799797 s (`cleaner`),
+totaling 13.370313748993794 s. All four reservations finalized and post-run
+inspection found zero open reservations. Historical source/evidence pins stay
+unchanged. This fixes normal Cleaner-path holder retention under a live parent;
+general Cleaner/backend safety and cleanup before GPU completion remain open.
+
+- [Retained-parent observations](evidence/phase9-1-wp1-async-cleaner-retention-2026-12-17/README.md).
+- [Scope-tree control](evidence/phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17/README.md).
+- [Ownership control](evidence/phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/README.md).
+- [Root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/README.md).
+
+## Retained-parent constructor GPU check — 2026-12-17
+
+Clean producer `bf66b5e88c4cbee2376ec7097303b6a14b3c3631` adds constructor ordering
+that attaches the child before registering its Cleaner and rolls back attachment
+if registration fails. The full core check passed again. Both fresh GPU JVMs using the
+retained-parent case passed 64/64 observations: each measured holder count 1 before
+dropping references and 0 after cleanup, with constant pre-parent memory of
+zero and baseline/after memory of 65,536 bytes. Original-parent matmul and
+independent follow-up checks all passed. Every pre-drop check was pending
+and every observation took one poll.
+
+| TF32 | Pending before drop | Detection min/median/max (ms) | Holders before/after |
+| --- | --- | --- | --- |
+| 1 | 64/64 | 12.758042/18.281979/20.161000 | 1/0 each |
+| 0 | 64/64 | 14.142375/18.914729/19.881334 | 1/0 each |
+
+All 3 memory readings were 96%. The finalized reservation charged
+3.1123332909992314 s in `shared_other`, with zero open reservations
+at inspection. The earlier 16-JVM controls remain pinned to producer
+`57f3c706`; this two-JVM run pins the constructor implementation at `bf66b5e8`,
+the last GPU-probed producer. It does not cover the subsequent cleanup hardening
+in `85e2cdbc`, whose local unit-test/mutation validation and pending CI status are
+recorded above. Broader race/backend and async qualification limits remain unchanged.
+
+- [Last GPU-probed constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
-including cascade ordering/races, Java-heap retention of closed child holders
-under a long-lived parent, and other graph/backend lifetimes, and establish
+including additional cascade/race schedules, deeper scope trees and other
+graph/backend lifetimes, and establish
 stream affinity, completion and delayed failure recovery, compile trace/callback
 lifetime and specialization/cache behavior, global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
@@ -590,13 +725,33 @@ amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
 
+WP1 launcher phase9-1-wp1-async-cleaner-retention-final-2026-12-17/verify-evidence.py SHA-256: `e7ea4d09c7ed1538ad97b46ffa680295b8ab6ce32a1674419e3886bf87a246fe`
+
+phase9-1-wp1-async-cleaner-retention-final-2026-12-17/index.json SHA-256: `bb5cbf953d86ad09726567e69987b5f619e819e07fe21d31f0b82ebaad1447ce`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17/verify-evidence.py SHA-256: `c9f8369acde5435cc4107a3124b3b65470305b7e148e0f8a006c285895514a6d`
+
+phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/index.json SHA-256: `ad590ee96c4de25a84ec457809b3f308ae4d9a3c7f68f43a6c83af6820922dfc`
+
+phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/index.json SHA-256: `c6fd118d107a1e27ab75ea5b76b449959f127aeb53af61bf118f902ae15b6af3`
+
+phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17/index.json SHA-256: `0bfba63aff5306d58a1eaa4e35d3dd721d516e4da5773bb76824f8f1e6ba3363`
+
+phase9-1-wp1-async-cleaner-retention-2026-12-17/index.json SHA-256: `80c7e02eec9ed562e0c340cc0bfa9c9e4f03ca3cea5d7a26ae1516ad080aa886`
+
 phase9-1-wp1-async-cleaner-parent-delta-root-control-2026-12-17/index.json SHA-256: `b348a82c342f7e99d86257aa7b241a9b2ff0e834da2412b969149a16255479b2`
 
 phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `3265862acdcb0284c9b3b74b5a93f5d95a593510da1dcc6d4bef4488bcaeb403`
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `f2f0b26a538463e5f5cdae7085957892107ad531761048f641fd6a441ecf2b86`
+Shared WP1 verifier SHA-256: `1e0455ba4656abd14e589b10dd21b5a7561f7df4015d0687605ee29bc37ce8f9`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

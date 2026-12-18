@@ -7,9 +7,9 @@ of builds or qualify production async/compile APIs. Select one graph per run wit
 `--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
 `TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
 worker bounds; the report, JVM command and stdout must identify the same workload
-and the stdout matrix size must agree. New reports use schema 7, which requires
+and the stdout matrix size must agree. New reports use schema 8, which requires
 an explicit workload even if the command omits its workload property. Existing
-schema-1/2/3/4/5/6 evidence remains supported. `FANOUT_128` is the historical identifier
+schema-1/2/3/4/5/6/7 evidence remains supported. `FANOUT_128` is the historical identifier
 for `add(C, C)`, two edges into one Add node; it does not exercise separate
 consumer nodes.
 
@@ -17,7 +17,7 @@ consumer nodes.
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the
 same memory gates/reservation/worker bounds, and adds a shared 20 s polling
-deadline inside each worker after warmup. Schemas 5–7 require the suite identity
+deadline inside each worker after warmup. Schemas 5–8 require the suite identity
 and per-repetition observations, including `elapsed_nanos` and `polls`. The
 monotonic interval starts immediately after the helper returns without strong
 scope/array references and ends after the collection/memory polling loop,
@@ -53,11 +53,26 @@ The parent check occurs after the detection interval and before synchronization
 and the independent follow-up request. The tree observation cannot distinguish
 parent-first cascading cleanup from independent Cleaner actions, or establish
 cleanup before GPU completion. The child's strong parent reference prevents
-observing parent collection while the child remains reachable. Cleaner-closed
-child holders stay in a live parent's children set until that parent closes;
-repeated abandoned children under one long-lived parent can grow Java heap.
-These probes use a fresh parent each repetition and do not test that retention;
-a future probe needs a retained parent and a child-count test hook.
+observing parent collection while the child remains reachable. In the
+schema-6/7 producers, Cleaner-closed child holders stayed in a live
+parent's children set until that parent closed; repeated abandoned children
+could grow Java heap. The `cleaner-scopes` probe uses a fresh parent each
+repetition and cannot test that accumulation.
+
+`--suite cleaner-retention` adds two schema-8 GPU JVMs. Each retains one parent
+and its original input across all 64 repetitions. It requires one registered
+child holder before dropping references and zero after real Cleaner cleanup,
+as well as the existing scope collection, 4 MB witness reclamation, parent
+allocation delta and exact parent-input matmul checks. The child's pre-drop
+count is sampled while it is strongly reachable. Polling waits for detachment,
+not merely weak-reference clearing or native memory reclamation. Baseline and
+pre-parent readings must stay constant across repetitions; verification outputs
+are closed immediately. New measured `registered_children` and
+`remaining_children` fields must match stdout. Schema 8 additionally pins the
+test-only child-count adapter source (15 source/native files). The production
+cleanup callback now removes a child holder after releasing its own monitor;
+cascade lock order and scope capture rules are unchanged. Existing schema-6/7
+reports retain their original contracts and retention limitation.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

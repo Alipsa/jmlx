@@ -24,7 +24,8 @@ MAXIMUM = 300
 REPETITIONS = 64
 OVERLAP_CASES = ('inputs', 'output', 'parent')
 SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
-               'cleaner-scopes': ('cleaner-child', 'cleaner-tree')}
+               'cleaner-scopes': ('cleaner-child', 'cleaner-tree'),
+               'cleaner-retention': ('cleaner-retained-parent',)}
 SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
@@ -64,13 +65,17 @@ def cleaner_observations(stdout, repetitions, case='cleaner'):
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
     check(len(lines) == repetitions, 'missing or duplicated Cleaner observations')
     observations = []
-    scoped = case in SUITE_CASES['cleaner-scopes']
+    retained_parent = case == 'cleaner-retained-parent'
+    child_case = case == 'cleaner-child' or retained_parent
+    scoped = case in SUITE_CASES['cleaner-scopes'] or retained_parent
     scope_count = 2 if case == 'cleaner-tree' else 1
     pattern = r'PHASE91_CLEANER_OBS (\d+) ([01]) ([01]) (\d+) (\d+) (\d+) (\d+) (\d+)'
     if scoped:
         pattern += r' (\d+) ([01])'
-    if case == 'cleaner-child':
+    if child_case:
         pattern += r' (\d+)'
+    if retained_parent:
+        pattern += r' (\d+) (\d+)'
     for i, line in enumerate(lines):
         match = re.fullmatch(pattern, line)
         check(match is not None, 'invalid Cleaner observation marker')
@@ -81,12 +86,17 @@ def cleaner_observations(stdout, repetitions, case='cleaner'):
               and after <= baseline + CLEANER_SLACK_BYTES,
               'Cleaner collection or native memory reclamation not observed')
         if scoped:
-            check(fields[8:10] == [scope_count, int(case == 'cleaner-child')],
+            check(fields[8:10] == [scope_count, int(child_case)],
                   'invalid Cleaner scope/parent observation')
-            if case == 'cleaner-child':
+            if child_case:
                 check(baseline - fields[10] >= 128 * 128 * 4
                       and after >= baseline - CLEANER_SLACK_BYTES,
                       'retained parent allocation missing')
+        if retained_parent:
+            check(fields[11:13] == [1, 0], 'retained parent child-holder counts invalid')
+            check(not observations or baseline == observations[0]['baseline_bytes']
+                  and fields[10] == observations[0]['pre_parent_bytes'],
+                  'retained parent baseline changed')
         # Assumes the pinned HotSpot JDK 25 sleeps at least 10 ms per completed poll.
         check(0 < elapsed <= CLEANER_MAX_ELAPSED_NANOS
               and 0 <= polls <= CLEANER_MAX_POLLS and elapsed >= polls * 10_000_000
@@ -98,9 +108,11 @@ def cleaner_observations(stdout, repetitions, case='cleaner'):
                              'elapsed_nanos': elapsed, 'polls': polls})
         if scoped:
             observations[-1].update(collected_scopes=scope_count,
-                                    parent_verified=case == 'cleaner-child')
-        if case == 'cleaner-child':
+                                    parent_verified=child_case)
+        if child_case:
             observations[-1]['pre_parent_bytes'] = fields[10]
+        if retained_parent:
+            observations[-1].update(registered_children=fields[11], remaining_children=fields[12])
     return observations
 
 
@@ -127,7 +139,8 @@ def evidence_identity():
              Path('jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java'),
              Path('jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java'),
              Path('native/scratch/mlx-c/mlx/c/array.cpp'),
-             Path('native/scratch/mlx-c/mlx/c/private/array.h')]
+             Path('native/scratch/mlx-c/mlx/c/private/array.h'),
+             Path('jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java')]
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -236,7 +249,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-7', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-8', 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(), 'host': list(os.uname()),

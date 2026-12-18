@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit;
 import se.alipsa.jmlx.ffi.NativeMemoryProbe;
 import se.alipsa.jmlx.ffi.mlx_h;
 import se.alipsa.jmlx.memory.MLXScope;
+import se.alipsa.jmlx.memory.ScopeProbeAccess;
 
 /** Opt-in WP1 ownership probe; run each case in a fresh, externally bounded JVM. */
 public final class Phase91AsyncProbe {
@@ -22,7 +23,8 @@ public final class Phase91AsyncProbe {
       List<WeakReference<MLXScope>> scopes,
       MemorySegment stream,
       boolean pending,
-      long beforeDropBytes) {
+      long beforeDropBytes,
+      int registeredChildren) {
     boolean collected() {
       return scopes.stream().allMatch(reference -> reference.refersTo(null));
     }
@@ -76,7 +78,8 @@ public final class Phase91AsyncProbe {
         && !mode.equals("parent")
         && !mode.equals("cleaner")
         && !mode.equals("cleaner-child")
-        && !mode.equals("cleaner-tree")) {
+        && !mode.equals("cleaner-tree")
+        && !mode.equals("cleaner-retained-parent")) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
     }
     boolean cleaner = mode.startsWith("cleaner");
@@ -107,6 +110,17 @@ public final class Phase91AsyncProbe {
       }
     }
     long cleanerDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    if (mode.equals("cleaner-retained-parent")) {
+      try (MLXScope parent = new MLXScope()) {
+        long preParentBytes = NativeMemoryProbe.activeMemoryBytes();
+        MLXArray retained = retainedInput(parent);
+        for (int i = 0; i < repetitions; i++) {
+          runCleanerCase(i, cleanerDeadline, mode, parent, retained, preParentBytes);
+        }
+      }
+      System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+      return;
+    }
     int pendingAtClose = 0;
     for (int i = 0; i < repetitions; i++) {
       if (cleaner) {
@@ -114,9 +128,7 @@ public final class Phase91AsyncProbe {
           try (MLXScope parent = new MLXScope()) {
             // A material parent allocation remains live across the child's Cleaner observation.
             long preParentBytes = NativeMemoryProbe.activeMemoryBytes();
-            float[] values = new float[128 * 128];
-            Arrays.fill(values, 1);
-            MLXArray retained = MLX.array(parent, values, new int[] {128, 128});
+            MLXArray retained = retainedInput(parent);
             runCleanerCase(i, cleanerDeadline, mode, parent, retained, preParentBytes);
           }
         } else {
@@ -203,17 +215,27 @@ public final class Phase91AsyncProbe {
     if (retained != null && baseline - preParentBytes < 128L * 128 * Float.BYTES) {
       throw new AssertionError("Parent allocation not visible above pre-parent memory");
     }
+    boolean retainedParent = mode.equals("cleaner-retained-parent");
+    if (retainedParent && ScopeProbeAccess.childCount(parent) != 0) {
+      throw new AssertionError("Child holders accumulated under the retained parent");
+    }
     Detached detached = createDetachedAsyncScope(mode, parent);
     // Detection interval starts after the helper releases its strong references.
-    long observationStart = System.nanoTime();
+    final long observationStart = System.nanoTime();
     int polls = 0;
     int collectedScopes = detached.scopes().size();
+    int registeredChildren = detached.registeredChildren();
+    if (retainedParent && registeredChildren != 1) {
+      throw new AssertionError("Child holder registration not observed");
+    }
     if (detached.beforeDropBytes() - baseline
         < (long) collectedScopes * CLEANER_WITNESS_ELEMENTS * Float.BYTES) {
       throw new AssertionError("Cleaner witness allocation not visible above baseline");
     }
     long after = NativeMemoryProbe.activeMemoryBytes();
-    while ((!detached.collected() || after > baseline + CLEANER_SLACK_BYTES)
+    while ((!detached.collected()
+            || after > baseline + CLEANER_SLACK_BYTES
+            || (retainedParent && ScopeProbeAccess.childCount(parent) != 0))
         && System.nanoTime() < deadline) {
       System.gc();
       Thread.sleep(10);
@@ -222,7 +244,8 @@ public final class Phase91AsyncProbe {
     }
     // Capture before synchronization; final permits the required distance to its first use.
     final long elapsedNanos = System.nanoTime() - observationStart;
-    if (!detached.collected() || after > baseline + CLEANER_SLACK_BYTES) {
+    int remainingChildren = retainedParent ? ScopeProbeAccess.childCount(parent) : 0;
+    if (!detached.collected() || after > baseline + CLEANER_SLACK_BYTES || remainingChildren != 0) {
       throw new AssertionError("Scope collection/native memory reclamation not observed in time");
     }
     if (retained != null) {
@@ -230,7 +253,9 @@ public final class Phase91AsyncProbe {
         throw new AssertionError("Retained parent's allocation disappeared");
       }
       // Check the original parent-owned input and a new graph after child cleanup.
-      verify(MLXOps.matmul(retained, retained), Workload.MATMUL_128);
+      try (MLXArray result = MLXOps.matmul(retained, retained)) {
+        verify(result, Workload.MATMUL_128);
+      }
     }
     // Owner-thread completion is explicit, even when the memory observation suggests completion.
     synchronize(detached.stream());
@@ -254,7 +279,14 @@ public final class Phase91AsyncProbe {
             + " "
             + polls
             + (mode.equals("cleaner") ? "" : " " + collectedScopes + " " + (parent != null ? 1 : 0))
-            + (retained == null ? "" : " " + preParentBytes));
+            + (retained == null ? "" : " " + preParentBytes)
+            + (retainedParent ? " " + registeredChildren + " " + remainingChildren : ""));
+  }
+
+  private static MLXArray retainedInput(MLXScope parent) {
+    float[] values = new float[128 * 128];
+    Arrays.fill(values, 1);
+    return MLX.array(parent, values, new int[] {128, 128});
   }
 
   private static Detached createDetachedAsyncScope(String mode, MLXScope parent) {
@@ -280,7 +312,8 @@ public final class Phase91AsyncProbe {
               ? List.of(new WeakReference<>(scope))
               : List.of(new WeakReference<>(root), new WeakReference<>(scope));
       boolean pending = !isAvailable(output);
-      return new Detached(references, stream, pending, beforeDrop);
+      int registeredChildren = parent == null ? 0 : ScopeProbeAccess.childCount(parent);
+      return new Detached(references, stream, pending, beforeDrop, registeredChildren);
     } catch (RuntimeException | Error exc) {
       root.close();
       throw exc;

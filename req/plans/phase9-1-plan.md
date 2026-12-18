@@ -536,6 +536,35 @@ retain the earlier schema-6 evidence and explicitly leave long-lived-parent
 retention of Cleaner-closed child holders open. The shared verifier now has
 its own findings digest and an independent CI check.
 
+The retained-parent follow-up from clean producer `57f3c706` fixes
+Cleaner-path child-holder retention after native cleanup, detaching outside
+the child monitor to preserve cascade lock order. The new schema-8 suite keeps
+one parent per JVM across 64 repetitions and measured 1 registered holder and
+0 remaining after cleanup in every observation, with stable 65,536-byte parent
+memory. All two probe JVMs and 14 control JVMs passed; four finalized
+reservations charged 13.370313748993794 s, with no open reservations. The
+[retention findings](phase9-1-wp1-async-findings.md#retained-parent-cleanup-execution--2026-12-17)
+include the old-behavior mutation regression, full core checks, source capture/
+lock-order reasoning and bounded callback races. This closes the identified
+normal-path holder-retention bug; broader async qualification remains open.
+
+The last GPU-probed constructor check, from clean producer `bf66b5e8`, repeats the
+retained-parent suite after moving Cleaner registration after attachment and
+adding rollback on registration failure. Both GPU JVMs passed all 128 holder/
+collection/memory assertions, with unchanged parent memory and one poll each.
+The [last GPU-probed constructor evidence](phase9-1-wp1-async-findings.md#retained-parent-constructor-gpu-check--2026-12-17)
+charged 3.1123332909992314 s and found zero open reservations; full
+core checks passed again. The earlier source/control evidence remains intact.
+
+Subsequent cleanup hardening in `85e2cdbc` adds detachment in `finally`, preserves
+constructor rollback failures as suppressed exceptions, and delegates explicit-close
+detachment to the registered action. Local `:jmlx-core:check` and formatting checks
+passed, including all 28 `MLXScopeTest` tests and the new GC-driven child-detachment
+regression. Disabling detachment made that new regression fail as expected. CI was
+still pending when this follow-up was recorded. The retained-parent GPU suite was
+not rerun on `85e2cdbc`; the pinned GPU evidence applies to `bf66b5e8`, and normal-path
+equivalence of the later hardening has not been verified by that suite.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.

@@ -11,7 +11,8 @@ import sys
 CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
-SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6', 'jmlx-phase91-async-probes-7'}
+SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7', 'jmlx-phase91-async-probes-8'}
+SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
 SCHEMA_4_PLUS = {'jmlx-phase91-async-probes-4'} | SCHEMA_5_PLUS
 
@@ -83,6 +84,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java',
             'native/scratch/mlx-c/mlx/c/array.cpp',
             'native/scratch/mlx-c/mlx/c/private/array.h'}
+    if report['schema'] == 'jmlx-phase91-async-probes-8':
+        required_files = required_files | {
+            'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'}
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
@@ -90,6 +94,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
+                'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java',
                 'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java'}:
             try:
                 source = subprocess.check_output(['git', '-C', str(checkout), 'show',
@@ -182,6 +187,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         suites = {'ownership', 'cleaner'}
         if report['schema'] in SCHEMA_6_PLUS:
             suites.add('cleaner-scopes')
+        if report['schema'] == 'jmlx-phase91-async-probes-8':
+            suites.add('cleaner-retention')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
         if report['probe_suite'] == 'cleaner-scopes':
             check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
@@ -189,6 +196,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['probe_suite'] == 'cleaner':
             check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
             cases = ('cleaner',)
+        if report['probe_suite'] == 'cleaner-retention':
+            check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
+            cases = ('cleaner-retained-parent',)
     expected_cases = {(p, c) for p in ('1', '0') for c in cases}
     check(len(report['cases']) == len(expected_cases), 'case count')
     check({(r['precision'], r['case']) for r in report['cases']} == expected_cases, 'case set')
@@ -245,10 +255,11 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(not any(line.startswith('PHASE91_PENDING_AT_CLOSE')
                           for line in stdout.splitlines()),
                   f"unexpected {row['case']} pending-at-close marker")
-        if row['case'] == 'cleaner' or row['case'] in scope_cases:
-            scoped = row['case'] in scope_cases
-            child_only = row['case'] == 'cleaner-child'
-            parent_delta = child_only and report['schema'] == 'jmlx-phase91-async-probes-7'
+        retained_parent = row['case'] == 'cleaner-retained-parent'
+        if row['case'] == 'cleaner' or row['case'] in scope_cases or retained_parent:
+            scoped = row['case'] in scope_cases or retained_parent
+            child_only = row['case'] == 'cleaner-child' or retained_parent
+            parent_delta = child_only and report['schema'] in SCHEMA_7_PLUS
             scope_count = 2 if row['case'] == 'cleaner-tree' else 1
             observations = row.get('cleaner_observations')
             check(isinstance(observations, list) and len(observations) == report['repetitions'],
@@ -260,7 +271,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                     'before_drop_bytes', 'after_cleaner_bytes'} |
                     ({'elapsed_nanos', 'polls'} if cleaner_timing else set()) |
                     ({'collected_scopes', 'parent_verified'} if scoped else set()) |
-                    ({'pre_parent_bytes'} if parent_delta else set()),
+                    ({'pre_parent_bytes'} if parent_delta else set()) |
+                    ({'registered_children', 'remaining_children'} if retained_parent else set()),
                     'invalid Cleaner observation')
                 check(type(observation['iteration']) is int and observation['iteration'] == i
                       and type(observation['pending_before_drop']) is bool
@@ -301,6 +313,16 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                               and baseline - pre_parent >= 128 * 128 * 4,
                               'parent allocation delta missing or invalid')
                         expected_lines[-1] += f' {pre_parent}'
+                    if retained_parent:
+                        check(type(observation['registered_children']) is int
+                              and type(observation['remaining_children']) is int
+                              and observation['registered_children'] == 1
+                              and observation['remaining_children'] == 0,
+                              'retained parent child-holder counts invalid')
+                        check(baseline == observations[0]['baseline_bytes']
+                              and pre_parent == observations[0]['pre_parent_bytes'],
+                              'retained parent baseline changed')
+                        expected_lines[-1] += ' 1 0'
             check([line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANER_OBS')]
                   == expected_lines, 'Cleaner markers missing or differ from report')
         else:

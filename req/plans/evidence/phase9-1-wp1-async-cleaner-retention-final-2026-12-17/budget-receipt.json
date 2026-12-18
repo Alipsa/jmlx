@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "db17ff0d15e640b8e36fba69c83ddec7ea5baffff3ff41704fc9d8e8e3903d61",
+  "history_head": "15860df341d488c94ccf1e42ded73e7335bf6b4a3ceea8acfb057ab31748b284",
+  "entry": {
+    "id": "7b7025aaf44547039484cdd686d07cbe",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-final-2026-12-17",
+    "started_unix": 1797547461.870136,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 3.1123332909992314,
+    "finished_unix": 1797547464.9824462
+  },
+  "open_reservations": 0
+}

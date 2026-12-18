@@ -721,8 +721,8 @@ and merged with a merge commit. Clean merged producer
 hardening: detachment in `finally`, suppressed rollback errors, and explicit-close
 detachment delegated to the registered action. After building its probe classpath,
 the unchanged schema-8 retained-parent suite passed both fresh GPU JVMs and all
-128 observations. This is now the latest GPU-probed producer and closes the
-merged-code evidence gap; earlier bundles remain pinned to their own producers.
+128 observations. This closes the merged-code retained-parent evidence gap;
+earlier bundles remain pinned to their own producers.
 
 Each JVM retained one parent and its original input across all 64 repetitions.
 Every observation measured holders 1 before dropping the child and 0 after real
@@ -745,17 +745,147 @@ compile and pipeline qualification remain open; no production API is qualified.
 
 - [Merged-code retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/README.md).
 
+## Stream-affinity procedure — 2026-12-18
+
+The schema-9 `--suite streams` slice runs owner,
+successive-worker, foreign-platform-thread and virtual-thread cases in eight
+fresh GPU JVMs, one per case/TF32 combination. The existing soft 300 s
+`shared_other` reservation, 30 s process timeout, 50% pre-launch memory gate and
+40% in-run floor remain unchanged. Helper-thread joins share a 20 s deadline
+per JVM; the external process bound also covers native calls. These probes are
+never invoked by ordinary builds or `check`.
+
+The main thread creates and evaluates on its stream before any worker starts.
+The worker case runs 64 iterations on each of two successive platform threads,
+creating scopes and arrays on each worker itself and returning only scalar
+thread/stream observations. Each request creates a child, verifies inheritance
+of its root stream, enqueues a 128×128 FLOAT32 ones matmul, synchronizes its
+owner's explicit stream and checks all output elements exactly. The owner case
+runs the same 64 requests on main. The workers are serialized; the existing
+one-MLX-thread-at-a-time rule remains in force. Main performs another valid
+request after both workers have exited.
+
+In each of 64 foreign/virtual iterations, a separate thread attempts enqueue,
+scope-based synchronization, `MLX.eval`, `newChild` and scope close against
+main-owned Java objects. Each must throw the confinement error before exposing
+native handles; virtual threads additionally must reject root-scope creation.
+The owner then enqueues and checks the original graph and a separate valid
+request. Recorded rejection counts are successful expected exceptions, not
+inferred from a completion marker. This checks Java guard behavior, not raw
+FFM calls made by an application that bypasses those guards.
+
+Each stdout trace records main's Java thread ID/native stream index, then
+iteration/worker, owner/submit/completion/access Java IDs, native stream index,
+rejection count and accessing-thread kind. The report and verifier require
+stable identities, distinct main/worker stream indices and distinct worker
+thread IDs, consistent owner/submit/completion fields, and exact 5/6 rejection counts
+from another platform/virtual thread. Completion means successful explicit
+synchronization followed by exact host-value checks. The owner, submission and
+completion Java IDs are read within one synchronous call chain and therefore
+match by construction; their equality checks trace-format consistency and adds
+no independent affinity evidence. It does not identify a
+GPU execution thread or attest OS thread IDs. No cross-thread native-handle
+transfer or simultaneous native evaluation is tested.
+
+Source review accompanies execution. The clean mlx-c checkout remains at
+`a26f2d584a14ec619ae8db9a09be03becd47598a` and the clean MLX `v0.32.4` checkout at
+`36969c094354086e15d2a327a9c50feb20b9cf11`. `mlx/c/stream.cpp` exposes the native
+stream index and converts synchronization exceptions through the C error
+boundary. `mlx/stream.cpp` stores device defaults per thread and assigns each
+new stream a unique index under a lock. Metal's `get_command_encoder` looks
+in main's static table or a non-main thread's thread-local table, then the
+explicit global table, and throws when a stream is absent. `MLXScope` creates
+one stream per platform thread and rejects virtual roots and foreign access;
+`MLXArray.handle`, operation helpers and `MLX.eval` enforce that scope guard
+before native work. The probe's enqueue captures `output.handle()` before
+building its temporary vector, and synchronization obtains `scope.stream()`
+on the calling thread. Schema 9 pins all these sources (21 files total), in
+addition to the Java executable and compiled classpath bytes. Matching source
+tags support attribution but do not prove a reproducible wheel build.
+
+The clean producer's execution is recorded below. Delayed-failure recovery,
+concurrency, compile and pipeline qualification are separate gates; no
+production API is added here.
+
+## Stream-affinity execution — 2026-12-18
+
+All eight stream-probe GPU JVMs and eight ownership-control JVMs passed from
+clean feature-branch producer `e1a0ad6ee98b27ac0e5a2471f010c4d5854a8307`, after
+building its classpath. This producer adds only opt-in probe, runner/verifier,
+inventory and documentation changes; production Java sources and native pins
+are unchanged. Schema 9 pins 21 source/native files and the complete compiled
+classpath and Java executable. The ownership control keeps schema 8's original
+15-file identity set and original case contracts.
+
+| Case (per TF32 mode) | Observations | Expected guard rejections | Observed owner/stream |
+| --- | --- | --- | --- |
+| owner | 64 | 0 | main Java thread 3 / native stream 1 |
+| successive workers | 128 | 0 | Java threads 35/36 / native streams 2/3 |
+| foreign platform thread | 64 | 320 | main 3/1; another accessing thread |
+| virtual thread | 64 | 384 | main 3/1; another accessing thread |
+
+Both precision modes recorded those same JVM-local identities. In all 640
+request observations, explicit synchronization succeeded, child/root stream
+indices agreed, and all matmul elements matched exactly. The matching
+owner/submit/completion Java IDs are a consequence of the synchronous call
+chain, retained only for trace-format consistency. The two successive workers
+had distinct thread and stream identities, and main's original stream remained
+usable after they exited.
+All 1,408 expected guard exceptions occurred on foreign platform or virtual
+threads; each rejection group was followed by successful evaluation of the
+owner's original graph and another valid request. No native handle was extracted
+on a rejected thread. These are positive finite observations for the existing
+serialized contract, not evidence permitting concurrent native callers.
+
+The ownership control passed all 512 repetitions and independent follow-up
+requests. Of 384 pre-close checks, 383 were pending; TF32=0's parent case had
+63/64 pending and all other close-order cases had 64/64. Completion still races
+close, so this does not establish reclamation before GPU completion.
+
+All 18 free-memory readings were 95%. The two soft 300 s reservations finalized
+2.157535958000153 s (streams) and 2.226882332999594 s (ownership control), totaling
+4.384418290999747 s in `shared_other`. Each receipt inspection verified extension
+of its trusted predecessor history head and zero open reservations. Local
+`:jmlx-core:check`, formatting and API-inventory checks passed before execution;
+109 runner/verifier tests cover the extended contracts, tampering and historical
+evidence. The new bundles verify under normal Python and `python -O`.
+PR 159 review adds negative tests against both parser copies and verifier
+subprocess tests with consistently altered stdout/report fields, covering
+thread-field consistency, rejection counts, thread kind and accessing-thread
+identity in both Python modes. These add coverage without changing probe code
+or the recorded GPU results. All 110 tests pass after the review fixes; scratch
+mutations removing each of the three verifier consistency/guard checks now
+fail the negative parser tests.
+
+The traces observe Java caller boundaries and native stream indices, not OS
+thread IDs, GPU execution threads or general native thread safety. The workers
+never overlap native use. Delayed-error attribution/recovery, broader schedules,
+compile lifecycle/specialization/global controls and pipeline state remain open.
+No production async facade or default enablement is qualified by this run.
+
+- [Stream-affinity observations](evidence/phase9-1-wp1-async-streams-2026-12-18/README.md).
+- [Ownership control](evidence/phase9-1-wp1-async-streams-ownership-control-2026-12-18/README.md).
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
-graph/backend lifetimes, and establish
-stream affinity, completion and delayed failure recovery, compile trace/callback
-lifetime and specialization/cache behavior, global mode controls, and pipeline
+graph/backend lifetimes, extend the finite stream-affinity observations as the
+production contract requires, and establish completion and delayed failure
+recovery, compile trace/callback lifetime and specialization/cache behavior,
+global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+WP1 launcher phase9-1-wp1-async-streams-2026-12-18/verify-evidence.py SHA-256: `456f82e08f55eb6a0bb8c1710aeed14be3d2a11eea581989fd5a785c2a999357`
+
+phase9-1-wp1-async-streams-2026-12-18/index.json SHA-256: `298f1ea1c81f9331b28c3faf008937641e87c30891111e5fc6b0fd3a93217736`
+
+WP1 launcher phase9-1-wp1-async-streams-ownership-control-2026-12-18/verify-evidence.py SHA-256: `456f82e08f55eb6a0bb8c1710aeed14be3d2a11eea581989fd5a785c2a999357`
+
+phase9-1-wp1-async-streams-ownership-control-2026-12-18/index.json SHA-256: `e1ff6d288b773038874e7e955f6cb92580c88b3eaae059913ca22f5d828e6344`
 
 WP1 launcher phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/verify-evidence.py SHA-256: `26a411092b1ed08b038619defab383b2343447bcf2ff265f23333719d71416d8`
 
@@ -787,7 +917,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `1e0455ba4656abd14e589b10dd21b5a7561f7df4015d0687605ee29bc37ce8f9`
+Shared WP1 verifier SHA-256: `beb95e349d9c1c752432b71208476cf99ec44b9f3e725d6379ad39d888236bda`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

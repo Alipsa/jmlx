@@ -577,6 +577,22 @@ open. This supplies retained-parent GPU evidence for the merged cleanup hardenin
 the earlier producers and their evidence remain unchanged. Stream-affinity,
 completion/failure, compile and pipeline gates remain open.
 
+The [stream-affinity slice](phase9-1-wp1-async-findings.md#stream-affinity-execution--2026-12-18)
+from clean producer `e1a0ad6e` passed eight stream GPU JVMs and eight ownership
+controls, in both TF32 modes. All 640 request observations passed explicit
+synchronization, exact-result and child/root stream checks. Owner/submit/completion
+Java IDs match by construction and provide trace-format consistency only.
+The two successive workers used distinct streams
+from main and each other. All 1,408 expected foreign/virtual-thread guard
+rejections occurred, followed by successful owner requests. Workers remained
+serialized under the existing one-MLX-thread-at-a-time contract. The ownership
+control passed 512 repetitions with 383/384 pending-at-close observations.
+All 18 memory readings were 95%; two finalized reservations charged
+4.384418290999747 s in `shared_other`, with zero open reservations. These finite
+observations support the existing confinement boundary, not concurrent native
+use, delayed-failure recovery or a production async API. The remaining
+completion/failure, compile and pipeline gates stay open.
+
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.
@@ -586,6 +602,10 @@ Source inspection accompanies execution; passing one small array is not sufficie
   native ownership from source and runs before accepting the proposed API.
 - **Stream affinity:** same-thread submission/completion, two independent platform workers,
   and prohibited foreign-thread and virtual-thread access. No cross-thread handle transfer.
+  The [stream-affinity procedure](phase9-1-wp1-async-findings.md#stream-affinity-procedure--2026-12-18)
+  defines the opt-in eight-JVM slice, with two successive workers preserving
+  the one-MLX-thread-at-a-time rule. Its implementation/evidence do not authorize
+  concurrent native callers or qualify a production async facade.
 - **Completion/failure:** immediate invalid input and a reproducible delayed evaluation
   failure, followed by another valid request. Identify the error-observing thread/boundary;
   retain the original cause and poison/discard invalid cache state. If delayed errors cannot

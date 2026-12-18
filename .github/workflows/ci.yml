@@ -83,6 +83,8 @@ jobs:
           python3 -O req/plans/evidence/phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-cleaner-timing-2026-12-16/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-cleaner-timing-control-2026-12-16/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-streams-2026-12-18/verify-evidence.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-streams-ownership-control-2026-12-18/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-varied-fanout-128-2026-12-16/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-128-2026-12-16/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-varied-matmul-16-2026-12-16/verify-evidence.py

@@ -33,6 +33,18 @@ SECRET_VALUES = (
 )
 
 
+def stream_stdout(case, repetitions=64):
+    lines = ['PHASE91_STREAM_MAIN 100 1']
+    for worker in ((1, 2) if case == 'stream-workers' else (0,)):
+        owner, stream = (200 + worker, 10 + worker) if worker else (100, 1)
+        for i in range(repetitions):
+            rejected = {'stream-foreign': 5, 'stream-virtual': 6}.get(case, 0)
+            access = 500 + i if rejected else owner
+            lines.append(f'PHASE91_STREAM_OBS {i} {worker} {owner} {owner} {owner} '
+                         f'{access} {stream} {rejected} {int(case == "stream-virtual")}')
+    return '\n'.join(lines) + '\n'
+
+
 class AsyncProbeRunnerTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -122,6 +134,72 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, 'UNKNOWN')
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+    def test_stream_suite_runs_four_cases_in_each_precision_and_records_identities(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='streams')
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-9', report['schema'])
+        self.assertEqual(8, worker.call_count)
+        for row in report['cases']:
+            observed = row['stream_observations']
+            self.assertEqual(100, observed['main_thread'])
+            self.assertEqual(128 if row['case'] == 'stream-workers' else 64,
+                             len(observed['observations']))
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_stream_suite_rejects_missing_observations_and_stops_before_next_jvm(self):
+        def missing(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text('\n'.join(line for line in path.read_text().splitlines()
+                                      if not line.startswith('PHASE91_STREAM_OBS')))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'missing or duplicated stream observations'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='streams')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_stream_suite_rejects_other_workloads_before_reservation(self):
+        with self.assertRaisesRegex(ValueError, 'requires MATMUL_128'):
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            workload='MATMUL_512', suite='streams')
+        self.assertFalse(self.ledger.exists())
+        self.assertFalse(self.output.exists())
+
+    def test_stream_parser_rejects_wrong_threads_streams_guards_and_order(self):
+        verifier = runpy.run_path(str(ROOT / 'req/plans/evidence'
+                                     '/phase9-1-wp1-async-2026-12-15/verify-evidence.py'))
+        for source, parse in (('runner', async_probe.stream_observations),
+                              ('verifier', verifier['stream_observations'])):
+            with self.subTest(parser=source):
+                valid = stream_stdout('stream-workers', 1)
+                self.assertEqual(2, len(parse(valid, 1, 'stream-workers')['observations']))
+                mutations = [valid.replace('PHASE91_STREAM_MAIN 100 1', ''),
+                             valid + 'PHASE91_STREAM_MAIN 100 1\n',
+                             valid.replace('0 1 201 201 201 201 11 0 0', '0 1 201 100 201 201 11 0 0'),
+                             valid.replace('0 1 201 201 201 201 11 0 0', '0 1 201 201 100 201 11 0 0'),
+                             valid.replace('202 202 202 202 12', '201 201 201 201 12'),
+                             valid.replace('202 202 202 202 12', '202 202 202 202 11'),
+                             valid.replace('201 201 201 201 11', '201 201 201 201 1'),
+                             valid.replace('0 2 202', '1 2 202'),
+                             valid.replace('11 0 0', '11 1 0'),
+                             valid.replace('11 0 0', '11 0 1')]
+                for stdout in mutations:
+                    with self.subTest(stdout=stdout), self.assertRaises(ValueError):
+                        parse(stdout, 1, 'stream-workers')
+                for case in ('stream-foreign', 'stream-virtual'):
+                    valid = stream_stdout(case, 1)
+                    for stdout in (valid.replace('500', '100'),
+                                   valid.replace(' 5 0', ' 4 0') if case == 'stream-foreign'
+                                   else valid.replace(' 6 1', ' 5 1')):
+                        with self.subTest(case=case), self.assertRaises(ValueError):
+                            parse(stdout, 1, case)
 
     def test_workload_marker_must_match_before_next_worker(self):
         def wrong(command, directory, environment, deadline, safety):
@@ -479,6 +557,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                                     + (' 1 0' if case == 'cleaner-retained-parent' else ''))
         if case in async_probe.OVERLAP_CASES:
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
+        if case.startswith('stream-'):
+            stdout += stream_stdout(case, int(repetitions))
         (directory / 'stdout.txt').write_text(stdout)
         return 0
 
@@ -1048,6 +1128,105 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         return path, report
 
+    def streams_fixture(self):
+        path, report = self.cleaner_fixture()
+        report.update(schema='jmlx-phase91-async-probes-9', probe_suite='streams')
+        for name in (*async_probe.STREAM_IDENTITY_FILES,
+                     'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'):
+            report['file_sha256'][name] = '0' * 64
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        for directory in self.root.glob('tf32-*'):
+            shutil.rmtree(directory)
+        rows = []
+        for template in report['cases']:
+            for case in async_probe.SUITE_CASES['streams']:
+                row = json.loads(json.dumps(template))
+                row.pop('cleaner_observations')
+                row['case'] = row['command'][-2] = case
+                stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                          'PHASE91_WORKLOAD MATMUL_128\n'
+                          + stream_stdout(case)
+                          + f'PHASE91_ASYNC_OK {case} 64\n')
+                row['stream_observations'] = async_probe.stream_observations(stdout, 64, case)
+                directory = self.root / f"tf32-{row['precision']}-{case}"
+                directory.mkdir()
+                (directory / 'stdout.txt').write_text(stdout)
+                (directory / 'stderr.txt').write_text('')
+                for name in ('stdout.txt', 'stderr.txt'):
+                    index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+                rows.append(row)
+        report['cases'] = rows
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_schema9_stream_evidence_requires_observations_and_exact_stdout_agreement(self):
+        path, report = self.streams_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][0]
+        original = json.loads(json.dumps(row['stream_observations']))
+        for field, value in (('submit_thread', 999), ('stream_index', 99),
+                             ('rejections', 1), ('virtual', 0)):
+            row['stream_observations'] = json.loads(json.dumps(original))
+            row['stream_observations']['observations'][0][field] = value
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            with self.subTest(field=field):
+                self.verify_both_modes(1, 'stream observations missing or differ from stdout')
+
+    def test_schema9_rejects_reused_worker_stream_even_if_report_and_stdout_agree(self):
+        path, report = self.streams_fixture()
+        row = next(r for r in report['cases'] if r['case'] == 'stream-workers')
+        directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+        stdout = directory / 'stdout.txt'
+        stdout.write_text(stdout.read_text().replace('202 202 202 202 12', '202 202 202 202 11'))
+        for observation in row['stream_observations']['observations']:
+            if observation['worker'] == 2:
+                observation['stream_index'] = 11
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'workers did not have distinct thread/stream identities')
+
+    def test_schema9_requires_stream_source_pins(self):
+        path, report = self.streams_fixture()
+        for name in async_probe.STREAM_IDENTITY_FILES:
+            pin = report['file_sha256'].pop(name)
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            with self.subTest(source=name):
+                self.verify_both_modes(1, 'source/native digest file set')
+            report['file_sha256'][name] = pin
+
+    def test_schema9_rejects_invalid_trace_when_stdout_and_report_are_changed_together(self):
+        path, report = self.streams_fixture()
+        row = next(r for r in report['cases'] if r['case'] == 'stream-foreign')
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        original_stdout = stdout.read_text()
+        original = json.loads(json.dumps(row['stream_observations']))
+        changes = (
+            ('submit_thread', 999, 3, 'submission/completion left owner thread'),
+            ('completion_thread', 999, 4, 'submission/completion left owner thread'),
+            ('rejections', 4, 7, 'wrong rejection count or virtual-thread flag'),
+            ('virtual', True, 8, 'wrong rejection count or virtual-thread flag'),
+            ('access_thread', 100, 5, 'guard access did not use expected thread'),
+        )
+        for field, value, column, message in changes:
+            row['stream_observations'] = json.loads(json.dumps(original))
+            row['stream_observations']['observations'][0][field] = value
+            lines = original_stdout.splitlines()
+            index = next(i for i, line in enumerate(lines) if line.startswith('PHASE91_STREAM_OBS'))
+            fields = lines[index].split()
+            fields[column + 1] = str(int(value))
+            lines[index] = ' '.join(fields)
+            stdout.write_text('\n'.join(lines) + '\n')
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            with self.subTest(field=field):
+                self.verify_both_modes(1, message)
+
     def retention_fixture(self):
         path, report = self.scoped_cleaner_fixture(schema=7)
         report.update(schema='jmlx-phase91-async-probes-8', probe_suite='cleaner-retention')
@@ -1552,7 +1731,9 @@ class EvidenceVerifierTest(unittest.TestCase):
                      'phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-final-2026-12-17',
-                     'phase9-1-wp1-async-cleaner-retention-merged-2026-12-18'):
+                     'phase9-1-wp1-async-cleaner-retention-merged-2026-12-18',
+                     'phase9-1-wp1-async-streams-2026-12-18',
+                     'phase9-1-wp1-async-streams-ownership-control-2026-12-18'):
             with self.subTest(bundle=name):
                 target = self.root.parent / name
                 shutil.copytree(ROOT / 'req/plans/evidence' / name, target)

@@ -25,7 +25,8 @@ REPETITIONS = 64
 OVERLAP_CASES = ('inputs', 'output', 'parent')
 SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'cleaner-scopes': ('cleaner-child', 'cleaner-tree'),
-               'cleaner-retention': ('cleaner-retained-parent',)}
+               'cleaner-retention': ('cleaner-retained-parent',),
+               'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual')}
 SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
@@ -34,6 +35,54 @@ CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
 WORKLOADS = ('MATMUL_128', 'MATMUL_16', 'MATMUL_512', 'TRANSPOSED_128', 'FANOUT_128')
+STREAM_IDENTITY_FILES = (
+    'native/scratch/mlx-c/mlx/c/stream.cpp',
+    'native/scratch/mlx-release-audit/mlx/stream.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
+)
+
+
+def stream_observations(stdout, repetitions, case):
+    """Require measured thread/stream identities and exact guard-rejection counts."""
+    check(case in SUITE_CASES['streams'], 'unknown stream case')
+    main_lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_STREAM_MAIN')]
+    check(len(main_lines) == 1, 'main thread/stream marker missing or duplicated')
+    main = re.fullmatch(r'PHASE91_STREAM_MAIN ([1-9]\d*) (\d+)', main_lines[0])
+    check(main is not None, 'invalid main thread/stream marker')
+    main_thread, main_stream = map(int, main.groups())
+    workers = (1, 2) if case == 'stream-workers' else (0,)
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_STREAM_OBS')]
+    check(len(lines) == len(workers) * repetitions, 'missing or duplicated stream observations')
+    observations = []
+    identities = {}
+    for (worker, iteration), line in zip(
+            ((w, i) for w in workers for i in range(repetitions)), lines):
+        match = re.fullmatch(r'PHASE91_STREAM_OBS ' + r'(\d+) ' * 8 + r'(\d+)', line)
+        check(match is not None, 'invalid stream observation marker')
+        i, w, owner, submit, complete, access, stream, rejected, virtual = map(int, match.groups())
+        check((i, w) == (iteration, worker), 'stream iteration or worker order')
+        check(owner > 0 and owner == submit == complete, 'submission/completion left owner thread')
+        if worker == 0:
+            check((owner, stream) == (main_thread, main_stream), 'main owner/stream changed')
+        else:
+            check(owner != main_thread and stream != main_stream, 'worker reused main thread/stream')
+        identity = (owner, stream)
+        check(identities.setdefault(worker, identity) == identity, 'worker thread/stream changed')
+        expected_rejections = {'stream-foreign': 5, 'stream-virtual': 6}.get(case, 0)
+        check(rejected == expected_rejections and virtual == int(case == 'stream-virtual'),
+              'wrong rejection count or virtual-thread flag')
+        check(access > 0 and ((access != owner) if rejected else (access == owner)),
+              'guard access did not use expected thread')
+        observations.append(dict(iteration=i, worker=w, owner_thread=owner, submit_thread=submit,
+                                 completion_thread=complete, access_thread=access,
+                                 stream_index=stream, rejections=rejected, virtual=bool(virtual)))
+    if len(workers) == 2:
+        check(identities[1][0] != identities[2][0] and identities[1][1] != identities[2][1],
+              'workers did not have distinct thread/stream identities')
+    return {'main_thread': main_thread, 'main_stream': main_stream, 'observations': observations}
 
 
 def recorded_environment():
@@ -125,7 +174,7 @@ def memory_snapshot():
             'free_percentage': int(match.group(1))}
 
 
-def evidence_identity():
+def evidence_identity(suite='ownership'):
     paths = [Path(__file__).relative_to(ROOT),
              Path('jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java'),
              Path('native/install/lib/native-pin.properties'),
@@ -141,6 +190,8 @@ def evidence_identity():
              Path('native/scratch/mlx-c/mlx/c/array.cpp'),
              Path('native/scratch/mlx-c/mlx/c/private/array.h'),
              Path('jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java')]
+    if suite == 'streams':
+        paths.extend(map(Path, STREAM_IDENTITY_FILES))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -236,7 +287,8 @@ def run_worker(command, directory, environment, deadline, safety):
 
 def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(suite in SUITES, 'unknown async probe suite')
-    check(suite == 'ownership' or workload == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
+    check(suite == 'ownership' or workload == 'MATMUL_128',
+          'Cleaner/stream suite requires MATMUL_128')
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
@@ -249,10 +301,10 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-8', 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-' + ('9' if suite == 'streams' else '8'), 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
-              'file_sha256': evidence_identity(), 'host': list(os.uname()),
+              'file_sha256': evidence_identity(suite), 'host': list(os.uname()),
               'qualification': 'partial-wp1-evidence', 'default_enablement': False,
               'compile_environment': {'present': False, 'value': None},
               'inherited_environment': inherited_environment,
@@ -295,7 +347,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                         try:
                             check(compiled_identity(classpath_text) == report['compiled_identity'],
                                   'compiled classpath bytes changed during probe run')
-                            check(evidence_identity() == report['file_sha256'],
+                            check(evidence_identity(suite) == report['file_sha256'],
                                   'source/native bytes changed during probe run')
                             check(digest(java) == report['java']['sha256'],
                                   'java executable changed during probe run')
@@ -340,6 +392,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_CLEANER_OBS' not in stdout,
                                       'unexpected Cleaner observations in ownership case')
+                            if suite == 'streams':
+                                record['stream_observations'] = stream_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_STREAM_' not in stdout,
+                                      'unexpected stream observations outside streams suite')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

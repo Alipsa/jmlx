@@ -31,6 +31,8 @@ and both exact result checks. The runner permits a scheduler error racing back
 to enqueue but requires at least one synchronization-observed failure in each
 delayed-case JVM. Runner and verifier reject wrong causes, observing operations,
 boundaries/order, missing recovery/discard flags and enqueue-only traces.
+The flags are fixed `1 1` values marking that the line was reached; checking
+them validates the trace format, not independent discard or recovery observations.
 Negative parser tests exercise both copies. Verifier subprocesses also reject
 consistently changed stdout and report, under normal Python and `python -O`.
 See the [procedure and source review](../../phase9-1-wp1-async-findings.md#completionfailure-procedure--2026-12-18).

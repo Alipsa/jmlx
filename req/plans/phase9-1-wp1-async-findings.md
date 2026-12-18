@@ -899,7 +899,9 @@ GPU matmul request in a fresh child of the still-open parent.
 
 Schema 10 records iteration, the Java thread catching the exception, the actual
 observing boundary, base64-encoded primary message and flags emitted only after
-discard and both result checks. These identify the Java observation boundary,
+discard and both result checks. The flags are fixed `1 1` values marking that
+the line was reached; checking them validates the trace format, not independent
+discard or recovery observations. These identify the Java observation boundary,
 not the native scheduler/upcall thread. The runner and offline verifier each
 parse all observations; synthetic negative inputs exercise both copies and
 verifier subprocesses under normal Python and `python -O`, including consistent

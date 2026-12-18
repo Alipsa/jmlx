@@ -229,6 +229,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                              valid.replace(' 100 ', ' 0 '),
                              valid.replace('build', 'synchronize') if case == 'failure-input'
                              else valid.replace('synchronize', 'build')]
+                lines = valid.splitlines(keepends=True)
+                mutations.append(lines[0] + lines[1].replace(' 100 ', ' 101 ', 1))
                 # Preserve the expected native cause while falsifying its observing operation.
                 message = base64.b64decode(tokens[4]).decode().replace('probe ', 'wrong ')
                 mutations.append(valid.replace(tokens[4], base64.b64encode(message.encode()).decode()))

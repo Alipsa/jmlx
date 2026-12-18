@@ -745,6 +745,65 @@ compile and pipeline qualification remain open; no production API is qualified.
 
 - [Merged-code retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/README.md).
 
+## Stream-affinity procedure — 2026-12-18
+
+The next opt-in slice is schema-9 `--suite streams`. It runs owner,
+successive-worker, foreign-platform-thread and virtual-thread cases in eight
+fresh GPU JVMs, one per case/TF32 combination. The existing soft 300 s
+`shared_other` reservation, 30 s process timeout, 50% pre-launch memory gate and
+40% in-run floor remain unchanged. Helper-thread joins share a 20 s deadline
+per JVM; the external process bound also covers native calls. These probes are
+never invoked by ordinary builds or `check`.
+
+The main thread creates and evaluates on its stream before any worker starts.
+The worker case runs 64 iterations on each of two successive platform threads,
+creating scopes and arrays on each worker itself and returning only scalar
+thread/stream observations. Each request creates a child, verifies inheritance
+of its root stream, enqueues a 128×128 FLOAT32 ones matmul, synchronizes its
+owner's explicit stream and checks all output elements exactly. The owner case
+runs the same 64 requests on main. The workers are serialized; the existing
+one-MLX-thread-at-a-time rule remains in force. Main performs another valid
+request after both workers have exited.
+
+In each of 64 foreign/virtual iterations, a separate thread attempts enqueue,
+scope-based synchronization, `MLX.eval`, `newChild` and scope close against
+main-owned Java objects. Each must throw the confinement error before exposing
+native handles; virtual threads additionally must reject root-scope creation.
+The owner then enqueues and checks the original graph and a separate valid
+request. Recorded rejection counts are successful expected exceptions, not
+inferred from a completion marker. This checks Java guard behavior, not raw
+FFM calls made by an application that bypasses those guards.
+
+Each stdout trace records main's Java thread ID/native stream index, then
+iteration/worker, owner/submit/completion/access Java IDs, native stream index,
+rejection count and accessing-thread kind. The report and verifier require
+stable identities, distinct main/worker stream indices and distinct worker
+thread IDs, owner-thread submission/completion, and exact 5/6 rejection counts
+from another platform/virtual thread. Completion means successful explicit
+synchronization followed by exact host-value checks. It does not identify a
+GPU execution thread or attest OS thread IDs. No cross-thread native-handle
+transfer or simultaneous native evaluation is tested.
+
+Source review accompanies execution. The clean mlx-c checkout remains at
+`a26f2d584a14ec619ae8db9a09be03becd47598a` and the clean MLX `v0.32.4` checkout at
+`36969c094354086e15d2a327a9c50feb20b9cf11`. `mlx/c/stream.cpp` exposes the native
+stream index and converts synchronization exceptions through the C error
+boundary. `mlx/stream.cpp` stores device defaults per thread and assigns each
+new stream a unique index under a lock. Metal's `get_command_encoder` looks
+in main's static table or a non-main thread's thread-local table, then the
+explicit global table, and throws when a stream is absent. `MLXScope` creates
+one stream per platform thread and rejects virtual roots and foreign access;
+`MLXArray.handle`, operation helpers and `MLX.eval` enforce that scope guard
+before native work. The probe's enqueue captures `output.handle()` before
+building its temporary vector, and synchronization obtains `scope.stream()`
+on the calling thread. Schema 9 pins all these sources (21 files total), in
+addition to the Java executable and compiled classpath bytes. Matching source
+tags support attribution but do not prove a reproducible wheel build.
+
+Execution and qualification are pending until the clean producer's run is
+recorded below. Delayed-failure recovery, concurrency, compile and pipeline
+qualification are separate gates; no production API is added here.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
@@ -787,7 +846,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `1e0455ba4656abd14e589b10dd21b5a7561f7df4015d0687605ee29bc37ce8f9`
+Shared WP1 verifier SHA-256: `beb95e349d9c1c752432b71208476cf99ec44b9f3e725d6379ad39d888236bda`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

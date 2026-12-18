@@ -7,8 +7,9 @@ of builds or qualify production async/compile APIs. Select one graph per run wit
 `--workload`: `MATMUL_128` (the original default), `MATMUL_16`, `MATMUL_512`,
 `TRANSPOSED_128` or `FANOUT_128`. Each invocation keeps the same reservation and
 worker bounds; the report, JVM command and stdout must identify the same workload
-and the stdout matrix size must agree. New reports use schema 8, which requires
-an explicit workload even if the command omits its workload property. Existing
+and the stdout matrix size must agree. Ownership/Cleaner reports use schema 8;
+the stream suite uses schema 9. Both require an explicit workload even if the
+command omits its workload property. Existing
 schema-1/2/3/4/5/6/7 evidence remains supported. `FANOUT_128` is the historical identifier
 for `add(C, C)`, two edges into one Add node; it does not exercise separate
 consumer nodes.
@@ -73,6 +74,36 @@ test-only child-count adapter source (15 source/native files). The production
 cleanup callback now removes a child holder after releasing its own monitor;
 cascade lock order and scope capture rules are unchanged. Existing schema-6/7
 reports retain their original contracts and retention limitation.
+
+`--suite streams` uses schema 9 and runs eight fresh JVMs: `stream-owner`,
+`stream-workers`, `stream-foreign` and `stream-virtual`, each in both precision
+modes. It requires `MATMUL_128` and keeps the existing 300 s reservation,
+30 s worker timeout and memory gates. A shared 20 s join deadline bounds
+each JVM's helper threads. The main thread initializes and evaluates first.
+The worker case then runs two successive independent platform threads, each
+with its own root/child scopes and 64 enqueue/synchronize/exact-matmul checks.
+Workers are serialized, preserving the one-MLX-thread-at-a-time contract; this
+does not qualify concurrent native callers. The other cases run 64 iterations
+on the main owner. Foreign platform and virtual threads must reject enqueue,
+scope-based synchronization, synchronous eval, child creation and scope close;
+virtual threads must also reject root creation. No native handle is extracted
+on these rejected threads. The owner then evaluates its original graph and
+another request, and the original main stream remains usable after workers exit.
+
+`PHASE91_STREAM_MAIN` records the main Java thread ID and native stream index.
+Per-iteration `PHASE91_STREAM_OBS` records the worker/iteration, owner,
+submission, completion and accessing Java thread IDs, native stream index,
+successful guard-rejection count and thread-kind flag. Schema 9 requires exact
+stdout/report agreement, stable owner/stream identities, submission/completion
+on the owner, and distinct main/worker streams and worker thread IDs. Rejection
+cases require another accessing thread and exactly 5/6 successful rejections.
+Thread IDs observe the Java caller at native boundaries, not OS thread IDs or
+GPU execution threads. Native stream indices come from `mlx_stream_get_index`.
+Schema 9 pins 21 source/native files, adding the MLX and mlx-c stream sources,
+Metal encoder lookup and Java array/operation/eval guards to schema 8's set.
+Existing schemas retain their original file sets and contracts. This suite
+does not probe delayed failures, concurrency, completion-before-close timing,
+compile behavior or pipeline state, and qualifies no production async facade.
 
 `v1/` is the workload/environment copy required by WP0 step 2 in
 [the plan](../../req/plans/phase9-1-plan.md). Its `protocol.json` carries the

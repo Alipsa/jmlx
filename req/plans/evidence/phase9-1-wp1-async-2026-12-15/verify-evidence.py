@@ -11,7 +11,8 @@ import sys
 CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
-SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7', 'jmlx-phase91-async-probes-8'}
+SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9'}
+SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
 SCHEMA_4_PLUS = {'jmlx-phase91-async-probes-4'} | SCHEMA_5_PLUS
@@ -37,6 +38,48 @@ def check(condition, message):
 
 def sha256(value):
     return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def stream_observations(stdout, repetitions, case):
+    """Require measured thread/stream identities and exact guard-rejection counts."""
+    check(case in ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
+          'unknown stream case')
+    main_lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_STREAM_MAIN')]
+    check(len(main_lines) == 1, 'main thread/stream marker missing or duplicated')
+    main = re.fullmatch(r'PHASE91_STREAM_MAIN ([1-9]\d*) (\d+)', main_lines[0])
+    check(main is not None, 'invalid main thread/stream marker')
+    main_thread, main_stream = map(int, main.groups())
+    workers = (1, 2) if case == 'stream-workers' else (0,)
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_STREAM_OBS')]
+    check(len(lines) == len(workers) * repetitions, 'missing or duplicated stream observations')
+    observations = []
+    identities = {}
+    for (worker, iteration), line in zip(
+            ((w, i) for w in workers for i in range(repetitions)), lines):
+        match = re.fullmatch(r'PHASE91_STREAM_OBS ' + r'(\d+) ' * 8 + r'(\d+)', line)
+        check(match is not None, 'invalid stream observation marker')
+        i, w, owner, submit, complete, access, stream, rejected, virtual = map(int, match.groups())
+        check((i, w) == (iteration, worker), 'stream iteration or worker order')
+        check(owner > 0 and owner == submit == complete, 'submission/completion left owner thread')
+        if worker == 0:
+            check((owner, stream) == (main_thread, main_stream), 'main owner/stream changed')
+        else:
+            check(owner != main_thread and stream != main_stream, 'worker reused main thread/stream')
+        identity = (owner, stream)
+        check(identities.setdefault(worker, identity) == identity, 'worker thread/stream changed')
+        expected_rejections = {'stream-foreign': 5, 'stream-virtual': 6}.get(case, 0)
+        check(rejected == expected_rejections and virtual == int(case == 'stream-virtual'),
+              'wrong rejection count or virtual-thread flag')
+        check(access > 0 and ((access != owner) if rejected else (access == owner)),
+              'guard access did not use expected thread')
+        observations.append(dict(iteration=i, worker=w, owner_thread=owner, submit_thread=submit,
+                                 completion_thread=complete, access_thread=access,
+                                 stream_index=stream, rejections=rejected, virtual=bool(virtual)))
+    if len(workers) == 2:
+        check(identities[1][0] != identities[2][0] and identities[1][1] != identities[2][1],
+              'workers did not have distinct thread/stream identities')
+    return {'main_thread': main_thread, 'main_stream': main_stream, 'observations': observations}
+
 
 
 def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
@@ -84,9 +127,17 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java',
             'native/scratch/mlx-c/mlx/c/array.cpp',
             'native/scratch/mlx-c/mlx/c/private/array.h'}
-    if report['schema'] == 'jmlx-phase91-async-probes-8':
+    if report['schema'] in SCHEMA_8_PLUS:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'}
+    if report['schema'] == 'jmlx-phase91-async-probes-9':
+        required_files = required_files | {
+            'native/scratch/mlx-c/mlx/c/stream.cpp',
+            'native/scratch/mlx-release-audit/mlx/stream.cpp',
+            'native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java'}
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
@@ -94,6 +145,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java',
                 'jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java'}:
             try:
@@ -187,9 +241,15 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         suites = {'ownership', 'cleaner'}
         if report['schema'] in SCHEMA_6_PLUS:
             suites.add('cleaner-scopes')
-        if report['schema'] == 'jmlx-phase91-async-probes-8':
+        if report['schema'] in SCHEMA_8_PLUS:
             suites.add('cleaner-retention')
+        if report['schema'] == 'jmlx-phase91-async-probes-9':
+            suites = {'streams'}
+            check(report['repetitions'] == 64, 'stream suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'streams':
+            check(report['workload'] == 'MATMUL_128', 'stream suite requires MATMUL_128')
+            cases = ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual')
         if report['probe_suite'] == 'cleaner-scopes':
             check(report['workload'] == 'MATMUL_128', 'Cleaner suite requires MATMUL_128')
             cases = scope_cases
@@ -328,6 +388,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('cleaner_observations' not in row and 'PHASE91_CLEANER_OBS' not in stdout,
                   'unexpected Cleaner observations in ownership case')
+        if report['schema'] == 'jmlx-phase91-async-probes-9':
+            expected_streams = stream_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('stream_observations'), sort_keys=True)
+                  == json.dumps(expected_streams, sort_keys=True),
+                  'stream observations missing or differ from stdout')
+        else:
+            check('stream_observations' not in row and 'PHASE91_STREAM_' not in stdout,
+                  'unexpected stream observations outside streams suite')
     receipt = json.loads((root / 'budget-receipt.json').read_text())
     entry = receipt['entry']
     check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')

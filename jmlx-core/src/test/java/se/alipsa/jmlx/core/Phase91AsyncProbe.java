@@ -5,10 +5,12 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import se.alipsa.jmlx.ffi.NativeMemoryProbe;
 import se.alipsa.jmlx.ffi.mlx_h;
 import se.alipsa.jmlx.memory.MLXScope;
@@ -79,12 +81,14 @@ public final class Phase91AsyncProbe {
         && !mode.equals("cleaner")
         && !mode.equals("cleaner-child")
         && !mode.equals("cleaner-tree")
-        && !mode.equals("cleaner-retained-parent")) {
+        && !mode.equals("cleaner-retained-parent")
+        && !List.of("stream-owner", "stream-workers", "stream-foreign", "stream-virtual")
+            .contains(mode)) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
     }
     boolean cleaner = mode.startsWith("cleaner");
-    if (cleaner && workload != Workload.MATMUL_128) {
-      throw new IllegalArgumentException("Cleaner case requires MATMUL_128");
+    if ((cleaner || mode.startsWith("stream-")) && workload != Workload.MATMUL_128) {
+      throw new IllegalArgumentException("Cleaner/stream case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
       MemorySegment type = temporary.allocate(ValueLayout.JAVA_INT);
@@ -101,6 +105,11 @@ public final class Phase91AsyncProbe {
             + "; default device GPU; matrix size "
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
+    if (mode.startsWith("stream-")) {
+      runStreamCase(mode, repetitions);
+      System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+      return;
+    }
     if (cleaner) {
       // Warm the device, kernels, stream and witness allocation before taking baselines.
       runCase("vector", workload);
@@ -149,6 +158,192 @@ public final class Phase91AsyncProbe {
           "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
     }
     System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+  }
+
+  private record StreamWorker(long threadId, int streamIndex) {}
+
+  private record StreamAccess(long threadId, boolean virtual, int rejections) {}
+
+  private static void runStreamCase(String mode, int repetitions) throws InterruptedException {
+    long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+    try (MLXScope main = new MLXScope()) {
+      int mainStream = streamIndex(main.stream());
+      System.out.println(
+          "PHASE91_STREAM_MAIN " + Thread.currentThread().threadId() + " " + mainStream);
+      // Initialize and evaluate on main first; neither worker may assume it owns stream zero.
+      streamRequest(main);
+      if (mode.equals("stream-workers")) {
+        StreamWorker first = streamWorker(1, repetitions, deadline);
+        StreamWorker second = streamWorker(2, repetitions, deadline);
+        if (first.threadId() == second.threadId()
+            || first.streamIndex() == second.streamIndex()
+            || first.streamIndex() == mainStream
+            || second.streamIndex() == mainStream) {
+          throw new AssertionError("Independent workers did not receive distinct threads/streams");
+        }
+      } else {
+        for (int i = 0; i < repetitions; i++) {
+          long accessThread = Thread.currentThread().threadId();
+          int rejected = 0;
+          boolean virtual = mode.equals("stream-virtual");
+          if (!mode.equals("stream-owner")) {
+            // These Java objects are passed only to exercise rejection. The other thread must
+            // never extract their native handles or use a retained MemorySegment directly.
+            MLXArray input = MLX.ones(main, new int[] {128, 128}, DType.FLOAT32);
+            MLXArray output = MLXOps.matmul(input, input);
+            AtomicReference<StreamAccess> attemptedBy = new AtomicReference<>();
+            AtomicReference<Throwable> failure = new AtomicReference<>();
+            Runnable attempt =
+                () -> {
+                  try {
+                    int count = 0;
+                    if (virtual) {
+                      count +=
+                          expectThreadRejection(
+                              () -> {
+                                try (MLXScope unexpected = new MLXScope()) {
+                                  throw new AssertionError("Virtual thread created a root scope");
+                                }
+                              },
+                              "virtual thread");
+                    }
+                    count += expectThreadRejection(() -> enqueue(output), "is confined to");
+                    count +=
+                        expectThreadRejection(() -> synchronize(main.stream()), "is confined to");
+                    count += expectThreadRejection(() -> MLX.eval(output), "is confined to");
+                    count += expectThreadRejection(main::newChild, "is confined to");
+                    count += expectThreadRejection(main::close, "is confined to");
+                    attemptedBy.set(
+                        new StreamAccess(
+                            Thread.currentThread().threadId(),
+                            Thread.currentThread().isVirtual(),
+                            count));
+                  } catch (Throwable exc) {
+                    failure.set(exc);
+                  }
+                };
+            Thread other =
+                virtual
+                    ? Thread.ofVirtual().start(attempt)
+                    : Thread.ofPlatform().daemon(true).start(attempt);
+            awaitProbeThread(other, failure, deadline);
+            accessThread = attemptedBy.get().threadId();
+            rejected = attemptedBy.get().rejections();
+            if (attemptedBy.get().virtual() != virtual) {
+              throw new AssertionError("Unexpected accessing thread kind");
+            }
+            // Every rejected attempt must leave the owner's original graph and stream usable.
+            enqueue(output);
+            synchronize(main.stream());
+            verify(output, Workload.MATMUL_128);
+            output.close();
+            input.close();
+          }
+          streamObservation(i, 0, main, accessThread, rejected, virtual);
+        }
+      }
+      // Return to the original owner after either worker or rejection schedule.
+      streamRequest(main);
+    }
+  }
+
+  private static StreamWorker streamWorker(int worker, int repetitions, long deadline)
+      throws InterruptedException {
+    AtomicReference<StreamWorker> result = new AtomicReference<>();
+    AtomicReference<Throwable> failure = new AtomicReference<>();
+    Thread thread =
+        Thread.ofPlatform()
+            .daemon(true)
+            .start(
+                () -> {
+                  try (MLXScope scope = new MLXScope()) {
+                    for (int i = 0; i < repetitions; i++) {
+                      streamObservation(
+                          i, worker, scope, Thread.currentThread().threadId(), 0, false);
+                    }
+                    result.set(
+                        new StreamWorker(
+                            Thread.currentThread().threadId(), streamIndex(scope.stream())));
+                  } catch (Throwable exc) {
+                    failure.set(exc);
+                  }
+                });
+    // Deliberately serialize workers; this does not relax one-MLX-thread-at-a-time.
+    awaitProbeThread(thread, failure, deadline);
+    return result.get();
+  }
+
+  private static void awaitProbeThread(
+      Thread thread, AtomicReference<Throwable> failure, long deadline)
+      throws InterruptedException {
+    long remaining = deadline - System.nanoTime();
+    if (remaining <= 0 || !thread.join(Duration.ofNanos(remaining))) {
+      throw new AssertionError("Stream probe thread did not finish before shared deadline");
+    }
+    if (failure.get() != null) {
+      throw new AssertionError("Stream probe thread failed", failure.get());
+    }
+  }
+
+  private static int expectThreadRejection(Runnable action, String message) {
+    try {
+      action.run();
+    } catch (IllegalStateException exc) {
+      if (exc.getMessage().contains(message)) {
+        return 1;
+      }
+      throw new AssertionError("Unexpected rejection reason", exc);
+    }
+    throw new AssertionError("Foreign/virtual thread access was accepted");
+  }
+
+  private static void streamObservation(
+      int iteration, int worker, MLXScope scope, long accessThread, int rejected, boolean virtual) {
+    long owner = Thread.currentThread().threadId();
+    long[] boundaries = streamRequest(scope);
+    System.out.println(
+        "PHASE91_STREAM_OBS "
+            + iteration
+            + " "
+            + worker
+            + " "
+            + owner
+            + " "
+            + boundaries[0]
+            + " "
+            + boundaries[1]
+            + " "
+            + accessThread
+            + " "
+            + streamIndex(scope.stream())
+            + " "
+            + rejected
+            + " "
+            + (virtual ? 1 : 0));
+  }
+
+  private static long[] streamRequest(MLXScope root) {
+    try (MLXScope scope = root.newChild()) {
+      if (streamIndex(scope.stream()) != streamIndex(root.stream())) {
+        throw new AssertionError("Child did not inherit owner stream");
+      }
+      MLXArray input = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
+      MLXArray output = MLXOps.matmul(input, input);
+      final long submittedBy = Thread.currentThread().threadId();
+      enqueue(output);
+      synchronize(scope.stream());
+      long completedBy = Thread.currentThread().threadId();
+      verify(output, Workload.MATMUL_128);
+      return new long[] {submittedBy, completedBy};
+    }
+  }
+
+  private static int streamIndex(MemorySegment stream) {
+    try (Arena temporary = Arena.ofConfined()) {
+      MemorySegment index = temporary.allocate(ValueLayout.JAVA_INT);
+      NativeOps.checked("probe stream index", () -> mlx_h.mlx_stream_get_index(index, stream));
+      return index.get(ValueLayout.JAVA_INT, 0);
+    }
   }
 
   private static boolean runCase(String mode, Workload workload) {

@@ -586,6 +586,10 @@ Source inspection accompanies execution; passing one small array is not sufficie
   native ownership from source and runs before accepting the proposed API.
 - **Stream affinity:** same-thread submission/completion, two independent platform workers,
   and prohibited foreign-thread and virtual-thread access. No cross-thread handle transfer.
+  The [stream-affinity procedure](phase9-1-wp1-async-findings.md#stream-affinity-procedure--2026-12-18)
+  defines the next opt-in eight-JVM slice, with two successive workers preserving
+  the one-MLX-thread-at-a-time rule. Its implementation/evidence do not authorize
+  concurrent native callers or qualify a production async facade.
 - **Completion/failure:** immediate invalid input and a reproducible delayed evaluation
   failure, followed by another valid request. Identify the error-observing thread/boundary;
   retain the original cause and poison/discard invalid cache state. If delayed errors cannot

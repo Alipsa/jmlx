@@ -721,8 +721,8 @@ and merged with a merge commit. Clean merged producer
 hardening: detachment in `finally`, suppressed rollback errors, and explicit-close
 detachment delegated to the registered action. After building its probe classpath,
 the unchanged schema-8 retained-parent suite passed both fresh GPU JVMs and all
-128 observations. This is now the latest GPU-probed producer and closes the
-merged-code evidence gap; earlier bundles remain pinned to their own producers.
+128 observations. This closes the merged-code retained-parent evidence gap;
+earlier bundles remain pinned to their own producers.
 
 Each JVM retained one parent and its original input across all 64 repetitions.
 Every observation measured holders 1 before dropping the child and 0 after real
@@ -747,7 +747,7 @@ compile and pipeline qualification remain open; no production API is qualified.
 
 ## Stream-affinity procedure — 2026-12-18
 
-The next opt-in slice is schema-9 `--suite streams`. It runs owner,
+The schema-9 `--suite streams` slice runs owner,
 successive-worker, foreign-platform-thread and virtual-thread cases in eight
 fresh GPU JVMs, one per case/TF32 combination. The existing soft 300 s
 `shared_other` reservation, 30 s process timeout, 50% pre-launch memory gate and
@@ -800,21 +800,80 @@ on the calling thread. Schema 9 pins all these sources (21 files total), in
 addition to the Java executable and compiled classpath bytes. Matching source
 tags support attribution but do not prove a reproducible wheel build.
 
-Execution and qualification are pending until the clean producer's run is
-recorded below. Delayed-failure recovery, concurrency, compile and pipeline
-qualification are separate gates; no production API is added here.
+The clean producer's execution is recorded below. Delayed-failure recovery,
+concurrency, compile and pipeline qualification are separate gates; no
+production API is added here.
+
+## Stream-affinity execution — 2026-12-18
+
+All eight stream-probe GPU JVMs and eight ownership-control JVMs passed from
+clean feature-branch producer `e1a0ad6ee98b27ac0e5a2471f010c4d5854a8307`, after
+building its classpath. This producer adds only opt-in probe, runner/verifier,
+inventory and documentation changes; production Java sources and native pins
+are unchanged. Schema 9 pins 21 source/native files and the complete compiled
+classpath and Java executable. The ownership control keeps schema 8's original
+15-file identity set and original case contracts.
+
+| Case (per TF32 mode) | Observations | Expected guard rejections | Observed owner/stream |
+| --- | --- | --- | --- |
+| owner | 64 | 0 | main Java thread 3 / native stream 1 |
+| successive workers | 128 | 0 | Java threads 35/36 / native streams 2/3 |
+| foreign platform thread | 64 | 320 | main 3/1; another accessing thread |
+| virtual thread | 64 | 384 | main 3/1; another accessing thread |
+
+Both precision modes recorded those same JVM-local identities. In all 640
+request observations, submission and successful explicit synchronization stayed
+on the owning Java thread, child/root stream indices agreed, and all matmul
+elements matched exactly. The two successive workers had distinct thread and
+stream identities, and main's original stream remained usable after they exited.
+All 1,408 expected guard exceptions occurred on foreign platform or virtual
+threads; each rejection group was followed by successful evaluation of the
+owner's original graph and another valid request. No native handle was extracted
+on a rejected thread. These are positive finite observations for the existing
+serialized contract, not evidence permitting concurrent native callers.
+
+The ownership control passed all 512 repetitions and independent follow-up
+requests. Of 384 pre-close checks, 383 were pending; TF32=0's parent case had
+63/64 pending and all other close-order cases had 64/64. Completion still races
+close, so this does not establish reclamation before GPU completion.
+
+All 18 free-memory readings were 95%. The two soft 300 s reservations finalized
+2.157535958000153 s (streams) and 2.226882332999594 s (ownership control), totaling
+4.384418290999747 s in `shared_other`. Each receipt inspection verified extension
+of its trusted predecessor history head and zero open reservations. Local
+`:jmlx-core:check`, formatting and API-inventory checks passed before execution;
+109 runner/verifier tests cover the extended contracts, tampering and historical
+evidence. The new bundles verify under normal Python and `python -O`.
+
+The traces observe Java caller boundaries and native stream indices, not OS
+thread IDs, GPU execution threads or general native thread safety. The workers
+never overlap native use. Delayed-error attribution/recovery, broader schedules,
+compile lifecycle/specialization/global controls and pipeline state remain open.
+No production async facade or default enablement is qualified by this run.
+
+- [Stream-affinity observations](evidence/phase9-1-wp1-async-streams-2026-12-18/README.md).
+- [Ownership control](evidence/phase9-1-wp1-async-streams-ownership-control-2026-12-18/README.md).
 
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
-graph/backend lifetimes, and establish
-stream affinity, completion and delayed failure recovery, compile trace/callback
-lifetime and specialization/cache behavior, global mode controls, and pipeline
+graph/backend lifetimes, extend the finite stream-affinity observations as the
+production contract requires, and establish completion and delayed failure
+recovery, compile trace/callback lifetime and specialization/cache behavior,
+global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+WP1 launcher phase9-1-wp1-async-streams-2026-12-18/verify-evidence.py SHA-256: `456f82e08f55eb6a0bb8c1710aeed14be3d2a11eea581989fd5a785c2a999357`
+
+phase9-1-wp1-async-streams-2026-12-18/index.json SHA-256: `298f1ea1c81f9331b28c3faf008937641e87c30891111e5fc6b0fd3a93217736`
+
+WP1 launcher phase9-1-wp1-async-streams-ownership-control-2026-12-18/verify-evidence.py SHA-256: `456f82e08f55eb6a0bb8c1710aeed14be3d2a11eea581989fd5a785c2a999357`
+
+phase9-1-wp1-async-streams-ownership-control-2026-12-18/index.json SHA-256: `e1ff6d288b773038874e7e955f6cb92580c88b3eaae059913ca22f5d828e6344`
 
 WP1 launcher phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/verify-evidence.py SHA-256: `26a411092b1ed08b038619defab383b2343447bcf2ff265f23333719d71416d8`
 

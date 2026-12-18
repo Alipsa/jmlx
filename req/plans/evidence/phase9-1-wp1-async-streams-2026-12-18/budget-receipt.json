@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "2fc1e955cd30bf75d7c512edb68a74d8d8afaedf77a20ed208f3fa6710f7a77d",
+  "history_head": "ae78cb268b46f1a59e859c7c9cf589ffeb77042d354477635676dbcb95a5c00d",
+  "entry": {
+    "id": "3829741a2c8a46bd908632273b9fd038",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-streams-2026-12-18",
+    "started_unix": 1797605530.862567,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 2.157535958000153,
+    "finished_unix": 1797605533.0200891
+  },
+  "open_reservations": 0
+}

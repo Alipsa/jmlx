@@ -866,6 +866,53 @@ No production async facade or default enablement is qualified by this run.
 - [Stream-affinity observations](evidence/phase9-1-wp1-async-streams-2026-12-18/README.md).
 - [Ownership control](evidence/phase9-1-wp1-async-streams-ownership-control-2026-12-18/README.md).
 
+## Completion/failure procedure — 2026-12-18
+
+The next bounded slice is `--suite failures`: four fresh JVMs, two cases in
+both TF32 modes, 64 repetitions each. It uses no model, cache, production API,
+custom native injection, oversized allocation or concurrent Java native callers.
+The default device must remain GPU, but the delayed failure is deliberately a
+**CPU scheduler** failure, not a Metal command-buffer failure.
+
+Source review of the staged MLX v0.32.4 producer identifies a small real error:
+`linalg.cpp::inv_impl` rejects nonsquare inputs at construction and otherwise
+requires a CPU stream. `backend/cpu/inverse.cpp::general_inv` throws on LAPACK's
+nonzero LU status inside a dispatched task. A zero 128×128 float32 matrix yields
+singular-pivot error 1 without a large allocation. `scheduler.cpp::enqueue`
+retains the first task error; `error.h::Error::check` throws and clears that
+stored message. The per-array event may also retain an error. This is why the
+probe discards the entire failed child scope after draining, never retries its
+output and verifies a fresh graph on the same CPU stream.
+
+`failure-input` builds a 2×3 inverse and requires the native square-matrix
+construction error. `failure-async` builds a 128×128 singular inverse, invokes
+`mlx_async_eval`, then explicitly synchronizes the CPU stream. It records
+whether the failure was observed at enqueue or synchronization: scheduler
+execution can race the enqueue epilogue. Every delayed-case JVM must have at
+least one failure observed **after enqueue returned**; an enqueue-only run
+cannot qualify completion-boundary evidence. After catching the first native
+`MLXException`, a further synchronization drains the stream before scope close;
+a secondary exception is suppressed onto the first. The primary native text
+and named observing operation must survive in the record. Each iteration then
+requires an exact 2×2 identity inverse on that same CPU stream and an exact
+GPU matmul request in a fresh child of the still-open parent.
+
+Schema 10 records iteration, the Java thread catching the exception, the actual
+observing boundary, base64-encoded primary message and flags emitted only after
+discard and both result checks. These identify the Java observation boundary,
+not the native scheduler/upcall thread. The runner and offline verifier each
+parse all observations; synthetic negative inputs exercise both copies and
+verifier subprocesses under normal Python and `python -O`, including consistent
+stdout/report tampering. Schema 10 adds CPU inversion, scheduler/error and
+native error-handler sources to the existing stream provenance set (28 files).
+
+The existing 300-second `shared_other` reservation, 30-second per-JVM timeout,
+50% launch/40% in-run memory floors, full process-group cleanup, compiled-byte
+pins and finalization rules apply. GPU command-buffer errors, arbitrary backend
+failures, request/cache poisoning and a production drain/discard contract remain
+unqualified even if this finite slice passes. Native execution is recorded
+separately after a clean producer commit.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
@@ -917,7 +964,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `beb95e349d9c1c752432b71208476cf99ec44b9f3e725d6379ad39d888236bda`
+Shared WP1 verifier SHA-256: `57f6282f83843a7a4dd98842cfee6eda7b81d853dab8cbac50e93033786f5dc6`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

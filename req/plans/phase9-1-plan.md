@@ -609,7 +609,11 @@ Source inspection accompanies execution; passing one small array is not sufficie
 - **Completion/failure:** immediate invalid input and a reproducible delayed evaluation
   failure, followed by another valid request. Identify the error-observing thread/boundary;
   retain the original cause and poison/discard invalid cache state. If delayed errors cannot
-  be handled safely, async production use remains blocked.
+  be handled safely, async production use remains blocked. The
+  [bounded completion/failure procedure](phase9-1-wp1-async-findings.md#completionfailure-procedure--2026-12-18)
+  separates a native construction error from a real queued CPU singular-inverse
+  failure. Its same-stream CPU and GPU follow-ups do not qualify Metal
+  command-buffer failure recovery or request/cache state.
 - **Trace lifecycle:** unary/binary functions, repeat calls, callback exceptions, invalid
   outputs, partial allocation failure, explicit close and Cleaner. Prove callback thread,
   traced-wrapper ownership and free order.

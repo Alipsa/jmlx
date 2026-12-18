@@ -5,9 +5,11 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -82,12 +84,14 @@ public final class Phase91AsyncProbe {
         && !mode.equals("cleaner-child")
         && !mode.equals("cleaner-tree")
         && !mode.equals("cleaner-retained-parent")
+        && !List.of("failure-input", "failure-async").contains(mode)
         && !List.of("stream-owner", "stream-workers", "stream-foreign", "stream-virtual")
             .contains(mode)) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
     }
     boolean cleaner = mode.startsWith("cleaner");
-    if ((cleaner || mode.startsWith("stream-")) && workload != Workload.MATMUL_128) {
+    if ((cleaner || mode.startsWith("stream-") || mode.startsWith("failure-"))
+        && workload != Workload.MATMUL_128) {
       throw new IllegalArgumentException("Cleaner/stream case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
@@ -105,6 +109,11 @@ public final class Phase91AsyncProbe {
             + "; default device GPU; matrix size "
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
+    if (mode.startsWith("failure-")) {
+      runFailureCase(mode, repetitions);
+      System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+      return;
+    }
     if (mode.startsWith("stream-")) {
       runStreamCase(mode, repetitions);
       System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
@@ -158,6 +167,85 @@ public final class Phase91AsyncProbe {
           "PHASE91_PENDING_AT_CLOSE " + mode + " " + pendingAtClose + "/" + repetitions);
     }
     System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+  }
+
+  private static MLXArray inverse(MLXArray input) {
+    MLXScope scope = input.scope();
+    MemorySegment result = mlx_h.mlx_array_new(scope);
+    // The scope allocator tracks this handle, including the construction-failure path.
+    NativeOps.checked(
+        "probe inverse build",
+        () -> mlx_h.mlx_linalg_inv(result, input.handle(), NativeOps.DEFAULT_CPU_STREAM));
+    return new MLXArray(scope, result);
+  }
+
+  private static void runFailureCase(String mode, int repetitions) {
+    try (MLXScope parent = new MLXScope()) {
+      for (int i = 0; i < repetitions; i++) {
+        String boundary = "build";
+        MLXException failure;
+        long observingThread;
+        // Failed graph state is disposable: never retry/read its potentially unwritten output.
+        try (MLXScope failed = parent.newChild()) {
+          boolean immediate = mode.equals("failure-input");
+          MLXArray input =
+              MLX.array(
+                  failed,
+                  new float[immediate ? 6 : 128 * 128],
+                  immediate ? new int[] {2, 3} : new int[] {128, 128});
+          try {
+            MLXArray output = inverse(input);
+            boundary = "enqueue";
+            enqueue(output);
+            boundary = "synchronize";
+            synchronize(NativeOps.DEFAULT_CPU_STREAM);
+            throw new IllegalStateException("Expected inverse failure was not observed");
+          } catch (MLXException exc) {
+            failure = exc;
+            observingThread = Thread.currentThread().threadId();
+            // Drain even if enqueue observed a racing scheduler failure. Keep the first cause.
+            try {
+              synchronize(NativeOps.DEFAULT_CPU_STREAM);
+            } catch (MLXException drainFailure) {
+              failure.addSuppressed(drainFailure);
+            }
+          }
+        }
+        String expected =
+            mode.equals("failure-input")
+                ? "[linalg::inv] Inverses are only defined for square matrices."
+                : "[Inverse::eval_cpu] LU factorization failed with error code 1";
+        if (!failure.getMessage().contains(expected)
+            || (mode.equals("failure-input") != boundary.equals("build"))) {
+          throw new IllegalStateException("Unexpected failure at " + boundary, failure);
+        }
+        // A fresh graph on the SAME CPU stream must run after observing the error.
+        try (MLXScope recovered = parent.newChild()) {
+          MLXArray input = MLX.array(recovered, new float[] {1, 0, 0, 1}, new int[] {2, 2});
+          MLXArray output = inverse(input);
+          enqueue(output);
+          synchronize(NativeOps.DEFAULT_CPU_STREAM);
+          if (!Arrays.equals(new float[] {1, 0, 0, 1}, output.toFloatArray())) {
+            throw new IllegalStateException("CPU recovery result differs from identity");
+          }
+        }
+        // The default GPU stream must remain usable too.
+        streamRequest(parent);
+        String message =
+            Base64.getEncoder()
+                .encodeToString(failure.getMessage().getBytes(StandardCharsets.UTF_8));
+        System.out.println(
+            "PHASE91_FAILURE_OBS "
+                + i
+                + " "
+                + observingThread
+                + " "
+                + boundary
+                + " "
+                + message
+                + " 1 1");
+      }
+    }
   }
 
   private record StreamWorker(long threadId, int streamIndex) {}

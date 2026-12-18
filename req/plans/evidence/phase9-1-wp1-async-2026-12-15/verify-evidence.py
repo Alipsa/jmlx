@@ -1,5 +1,6 @@
 """Verify WP1 async probe evidence without native execution, including under python -O."""
 
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -11,7 +12,8 @@ import sys
 CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
-SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9'}
+SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
+                 'jmlx-phase91-async-probes-10'}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -38,6 +40,38 @@ def check(condition, message):
 
 def sha256(value):
     return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def failure_observations(stdout, repetitions, case):
+    """Check actual observing boundaries, retained native causes and successful fresh graphs."""
+    check(case in ('failure-input', 'failure-async'), 'unknown failure case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
+    check(len(lines) == repetitions, 'missing or duplicated failure observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
+                             r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
+        check(match is not None, 'invalid failure observation marker')
+        iteration, thread, boundary, encoded = match.groups()
+        check(int(iteration) == i, 'failure observation order')
+        message = base64.b64decode(encoded, validate=True).decode('utf-8')
+        immediate = case == 'failure-input'
+        expected = ('[linalg::inv] Inverses are only defined for square matrices.' if immediate
+                    else '[Inverse::eval_cpu] LU factorization failed with error code 1')
+        operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
+                     'synchronize': 'probe synchronize'}[boundary]
+        check(expected in message and message.startswith(operation + ': mlx-c call failed'),
+              'original native failure or observing operation missing')
+        check((boundary == 'build') == immediate, 'wrong failure boundary')
+        check(not observations or int(thread) == observations[0]['observing_thread'],
+              'failure observing Java thread changed')
+        observations.append(dict(iteration=i, observing_thread=int(thread), boundary=boundary,
+                                 message=message, failed_scope_discarded=True,
+                                 cpu_and_gpu_followups=True))
+    if case == 'failure-async':
+        check(any(o['boundary'] == 'synchronize' for o in observations),
+              'no failure observed after enqueue returned')
+    return observations
 
 
 def stream_observations(stdout, repetitions, case):
@@ -130,7 +164,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     if report['schema'] in SCHEMA_8_PLUS:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'}
-    if report['schema'] == 'jmlx-phase91-async-probes-9':
+    if report['schema'] in {'jmlx-phase91-async-probes-9', 'jmlx-phase91-async-probes-10'}:
         required_files = required_files | {
             'native/scratch/mlx-c/mlx/c/stream.cpp',
             'native/scratch/mlx-release-audit/mlx/stream.cpp',
@@ -138,10 +172,21 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
             'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
             'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java'}
+    if report['schema'] == 'jmlx-phase91-async-probes-10':
+        required_files = required_files | {
+            'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+            'native/scratch/mlx-c/mlx/c/linalg.cpp',
+            'native/scratch/mlx-release-audit/mlx/backend/cpu/encoder.h',
+            'native/scratch/mlx-release-audit/mlx/backend/cpu/inverse.cpp',
+            'native/scratch/mlx-release-audit/mlx/error.h',
+            'native/scratch/mlx-release-audit/mlx/linalg.cpp',
+            'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
+        }
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
         if has_git and name in {
+                'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
@@ -246,7 +291,13 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == 'jmlx-phase91-async-probes-9':
             suites = {'streams'}
             check(report['repetitions'] == 64, 'stream suite requires 64 repetitions')
+        if report['schema'] == 'jmlx-phase91-async-probes-10':
+            suites = {'failures'}
+            check(report['repetitions'] == 64, 'failure suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'failures':
+            check(report['workload'] == 'MATMUL_128', 'failure suite requires MATMUL_128')
+            cases = ('failure-input', 'failure-async')
         if report['probe_suite'] == 'streams':
             check(report['workload'] == 'MATMUL_128', 'stream suite requires MATMUL_128')
             cases = ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual')
@@ -396,6 +447,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('stream_observations' not in row and 'PHASE91_STREAM_' not in stdout,
                   'unexpected stream observations outside streams suite')
+        if report['schema'] == 'jmlx-phase91-async-probes-10':
+            expected_failures = failure_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('failure_observations'), sort_keys=True)
+                  == json.dumps(expected_failures, sort_keys=True),
+                  'failure observations missing or differ from stdout')
+        else:
+            check('failure_observations' not in row and 'PHASE91_FAILURE_' not in stdout,
+                  'unexpected failure observations outside failures suite')
     receipt = json.loads((root / 'budget-receipt.json').read_text())
     entry = receipt['entry']
     check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')

@@ -602,6 +602,16 @@ A mutation that omits detachment must fail the repeated-cleanup regression;
 these callback tests do not depend on GC scheduling. They do not prove all
 possible interleavings.
 
+PR 157 review adds an ordinary `MLXScopeTest` GC regression that drops a child
+while its parent stays open, waits for both collection and registered-action
+detachment, and verifies the parent still supports native operations. The suite
+is also required by the CI/release native execution inventory. Detachment runs
+in `finally`, including constructor rollback, which suppresses cleanup failures
+onto the original registration exception. Explicit close waits for holder cleanup
+and delegates detachment to the registered action, avoiding a second parent-lock
+acquisition. The action retains the parent holder until child cleanup; successful
+parent cleanup has already released its native resources and emptied its sets.
+
 The schema-8 `cleaner-retention` suite runs two fresh GPU JVMs, one per TF32
 mode. Each keeps one parent and its original material input alive across all
 64 repetitions. Before each child is created the registered child-holder count

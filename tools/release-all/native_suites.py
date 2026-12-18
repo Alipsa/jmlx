@@ -13,7 +13,7 @@ suites = {
                   'GroupedQueryAttentionTest', 'MultiHeadAttentionTest',
                   'BatchAttentionMaskTest', 'BatchRopeProbeTest', 'StridedViewSafetyTest',
                   'Phase71OracleTest', 'Phase71DefaultModeTest', 'Phase71ContractsTest', 'EncoderAttentionTest',
-                  'MLXMemoryLeakTest', 'MLXIOSelectionScopeTest', 'CategoricalTempScopeTest',
+                  'MLXScopeTest', 'MLXMemoryLeakTest', 'MLXIOSelectionScopeTest', 'CategoricalTempScopeTest',
                   'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'SingleRowDecodeEquivalenceTest'],
     'jmlx-models': ['DecoderRefactorGoldenTest', 'MistralModelTest', 'GemmaModelTest',
                     'Phi3ModelTest', 'MixtralModelTest', 'Llama31ModelTest', 'Qwen3ModelTest',

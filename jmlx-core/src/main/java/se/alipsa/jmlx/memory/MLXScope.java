@@ -108,7 +108,9 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
    * path back to the object it is meant to clean up after, which keeps that object permanently
    * reachable and the action never runs. This holder -- not {@code MLXScope} -- is what gets
    * registered with the {@link Cleaner}, so the action below can only ever reach {@code this}
-   * holder, never the owning scope.
+   * holder and its parent holder, never either owning scope. An uncleaned child keeps its parent
+   * holder reachable even after the parent closes; successful parent cleanup has already closed
+   * that holder's arena and emptied its handle and child sets.
    */
   private static final class Holder {
     private final Arena arena = Arena.ofShared();
@@ -162,8 +164,8 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
       children.add(child);
     }
 
-    // Called from MLXScope.close() and the registered Cleaner action, after the child's closeAll()
-    // has returned and released its monitor -- never from inside a Holder
+    // Called from the cleanup action (also used by close() and constructor rollback), after
+    // closeAll() has released its monitor -- never from inside a Holder
     // method. The cascade below takes the parent's monitor and then each
     // child's (parent-then-child); calling this from inside closeAll()
     // would take child-then-parent on the owner thread while the Cleaner
@@ -269,9 +271,10 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
       cleanable =
           CLEANER.register(this, cleanupAction(holder, parent == null ? null : parent.holder));
     } catch (RuntimeException | Error exc) {
-      holder.closeAll();
-      if (parent != null) {
-        parent.holder.removeChild(holder);
+      try {
+        cleanupAction(holder, parent == null ? null : parent.holder).run();
+      } catch (RuntimeException | Error cleanupFailure) {
+        exc.addSuppressed(cleanupFailure);
       }
       throw exc;
     }
@@ -280,11 +283,14 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
   private static Runnable cleanupAction(Holder holder, Holder parentHolder) {
     // Capture only holders, never either scope. A live parent must not retain cleaned children.
     return () -> {
-      holder.closeAll();
-      // closeAll has released the child's monitor. Never acquire parent while holding child:
-      // a concurrent parent cascade acquires those monitors in the opposite order.
-      if (parentHolder != null) {
-        parentHolder.removeChild(holder);
+      try {
+        holder.closeAll();
+      } finally {
+        // closeAll has released the child's monitor. Never acquire parent while holding child:
+        // a concurrent parent cascade acquires those monitors in the opposite order.
+        if (parentHolder != null) {
+          parentHolder.removeChild(holder);
+        }
       }
     };
   }
@@ -435,15 +441,12 @@ public final class MLXScope implements AutoCloseable, SegmentAllocator {
   public void close() {
     checkThread();
     closed = true;
-    holder.closeAll();
-    // After holder.closeAll() has returned and released its monitor, never
-    // from inside a Holder method -- see removeChild's javadoc for the ABBA
-    // deadlock that ordering avoids. A no-op if this is a root (parent ==
-    // null) or if an ancestor's cascade already cleared this scope out of
-    // its parent's children set.
-    if (parent != null) {
-      parent.holder.removeChild(holder);
+    try {
+      // Wait for cleanup even if another thread has already claimed the Cleanable.
+      holder.closeAll();
+    } finally {
+      // The registered action detaches once, after closeAll() releases the child's monitor.
+      cleanable.clean();
     }
-    cleanable.clean();
   }
 }

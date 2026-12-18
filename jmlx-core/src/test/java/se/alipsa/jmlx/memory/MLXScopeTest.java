@@ -3,6 +3,7 @@ package se.alipsa.jmlx.memory;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -77,7 +78,8 @@ class MLXScopeTest {
       start.countDown();
       parentCleaner.join(2000);
       childCleaner.join(2000);
-      assertTrue(!parentCleaner.isAlive() && !childCleaner.isAlive(), "cleanup threads deadlocked");
+      assertFalse(parentCleaner.isAlive(), "parent cleanup thread deadlocked");
+      assertFalse(childCleaner.isAlive(), "child cleanup thread deadlocked");
       assertNull(caught.get());
       assertThrows(IllegalStateException.class, array::shape);
       assertDoesNotThrow(child::close);
@@ -501,6 +503,33 @@ class MLXScopeTest {
   // reintroducing the bare-timeout failure mode this constant exists to
   // avoid.
   private static final long POLL_DEADLINE_SECONDS = 20;
+
+  @Test
+  @Timeout(value = 30, unit = TimeUnit.SECONDS)
+  void cleanerBackstopDetachesAnEscapedChildFromALiveParent() throws InterruptedException {
+    try (MLXScope parent = new MLXScope()) {
+      WeakReference<MLXScope> ref = new WeakReference<>(createDetachedChild(parent));
+      long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(POLL_DEADLINE_SECONDS);
+      // Collection and execution of the registered Cleaner action can happen separately.
+      while ((ref.get() != null || parent.childCount() != 0) && System.nanoTime() < deadline) {
+        System.gc();
+        Thread.sleep(50);
+      }
+      assertNull(ref.get(), "escaped child was not collected");
+      assertEquals(0, parent.childCount(), "Cleaner did not detach child from the live parent");
+      MLXArray next = MLX.array(parent, new float[] {7}, new int[] {1});
+      assertArrayEquals(new float[] {7}, next.toFloatArray());
+    }
+  }
+
+  // Keep the child in a separate frame so the polling test cannot retain it accidentally.
+  private static MLXScope createDetachedChild(MLXScope parent) {
+    MLXScope child = parent.newChild();
+    MLXArray array = MLX.array(child, new float[] {3}, new int[] {1});
+    assertArrayEquals(new float[] {3}, array.toFloatArray());
+    assertEquals(1, parent.childCount());
+    return child;
+  }
 
   /**
    * "The action provably captures a holder, not the scope" is enforced structurally (a

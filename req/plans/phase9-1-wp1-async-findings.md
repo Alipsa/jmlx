@@ -930,18 +930,59 @@ trusted head `cda5fb94628e723acf24af27320d40439c94005ed43eb5bb6a110b4b24d13230`
 to `175c10684a5ce0874584e93e4dd7ec48a39fd5b0dab98b0a6257af748e3e1a36`.
 The receipt's ledger SHA-256 is recorded with the final execution results.
 
+### Completion/failure execution — 2026-12-18
+
+The [four-JVM completion/failure evidence](evidence/phase9-1-wp1-async-completion-failure-2026-12-18/README.md)
+passed from clean producer `7358156e9625128d76b6bdd770d500c1c8f215d1`.
+Both precision modes observed 64 nonsquare-inverse errors at native construction
+and 64 singular-inverse errors at CPU synchronization **after enqueue returned**.
+All 256 iterations discarded the failed scope after draining, retained the
+original native text, and passed exact fresh CPU inverse and GPU matmul checks.
+The catching Java thread was 3 throughout; the native scheduler/upcall thread
+was not instrumented. No failed output was retried or read. There is no request
+cache to qualify; these results are limited to the recorded CPU failure path.
+Metal command-buffer errors and a general production recovery contract remain open.
+
+The retry's first exact CPU results were `[1.0, 0.0, -0.0, 1.0]` in all four
+JVMs, confirming the initial assertion's signed-zero problem. Diagnostic material
+from that initial attempt is retained in the evidence bundle as well as the raw
+archive. The initial receipt ledger SHA-256 is
+`191729545c7e2cab3e86645cee1dbca550e9c6f805e068720175b9cf7f822571`.
+The successful receipt has ledger SHA-256
+`9ace115a18572b5563de4664ef7c0c4628fc10917f3596b5877f3e5ab4401515`
+and history head
+`289d316a5e1a4a5c7d1b335d8ff78698958f8f770ac1accda47e5ee80ea9fda5`.
+It extends the retained failed-attempt head. Retry reservation
+`541c0b9a421842249d8625e472320769` charged 1.0969486249996407 seconds;
+total including the failed attempt was 1.4518255829998452 seconds in `shared_other`.
+Both inspections found zero open reservations. All five successful-run memory
+readings were 59%, satisfying the existing gates; no quiet-host or performance
+claim follows from this bounded correctness probe.
+
+Local validation passed `:jmlx-core:check`, formatting and API inventory checks,
+and all 114 offline probe tests. The new parser and consistent stdout/report
+tampering tests also passed when launched under `python -O`. CI verifies this
+bundle without native execution. The raw/native source changes stop at the
+pinned clean producer; publication adds evidence, tests/CI wiring and docs. Offline parser hardening
+after collection additionally distinguishes error code 1 from 10 and status 1
+from other statuses; it does not change the Java/native producer or raw results.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
 graph/backend lifetimes, extend the finite stream-affinity observations as the
-production contract requires, and establish completion and delayed failure
-recovery, compile trace/callback lifetime and specialization/cache behavior,
+production contract requires, and extend completion/failure recovery beyond the finite CPU scheduler case
+to Metal command-buffer errors and request/cache state, compile trace/callback lifetime and specialization/cache behavior,
 global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+WP1 launcher phase9-1-wp1-async-completion-failure-2026-12-18/verify-evidence.py SHA-256: `de56b3b67a8de5933df4ccad11a4031fa498d819c61aaf9b9529dcd31b0b52e7`
+
+phase9-1-wp1-async-completion-failure-2026-12-18/index.json SHA-256: `81597339fd229b7016a77ad18123303e108af1427ab48a4f5775b1623ba2f8a0`
 
 WP1 launcher phase9-1-wp1-async-streams-2026-12-18/verify-evidence.py SHA-256: `456f82e08f55eb6a0bb8c1710aeed14be3d2a11eea581989fd5a785c2a999357`
 
@@ -981,7 +1022,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `57f6282f83843a7a4dd98842cfee6eda7b81d853dab8cbac50e93033786f5dc6`
+Shared WP1 verifier SHA-256: `c27a11c640f7671c3d5263b6f6fe452ce081b7e27c0d847f0b8328f1a6fed607`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

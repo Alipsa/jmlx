@@ -60,7 +60,8 @@ def failure_observations(stdout, repetitions, case):
                     else '[Inverse::eval_cpu] LU factorization failed with error code 1')
         operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
                      'synchronize': 'probe synchronize'}[boundary]
-        check(expected in message and message.startswith(operation + ': mlx-c call failed'),
+        prefix = operation + ': mlx-c call failed with status 1: ' + expected
+        check(message == prefix or message.startswith(prefix + ' at '),
               'original native failure or observing operation missing')
         check((boundary == 'build') == immediate, 'wrong failure boundary')
         check(not observations or int(thread) == observations[0]['observing_thread'],

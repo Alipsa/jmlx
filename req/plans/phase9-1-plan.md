@@ -597,6 +597,14 @@ Record commands, source/runtime identity, raw results and findings under `req/pl
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.
 Source inspection accompanies execution; passing one small array is not sufficient proof.
 
+The [bounded completion/failure slice](evidence/phase9-1-wp1-async-completion-failure-2026-12-18/README.md)
+passed four fresh JVMs from clean producer `7358156e`: 128 native construction
+errors and 128 queued CPU singular-inverse errors observed at synchronization
+after enqueue returned. All 256 iterations discarded the failed graph and
+passed exact fresh same-stream CPU and GPU requests. This qualifies the finite
+CPU error path only. Metal command-buffer failure recovery, request/cache state,
+compile and pipeline gates remain open; the production async API is unqualified.
+
 - **Async retention:** release temporary vectors after enqueue; close input, output, child
   and parent scopes in varied order; repeat with enqueue and GC/Cleaner pressure. Establish
   native ownership from source and runs before accepting the proposed API.

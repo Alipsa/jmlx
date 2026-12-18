@@ -233,6 +233,10 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 message = base64.b64decode(tokens[4]).decode().replace('probe ', 'wrong ')
                 mutations.append(valid.replace(tokens[4], base64.b64encode(message.encode()).decode()))
                 if case == 'failure-async':
+                    for old_message, new_message in (('error code 1', 'error code 10'),
+                                                     ('status 1:', 'status 2:')):
+                        message = base64.b64decode(tokens[4]).decode().replace(old_message, new_message)
+                        mutations.append(valid.replace(tokens[4], base64.b64encode(message.encode()).decode()))
                     mutations.append(valid.replace('synchronize', 'enqueue').replace(
                         tokens[4], base64.b64encode(base64.b64decode(tokens[4]).replace(
                             b'probe synchronize', b'probe async enqueue')).decode()))
@@ -1858,6 +1862,7 @@ class EvidenceVerifierTest(unittest.TestCase):
                      'phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-final-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-merged-2026-12-18',
+                     'phase9-1-wp1-async-completion-failure-2026-12-18',
                      'phase9-1-wp1-async-streams-2026-12-18',
                      'phase9-1-wp1-async-streams-ownership-control-2026-12-18'):
             with self.subTest(bundle=name):

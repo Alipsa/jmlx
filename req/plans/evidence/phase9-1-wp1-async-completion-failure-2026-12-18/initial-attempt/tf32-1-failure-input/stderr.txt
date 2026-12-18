@@ -1,0 +1,3 @@
+Exception in thread "main" java.lang.IllegalStateException: CPU recovery result differs from identity
+	at se.alipsa.jmlx.core.Phase91AsyncProbe.runFailureCase(Phase91AsyncProbe.java:229)
+	at se.alipsa.jmlx.core.Phase91AsyncProbe.main(Phase91AsyncProbe.java:113)

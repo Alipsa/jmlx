@@ -563,7 +563,19 @@ passed, including all 28 `MLXScopeTest` tests and the new GC-driven child-detach
 regression. Disabling detachment made that new regression fail as expected. CI was
 still pending when this follow-up was recorded. The retained-parent GPU suite was
 not rerun on `85e2cdbc`; the pinned GPU evidence applies to `bf66b5e8`, and normal-path
-equivalence of the later hardening has not been verified by that suite.
+equivalence of the later hardening had not yet been verified by that suite.
+
+PR 157 subsequently passed both Java and native CI and merged as `a9aa159e`.
+The [merged-code retained-parent run](phase9-1-wp1-async-findings.md#retained-parent-merged-code-check--2026-12-18)
+from that clean producer passed two fresh GPU JVMs, 64 observations per TF32
+mode. All 128 observations measured holders 1 → 0, with parent memory fixed at
+65,536 bytes, zero pre-parent memory, exact original-parent-input results and
+successful independent follow-up requests. Every pre-drop check was pending;
+each detection took one poll. The reservation finalized 3.116066332999708 s in
+`shared_other`, all three memory readings were 96%, and no reservation remained
+open. This supplies retained-parent GPU evidence for the merged cleanup hardening;
+the earlier producers and their evidence remain unchanged. Stream-affinity,
+completion/failure, compile and pipeline gates remain open.
 
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.

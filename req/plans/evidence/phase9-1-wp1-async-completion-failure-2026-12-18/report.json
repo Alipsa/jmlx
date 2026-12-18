@@ -1,0 +1,2325 @@
+{
+  "schema": "jmlx-phase91-async-probes-10",
+  "head": "7358156e9625128d76b6bdd770d500c1c8f215d1",
+  "classpath_sha256": "b249bc1dbdc5f5d6c80fc2c6806dbac8641c87f3151ae5ffe42f0f12c0f9e720",
+  "cases": [
+    {
+      "case": "failure-input",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-rerun1-2026-12-18/tf32-1-failure-input/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "failure-input",
+        "64"
+      ],
+      "started_unix": 1797608136.3797288,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797608136.652079,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 59%\n",
+        "free_percentage": 59
+      },
+      "failure_observations": [
+        {
+          "iteration": 0,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 1,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 2,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 3,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 4,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 5,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 6,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 7,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 8,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 9,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 10,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 11,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 12,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 13,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 14,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 15,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 16,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 17,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 18,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 19,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 20,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 21,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 22,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 23,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 24,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 25,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 26,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 27,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 28,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 29,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 30,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 31,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 32,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 33,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 34,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 35,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 36,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 37,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 38,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 39,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 40,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 41,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 42,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 43,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 44,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 45,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 46,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 47,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 48,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 49,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 50,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 51,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 52,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 53,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 54,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 55,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 56,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 57,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 58,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 59,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 60,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 61,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 62,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 63,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        }
+      ],
+      "finished_unix": 1797608136.6524959
+    },
+    {
+      "case": "failure-async",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-rerun1-2026-12-18/tf32-1-failure-async/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "failure-async",
+        "64"
+      ],
+      "started_unix": 1797608136.652609,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797608136.929607,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 59%\n",
+        "free_percentage": 59
+      },
+      "failure_observations": [
+        {
+          "iteration": 0,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 1,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 2,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 3,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 4,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 5,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 6,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 7,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 8,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 9,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 10,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 11,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 12,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 13,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 14,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 15,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 16,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 17,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 18,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 19,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 20,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 21,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 22,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 23,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 24,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 25,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 26,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 27,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 28,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 29,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 30,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 31,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 32,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 33,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 34,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 35,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 36,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 37,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 38,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 39,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 40,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 41,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 42,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 43,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 44,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 45,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 46,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 47,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 48,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 49,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 50,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 51,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 52,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 53,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 54,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 55,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 56,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 57,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 58,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 59,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 60,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 61,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 62,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 63,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        }
+      ],
+      "finished_unix": 1797608136.929893
+    },
+    {
+      "case": "failure-input",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-rerun1-2026-12-18/tf32-0-failure-input/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "failure-input",
+        "64"
+      ],
+      "started_unix": 1797608136.93001,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797608137.19451,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 59%\n",
+        "free_percentage": 59
+      },
+      "failure_observations": [
+        {
+          "iteration": 0,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 1,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 2,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 3,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 4,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 5,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 6,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 7,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 8,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 9,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 10,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 11,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 12,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 13,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 14,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 15,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 16,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 17,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 18,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 19,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 20,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 21,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 22,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 23,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 24,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 25,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 26,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 27,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 28,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 29,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 30,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 31,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 32,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 33,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 34,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 35,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 36,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 37,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 38,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 39,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 40,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 41,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 42,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 43,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 44,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 45,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 46,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 47,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 48,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 49,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 50,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 51,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 52,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 53,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 54,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 55,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 56,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 57,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 58,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 59,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 60,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 61,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 62,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 63,
+          "observing_thread": 3,
+          "boundary": "build",
+          "message": "probe inverse build: mlx-c call failed with status 1: [linalg::inv] Inverses are only defined for square matrices. at native/scratch/mlx-c/mlx/c/linalg.cpp:142",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        }
+      ],
+      "finished_unix": 1797608137.194756
+    },
+    {
+      "case": "failure-async",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<checkout>/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-rerun1-2026-12-18/tf32-0-failure-async/hs_err_pid%p.log",
+        "-cp",
+        "<checkout>/jmlx-core/build/classes/java/test:<checkout>/jmlx-core/build/resources/test:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "failure-async",
+        "64"
+      ],
+      "started_unix": 1797608137.194858,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1797608137.471274,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 59%\n",
+        "free_percentage": 59
+      },
+      "failure_observations": [
+        {
+          "iteration": 0,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 1,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 2,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 3,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 4,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 5,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 6,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 7,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 8,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 9,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 10,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 11,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 12,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 13,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 14,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 15,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 16,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 17,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 18,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 19,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 20,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 21,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 22,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 23,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 24,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 25,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 26,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 27,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 28,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 29,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 30,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 31,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 32,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 33,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 34,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 35,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 36,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 37,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 38,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 39,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 40,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 41,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 42,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 43,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 44,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 45,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 46,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 47,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 48,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 49,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 50,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 51,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 52,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 53,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 54,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 55,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 56,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 57,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 58,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 59,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 60,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 61,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 62,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        },
+        {
+          "iteration": 63,
+          "observing_thread": 3,
+          "boundary": "synchronize",
+          "message": "probe synchronize: mlx-c call failed with status 1: [Inverse::eval_cpu] LU factorization failed with error code 1 at native/scratch/mlx-c/mlx/c/stream.cpp:139",
+          "failed_scope_discarded": true,
+          "cpu_and_gpu_followups": true
+        }
+      ],
+      "finished_unix": 1797608137.4715378
+    }
+  ],
+  "compiled_identity": {
+    "probe_class_sha256": "a82150bad74aee45f70f9f679bd1efbabed42a0f059acf0f75ce3ce4b157afbd",
+    "entries": [
+      {
+        "path": "<checkout>/jmlx-core/build/classes/java/test",
+        "kind": "directory",
+        "file_count": 97,
+        "files_sha256": "4360a3475ad48943a31fe31fb817b745229a2d8c00eb5a48cd570292aa148362"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/resources/test",
+        "kind": "absent-directory"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "1955afc4242acb5b9379767c646aba0295357f5c7eb5f620457d7f1365b2caf6"
+      },
+      {
+        "path": "<checkout>/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "37a952ddc571236d58f2524c0347320525766f0ec67cbc56ba5c2ca126652ae2"
+      },
+      {
+        "path": "<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "f8b01c59915c5bb73c0d07c01da683bd8e3e2c64fdb08b1e3294499352560f77"
+      },
+      {
+        "path": "<checkout>/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "cc2b25c99025fceb5bb20fc41f19d99d433309f6e81160789255fb501dabdebb"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "1dec64b1fc0b7c47a11302aa5b4d37d8160c041b396e27067709ce775601a7b6"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "414559e78bbfa3bdb2eab009ac3ab1e22369ac31117c270a0bd666da115c5c6c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "05c51cedba2c06a9770707391e006cee825876937dea580b94a265ce145d4939"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "555d6cf20fa1710884dd01b86cc5785397ba73e21ada2d4b784f5f1a14dcafc4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "21ad7ad3a35beda16387979317be1833a72a71d812f9a66ee4b9a7bafb56334c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "a4774ae923c109544034aeae7c762cf017fbcdd1342403ba90e0921984b608c3"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "6b0a14075c74221de53047e363860b7d19fce802bebc152df2c35c4089c6c379"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "1496eda4c353276416bd4f672fb3f98be95fb4c86707e8ffcebe04425d63aa63"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "856b7348bd08efe5791cf617cc3bed21f5f4a02569507c61e946666d13c33ba4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar",
+        "kind": "jar",
+        "sha256": "e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "kind": "jar",
+        "sha256": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+      }
+    ]
+  },
+  "file_sha256": {
+    "tools/decode-performance/async_probe.py": "48a2b6ef18e7583f0ffd5eaa97cd5a3281f3282a7fb2d81cc15ce4c937d32a36",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java": "b1d2d019a84e2372f5a69a5202ba71753154dc7701c31ca07c35cf2a878162f4",
+    "native/install/lib/native-pin.properties": "9fbdc2f67202c57a6e86adbae8f3ab318c89cbbc222df34c197aedf14f5739b7",
+    "native/install/lib/libmlx.dylib": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6",
+    "native/install/lib/libmlxc.dylib": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d",
+    "native/install/lib/mlx.metallib": "c6d7a3facb83568f6e4cb2cf4a8c736ee29302571a48343cb9a3a4d1cd3e3893",
+    "native/scratch/mlx-c/mlx/c/vector.cpp": "38b9e32b4c553521877e1e834c71175c84e1164ad8146102a2a6e22bca9e1451",
+    "native/scratch/mlx-c/mlx/c/transforms.cpp": "021fc75a8da67355d8fe2b58fdabe4e475b7dd86d9d7ce931f3d569293f3a88d",
+    "native/scratch/mlx-release-audit/mlx/transforms.cpp": "f37ce2b416a38e75fe26ed1762f1bb99bb0e0475d925051a5abb5040bd8e56da",
+    "native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp": "b03bd6c3aabda6f246a5d15ae21dc7e856d18f5af0d488c25e02e484718dce50",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java": "3cbda869554eb0d6d484ac71906fca13a5dc97dd06af0309239bad9e08368755",
+    "jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java": "8dd871cb0e5e1bbea5ab97a287a2b038e1c1bc0b90d03ea35ba1fb071e8be888",
+    "native/scratch/mlx-c/mlx/c/array.cpp": "76b5896664763d503ec59f715e6a1048923f93ffa5e36d4966254547554630cc",
+    "native/scratch/mlx-c/mlx/c/private/array.h": "d3bab0904e1f6ba1477a439ef8268b8156b36b02fc924cf13fc5938246fea7f0",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java": "14f6148035245473bec7a71707d97dfb80da8b2b2c2f6635d9e2d93ceace137c",
+    "native/scratch/mlx-c/mlx/c/stream.cpp": "cf4d900adae4a759827cfc5f0b04a91944990c838cbf811724686b4a561f747e",
+    "native/scratch/mlx-release-audit/mlx/stream.cpp": "6bf41e479f65ecce9bb17ef5afebc9ffa7185c28329a9c6d2ae80cfcee5adf7b",
+    "native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp": "06baa8da50a38fd06187840e3905bd739d3dfa35d33f51f3d892d574d858c2fa",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java": "7faffe70d38f4228cd4a4302e94b986a4e68d885fb59a7f79ad77295a7b6c598",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java": "ebde8778ec5b95da9fcc6ab61da49dabbeec98042d358d2c37fbd3b76514fe83",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java": "b1d8ebe143569a193bebe6115fbd5952f2b7c9a7229f5f9b392abf5c1bca4bf6",
+    "native/scratch/mlx-c/mlx/c/linalg.cpp": "accbb3d8d5ff559c3553ceda7335760fbbe474530d3ec02717bd9079332e542f",
+    "native/scratch/mlx-release-audit/mlx/linalg.cpp": "9cece04744d1590f097ec616a0a8f14b3b4d44dcf1a24629ce09f48c536e997d",
+    "native/scratch/mlx-release-audit/mlx/backend/cpu/inverse.cpp": "786b6effb103f4537a36f4ba0412811c76cad4e409db820fddcac4344f0cc912",
+    "native/scratch/mlx-release-audit/mlx/backend/cpu/encoder.h": "d1a822b4293fbfe884cdd71df0dbdecf3501636b9e24b02e6d2810d53cd4e0ef",
+    "native/scratch/mlx-release-audit/mlx/scheduler.cpp": "eb155cffd2b8715be847447037f3a0245ffc062d9b091e25d22647b801cebc63",
+    "native/scratch/mlx-release-audit/mlx/error.h": "bd82ce0966cfefcb43f79f9910004af77427aff9f3fed260a652d6bc6f536689",
+    "jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java": "a518992efb83790aab7b81186b8073753365b84dc93b2b34bb57fef6e919ba2e"
+  },
+  "host": [
+    "Darwin",
+    "<operator-host>",
+    "27.3.0",
+    "Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:30 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6050",
+    "arm64"
+  ],
+  "qualification": "partial-wp1-evidence",
+  "default_enablement": false,
+  "compile_environment": {
+    "present": false,
+    "value": null
+  },
+  "inherited_environment": {
+    "JAVA_HOME": "<operator-home>/.sdkman/candidates/java/current"
+  },
+  "precision_environments": [
+    {
+      "MLX_ENABLE_TF32": "1"
+    },
+    {
+      "MLX_ENABLE_TF32": "0"
+    }
+  ],
+  "java": {
+    "path": "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+    "sha256": "95db057beaac270262b148288e1799756ad886d8f9d2d2ab9e9c2e8c73df8473"
+  },
+  "repetitions": 64,
+  "reservation_limit": "soft",
+  "workload": "MATMUL_128",
+  "probe_suite": "failures",
+  "reservation_id": "541c0b9a421842249d8625e472320769",
+  "reserved_seconds": 300,
+  "prelaunch_memory": {
+    "unix": 1797608136.379596,
+    "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 59%\n",
+    "free_percentage": 59
+  },
+  "status": "passed",
+  "reservation_outcome": "finalized",
+  "charged_seconds": 1.0969486249996407
+}

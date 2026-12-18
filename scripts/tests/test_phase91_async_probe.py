@@ -1,5 +1,6 @@
 """Offline process-cleanup and budget-accounting checks for the WP1 probe runner."""
 
+import base64
 import hashlib
 import io
 import json
@@ -43,6 +44,18 @@ def stream_stdout(case, repetitions=64):
             lines.append(f'PHASE91_STREAM_OBS {i} {worker} {owner} {owner} {owner} '
                          f'{access} {stream} {rejected} {int(case == "stream-virtual")}')
     return '\n'.join(lines) + '\n'
+
+
+def failure_stdout(case, repetitions=64):
+    immediate = case == 'failure-input'
+    boundary = 'build' if immediate else 'synchronize'
+    error = ('[linalg::inv] Inverses are only defined for square matrices.' if immediate
+             else '[Inverse::eval_cpu] LU factorization failed with error code 1')
+    operation = 'probe inverse build' if immediate else 'probe synchronize'
+    message = base64.b64encode((operation + ': mlx-c call failed with status 1: ' + error)
+                              .encode()).decode()
+    return ''.join(f'PHASE91_FAILURE_OBS {i} 100 {boundary} {message} 1 1\n'
+                   for i in range(repetitions))
 
 
 class AsyncProbeRunnerTest(unittest.TestCase):
@@ -200,6 +213,53 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                                    else valid.replace(' 6 1', ' 5 1')):
                         with self.subTest(case=case), self.assertRaises(ValueError):
                             parse(stdout, 1, case)
+
+    def test_failure_parsers_require_causes_boundaries_order_and_recovery(self):
+        verifier = runpy.run_path(str(ROOT / 'req/plans/evidence'
+                                     '/phase9-1-wp1-async-2026-12-15/verify-evidence.py'))
+        for source, parse in (('runner', async_probe.failure_observations),
+                              ('verifier', verifier['failure_observations'])):
+            for case in ('failure-input', 'failure-async'):
+                valid = failure_stdout(case, 2)
+                self.assertEqual(2, len(parse(valid, 2, case)))
+                tokens = valid.splitlines()[0].split()
+                mutations = [valid + valid, valid.replace('OBS 0 ', 'OBS 1 '),
+                             valid.replace(' 1 1', ' 0 1'), valid.replace(' 1 1', ' 1 0'),
+                             valid.replace(tokens[4], base64.b64encode(b'wrong cause').decode()),
+                             valid.replace(' 100 ', ' 0 '),
+                             valid.replace('build', 'synchronize') if case == 'failure-input'
+                             else valid.replace('synchronize', 'build')]
+                lines = valid.splitlines(keepends=True)
+                mutations.append(lines[0] + lines[1].replace(' 100 ', ' 101 ', 1))
+                # Preserve the expected native cause while falsifying its observing operation.
+                message = base64.b64decode(tokens[4]).decode().replace('probe ', 'wrong ')
+                mutations.append(valid.replace(tokens[4], base64.b64encode(message.encode()).decode()))
+                if case == 'failure-async':
+                    for old_message, new_message in (('error code 1', 'error code 10'),
+                                                     ('status 1:', 'status 2:')):
+                        message = base64.b64decode(tokens[4]).decode().replace(old_message, new_message)
+                        mutations.append(valid.replace(tokens[4], base64.b64encode(message.encode()).decode()))
+                    mutations.append(valid.replace('synchronize', 'enqueue').replace(
+                        tokens[4], base64.b64encode(base64.b64decode(tokens[4]).replace(
+                            b'probe synchronize', b'probe async enqueue')).decode()))
+                for stdout in mutations:
+                    with self.subTest(parser=source, case=case, stdout=stdout), self.assertRaises(ValueError):
+                        parse(stdout, 2, case)
+
+    def test_failure_suite_records_all_four_workers(self):
+        def completed(command, directory, environment, deadline, safety):
+            case = command[-2]
+            (directory / 'stdout.txt').write_text(
+                'default device GPU; matrix size 128\nPHASE91_WORKLOAD MATMUL_128\n'
+                + failure_stdout(case) + f'PHASE91_ASYNC_OK {case} 64\n')
+            (directory / 'stderr.txt').write_text('')
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, suite='failures')
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual(4, worker.call_count)
+        self.assertEqual('jmlx-phase91-async-probes-10', report['schema'])
+        self.assertTrue(all(len(r['failure_observations']) == 64 for r in report['cases']))
 
     def test_workload_marker_must_match_before_next_worker(self):
         def wrong(command, directory, environment, deadline, safety):
@@ -1163,6 +1223,78 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         return path, report
 
+    def failures_fixture(self):
+        path, report = self.streams_fixture()
+        report.update(schema='jmlx-phase91-async-probes-10', probe_suite='failures')
+        for name in async_probe.FAILURE_IDENTITY_FILES:
+            report['file_sha256'][name] = '0' * 64
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        rows = []
+        for row in report['cases']:
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            shutil.rmtree(directory)
+            if row['case'] not in ('stream-owner', 'stream-workers'):
+                continue
+            case = 'failure-input' if row['case'] == 'stream-owner' else 'failure-async'
+            row['case'] = row['command'][-2] = case
+            row.pop('stream_observations')
+            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                      'PHASE91_WORKLOAD MATMUL_128\n' + failure_stdout(case)
+                      + f'PHASE91_ASYNC_OK {case} 64\n')
+            row['failure_observations'] = async_probe.failure_observations(stdout, 64, case)
+            directory = self.root / f"tf32-{row['precision']}-{case}"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+            rows.append(row)
+        report['cases'] = rows
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_schema10_requires_cause_boundary_and_recovery_even_with_consistent_report(self):
+        path, report = self.failures_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][1]
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        original_stdout = stdout.read_text()
+        original = json.loads(json.dumps(row['failure_observations']))
+        for field, value, old, new, error in (
+                ('boundary', 'build', 'synchronize', 'build', 'original native failure'),
+                ('message', 'wrong cause', None, None, 'original native failure'),
+                ('cpu_and_gpu_followups', False, ' 1 1', ' 1 0', 'invalid failure observation')):
+            row['failure_observations'] = json.loads(json.dumps(original))
+            row['failure_observations'][0][field] = value
+            if field == 'message':
+                old = base64.b64encode(original[0]['message'].encode()).decode()
+                new = base64.b64encode(value.encode()).decode()
+            stdout.write_text(original_stdout.replace(old, new, 1))
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            with self.subTest(field=field):
+                self.verify_both_modes(1, error)
+        stdout.write_text(original_stdout)
+        row['failure_observations'] = original
+        row['failure_observations'][0]['failed_scope_discarded'] = 1
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'failure observations missing or differ from stdout')
+
+    def test_schema10_requires_failure_source_pins(self):
+        path, report = self.failures_fixture()
+        for name in async_probe.FAILURE_IDENTITY_FILES:
+            pin = report['file_sha256'].pop(name)
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            with self.subTest(source=name):
+                self.verify_both_modes(1, 'source/native digest file set')
+            report['file_sha256'][name] = pin
+
     def test_schema9_stream_evidence_requires_observations_and_exact_stdout_agreement(self):
         path, report = self.streams_fixture()
         self.verify_both_modes(0)
@@ -1732,6 +1864,7 @@ class EvidenceVerifierTest(unittest.TestCase):
                      'phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-final-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-merged-2026-12-18',
+                     'phase9-1-wp1-async-completion-failure-2026-12-18',
                      'phase9-1-wp1-async-streams-2026-12-18',
                      'phase9-1-wp1-async-streams-ownership-control-2026-12-18'):
             with self.subTest(bundle=name):

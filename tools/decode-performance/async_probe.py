@@ -1,6 +1,7 @@
 """Opt-in, budgeted WP1 async ownership probes; no model or comparison measurements."""
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -26,7 +27,8 @@ OVERLAP_CASES = ('inputs', 'output', 'parent')
 SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'cleaner-scopes': ('cleaner-child', 'cleaner-tree'),
                'cleaner-retention': ('cleaner-retained-parent',),
-               'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual')}
+               'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
+               'failures': ('failure-input', 'failure-async')}
 SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
@@ -43,6 +45,50 @@ STREAM_IDENTITY_FILES = (
     'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
     'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
 )
+
+
+FAILURE_IDENTITY_FILES = (
+    'native/scratch/mlx-c/mlx/c/linalg.cpp',
+    'native/scratch/mlx-release-audit/mlx/linalg.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/cpu/inverse.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/cpu/encoder.h',
+    'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
+    'native/scratch/mlx-release-audit/mlx/error.h',
+    'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+)
+
+
+def failure_observations(stdout, repetitions, case):
+    """Check actual observing boundaries, retained native causes and successful fresh graphs."""
+    check(case in ('failure-input', 'failure-async'), 'unknown failure case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
+    check(len(lines) == repetitions, 'missing or duplicated failure observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
+                             r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
+        check(match is not None, 'invalid failure observation marker')
+        iteration, thread, boundary, encoded = match.groups()
+        check(int(iteration) == i, 'failure observation order')
+        message = base64.b64decode(encoded, validate=True).decode('utf-8')
+        immediate = case == 'failure-input'
+        expected = ('[linalg::inv] Inverses are only defined for square matrices.' if immediate
+                    else '[Inverse::eval_cpu] LU factorization failed with error code 1')
+        operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
+                     'synchronize': 'probe synchronize'}[boundary]
+        prefix = operation + ': mlx-c call failed with status 1: ' + expected
+        check(message == prefix or message.startswith(prefix + ' at '),
+              'original native failure or observing operation missing')
+        check((boundary == 'build') == immediate, 'wrong failure boundary')
+        check(not observations or int(thread) == observations[0]['observing_thread'],
+              'failure observing Java thread changed')
+        observations.append(dict(iteration=i, observing_thread=int(thread), boundary=boundary,
+                                 message=message, failed_scope_discarded=True,
+                                 cpu_and_gpu_followups=True))
+    if case == 'failure-async':
+        check(any(o['boundary'] == 'synchronize' for o in observations),
+              'no failure observed after enqueue returned')
+    return observations
 
 
 def stream_observations(stdout, repetitions, case):
@@ -190,8 +236,10 @@ def evidence_identity(suite='ownership'):
              Path('native/scratch/mlx-c/mlx/c/array.cpp'),
              Path('native/scratch/mlx-c/mlx/c/private/array.h'),
              Path('jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java')]
-    if suite == 'streams':
+    if suite in ('streams', 'failures'):
         paths.extend(map(Path, STREAM_IDENTITY_FILES))
+    if suite == 'failures':
+        paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -301,7 +349,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-' + ('9' if suite == 'streams' else '8'), 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-' + ({'streams': '9', 'failures': '10'}.get(suite, '8')), 'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(suite), 'host': list(os.uname()),
@@ -398,6 +446,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_STREAM_' not in stdout,
                                       'unexpected stream observations outside streams suite')
+                            if suite == 'failures':
+                                record['failure_observations'] = failure_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_FAILURE_' not in stdout,
+                                      'unexpected failure observations outside failures suite')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

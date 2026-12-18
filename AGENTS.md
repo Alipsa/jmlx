@@ -2,6 +2,15 @@
 
 This file provides guidance to AI agents when working with code in this repository.
 
+## Shared local GPU and memory use
+
+The owner runs oMLX for another project in parallel on this Mac (reported 2026-12-18).
+It can substantially affect unified-memory consumption and GPU load. Do not assume the
+host is idle, or attribute changes in system-wide free memory to jmlx alone. Check the
+current run's memory gates and host conditions. Before a run needs a quiet host or more
+free memory, ask the owner to pause oMLX and clear memory; the owner has offered to do so.
+Do not stop the other project's processes or clear its memory without permission.
+
 ## What this is
 
 `jmlx` is a pure, idiomatic Java 25 framework for Apple Silicon GPU tensor operations, wrapping Apple's

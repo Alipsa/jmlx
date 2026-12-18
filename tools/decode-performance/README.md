@@ -986,3 +986,19 @@ inspect again before preparing any retry. Reapplying a stale spec or reconciling
 reservation is refused. Migration preserves the version 1 source as historical evidence;
 replay verifies its structure and charges but cannot reconstruct audit history that never
 existed before migration. Model qualification and the remaining WP0 freeze gates are unchanged.
+
+
+WP1 completion/failure slice: run `async_probe.py` with the same `--java`,
+`--classpath` and external `--output` arguments and `--suite failures`.
+Four fresh JVMs cover native nonsquare-inverse construction errors and queued
+CPU singular-inverse errors, in both TF32 modes with 64 repetitions each.
+The suite records the actual Java observing boundary and native error message,
+discards the failed graph after draining, and checks fresh exact CPU/GPU results.
+Each delayed-case JVM must include a synchronization-observed error after enqueue
+returned; enqueue-only failures cannot pass. This uses the default GPU device
+but the failing primitive executes on CPU. It does not qualify Metal
+command-buffer failure recovery or production cache state. See the
+[procedure](../../req/plans/phase9-1-wp1-async-findings.md#completionfailure-procedure--2026-12-18).
+Schema 10 retains 28 source/native identity files. Parser negative tests cover
+both runner and verifier copies; verifier subprocesses also reject consistent
+stdout/report tampering under normal Python and `python -O`.

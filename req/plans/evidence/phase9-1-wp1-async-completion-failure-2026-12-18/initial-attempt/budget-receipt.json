@@ -1,0 +1,15 @@
+{
+  "ledger_sha256_at_inspection": "191729545c7e2cab3e86645cee1dbca550e9c6f805e068720175b9cf7f822571",
+  "history_head": "175c10684a5ce0874584e93e4dd7ec48a39fd5b0dab98b0a6257af748e3e1a36",
+  "entry": {
+    "id": "f6ffd0f5afae45fa836210edc516d45c",
+    "bucket": "shared_other",
+    "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-2026-12-18",
+    "started_unix": 1797608066.822378,
+    "state": "finished",
+    "reserved_seconds": 300,
+    "charged_seconds": 0.35487695800020447,
+    "finished_unix": 1797608067.1772401
+  },
+  "open_reservations": 0
+}

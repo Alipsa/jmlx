@@ -548,11 +548,11 @@ include the old-behavior mutation regression, full core checks, source capture/
 lock-order reasoning and bounded callback races. This closes the identified
 normal-path holder-retention bug; broader async qualification remains open.
 
-The last GPU-probed constructor check, from clean producer `bf66b5e8`, repeats the
+The pre-hardening constructor check, from clean producer `bf66b5e8`, repeats the
 retained-parent suite after moving Cleaner registration after attachment and
 adding rollback on registration failure. Both GPU JVMs passed all 128 holder/
 collection/memory assertions, with unchanged parent memory and one poll each.
-The [last GPU-probed constructor evidence](phase9-1-wp1-async-findings.md#retained-parent-constructor-gpu-check--2026-12-17)
+The [pre-hardening constructor evidence](phase9-1-wp1-async-findings.md#retained-parent-constructor-gpu-check--2026-12-17)
 charged 3.1123332909992314 s and found zero open reservations; full
 core checks passed again. The earlier source/control evidence remains intact.
 

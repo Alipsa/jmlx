@@ -711,7 +711,7 @@ the last GPU-probed producer at PR 157 review. It does not cover subsequent
 cleanup hardening in `85e2cdbc`, whose validation status at that review is recorded
 above. Broader race/backend and async qualification limits remain unchanged.
 
-- [Last GPU-probed constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
+- [Pre-hardening constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
 
 ## Retained-parent merged-code check — 2026-12-18
 

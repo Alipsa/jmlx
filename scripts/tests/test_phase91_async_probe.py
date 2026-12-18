@@ -1551,7 +1551,8 @@ class EvidenceVerifierTest(unittest.TestCase):
                      'phase9-1-wp1-async-cleaner-retention-scopes-control-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17',
                      'phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17',
-                     'phase9-1-wp1-async-cleaner-retention-final-2026-12-17'):
+                     'phase9-1-wp1-async-cleaner-retention-final-2026-12-17',
+                     'phase9-1-wp1-async-cleaner-retention-merged-2026-12-18'):
             with self.subTest(bundle=name):
                 target = self.root.parent / name
                 shutil.copytree(ROOT / 'req/plans/evidence' / name, target)

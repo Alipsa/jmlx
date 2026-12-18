@@ -616,8 +616,8 @@ This hardening is committed as `85e2cdbc`. Local `:jmlx-core:check` and formatti
 checks passed, with all 28 `MLXScopeTest` tests passing, including the GC-driven
 child-detachment test. Disabling detachment made that new GC regression fail as
 expected. CI was still pending when this follow-up was recorded. The retained-parent
-GPU suite was not rerun on this code: `bf66b5e8` remains the last GPU-probed producer.
-The later hardening's normal-path equivalence has not been verified by that suite.
+GPU suite had not been rerun on this code: `bf66b5e8` was the last GPU-probed producer
+at that point. The merged-code follow-up below records subsequent GPU execution.
 
 The schema-8 `cleaner-retention` suite runs two fresh GPU JVMs, one per TF32
 mode. Each keeps one parent and its original material input alive across all
@@ -707,11 +707,43 @@ All 3 memory readings were 96%. The finalized reservation charged
 3.1123332909992314 s in `shared_other`, with zero open reservations
 at inspection. The earlier 16-JVM controls remain pinned to producer
 `57f3c706`; this two-JVM run pins the constructor implementation at `bf66b5e8`,
-the last GPU-probed producer. It does not cover the subsequent cleanup hardening
-in `85e2cdbc`, whose local unit-test/mutation validation and pending CI status are
-recorded above. Broader race/backend and async qualification limits remain unchanged.
+the last GPU-probed producer at PR 157 review. It does not cover subsequent
+cleanup hardening in `85e2cdbc`, whose validation status at that review is recorded
+above. Broader race/backend and async qualification limits remain unchanged.
 
-- [Last GPU-probed constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
+- [Pre-hardening constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
+
+## Retained-parent merged-code check — 2026-12-18
+
+PR 157 passed Java and native CI ([run 50308000564](https://github.com/Alipsa/jmlx/actions/runs/50308000564))
+and merged with a merge commit. Clean merged producer
+`a9aa159eb906dec139d43319400b31cbb8d0147e` includes the `85e2cdbc` cleanup
+hardening: detachment in `finally`, suppressed rollback errors, and explicit-close
+detachment delegated to the registered action. After building its probe classpath,
+the unchanged schema-8 retained-parent suite passed both fresh GPU JVMs and all
+128 observations. This is now the latest GPU-probed producer and closes the
+merged-code evidence gap; earlier bundles remain pinned to their own producers.
+
+Each JVM retained one parent and its original input across all 64 repetitions.
+Every observation measured holders 1 before dropping the child and 0 after real
+Cleaner cleanup, collected the child, reclaimed its 4 MB witness, and verified
+the original parent input and a separate valid request. Pre-parent memory was
+always zero; baseline and after-cleanup memory stayed at 65,536 bytes.
+
+| TF32 | Pending before drop | Detection min/median/max (ms) | Holders before/after |
+| --- | --- | --- | --- |
+| 1 | 64/64 | 13.508292/16.658250/20.033500 | 1/0 each |
+| 0 | 64/64 | 14.778208/17.832084/19.496917 | 1/0 each |
+
+All three free-memory readings were 96%. The soft 300 s reservation finalized
+3.116066332999708 s in `shared_other`. Inspection verified extension of the prior
+trusted ledger head and zero open reservations. Every detection took one poll;
+these timings include GC, sleep and checks. Passing this finite normal-path suite
+does not verify exception paths, all races, or cleanup before GPU completion, and
+does not establish general backend/Cleaner safety. Stream-affinity, delayed-failure,
+compile and pipeline qualification remain open; no production API is qualified.
+
+- [Merged-code retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/README.md).
 
 ## Remaining WP1 work
 
@@ -724,6 +756,10 @@ request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
 
 ## Evidence integrity anchors
+
+WP1 launcher phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/verify-evidence.py SHA-256: `26a411092b1ed08b038619defab383b2343447bcf2ff265f23333719d71416d8`
+
+phase9-1-wp1-async-cleaner-retention-merged-2026-12-18/index.json SHA-256: `7bb20863825596ad19341f796cbb14d18142df09667759b6c38f09a4801ac685`
 
 WP1 launcher phase9-1-wp1-async-cleaner-retention-final-2026-12-17/verify-evidence.py SHA-256: `e7ea4d09c7ed1538ad97b46ffa680295b8ab6ce32a1674419e3886bf87a246fe`
 

@@ -94,8 +94,10 @@ another request, and the original main stream remains usable after workers exit.
 Per-iteration `PHASE91_STREAM_OBS` records the worker/iteration, owner,
 submission, completion and accessing Java thread IDs, native stream index,
 successful guard-rejection count and thread-kind flag. Schema 9 requires exact
-stdout/report agreement, stable owner/stream identities, submission/completion
-on the owner, and distinct main/worker streams and worker thread IDs. Rejection
+stdout/report agreement, stable owner/stream identities, consistent
+owner/submit/completion fields, and distinct main/worker streams and worker thread IDs.
+The three Java IDs match by construction within a synchronous call chain; they
+are trace-format fields, not independent evidence of affinity. Rejection
 cases require another accessing thread and exactly 5/6 successful rejections.
 Thread IDs observe the Java caller at native boundaries, not OS thread IDs or
 GPU execution threads. Native stream indices come from `mlx_stream_get_index`.

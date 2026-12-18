@@ -778,9 +778,12 @@ Each stdout trace records main's Java thread ID/native stream index, then
 iteration/worker, owner/submit/completion/access Java IDs, native stream index,
 rejection count and accessing-thread kind. The report and verifier require
 stable identities, distinct main/worker stream indices and distinct worker
-thread IDs, owner-thread submission/completion, and exact 5/6 rejection counts
+thread IDs, consistent owner/submit/completion fields, and exact 5/6 rejection counts
 from another platform/virtual thread. Completion means successful explicit
-synchronization followed by exact host-value checks. It does not identify a
+synchronization followed by exact host-value checks. The owner, submission and
+completion Java IDs are read within one synchronous call chain and therefore
+match by construction; their equality checks trace-format consistency and adds
+no independent affinity evidence. It does not identify a
 GPU execution thread or attest OS thread IDs. No cross-thread native-handle
 transfer or simultaneous native evaluation is tested.
 
@@ -822,10 +825,12 @@ classpath and Java executable. The ownership control keeps schema 8's original
 | virtual thread | 64 | 384 | main 3/1; another accessing thread |
 
 Both precision modes recorded those same JVM-local identities. In all 640
-request observations, submission and successful explicit synchronization stayed
-on the owning Java thread, child/root stream indices agreed, and all matmul
-elements matched exactly. The two successive workers had distinct thread and
-stream identities, and main's original stream remained usable after they exited.
+request observations, explicit synchronization succeeded, child/root stream
+indices agreed, and all matmul elements matched exactly. The matching
+owner/submit/completion Java IDs are a consequence of the synchronous call
+chain, retained only for trace-format consistency. The two successive workers
+had distinct thread and stream identities, and main's original stream remained
+usable after they exited.
 All 1,408 expected guard exceptions occurred on foreign platform or virtual
 threads; each rejection group was followed by successful evaluation of the
 owner's original graph and another valid request. No native handle was extracted
@@ -844,6 +849,13 @@ of its trusted predecessor history head and zero open reservations. Local
 `:jmlx-core:check`, formatting and API-inventory checks passed before execution;
 109 runner/verifier tests cover the extended contracts, tampering and historical
 evidence. The new bundles verify under normal Python and `python -O`.
+PR 159 review adds negative tests against both parser copies and verifier
+subprocess tests with consistently altered stdout/report fields, covering
+thread-field consistency, rejection counts, thread kind and accessing-thread
+identity in both Python modes. These add coverage without changing probe code
+or the recorded GPU results. All 110 tests pass after the review fixes; scratch
+mutations removing each of the three verifier consistency/guard checks now
+fail the negative parser tests.
 
 The traces observe Java caller boundaries and native stream indices, not OS
 thread IDs, GPU execution threads or general native thread safety. The workers

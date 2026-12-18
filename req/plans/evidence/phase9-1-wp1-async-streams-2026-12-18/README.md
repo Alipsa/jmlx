@@ -16,8 +16,10 @@ bytes and 21 source/native files. No production Java API or native pin changed.
 
 The two precision modes recorded the same identities in their separate JVMs;
 those numbers are local observations, not a requirement on later JVM launches.
-All 640 recorded submission/completion pairs stayed on their Java owner thread.
-Each request verified child/root stream inheritance, explicitly synchronized
+The owner, submission and completion Java IDs match by construction within one
+synchronous call chain. They are retained for trace-format consistency, not
+independent evidence of affinity. Across all 640 request observations, the probe
+verified child/root stream inheritance, explicitly synchronized
 and checked every 128×128 FLOAT32 ones-matmul element exactly. Main initialized
 and evaluated first and remained usable after both workers exited. Workers
 were strictly successive, preserving one MLX-using thread at a time.
@@ -34,9 +36,11 @@ Each `PHASE91_STREAM_OBS` records iteration, worker, owner/submit/completion/acc
 Java thread IDs, native stream index, rejection count and virtual-thread flag.
 The report must agree with stdout exactly. The verifier rejects missing or
 duplicate observations, wrong iteration/worker order, changing identities,
-submission/completion away from the owner, reused worker/main streams, wrong
-access-thread identity, rejection count or thread kind. Synthetic tampering
-tests cover these checks and run under normal Python and `python -O`.
+inconsistent owner/submit/completion trace fields, reused worker/main streams,
+wrong access-thread identity, rejection count or thread kind. Negative parser
+tests exercise both runner and verifier copies. Verifier subprocess tests also
+alter stdout and report consistently and require rejection under normal Python
+and `python -O`.
 
 Source review is in the [findings](../../phase9-1-wp1-async-findings.md#stream-affinity-procedure--2026-12-18).
 Java thread IDs describe caller boundaries, not OS IDs or GPU execution threads.

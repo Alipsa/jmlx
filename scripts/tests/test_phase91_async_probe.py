@@ -173,28 +173,33 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertFalse(self.output.exists())
 
     def test_stream_parser_rejects_wrong_threads_streams_guards_and_order(self):
-        valid = stream_stdout('stream-workers', 1)
-        self.assertEqual(2, len(async_probe.stream_observations(valid, 1, 'stream-workers')['observations']))
-        mutations = [valid.replace('PHASE91_STREAM_MAIN 100 1', ''),
-                     valid + 'PHASE91_STREAM_MAIN 100 1\n',
-                     valid.replace('0 1 201 201 201 201 11 0 0', '0 1 201 100 201 201 11 0 0'),
-                     valid.replace('0 1 201 201 201 201 11 0 0', '0 1 201 201 100 201 11 0 0'),
-                     valid.replace('202 202 202 202 12', '201 201 201 201 12'),
-                     valid.replace('202 202 202 202 12', '202 202 202 202 11'),
-                     valid.replace('201 201 201 201 11', '201 201 201 201 1'),
-                     valid.replace('0 2 202', '1 2 202'),
-                     valid.replace('11 0 0', '11 1 0'),
-                     valid.replace('11 0 0', '11 0 1')]
-        for stdout in mutations:
-            with self.subTest(stdout=stdout), self.assertRaises(ValueError):
-                async_probe.stream_observations(stdout, 1, 'stream-workers')
-        for case in ('stream-foreign', 'stream-virtual'):
-            valid = stream_stdout(case, 1)
-            for stdout in (valid.replace('500', '100'),
-                           valid.replace(' 5 0', ' 4 0') if case == 'stream-foreign'
-                           else valid.replace(' 6 1', ' 5 1')):
-                with self.subTest(case=case), self.assertRaises(ValueError):
-                    async_probe.stream_observations(stdout, 1, case)
+        verifier = runpy.run_path(str(ROOT / 'req/plans/evidence'
+                                     '/phase9-1-wp1-async-2026-12-15/verify-evidence.py'))
+        for source, parse in (('runner', async_probe.stream_observations),
+                              ('verifier', verifier['stream_observations'])):
+            with self.subTest(parser=source):
+                valid = stream_stdout('stream-workers', 1)
+                self.assertEqual(2, len(parse(valid, 1, 'stream-workers')['observations']))
+                mutations = [valid.replace('PHASE91_STREAM_MAIN 100 1', ''),
+                             valid + 'PHASE91_STREAM_MAIN 100 1\n',
+                             valid.replace('0 1 201 201 201 201 11 0 0', '0 1 201 100 201 201 11 0 0'),
+                             valid.replace('0 1 201 201 201 201 11 0 0', '0 1 201 201 100 201 11 0 0'),
+                             valid.replace('202 202 202 202 12', '201 201 201 201 12'),
+                             valid.replace('202 202 202 202 12', '202 202 202 202 11'),
+                             valid.replace('201 201 201 201 11', '201 201 201 201 1'),
+                             valid.replace('0 2 202', '1 2 202'),
+                             valid.replace('11 0 0', '11 1 0'),
+                             valid.replace('11 0 0', '11 0 1')]
+                for stdout in mutations:
+                    with self.subTest(stdout=stdout), self.assertRaises(ValueError):
+                        parse(stdout, 1, 'stream-workers')
+                for case in ('stream-foreign', 'stream-virtual'):
+                    valid = stream_stdout(case, 1)
+                    for stdout in (valid.replace('500', '100'),
+                                   valid.replace(' 5 0', ' 4 0') if case == 'stream-foreign'
+                                   else valid.replace(' 6 1', ' 5 1')):
+                        with self.subTest(case=case), self.assertRaises(ValueError):
+                            parse(stdout, 1, case)
 
     def test_workload_marker_must_match_before_next_worker(self):
         def wrong(command, directory, environment, deadline, safety):
@@ -1194,6 +1199,33 @@ class EvidenceVerifierTest(unittest.TestCase):
             with self.subTest(source=name):
                 self.verify_both_modes(1, 'source/native digest file set')
             report['file_sha256'][name] = pin
+
+    def test_schema9_rejects_invalid_trace_when_stdout_and_report_are_changed_together(self):
+        path, report = self.streams_fixture()
+        row = next(r for r in report['cases'] if r['case'] == 'stream-foreign')
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        original_stdout = stdout.read_text()
+        original = json.loads(json.dumps(row['stream_observations']))
+        changes = (
+            ('submit_thread', 999, 3, 'submission/completion left owner thread'),
+            ('completion_thread', 999, 4, 'submission/completion left owner thread'),
+            ('rejections', 4, 7, 'wrong rejection count or virtual-thread flag'),
+            ('virtual', True, 8, 'wrong rejection count or virtual-thread flag'),
+            ('access_thread', 100, 5, 'guard access did not use expected thread'),
+        )
+        for field, value, column, message in changes:
+            row['stream_observations'] = json.loads(json.dumps(original))
+            row['stream_observations']['observations'][0][field] = value
+            lines = original_stdout.splitlines()
+            index = next(i for i, line in enumerate(lines) if line.startswith('PHASE91_STREAM_OBS'))
+            fields = lines[index].split()
+            fields[column + 1] = str(int(value))
+            lines[index] = ' '.join(fields)
+            stdout.write_text('\n'.join(lines) + '\n')
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            with self.subTest(field=field):
+                self.verify_both_modes(1, message)
 
     def retention_fixture(self):
         path, report = self.scoped_cleaner_fixture(schema=7)

@@ -579,8 +579,10 @@ completion/failure, compile and pipeline gates remain open.
 
 The [stream-affinity slice](phase9-1-wp1-async-findings.md#stream-affinity-execution--2026-12-18)
 from clean producer `e1a0ad6e` passed eight stream GPU JVMs and eight ownership
-controls, in both TF32 modes. All 640 recorded request boundaries stayed on
-their Java owner threads; the two successive workers used distinct streams
+controls, in both TF32 modes. All 640 request observations passed explicit
+synchronization, exact-result and child/root stream checks. Owner/submit/completion
+Java IDs match by construction and provide trace-format consistency only.
+The two successive workers used distinct streams
 from main and each other. All 1,408 expected foreign/virtual-thread guard
 rejections occurred, followed by successful owner requests. Workers remained
 serialized under the existing one-MLX-thread-at-a-time contract. The ownership

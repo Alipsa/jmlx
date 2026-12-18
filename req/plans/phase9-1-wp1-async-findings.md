@@ -588,7 +588,7 @@ child's `closeAll()` and only after that method releases its monitor removes
 the child from the parent's set. Cascades still call `closeAll()` directly and
 clear their own child sets. No parent monitor is acquired while holding a child
 monitor, preserving the existing parent-before-child cascade lock order.
-Explicit close and late cleanup remain idempotent. The final constructor
+Explicit close and late cleanup remain idempotent. The constructor
 attaches the holder before registering its Cleaner, preventing an immediately
 eligible scope from cleaning before insertion. Registration failure closes the
 holder and removes the attachment before propagating the original exception.
@@ -611,6 +611,13 @@ onto the original registration exception. Explicit close waits for holder cleanu
 and delegates detachment to the registered action, avoiding a second parent-lock
 acquisition. The action retains the parent holder until child cleanup; successful
 parent cleanup has already released its native resources and emptied its sets.
+
+This hardening is committed as `85e2cdbc`. Local `:jmlx-core:check` and formatting
+checks passed, with all 28 `MLXScopeTest` tests passing, including the GC-driven
+child-detachment test. Disabling detachment made that new GC regression fail as
+expected. CI was still pending when this follow-up was recorded. The retained-parent
+GPU suite was not rerun on this code: `bf66b5e8` remains the last GPU-probed producer.
+The later hardening's normal-path equivalence has not been verified by that suite.
 
 The schema-8 `cleaner-retention` suite runs two fresh GPU JVMs, one per TF32
 mode. Each keeps one parent and its original material input alive across all
@@ -680,7 +687,7 @@ general Cleaner/backend safety and cleanup before GPU completion remain open.
 - [Ownership control](evidence/phase9-1-wp1-async-cleaner-retention-ownership-control-2026-12-17/README.md).
 - [Root-Cleaner control](evidence/phase9-1-wp1-async-cleaner-retention-root-control-2026-12-17/README.md).
 
-## Retained-parent final constructor check — 2026-12-17
+## Retained-parent constructor GPU check — 2026-12-17
 
 Clean producer `bf66b5e88c4cbee2376ec7097303b6a14b3c3631` adds constructor ordering
 that attaches the child before registering its Cleaner and rolls back attachment
@@ -699,10 +706,12 @@ and every observation took one poll.
 All 3 memory readings were 96%. The finalized reservation charged
 3.1123332909992314 s in `shared_other`, with zero open reservations
 at inspection. The earlier 16-JVM controls remain pinned to producer
-`57f3c706`; this final two-JVM run pins the final constructor implementation.
-Broader race/backend and async qualification limits remain unchanged.
+`57f3c706`; this two-JVM run pins the constructor implementation at `bf66b5e8`,
+the last GPU-probed producer. It does not cover the subsequent cleanup hardening
+in `85e2cdbc`, whose local unit-test/mutation validation and pending CI status are
+recorded above. Broader race/backend and async qualification limits remain unchanged.
 
-- [Final constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
+- [Last GPU-probed constructor retained-parent evidence](evidence/phase9-1-wp1-async-cleaner-retention-final-2026-12-17/README.md).
 
 ## Remaining WP1 work
 

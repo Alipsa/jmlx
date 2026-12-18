@@ -548,13 +548,22 @@ include the old-behavior mutation regression, full core checks, source capture/
 lock-order reasoning and bounded callback races. This closes the identified
 normal-path holder-retention bug; broader async qualification remains open.
 
-The final constructor check from clean producer `bf66b5e8` repeats the
+The last GPU-probed constructor check, from clean producer `bf66b5e8`, repeats the
 retained-parent suite after moving Cleaner registration after attachment and
 adding rollback on registration failure. Both GPU JVMs passed all 128 holder/
 collection/memory assertions, with unchanged parent memory and one poll each.
-The [final constructor evidence](phase9-1-wp1-async-findings.md#retained-parent-final-constructor-check--2026-12-17)
+The [last GPU-probed constructor evidence](phase9-1-wp1-async-findings.md#retained-parent-constructor-gpu-check--2026-12-17)
 charged 3.1123332909992314 s and found zero open reservations; full
 core checks passed again. The earlier source/control evidence remains intact.
+
+Subsequent cleanup hardening in `85e2cdbc` adds detachment in `finally`, preserves
+constructor rollback failures as suppressed exceptions, and delegates explicit-close
+detachment to the registered action. Local `:jmlx-core:check` and formatting checks
+passed, including all 28 `MLXScopeTest` tests and the new GC-driven child-detachment
+regression. Disabling detachment made that new regression fail as expected. CI was
+still pending when this follow-up was recorded. The retained-parent GPU suite was
+not rerun on `85e2cdbc`; the pinned GPU evidence applies to `bf66b5e8`, and normal-path
+equivalence of the later hardening has not been verified by that suite.
 
 Record commands, source/runtime identity, raw results and findings under `req/plans/` with
 digest-pinned evidence. Use fresh subprocesses with finite timeouts for crash/hang probes.

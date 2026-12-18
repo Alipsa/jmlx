@@ -913,6 +913,23 @@ failures, request/cache poisoning and a production drain/discard contract remain
 unqualified even if this finite slice passes. Native execution is recorded
 separately after a clean producer commit.
 
+### Initial completion/failure attempt
+
+Clean producer `15bd287efc1a679152ce31aea5bbec61f51d0ce6` stopped in the
+first `failure-input` JVM at the CPU identity recovery assertion, before any
+completed observation. The original check used `Arrays.equals(float[], float[])`,
+which distinguishes signed zero. The revised check requires length four and
+exact numeric equality to `[1, 0, 0, 1]` (no tolerance; NaN fails), and records
+the first identity result so a retry can confirm the signed-zero explanation.
+This failed attempt is not completion/recovery evidence. Raw report/stdout/stderr
+and its receipt remain in the external archive directory
+`phase9-1/wp1-async-completion-failure-2026-12-18`; they are not overwritten.
+Reservation `f6ffd0f5afae45fa836210edc516d45c` finalized at
+0.35487695800020447 seconds, zero open reservations, extending the previous
+trusted head `cda5fb94628e723acf24af27320d40439c94005ed43eb5bb6a110b4b24d13230`
+to `175c10684a5ce0874584e93e4dd7ec48a39fd5b0dab98b0a6257af748e3e1a36`.
+The receipt's ledger SHA-256 is recorded with the final execution results.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,

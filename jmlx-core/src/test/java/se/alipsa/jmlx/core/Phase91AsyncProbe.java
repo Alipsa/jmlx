@@ -225,8 +225,21 @@ public final class Phase91AsyncProbe {
           MLXArray output = inverse(input);
           enqueue(output);
           synchronize(NativeOps.DEFAULT_CPU_STREAM);
-          if (!Arrays.equals(new float[] {1, 0, 0, 1}, output.toFloatArray())) {
-            throw new IllegalStateException("CPU recovery result differs from identity");
+          float[] actual = output.toFloatArray();
+          float[] expectedIdentity = {1, 0, 0, 1};
+          if (actual.length != expectedIdentity.length) {
+            throw new IllegalStateException("CPU recovery result has wrong length");
+          }
+          for (int j = 0; j < actual.length; j++) {
+            // LAPACK may produce negative zero; require exact numeric equality, not bit equality.
+            if (actual[j] != expectedIdentity[j]) {
+              throw new IllegalStateException(
+                  "CPU recovery result differs from identity: " + Arrays.toString(actual));
+            }
+          }
+          if (i == 0) {
+            System.out.println(
+                "CPU inverse identity (first repetition) " + Arrays.toString(actual));
           }
         }
         // The default GPU stream must remain usable too.

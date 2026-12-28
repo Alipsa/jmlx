@@ -4,6 +4,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Reference;
 import java.util.Arrays;
+import se.alipsa.jmlx.ffi.NativeLoader;
 import se.alipsa.jmlx.ffi.mlx_closure_;
 import se.alipsa.jmlx.ffi.mlx_closure_new_func$fun;
 import se.alipsa.jmlx.ffi.mlx_h;
@@ -107,15 +108,17 @@ final class Phase91CompileProbe {
       this.invalid = invalid;
       try {
         MemorySegment stub = mlx_closure_new_func$fun.allocate(this::invoke, arena);
+        NativeLoader.clearLastNativeError();
         source = mlx_h.mlx_closure_new_func(arena, stub);
         if (mlx_closure_.ctx(source).address() == 0) {
           throw NativeOps.nativeFailure("probe source closure");
         }
         compiled = mlx_h.mlx_closure_new(arena);
-        if (mlx_closure_.ctx(compiled).address() == 0) {
-          throw NativeOps.nativeFailure("probe compiled closure");
-        }
+        // mlx_closure_new intentionally returns an empty placeholder; compile fills its ctx.
         NativeOps.checked("probe compile", () -> mlx_h.mlx_compile(compiled, source, false));
+        if (mlx_closure_.ctx(compiled).address() == 0) {
+          throw new IllegalStateException("Successful compile returned an empty closure");
+        }
         // The compiled std::function must retain the source callable after its C handle is freed.
         NativeOps.checked("probe source free", () -> mlx_h.mlx_closure_free(source));
         source = null;

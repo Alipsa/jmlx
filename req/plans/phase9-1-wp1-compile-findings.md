@@ -58,3 +58,14 @@ shapeless specialization, dtype/rank/stride changes, constants, global modes,
 model reload or cache-memory plateaus. One observed trace and cache reuse do
 not prove Metal fusion or a performance benefit. Async pipeline request-state
 and commit-on-success cache handling remain separate open gates.
+
+## Initial attempt — 2026-12-28
+
+The first bounded attempt from producer `091fb32c` stopped before tracing:
+`mlx_closure_new()` intentionally returns a null-context placeholder, which
+is populated by `mlx_compile`. The probe incorrectly rejected that placeholder
+before compile. The check is moved after successful compilation. No passing
+compile observations came from this attempt. Raw files remain at
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-2026-12-28`.
+Reservation `d97eb013e44d44ec972b26e836875959` finalized at
+0.20542216600006213 seconds in `shared_other`.

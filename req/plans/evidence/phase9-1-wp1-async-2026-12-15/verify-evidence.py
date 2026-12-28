@@ -13,8 +13,9 @@ CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
 SCHEMA_11 = 'jmlx-phase91-async-probes-11'
+SCHEMA_12 = 'jmlx-phase91-async-probes-12'
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
-                 'jmlx-phase91-async-probes-10', SCHEMA_11}
+                 'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -41,6 +42,36 @@ def check(condition, message):
 
 def sha256(value):
     return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def delayed_gpu_failure_observations(stdout, repetitions, case):
+    """Schema 12: attempt-counted, GPU-only delayed failure observations with drains."""
+    check(case in ('failure-metal', 'failure-cache'), 'unknown failure case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
+    check(len(lines) == repetitions, 'missing or duplicated failure observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) ([1-4]) gpu '
+                             r'([A-Za-z0-9+/=]+) 1 ([01])( 1)?', line)
+        check(match is not None, 'invalid failure observation marker')
+        iteration, thread, attempts, encoded, cpu_drain, committed = match.groups()
+        check(int(iteration) == i, 'failure observation order')
+        check(cpu_drain == '1', 'CPU drain did not rethrow the original cause')
+        check((committed is not None) == (case == 'failure-cache'),
+              'wrong failure observation flags')
+        message = base64.b64decode(encoded, validate=True).decode('utf-8')
+        prefix = ('probe synchronize: mlx-c call failed with status 1: '
+                  '[Inverse::eval_cpu] LU factorization failed with error code 1')
+        check(message == prefix or message.startswith(prefix + ' at '),
+              'original native failure or observing operation missing')
+        check(not observations or int(thread) == observations[0]['observing_thread'],
+              'failure observing Java thread changed')
+        observations.append(dict(iteration=i, observing_thread=int(thread),
+                                 attempts=int(attempts), boundary='gpu', message=message,
+                                 failed_scope_discarded=True, cpu_and_gpu_followups=True,
+                                 cpu_drain_rethrew=True,
+                                 committed_state_verified=case == 'failure-cache'))
+    return observations
 
 
 def failure_observations(stdout, repetitions, case):
@@ -204,7 +235,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'native/scratch/mlx-release-audit/mlx/linalg.cpp',
             'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
         }
-    if report['schema'] == SCHEMA_11:
+    if report['schema'] in {SCHEMA_11, SCHEMA_12}:
         # Cross-stream event poisoning: CPU task error -> poisoned CPU event ->
         # poisoned GPU encoder -> Error::check throws and clears at synchronize.
         required_files = required_files | {
@@ -333,7 +364,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == 'jmlx-phase91-async-probes-10':
             suites = {'failures'}
             check(report['repetitions'] == 64, 'failure suite requires 64 repetitions')
-        if report['schema'] == SCHEMA_11:
+        if report['schema'] in {SCHEMA_11, SCHEMA_12}:
             suites = {'failures-metal'}
             check(report['repetitions'] == 64, 'failure suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
@@ -494,6 +525,12 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                   'unexpected stream observations outside streams suite')
         if report['schema'] in {'jmlx-phase91-async-probes-10', SCHEMA_11}:
             expected_failures = failure_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('failure_observations'), sort_keys=True)
+                  == json.dumps(expected_failures, sort_keys=True),
+                  'failure observations missing or differ from stdout')
+        elif report['schema'] == SCHEMA_12:
+            expected_failures = delayed_gpu_failure_observations(
+                stdout, report['repetitions'], row['case'])
             check(json.dumps(row.get('failure_observations'), sort_keys=True)
                   == json.dumps(expected_failures, sort_keys=True),
                   'failure observations missing or differ from stdout')

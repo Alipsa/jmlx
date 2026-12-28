@@ -77,6 +77,36 @@ METAL_FAILURE_IDENTITY_FILES = (
 )
 
 
+def delayed_gpu_failure_observations(stdout, repetitions, case):
+    """Schema 12: attempt-counted, GPU-only delayed failure observations with drains."""
+    check(case in ('failure-metal', 'failure-cache'), 'unknown failure case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
+    check(len(lines) == repetitions, 'missing or duplicated failure observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) ([1-4]) gpu '
+                             r'([A-Za-z0-9+/=]+) 1 ([01])( 1)?', line)
+        check(match is not None, 'invalid failure observation marker')
+        iteration, thread, attempts, encoded, cpu_drain, committed = match.groups()
+        check(int(iteration) == i, 'failure observation order')
+        check(cpu_drain == '1', 'CPU drain did not rethrow the original cause')
+        check((committed is not None) == (case == 'failure-cache'),
+              'wrong failure observation flags')
+        message = base64.b64decode(encoded, validate=True).decode('utf-8')
+        prefix = ('probe synchronize: mlx-c call failed with status 1: '
+                  '[Inverse::eval_cpu] LU factorization failed with error code 1')
+        check(message == prefix or message.startswith(prefix + ' at '),
+              'original native failure or observing operation missing')
+        check(not observations or int(thread) == observations[0]['observing_thread'],
+              'failure observing Java thread changed')
+        observations.append(dict(iteration=i, observing_thread=int(thread),
+                                 attempts=int(attempts), boundary='gpu', message=message,
+                                 failed_scope_discarded=True, cpu_and_gpu_followups=True,
+                                 cpu_drain_rethrew=True,
+                                 committed_state_verified=case == 'failure-cache'))
+    return observations
+
+
 def failure_observations(stdout, repetitions, case):
     """Check actual observing boundaries, retained native causes and successful fresh graphs."""
     check(case in ('failure-input', 'failure-async', 'failure-metal', 'failure-cache'),
@@ -390,7 +420,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '11'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '12'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -488,9 +518,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_STREAM_' not in stdout,
                                       'unexpected stream observations outside streams suite')
-                            if suite in ('failures', 'failures-metal'):
+                            if suite == 'failures':
                                 record['failure_observations'] = failure_observations(
                                     stdout, REPETITIONS, case)
+                            elif suite == 'failures-metal':
+                                record['failure_observations'] = (
+                                    delayed_gpu_failure_observations(stdout, REPETITIONS, case))
                             else:
                                 check('PHASE91_FAILURE_' not in stdout,
                                       'unexpected failure observations outside failures suite')

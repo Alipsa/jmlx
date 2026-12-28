@@ -187,10 +187,23 @@ public final class Phase91AsyncProbe {
   // A singular CPU-stream inverse fails in the dispatched CPU task; a dependent
   // GPU-stream op encodes a wait on the CPU event, so the GPU encoder is
   // poisoned with the original cause when the command buffer completes.
-  private static MLXArray poisonedGpuAdd(MLXScope scope) {
+  private static final String SINGULAR_INVERSE_CAUSE =
+      "[Inverse::eval_cpu] LU factorization failed with error code 1";
+
+  private static MLXArray poisonedGpuAdd(MLXScope scope, MLXArray uncommitted) {
     MLXArray cpuBad = inverse(MLX.array(scope, new float[128 * 128], new int[] {128, 128}));
     MLXArray gpuOnes = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
-    return MLXOps.add(cpuBad, gpuOnes);
+    // A first-use steel gemm compile runs on the calling thread inside async_eval,
+    // deterministically losing the enqueue race against the CPU inverse on a fresh
+    // JVM's first iteration; the retry then observes the delayed GPU-stream failure.
+    MLXArray heavy =
+        MLXOps.matmul(
+            MLX.ones(scope, new int[] {128, 2048}, DType.FLOAT32),
+            MLX.ones(scope, new int[] {2048, 128}, DType.FLOAT32));
+    MLXArray mixed = MLXOps.add(MLXOps.add(cpuBad, gpuOnes), heavy);
+    // The cache case makes the failing step consume the would-be cache update, so
+    // the failed evaluation genuinely touches it before it dies with the scope.
+    return uncommitted == null ? mixed : MLXOps.add(mixed, uncommitted);
   }
 
   private static void runMetalFailureCase(String mode, int repetitions) {
@@ -205,7 +218,10 @@ public final class Phase91AsyncProbe {
         // so the GPU-stream synchronize is guaranteed to observe the poisoned error.
         MLXException failure = null;
         long observingThread = -1;
+        int attempts = 0;
+        String observedBoundary = "none";
         for (int attempt = 0; attempt < 4 && failure == null; attempt++) {
+          attempts++;
           // Failed step state is disposable: never commit or read its potentially
           // unwritten outputs; only the parent-owned committed state survives.
           try (MLXScope failed = parent.newChild()) {
@@ -216,7 +232,7 @@ public final class Phase91AsyncProbe {
               MLXArray delta = MLX.ones(failed, new int[] {128, 128}, DType.FLOAT32);
               uncommitted = MLXOps.add(committed, delta);
             }
-            MLXArray bad = poisonedGpuAdd(failed);
+            MLXArray bad = poisonedGpuAdd(failed, uncommitted);
             String boundary = "enqueue";
             try {
               enqueue(bad);
@@ -225,40 +241,57 @@ public final class Phase91AsyncProbe {
               throw new IllegalStateException("Expected delayed failure was not observed");
             } catch (MLXException exc) {
               observingThread = Thread.currentThread().threadId();
-              if (boundary.equals("gpu")) {
-                failure = exc;
-              }
-              // Drain both streams even if an enqueue race reported the error inline.
+              // Draining the GPU stream first is load-bearing: it observes the
+              // poisoned encoder before anything can clear the CPU-stream error the
+              // event's poison pointer refers to.
+              boolean gpuDrainedClean;
               try {
                 synchronize(failed.stream());
+                gpuDrainedClean = true;
               } catch (MLXException gpuDrain) {
-                if (failure != null) {
-                  failure.addSuppressed(gpuDrain);
-                }
+                gpuDrainedClean = false;
+                exc.addSuppressed(gpuDrain);
               }
+              boolean cpuDrainRethrew;
               try {
                 synchronize(NativeOps.DEFAULT_CPU_STREAM);
+                cpuDrainRethrew = false;
               } catch (MLXException cpuDrain) {
-                if (failure != null) {
-                  failure.addSuppressed(cpuDrain);
-                }
+                // The CPU stream keeps its own copy of the cause; draining must
+                // rethrow and clear it or the next enqueue would fail.
+                cpuDrainRethrew = cpuDrain.getMessage().contains(SINGULAR_INVERSE_CAUSE);
+                exc.addSuppressed(cpuDrain);
               }
-            } finally {
-              Reference.reachabilityFence(uncommitted);
+              if (boundary.equals("gpu")) {
+                failure = exc;
+                observedBoundary = boundary;
+                if (!gpuDrainedClean) {
+                  throw new IllegalStateException(
+                      "GPU drain rethrew after the observe cleared the encoder", exc);
+                }
+                if (!cpuDrainRethrew) {
+                  throw new IllegalStateException(
+                      "CPU drain did not rethrow the original cause", exc);
+                }
+              } else if (!gpuDrainedClean || cpuDrainRethrew) {
+                throw new IllegalStateException("Race attempt drained dirty", exc);
+              }
             }
           }
         }
         if (failure == null) {
           throw new IllegalStateException("No GPU-observed failure within four attempts");
         }
-        if (!failure
-            .getMessage()
-            .contains("[Inverse::eval_cpu] LU factorization failed with error code 1")) {
+        if (!failure.getMessage().contains(SINGULAR_INVERSE_CAUSE)) {
           throw new IllegalStateException("Unexpected failure cause", failure);
         }
         if (cache) {
-          // The committed request state must survive every failed step exactly.
+          // The committed request state must survive every failed step exactly. The
+          // failed graph read it through the discarded update; nothing may write it.
           float[] retained = committed.toFloatArray();
+          if (retained.length != 128 * 128) {
+            throw new IllegalStateException("Committed state has wrong length");
+          }
           for (float value : retained) {
             if (value != 1.0f) {
               throw new IllegalStateException("Committed state changed after a failed step");
@@ -272,6 +305,9 @@ public final class Phase91AsyncProbe {
           enqueue(output);
           synchronize(NativeOps.DEFAULT_CPU_STREAM);
           float[] actual = output.toFloatArray();
+          if (actual.length != 4) {
+            throw new IllegalStateException("CPU recovery result has wrong length");
+          }
           if (actual[0] != 1 || actual[1] != 0 || actual[2] != 0 || actual[3] != 1) {
             throw new IllegalStateException(
                 "CPU recovery result differs from identity: " + Arrays.toString(actual));
@@ -286,9 +322,14 @@ public final class Phase91AsyncProbe {
                 + i
                 + " "
                 + observingThread
-                + " gpu "
+                + " "
+                + attempts
+                + " "
+                + observedBoundary
+                + " "
                 + message
-                + (cache ? " 1 1 1" : " 1 1"));
+                + " 1 1"
+                + (cache ? " 1" : ""));
       }
     }
   }

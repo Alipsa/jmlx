@@ -65,9 +65,6 @@ def failure_observations(stdout, repetitions, case):
             expected = '[Inverse::eval_cpu] LU factorization failed with error code 1'
             operation = {'enqueue': 'probe async enqueue',
                          'gpu': 'probe synchronize', 'cpu': 'probe synchronize'}[boundary]
-            check(boundary != 'enqueue', 'failure observed at enqueue, not delayed')
-            check((match.group(5) is not None) == (case == 'failure-cache'),
-                  'wrong failure observation flags')
         else:
             immediate = case == 'failure-input'
             expected = ('[linalg::inv] Inverses are only defined for square matrices.'
@@ -75,10 +72,15 @@ def failure_observations(stdout, repetitions, case):
                         else '[Inverse::eval_cpu] LU factorization failed with error code 1')
             operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
                          'synchronize': 'probe synchronize'}[boundary]
-            check((boundary == 'build') == immediate, 'wrong failure boundary')
         prefix = operation + ': mlx-c call failed with status 1: ' + expected
         check(message == prefix or message.startswith(prefix + ' at '),
               'original native failure or observing operation missing')
+        if case in ('failure-metal', 'failure-cache'):
+            check(boundary != 'enqueue', 'failure observed at enqueue, not delayed')
+            check((match.group(5) is not None) == (case == 'failure-cache'),
+                  'wrong failure observation flags')
+        else:
+            check((boundary == 'build') == immediate, 'wrong failure boundary')
         check(not observations or int(thread) == observations[0]['observing_thread'],
               'failure observing Java thread changed')
         observations.append(dict(iteration=i, observing_thread=int(thread), boundary=boundary,

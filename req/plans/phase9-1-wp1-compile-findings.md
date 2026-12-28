@@ -51,7 +51,7 @@ probe; it does not measure a general native-memory plateau. No
 
 ## Qualification limits
 
-Execution evidence is pending. This slice does not qualify a production
+The finite run below passed. This slice does not qualify a production
 `MLXCompile` facade. It does not cover Cleaner cleanup, injected native
 allocation failures, partial native construction failures, shaped versus
 shapeless specialization, dtype/rank/stride changes, constants, global modes,
@@ -69,3 +69,32 @@ compile observations came from this attempt. Raw files remain at
 `~/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-2026-12-28`.
 Reservation `d97eb013e44d44ec972b26e836875959` finalized at
 0.20542216600006213 seconds in `shared_other`.
+
+## Execution — 2026-12-28
+
+The [digest-pinned eight-JVM bundle](evidence/phase9-1-wp1-async-compile-lifecycle-2026-12-28/README.md)
+passed from clean producer `f4e138168f131aed53ab0259c76b69eb907c68f6`. All 512 observations recorded one
+callback on the owner thread. Unary/binary cases passed two exact numerical
+results, one trace across both same-shaped calls, and output evaluation after
+compiled closure/stub cleanup. Throwing/null-output cases preserved exception
+identity with the native error suppressed, then discarded the failed wrapper.
+Every repetition passed an independent fresh compiled unary request.
+Pre-launch and all eight post-worker memory readings were 55%; oMLX was
+running on the shared host. This is not a quiet-host performance experiment
+or a measurement of jmlx's share of host memory.
+
+Reservation `dffbd85f35da4c358fad4d49837715cb` finalized at
+2.1945825000002515 seconds in `shared_other`; the subsequent inspection
+found zero open reservations. Ledger SHA-256 at inspection:
+`4a9ce3f105b8a8a8fb0bb5614eff52cb4f55fdd27b4ae314efed6b1645a9c8a0`. All 131 offline probe tests,
+31 historical bundles under normal and optimized Python, and core checks
+(including both precision tasks) passed before the corrected native run.
+The qualification limits above remain open; the next slice must address
+Cleaner/partial-construction behavior or specialization before a production
+compile contract can be proposed.
+
+The first successful raw run (`wp1-compile-lifecycle-rerun1-2026-12-28`)
+was followed by stricter checks requiring the injected exception's exact type
+and message, so unrelated callback failures cannot satisfy the negative cases.
+The final evidence below must be rerun from that strengthened producer; the
+first raw success remains archived separately.

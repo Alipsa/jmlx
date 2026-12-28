@@ -642,6 +642,14 @@ stream's error).
   separates a native construction error from a real queued CPU singular-inverse
   failure. Its same-stream CPU and GPU follow-ups do not qualify Metal
   command-buffer failure recovery or request/cache state.
+The [shaped compile lifecycle slice](phase9-1-wp1-compile-findings.md)
+passed eight fresh JVMs from clean producer `f4e13816`: 512 observations in
+both precision modes covering unary/binary same-shape reuse, owner-thread
+callbacks, output evaluation after explicit closure cleanup, preserved callback
+failures/null-output rejection and independent fresh compiled requests. It
+leaves Cleaner, native allocation/partial-construction failure, specialization,
+global modes and memory plateaus open and qualifies no production compile API.
+
 - **Trace lifecycle:** unary/binary functions, repeat calls, callback exceptions, invalid
   outputs, partial allocation failure, explicit close and Cleaner. Prove callback thread,
   traced-wrapper ownership and free order.

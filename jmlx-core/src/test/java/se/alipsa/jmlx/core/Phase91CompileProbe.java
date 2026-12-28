@@ -32,7 +32,13 @@ final class Phase91CompileProbe {
             trace.apply(scope, 2);
             throw new IllegalStateException("Expected callback failure");
           } catch (RuntimeException failure) {
+            Class<?> expectedType =
+                throwing ? IllegalStateException.class : IllegalArgumentException.class;
+            String expectedMessage =
+                throwing ? "probe callback sentinel" : "probe callback returned null";
             if (failure != trace.escaped
+                || failure.getClass() != expectedType
+                || !expectedMessage.equals(failure.getMessage())
                 || failure.getSuppressed().length != 1
                 || !(failure.getSuppressed()[0] instanceof MLXException)) {
               throw new IllegalStateException(

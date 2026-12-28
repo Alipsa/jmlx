@@ -1154,7 +1154,7 @@ the ledger SHA-256 at inspection was
 
 ## Remaining WP1 work
 
-The next bounded slice is the [shaped compile trace lifecycle procedure](phase9-1-wp1-compile-findings.md). Its execution evidence is pending; it does not qualify production compilation.
+The next bounded slice is the [shaped compile trace lifecycle procedure](phase9-1-wp1-compile-findings.md). The eight-JVM run passed from clean producer `f4e13816`; it does not qualify production compilation.
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
@@ -1337,3 +1337,7 @@ for the same producer-source verification requirement.
 phase9-1-wp1-async-cleaner-timing-2026-12-16/index.json SHA-256: `4089490446e332cf62e5cf1c35d9c0fdf02f7db8e97566b22545445e961bd06c`
 
 phase9-1-wp1-async-cleaner-timing-control-2026-12-16/index.json SHA-256: `8479dca7273e4ab09e08655e683afe91ffcd970cd622eaac4e8d5f09f4ac3ee9`
+
+WP1 launcher phase9-1-wp1-async-compile-lifecycle-2026-12-28/verify-evidence.py SHA-256: `371e70cda3059c6f421af987406adc88a6f762e911bdbb9d2d38c696120313f9`
+
+phase9-1-wp1-async-compile-lifecycle-2026-12-28/index.json SHA-256: `c6b889308775ea9a5cbf5c1da171b4de50224a618945d1b5ebff4eb19dc1db99`

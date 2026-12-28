@@ -75,6 +75,7 @@ jobs:
           python3 scripts/tests/test_decode_performance_capture.py
           python3 scripts/tests/test_decode_performance_metrics.py
           python3 scripts/tests/test_phase91_async_probe.py
+          python3 -O req/plans/evidence/phase9-1-wp1-async-compile-lifecycle-2026-12-28/verify-evidence.py
           python3 req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-rerun1-2026-12-15/verify-evidence.py
           python3 -O req/plans/evidence/phase9-1-wp1-async-overlap-2026-12-16/verify-evidence.py

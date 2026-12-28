@@ -1154,6 +1154,8 @@ the ledger SHA-256 at inspection was
 
 ## Remaining WP1 work
 
+The next bounded slice is the [shaped compile trace lifecycle procedure](phase9-1-wp1-compile-findings.md). Its execution evidence is pending; it does not qualify production compilation.
+
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
 graph/backend lifetimes, extend the finite stream-affinity observations as the
@@ -1225,7 +1227,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `4154ae634c52a35eb0f09984db46d57ed615da9207f1d06cec183e54e71c87bd`
+Shared WP1 verifier SHA-256: `f0376765320770911f494bb49a75165155ba75e96e499b82eabe71c9cfe1b745`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

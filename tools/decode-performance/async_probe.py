@@ -29,7 +29,8 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'cleaner-retention': ('cleaner-retained-parent',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
-               'failures-metal': ('failure-metal', 'failure-cache')}
+               'failures-metal': ('failure-metal', 'failure-cache'),
+               'compile-lifecycle': ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')}
 SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
@@ -77,6 +78,44 @@ METAL_FAILURE_IDENTITY_FILES = (
     'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
     'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
 )
+
+
+COMPILE_IDENTITY_FILES = (
+    'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
+    'native/scratch/mlx-c/mlx/c/compile.cpp',
+    'native/scratch/mlx-c/mlx/c/closure.cpp',
+    'native/scratch/mlx-c/mlx/c/private/closure.h',
+    'native/scratch/mlx-release-audit/mlx/compile.cpp',
+    'native/scratch/wheel/mlx/include/mlx/compile.h',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
+    'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+)
+
+
+def compile_observations(stdout, repetitions, case):
+    """Finite shaped-trace observations, not production compile qualification."""
+    check(case in ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid'),
+          'unknown compile case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_COMPILE_')]
+    check(len(lines) == repetitions, 'missing or duplicated compile observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_COMPILE_OBS (\d+) ([1-9]\d*) ([1-9]\d*) (\d+) (\d+)', line)
+        check(match is not None, 'invalid compile observation marker')
+        iteration, owner, callback, calls, failures = map(int, match.groups())
+        check(iteration == i, 'compile observation order')
+        check(owner == callback, 'compile callback left owner thread')
+        check(not observations or owner == observations[0]['owner_thread'],
+              'compile owner thread changed')
+        check(calls == 1, 'unexpected compile trace count')
+        check(failures == int(case in ('compile-throw', 'compile-invalid')),
+              'wrong compile failure count')
+        observations.append(dict(iteration=i, owner_thread=owner, callback_thread=callback,
+                                 callbacks=calls, failures=failures))
+    return observations
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
@@ -321,6 +360,8 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     if suite == 'failures-metal':
         paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
+    if suite == 'compile-lifecycle':
+        paths.extend(map(Path, COMPILE_IDENTITY_FILES))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -433,7 +474,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -540,6 +581,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_FAILURE_' not in stdout,
                                       'unexpected failure observations outside failures suite')
+                            if suite == 'compile-lifecycle':
+                                record['compile_observations'] = compile_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_COMPILE_' not in stdout,
+                                      'unexpected compile observations outside compile suite')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

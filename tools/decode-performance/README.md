@@ -14,6 +14,13 @@ schema-1/2/3/4/5/6/7 evidence remains supported. `FANOUT_128` is the historical 
 for `add(C, C)`, two edges into one Add node; it does not exercise separate
 consumer nodes.
 
+`--suite compile-lifecycle` selects eight fresh JVMs for the shaped unary/binary
+trace and callback-failure procedure in the [compile findings](../../req/plans/phase9-1-wp1-compile-findings.md).
+It uses schema 15, requires `MATMUL_128` as the launcher envelope identity,
+and keeps the same budget, deadlines and memory gates. The compile graphs
+themselves are four-element vectors, not matmuls. It is not production compile
+qualification or a performance measurement.
+
 `--suite ownership` is the default. `--suite cleaner` selects two fresh JVMs
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the

@@ -1,0 +1,60 @@
+# WP1 shaped compile trace lifecycle
+
+## Procedure
+
+The next finite WP1 slice is `async_probe.py --suite compile-lifecycle`.
+It runs eight fresh JVMs: unary, binary, throwing callback and invalid-output
+cases in both TF32 modes, 64 repetitions each. It retains the existing soft
+300-second `shared_other` reservation, 30-second per-worker timeout,
+50% pre-launch and 40% post-worker memory floors, process-group cleanup,
+clean-producer/source/compiled-byte identities and absent-only
+`MLX_DISABLE_COMPILE` gate. This is an opt-in probe, outside ordinary tests.
+
+Each repetition creates a new shaped compiled closure and frees the source
+C closure before apply. Unary `x + x` and binary `x + y` use four-element
+float32 inputs, two same-shape calls with different exact values, and require
+one callback invocation. The second output is evaluated after both closures
+and the upcall arena have closed. The callback copies input array references
+into a temporary scope and transfers its output through the native vector
+before that scope closes. The apply result copies a reference out before
+freeing the temporary input/output vectors. Explicit close is repeated.
+
+Failure cases allocate a traced intermediate before throwing a sentinel
+exception or rejecting a null output. No Java throwable crosses the upcall:
+the callback returns status 1 and the caller recovers the original exception
+object with the native `MLXException` suppressed. Each repetition then closes
+the failed wrapper and successfully evaluates a new independent compiled unary
+request. Schema 15 records iteration, caller and callback Java thread IDs,
+callback count and recovered failure count. Rows print only after all numerical,
+cleanup and follow-up checks pass; those checks are program assertions rather
+than separately measured report fields.
+
+Build with `./gradlew :jmlx-core:writePhase91ProbeClasspath`, then use the
+[existing launcher procedure](phase9-1-wp1-async-findings.md#reproduction-and-accounting)
+with `--suite compile-lifecycle` and a new durable external output directory.
+Source, Java executable and complete classpath bytes are rechecked before
+every worker. The shared offline verifier accepts schema 15 only for these
+four cases and requires exact stdout/report agreement.
+
+## Source review
+
+The retained mlx-c `compile.cpp` passes a copy of the source `std::function`
+to public `mlx::core::compile`. The C closure's capturing lambda in
+`closure.cpp` owns the upcall pointer; its input/output vector wrappers are
+freed on callback success and nonzero-status failure. The Java arena must
+therefore outlive the compiled closure even after freeing the source C handle.
+The public C++ compile overload's capturing-callable path wraps the function
+in a `shared_ptr` whose deleter erases its function key from the compile cache
+before deleting the function. This source behavior motivates the lifecycle
+probe; it does not measure a general native-memory plateau. No
+`mlx_detail_compile*` API or global mode toggle is used.
+
+## Qualification limits
+
+Execution evidence is pending. This slice does not qualify a production
+`MLXCompile` facade. It does not cover Cleaner cleanup, injected native
+allocation failures, partial native construction failures, shaped versus
+shapeless specialization, dtype/rank/stride changes, constants, global modes,
+model reload or cache-memory plateaus. One observed trace and cache reuse do
+not prove Metal fusion or a performance benefit. Async pipeline request-state
+and commit-on-success cache handling remain separate open gates.

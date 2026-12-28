@@ -217,7 +217,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'}
     if report['schema'] in {'jmlx-phase91-async-probes-9', 'jmlx-phase91-async-probes-10',
-                            SCHEMA_11}:
+                            SCHEMA_11, SCHEMA_12}:
         required_files = required_files | {
             'native/scratch/mlx-c/mlx/c/stream.cpp',
             'native/scratch/mlx-release-audit/mlx/stream.cpp',

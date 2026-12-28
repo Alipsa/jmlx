@@ -1470,13 +1470,16 @@ class EvidenceVerifierTest(unittest.TestCase):
             with self.subTest(field=field):
                 self.verify_both_modes(1, error)
         # The committed-state flag must exist exactly for failure-cache.
+        stdout.write_text(original_stdout)
+        row['failure_observations'] = original
         cache = next(r for r in report['cases'] if r['case'] == 'failure-cache')
         cache_stdout = self.root / f"tf32-{cache['precision']}-{cache['case']}/stdout.txt"
-        cache_stdout.write_text(cache_stdout.read_text().replace(' 1 1 1\n', ' 1 1\n', 1))
+        original_cache_stdout = cache_stdout.read_text()
+        cache_stdout.write_text(original_cache_stdout.replace(' 1 1 1\n', ' 1 1\n', 1))
         path.write_text(json.dumps(report))
         self.repin_fixture()
         self.verify_both_modes(1, 'wrong failure observation flags')
-        stdout.write_text(original_stdout)
+        cache_stdout.write_text(original_cache_stdout)
         row['failure_observations'] = original
         row['failure_observations'][0]['failed_scope_discarded'] = 1
         path.write_text(json.dumps(report))

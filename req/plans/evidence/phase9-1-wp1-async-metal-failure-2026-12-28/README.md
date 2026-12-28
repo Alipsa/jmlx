@@ -1,5 +1,16 @@
 # WP1 delayed GPU-stream failure run — 2026-12-28
 
+> **Superseded (review round 1).** This schema-11 slice did not record the
+> enqueue-race attempt count, so its retry path was unproven, and its
+> `failure-cache` uncommitted update was never enqueued or consumed by the
+> failing graph, so that check could not fail. It remains valid for the
+> delayed GPU-stream observation, the retained cause and the discarded-scope
+> recovery. The review-hardened schema-12 rerun with the proven retry and the
+> real cache check is
+> [phase9-1-wp1-async-metal-failure-rerun1-2026-12-28](../phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md);
+> see the
+> [findings](../../phase9-1-wp1-async-findings.md#metal-failure-procedure--2026-12-28).
+
 All four fresh JVMs passed from clean producer
 `c7443fed5afedb8d39696f863bf293d24cbd6b79`, Java 25.0.5+11-LTS, with the
 default GPU device and both TF32 modes. The failing primitive executes on the
@@ -51,8 +62,9 @@ copies, including consistent stdout/report tampering under normal Python and
 
 The initial launcher attempt from pre-amend producer `4e8df61` (unreachable
 after the amend) stopped at iteration 0 of `tf32-1-failure-metal`: the cold
-JVM lost the enqueue race, which the retry structure now handles. Its
-report/stdout/stderr remain in the external archive directory
+JVM lost the enqueue race, which this slice did not record or recover (the
+retry structure was added afterwards and is proven only by the schema-12
+rerun). Its report/stdout/stderr remain in the external archive directory
 `wp1-async-metal-failure-initial-attempt-2026-12-28`; they are hash-pinned
 diagnostic material, not passing evidence.
 

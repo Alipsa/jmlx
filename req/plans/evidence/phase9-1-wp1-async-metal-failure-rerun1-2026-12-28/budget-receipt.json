@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "af0a396782e854a5467d1e81cac8237974588c9998efee1526ff8779c456e287",
+ "history_head": "404cd38902e78e64c63a5cf8668545cd7c3e97df889a38dde8fb47f19578ba8b",
+ "entry": {
+  "id": "035d890e6e5941f7833343d789dbcbfc",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun1-2026-12-28",
+  "started_unix": 1798487734.064521,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 1.1900503330034553,
+  "finished_unix": 1798487735.25456
+ },
+ "open_reservations": 0
+}

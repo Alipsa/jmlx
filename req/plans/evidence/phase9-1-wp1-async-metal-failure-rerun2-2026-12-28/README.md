@@ -1,5 +1,9 @@
 # WP1 delayed GPU-stream failure run (schema 13) — 2026-12-28
 
+> **Historical (review round 3).** This run did not check the error of a raced
+> enqueue before retrying it. The current run is
+> [schema 14](../phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md).
+
 All four fresh JVMs passed from clean producer
 `24c62150e16c4abd0e44daeb5de0817b6db6a165`, Java 25.0.5+11-LTS, with the default GPU
 device and both TF32 modes. Schema 13 pins the compiled classpath bytes and 33

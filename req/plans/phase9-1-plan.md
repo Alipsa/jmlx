@@ -608,16 +608,17 @@ zeros), arbitrary backend failures and a production drain/discard contract
 remain unqualified even after the cross-stream slice below; the production
 async API is unqualified.
 
-The [delayed GPU-stream failure slice](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md)
-(schema 13) covers one mechanism: a CPU-stream singular inverse poisons the
+The [delayed GPU-stream failure slice](evidence/phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md)
+(schema 14) covers one mechanism: a CPU-stream singular inverse poisons the
 fence event that a dependent GPU-stream op waits on within the same
 `async_eval`, and the GPU-stream synchronize throws the unmodified CPU cause.
 It depends on `MLX_METAL_FAST_SYNCH` being off. Fresh exact CPU and GPU
 requests pass after the failed scope is discarded, and `failure-cache` shows
 that a read-only retained input survives the poisoned step. It does not model
-a cache commit or measure memory release. Two earlier bundles (schema
-[11](evidence/phase9-1-wp1-async-metal-failure-2026-12-28/README.md) and
-[12](evidence/phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md))
+a cache commit or measure memory release. Three earlier bundles (schema
+[11](evidence/phase9-1-wp1-async-metal-failure-2026-12-28/README.md),
+[12](evidence/phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md) and
+[13](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md))
 are historical. Genuine Metal command-buffer status errors, pipeline
 request-state transitions, cache commit on success only, and a production
 recovery contract remain open. Draining the GPU stream before any CPU-stream

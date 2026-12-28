@@ -1127,7 +1127,7 @@ reservations. The receipt's ledger SHA-256 at inspection is
 
 ### Metal failure execution — 2026-12-28 (schema 13)
 
-The [current four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md)
+The [schema-13 four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md)
 passed from clean producer `24c62150e16c4abd0e44daeb5de0817b6db6a165`.
 All 256 rows observed the retained cause at the GPU-stream synchronize with a
 clean GPU drain and a rethrowing CPU drain. Each JVM retried once, on iteration
@@ -1137,6 +1137,20 @@ readings were 91%. Reservation `f1b9c7c9eca24100b6fe8fd4af09a508` charged
 1.3056571249981062 seconds in `shared_other` with no open reservation;
 the ledger SHA-256 at inspection was
 `8f7e099802223bdcbb45d879f23ed569c77489488330cb31f51bb9524e68d8e8`.
+
+### Metal failure execution — 2026-12-28 (schema 14)
+
+The [current four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md)
+passed from clean producer `76b091dd98a51a3afe2e22d646fc4a7d5ada9ffe`.
+All 256 rows observed the retained cause at the GPU-stream synchronize with a
+clean GPU drain and a rethrowing CPU drain. Each JVM retried once, on iteration
+0, after an enqueue error carrying the inverse cause, and no raced attempt
+drained dirty. `failure-cache` read its retained input back as ones after every
+failed step. Pre-launch memory was 92% and post-worker memory 92%.
+Reservation `fcad3b7da320443f8b4bb1b0b97616ba` charged
+1.237291165998613 seconds in `shared_other` with no open reservation;
+the ledger SHA-256 at inspection was
+`69f19260dd326309eb8149ae4076cc89612cd9c15af02315e070b0792f126de9`.
 
 ## Remaining WP1 work
 
@@ -1160,6 +1174,10 @@ phase9-1-wp1-async-completion-failure-2026-12-18/index.json SHA-256: `81597339fd
 WP1 launcher phase9-1-wp1-async-metal-failure-2026-12-28/verify-evidence.py SHA-256: `70aa6bc8173e23d33231f60da91d0e94e58d867ca1582b813412b9f2802a1483`
 
 phase9-1-wp1-async-metal-failure-2026-12-28/index.json SHA-256: `add12c6f96f93015d8060a4eca85fba988710f6dad05d837a038d7d6226e87f9`
+
+WP1 launcher phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/verify-evidence.py SHA-256: `0c6e3b8b4b8c66292e11f15853cdc297984702c161eab52a99919e1bf1e2910a`
+
+phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/index.json SHA-256: `501533964c95d9cd32f104d2020b536dcca44c98c26ae14052417ce2f452e2cd`
 
 WP1 launcher phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/verify-evidence.py SHA-256: `91a1e7d94c3e32525b2e1f6957f9bde1bed43d364c254df1d0637865ab238d8a`
 

@@ -5,7 +5,7 @@
 > not pin the fence sources. `failure-cache` covers only a read-only retained
 > input, not a cache-state contract. The GPU-drain flag was a printed constant.
 > A raced attempt's clean drains were a timing outcome, not recovery. See the
-> [schema-13 run](../phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md).
+> [current schema-14 run](../phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md).
 
 All four fresh JVMs passed from clean producer
 `df2cd2778785bac8a7f345826959657e7862bdf0`, Java 25.0.5+11-LTS, with the

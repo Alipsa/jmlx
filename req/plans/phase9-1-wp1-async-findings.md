@@ -1122,6 +1122,19 @@ reading was 91%. Reservation `035d890e6e5941f7833343d789dbcbfc` finalized at
 reservations. The receipt's ledger SHA-256 at inspection is
 `af0a396782e854a5467d1e81cac8237974588c9998efee1526ff8779c456e287`.
 
+### Metal failure execution — 2026-12-28 (schema 13)
+
+The [current four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md)
+passed from clean producer `24c62150e16c4abd0e44daeb5de0817b6db6a165`.
+All 256 rows observed the retained cause at the GPU-stream synchronize with a
+clean GPU drain and a rethrowing CPU drain. Each JVM retried once, on iteration
+0, and no raced attempt drained dirty. `failure-cache` read its retained input
+back as ones after every failed step. Pre-launch and post-worker memory
+readings were 91%. Reservation `f1b9c7c9eca24100b6fe8fd4af09a508` charged
+1.3056571249981062 seconds in `shared_other` with no open reservation;
+the ledger SHA-256 at inspection was
+`8f7e099802223bdcbb45d879f23ed569c77489488330cb31f51bb9524e68d8e8`.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
@@ -1144,6 +1157,10 @@ phase9-1-wp1-async-completion-failure-2026-12-18/index.json SHA-256: `81597339fd
 WP1 launcher phase9-1-wp1-async-metal-failure-2026-12-28/verify-evidence.py SHA-256: `70aa6bc8173e23d33231f60da91d0e94e58d867ca1582b813412b9f2802a1483`
 
 phase9-1-wp1-async-metal-failure-2026-12-28/index.json SHA-256: `add12c6f96f93015d8060a4eca85fba988710f6dad05d837a038d7d6226e87f9`
+
+WP1 launcher phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/verify-evidence.py SHA-256: `91a1e7d94c3e32525b2e1f6957f9bde1bed43d364c254df1d0637865ab238d8a`
+
+phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/index.json SHA-256: `4e4d2e238d1e02cee5a592bbf8b953933a643e00a52c49cfe35af1c38e0c7d09`
 
 WP1 launcher phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/verify-evidence.py SHA-256: `e94cbf73d77a8cc622a4e99c749724629a1eb2ddfb79ce241075c35d48e6fd96`
 

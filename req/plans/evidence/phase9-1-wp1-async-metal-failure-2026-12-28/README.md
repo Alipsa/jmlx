@@ -5,7 +5,8 @@
 > `failure-cache` uncommitted update was never enqueued or consumed by the
 > failing graph, so that check could not fail. It remains valid for the
 > delayed GPU-stream observation, the retained cause and the discarded-scope
-> recovery. The review-hardened schema-12 rerun with the proven retry and the
+> recovery. The current run is
+> [schema 13](../phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md). The earlier schema-12 rerun with the proven retry and the
 > real cache check is
 > [phase9-1-wp1-async-metal-failure-rerun1-2026-12-28](../phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md);
 > see the

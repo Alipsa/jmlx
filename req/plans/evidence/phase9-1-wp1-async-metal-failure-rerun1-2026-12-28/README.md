@@ -1,5 +1,12 @@
 # WP1 delayed GPU-stream failure run (schema 12) — 2026-12-28
 
+> **Superseded (review round 2).** Four statements below go further than this
+> run shows. The wait goes through the stream fence's event, and schema 12 did
+> not pin the fence sources. `failure-cache` covers only a read-only retained
+> input, not a cache-state contract. The GPU-drain flag was a printed constant.
+> A raced attempt's clean drains were a timing outcome, not recovery. See the
+> [schema-13 run](../phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md).
+
 All four fresh JVMs passed from clean producer
 `df2cd2778785bac8a7f345826959657e7862bdf0`, Java 25.0.5+11-LTS, with the
 default GPU device and both TF32 modes. The failing primitive executes on the CPU stream; the delayed

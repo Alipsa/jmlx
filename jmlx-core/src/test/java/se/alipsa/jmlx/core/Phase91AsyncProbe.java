@@ -85,6 +85,7 @@ public final class Phase91AsyncProbe {
         && !mode.equals("cleaner-tree")
         && !mode.equals("cleaner-retained-parent")
         && !List.of("failure-input", "failure-async").contains(mode)
+        && !List.of("failure-metal", "failure-cache").contains(mode)
         && !List.of("stream-owner", "stream-workers", "stream-foreign", "stream-virtual")
             .contains(mode)) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
@@ -110,7 +111,11 @@ public final class Phase91AsyncProbe {
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("failure-")) {
-      runFailureCase(mode, repetitions);
+      if (mode.equals("failure-metal") || mode.equals("failure-cache")) {
+        runMetalFailureCase(mode, repetitions);
+      } else {
+        runFailureCase(mode, repetitions);
+      }
       System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
       return;
     }
@@ -177,6 +182,115 @@ public final class Phase91AsyncProbe {
         "probe inverse build",
         () -> mlx_h.mlx_linalg_inv(result, input.handle(), NativeOps.DEFAULT_CPU_STREAM));
     return new MLXArray(scope, result);
+  }
+
+  // A singular CPU-stream inverse fails in the dispatched CPU task; a dependent
+  // GPU-stream op encodes a wait on the CPU event, so the GPU encoder is
+  // poisoned with the original cause when the command buffer completes.
+  private static MLXArray poisonedGpuAdd(MLXScope scope) {
+    MLXArray cpuBad = inverse(MLX.array(scope, new float[128 * 128], new int[] {128, 128}));
+    MLXArray gpuOnes = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
+    return MLXOps.add(cpuBad, gpuOnes);
+  }
+
+  private static void runMetalFailureCase(String mode, int repetitions) {
+    boolean cache = mode.equals("failure-cache");
+    try (MLXScope parent = new MLXScope()) {
+      MLXArray committed = cache ? retainedInput(parent) : null;
+      for (int i = 0; i < repetitions; i++) {
+        // The CPU task can store its error before async_eval's epilogue signals the
+        // CPU event, in which case enqueue itself throws after clearing that error;
+        // such attempts are discarded and retried. Once enqueue returns, the GPU
+        // command buffer always encodes the event wait before the event is signaled,
+        // so the GPU-stream synchronize is guaranteed to observe the poisoned error.
+        MLXException failure = null;
+        long observingThread = -1;
+        for (int attempt = 0; attempt < 4 && failure == null; attempt++) {
+          // Failed step state is disposable: never commit or read its potentially
+          // unwritten outputs; only the parent-owned committed state survives.
+          try (MLXScope failed = parent.newChild()) {
+            MLXArray uncommitted = null;
+            if (cache) {
+              // The would-be cache update lands in the failed step's scope through the
+              // descendant operand, so it is discarded with the step.
+              MLXArray delta = MLX.ones(failed, new int[] {128, 128}, DType.FLOAT32);
+              uncommitted = MLXOps.add(committed, delta);
+            }
+            MLXArray bad = poisonedGpuAdd(failed);
+            String boundary = "enqueue";
+            try {
+              enqueue(bad);
+              boundary = "gpu";
+              synchronize(failed.stream());
+              throw new IllegalStateException("Expected delayed failure was not observed");
+            } catch (MLXException exc) {
+              observingThread = Thread.currentThread().threadId();
+              if (boundary.equals("gpu")) {
+                failure = exc;
+              }
+              // Drain both streams even if an enqueue race reported the error inline.
+              try {
+                synchronize(failed.stream());
+              } catch (MLXException gpuDrain) {
+                if (failure != null) {
+                  failure.addSuppressed(gpuDrain);
+                }
+              }
+              try {
+                synchronize(NativeOps.DEFAULT_CPU_STREAM);
+              } catch (MLXException cpuDrain) {
+                if (failure != null) {
+                  failure.addSuppressed(cpuDrain);
+                }
+              }
+            } finally {
+              Reference.reachabilityFence(uncommitted);
+            }
+          }
+        }
+        if (failure == null) {
+          throw new IllegalStateException("No GPU-observed failure within four attempts");
+        }
+        if (!failure
+            .getMessage()
+            .contains("[Inverse::eval_cpu] LU factorization failed with error code 1")) {
+          throw new IllegalStateException("Unexpected failure cause", failure);
+        }
+        if (cache) {
+          // The committed request state must survive every failed step exactly.
+          float[] retained = committed.toFloatArray();
+          for (float value : retained) {
+            if (value != 1.0f) {
+              throw new IllegalStateException("Committed state changed after a failed step");
+            }
+          }
+        }
+        // Fresh exact requests on BOTH streams must run after observing the error.
+        try (MLXScope recovered = parent.newChild()) {
+          MLXArray input = MLX.array(recovered, new float[] {1, 0, 0, 1}, new int[] {2, 2});
+          MLXArray output = inverse(input);
+          enqueue(output);
+          synchronize(NativeOps.DEFAULT_CPU_STREAM);
+          float[] actual = output.toFloatArray();
+          if (actual[0] != 1 || actual[1] != 0 || actual[2] != 0 || actual[3] != 1) {
+            throw new IllegalStateException(
+                "CPU recovery result differs from identity: " + Arrays.toString(actual));
+          }
+        }
+        streamRequest(parent);
+        String message =
+            Base64.getEncoder()
+                .encodeToString(failure.getMessage().getBytes(StandardCharsets.UTF_8));
+        System.out.println(
+            "PHASE91_FAILURE_OBS "
+                + i
+                + " "
+                + observingThread
+                + " gpu "
+                + message
+                + (cache ? " 1 1 1" : " 1 1"));
+      }
+    }
   }
 
   private static void runFailureCase(String mode, int repetitions) {

@@ -28,7 +28,8 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'cleaner-scopes': ('cleaner-child', 'cleaner-tree'),
                'cleaner-retention': ('cleaner-retained-parent',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
-               'failures': ('failure-input', 'failure-async')}
+               'failures': ('failure-input', 'failure-async'),
+               'failures-metal': ('failure-metal', 'failure-cache')}
 SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
@@ -57,29 +58,61 @@ FAILURE_IDENTITY_FILES = (
     'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
 )
 
+# The cross-stream event-poisoning path: a CPU-stream task error poisons the
+# CPU event; a GPU-stream encoder waiting on that event is poisoned when its
+# command buffer completes, and Error::check throws and clears at synchronize.
+METAL_FAILURE_IDENTITY_FILES = (
+    'native/scratch/mlx-c/mlx/c/linalg.cpp',
+    'native/scratch/mlx-c/mlx/c/stream.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/cpu/inverse.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/cpu/encoder.h',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/event.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/event.h',
+    'native/scratch/mlx-release-audit/mlx/error.h',
+    'native/scratch/mlx-release-audit/mlx/event.h',
+    'native/scratch/mlx-release-audit/mlx/linalg.cpp',
+    'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
+    'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+)
+
 
 def failure_observations(stdout, repetitions, case):
     """Check actual observing boundaries, retained native causes and successful fresh graphs."""
-    check(case in ('failure-input', 'failure-async'), 'unknown failure case')
+    check(case in ('failure-input', 'failure-async', 'failure-metal', 'failure-cache'),
+          'unknown failure case')
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
     check(len(lines) == repetitions, 'missing or duplicated failure observations')
     observations = []
     for i, line in enumerate(lines):
-        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
-                             r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
+        if case in ('failure-metal', 'failure-cache'):
+            match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
+                                 r'(enqueue|gpu|cpu) ([A-Za-z0-9+/=]+) 1 1( 1)?', line)
+        else:
+            match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
+                                 r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
         check(match is not None, 'invalid failure observation marker')
-        iteration, thread, boundary, encoded = match.groups()
+        iteration, thread, boundary, encoded = match.groups()[:4]
         check(int(iteration) == i, 'failure observation order')
         message = base64.b64decode(encoded, validate=True).decode('utf-8')
-        immediate = case == 'failure-input'
-        expected = ('[linalg::inv] Inverses are only defined for square matrices.' if immediate
-                    else '[Inverse::eval_cpu] LU factorization failed with error code 1')
-        operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
-                     'synchronize': 'probe synchronize'}[boundary]
+        if case in ('failure-metal', 'failure-cache'):
+            expected = '[Inverse::eval_cpu] LU factorization failed with error code 1'
+            operation = {'enqueue': 'probe async enqueue',
+                         'gpu': 'probe synchronize', 'cpu': 'probe synchronize'}[boundary]
+            check(boundary != 'enqueue', 'failure observed at enqueue, not delayed')
+            check((match.group(5) is not None) == (case == 'failure-cache'),
+                  'wrong failure observation flags')
+        else:
+            immediate = case == 'failure-input'
+            expected = ('[linalg::inv] Inverses are only defined for square matrices.'
+                        if immediate
+                        else '[Inverse::eval_cpu] LU factorization failed with error code 1')
+            operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
+                         'synchronize': 'probe synchronize'}[boundary]
+            check((boundary == 'build') == immediate, 'wrong failure boundary')
         prefix = operation + ': mlx-c call failed with status 1: ' + expected
         check(message == prefix or message.startswith(prefix + ' at '),
               'original native failure or observing operation missing')
-        check((boundary == 'build') == immediate, 'wrong failure boundary')
         check(not observations or int(thread) == observations[0]['observing_thread'],
               'failure observing Java thread changed')
         observations.append(dict(iteration=i, observing_thread=int(thread), boundary=boundary,
@@ -88,6 +121,9 @@ def failure_observations(stdout, repetitions, case):
     if case == 'failure-async':
         check(any(o['boundary'] == 'synchronize' for o in observations),
               'no failure observed after enqueue returned')
+    if case in ('failure-metal', 'failure-cache'):
+        check(any(o['boundary'] == 'gpu' for o in observations),
+              'no failure observed at the GPU-stream synchronize')
     return observations
 
 
@@ -236,10 +272,12 @@ def evidence_identity(suite='ownership'):
              Path('native/scratch/mlx-c/mlx/c/array.cpp'),
              Path('native/scratch/mlx-c/mlx/c/private/array.h'),
              Path('jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java')]
-    if suite in ('streams', 'failures'):
+    if suite in ('streams', 'failures', 'failures-metal'):
         paths.extend(map(Path, STREAM_IDENTITY_FILES))
     if suite == 'failures':
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
+    if suite == 'failures-metal':
+        paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -349,7 +387,9 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     protocol, _ = load_protocol()
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
-    report = {'schema': 'jmlx-phase91-async-probes-' + ({'streams': '9', 'failures': '10'}.get(suite, '8')), 'head': head,
+    report = {'schema': 'jmlx-phase91-async-probes-'
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '11'}.get(suite, '8')),
+              'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
               'file_sha256': evidence_identity(suite), 'host': list(os.uname()),
@@ -446,7 +486,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_STREAM_' not in stdout,
                                       'unexpected stream observations outside streams suite')
-                            if suite == 'failures':
+                            if suite in ('failures', 'failures-metal'):
                                 record['failure_observations'] = failure_observations(
                                     stdout, REPETITIONS, case)
                             else:

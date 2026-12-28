@@ -6,4 +6,4 @@ import runpy
 root = Path(__file__).resolve().parent
 shared = root.parent / 'phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 runpy.run_path(str(shared))['main'](
-    root, producer='f4e138168f131aed53ab0259c76b69eb907c68f6', require_compiled=True)
+    root, producer='959eff8af77da4e857f5a8d114f06774057c3655', require_compiled=True)

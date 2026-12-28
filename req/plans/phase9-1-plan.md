@@ -643,7 +643,7 @@ stream's error).
   failure. Its same-stream CPU and GPU follow-ups do not qualify Metal
   command-buffer failure recovery or request/cache state.
 The [shaped compile lifecycle slice](phase9-1-wp1-compile-findings.md)
-passed eight fresh JVMs from clean producer `f4e13816`: 512 observations in
+passed eight fresh JVMs from clean producer `959eff8a`: 512 observations in
 both precision modes covering unary/binary same-shape reuse, owner-thread
 callbacks, output evaluation after explicit closure cleanup, preserved callback
 failures/null-output rejection and independent fresh compiled requests. It

@@ -602,8 +602,28 @@ passed four fresh JVMs from clean producer `7358156e`: 128 native construction
 errors and 128 queued CPU singular-inverse errors observed at synchronization
 after enqueue returned. All 256 iterations discarded the failed graph and
 passed exact fresh same-stream CPU and GPU requests. This qualifies the finite
-CPU error path only. Metal command-buffer failure recovery, request/cache state,
-compile and pipeline gates remain open; the production async API is unqualified.
+CPU error path only. Native command-buffer status errors (not reproducible
+from public ops on this platform — unmapped device reads silently return
+zeros), arbitrary backend failures and a production drain/discard contract
+remain unqualified even after the cross-stream slice below; the production
+async API is unqualified.
+
+The [delayed GPU-stream failure slice](evidence/phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md)
+(schema 14) covers one mechanism: a CPU-stream singular inverse poisons the
+fence event that a dependent GPU-stream op waits on within the same
+`async_eval`, and the GPU-stream synchronize throws the unmodified CPU cause.
+It depends on `MLX_METAL_FAST_SYNCH` being off. Fresh exact CPU and GPU
+requests pass after the failed scope is discarded, and `failure-cache` shows
+that a read-only retained input survives the poisoned step. It does not model
+a cache commit or measure memory release. Three earlier bundles (schema
+[11](evidence/phase9-1-wp1-async-metal-failure-2026-12-28/README.md),
+[12](evidence/phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md) and
+[13](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md))
+are historical. Genuine Metal command-buffer status errors, pipeline
+request-state transitions, cache commit on success only, and a production
+recovery contract remain open. Draining the GPU stream before any CPU-stream
+operation is load-bearing (`Event::set_error` holds a pointer to the CPU
+stream's error).
 
 - **Async retention:** release temporary vectors after enqueue; close input, output, child
   and parent scopes in varied order; repeat with enqueue and GC/Cleaner pressure. Establish

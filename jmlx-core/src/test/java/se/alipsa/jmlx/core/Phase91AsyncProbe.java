@@ -85,6 +85,7 @@ public final class Phase91AsyncProbe {
         && !mode.equals("cleaner-tree")
         && !mode.equals("cleaner-retained-parent")
         && !List.of("failure-input", "failure-async").contains(mode)
+        && !List.of("failure-metal", "failure-cache").contains(mode)
         && !List.of("stream-owner", "stream-workers", "stream-foreign", "stream-virtual")
             .contains(mode)) {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
@@ -110,7 +111,11 @@ public final class Phase91AsyncProbe {
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("failure-")) {
-      runFailureCase(mode, repetitions);
+      if (mode.equals("failure-metal") || mode.equals("failure-cache")) {
+        runMetalFailureCase(mode, repetitions);
+      } else {
+        runFailureCase(mode, repetitions);
+      }
       System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
       return;
     }
@@ -177,6 +182,176 @@ public final class Phase91AsyncProbe {
         "probe inverse build",
         () -> mlx_h.mlx_linalg_inv(result, input.handle(), NativeOps.DEFAULT_CPU_STREAM));
     return new MLXArray(scope, result);
+  }
+
+  // A singular CPU-stream inverse fails in the dispatched CPU task. Within one async_eval
+  // the dependent GPU-stream op waits through a Fence, which with MLX_METAL_FAST_SYNCH off
+  // is backed by an Event: the CPU signal poisons it, and the GPU encoder is poisoned with
+  // the original cause when its command buffer completes.
+  private static final String SINGULAR_INVERSE_CAUSE =
+      "[Inverse::eval_cpu] LU factorization failed with error code 1";
+
+  private static MLXArray poisonedGpuAdd(MLXScope scope, MLXArray derived) {
+    MLXArray cpuBad = inverse(MLX.array(scope, new float[128 * 128], new int[] {128, 128}));
+    MLXArray gpuOnes = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
+    // A first-use steel gemm compile runs on the calling thread inside async_eval, which
+    // makes a fresh JVM's first iteration likely to lose the enqueue race against the CPU
+    // inverse; the retry then observes the delayed GPU-stream failure.
+    MLXArray heavy =
+        MLXOps.matmul(
+            MLX.ones(scope, new int[] {128, 2048}, DType.FLOAT32),
+            MLX.ones(scope, new int[] {2048, 128}, DType.FLOAT32));
+    MLXArray mixed = MLXOps.add(MLXOps.add(cpuBad, gpuOnes), heavy);
+    // The cache case also makes the failing step consume a value derived from a retained
+    // parent input. That input is only read; no cache commit is modelled.
+    return derived == null ? mixed : MLXOps.add(mixed, derived);
+  }
+
+  private static void runMetalFailureCase(String mode, int repetitions) {
+    boolean cache = mode.equals("failure-cache");
+    try (MLXScope parent = new MLXScope()) {
+      MLXArray retained = cache ? retainedInput(parent) : null;
+      for (int i = 0; i < repetitions; i++) {
+        // The CPU task can store its error before async_eval's epilogue signals the
+        // CPU event, in which case enqueue itself throws after clearing that error;
+        // such attempts are discarded and retried. Once enqueue returns, the GPU
+        // command buffer always encodes the event wait before the event is signaled,
+        // so the GPU-stream synchronize is guaranteed to observe the poisoned error.
+        MLXException failure = null;
+        long observingThread = -1;
+        int attempts = 0;
+        int racedDirtyDrains = 0;
+        boolean observedGpuDrainClean = false;
+        boolean observedCpuDrainRethrew = false;
+        String observedBoundary = "none";
+        for (int attempt = 0; attempt < 4 && failure == null; attempt++) {
+          attempts++;
+          // Failed step state is disposable: never read its potentially unwritten outputs.
+          try (MLXScope failed = parent.newChild()) {
+            MLXArray derived = null;
+            if (cache) {
+              // The derived value lands in the failed step's scope through the descendant
+              // operand, so it is discarded with the step.
+              MLXArray delta = MLX.ones(failed, new int[] {128, 128}, DType.FLOAT32);
+              derived = MLXOps.add(retained, delta);
+            }
+            MLXArray bad = poisonedGpuAdd(failed, derived);
+            String boundary = "enqueue";
+            try {
+              enqueue(bad);
+              boundary = "gpu";
+              synchronize(failed.stream());
+              throw new IllegalStateException("Expected delayed failure was not observed");
+            } catch (MLXException exc) {
+              observingThread = Thread.currentThread().threadId();
+              // Only the lost enqueue race may be retried. Any other enqueue failure, such
+              // as a kernel compile error, must not be hidden by a later attempt.
+              if (boundary.equals("enqueue")
+                  && !(exc.getMessage().startsWith("probe async enqueue: ")
+                      && exc.getMessage().contains(SINGULAR_INVERSE_CAUSE))) {
+                throw new IllegalStateException("Unexpected enqueue failure", exc);
+              }
+              // Draining the GPU stream first is load-bearing: it observes the
+              // poisoned encoder before anything can clear the CPU-stream error the
+              // event's poison pointer refers to.
+              boolean gpuDrainedClean;
+              try {
+                synchronize(failed.stream());
+                gpuDrainedClean = true;
+              } catch (MLXException gpuDrain) {
+                gpuDrainedClean = false;
+                exc.addSuppressed(gpuDrain);
+              }
+              boolean cpuDrainRethrew;
+              try {
+                synchronize(NativeOps.DEFAULT_CPU_STREAM);
+                cpuDrainRethrew = false;
+              } catch (MLXException cpuDrain) {
+                // The CPU stream keeps its own copy of the cause; draining must
+                // rethrow and clear it or the next enqueue would fail.
+                cpuDrainRethrew = cpuDrain.getMessage().contains(SINGULAR_INVERSE_CAUSE);
+                exc.addSuppressed(cpuDrain);
+              }
+              if (boundary.equals("gpu")) {
+                failure = exc;
+                observedBoundary = boundary;
+                observedGpuDrainClean = gpuDrainedClean;
+                observedCpuDrainRethrew = cpuDrainRethrew;
+                if (!gpuDrainedClean) {
+                  throw new IllegalStateException(
+                      "GPU drain rethrew after the observe cleared the encoder", exc);
+                }
+                if (!cpuDrainRethrew) {
+                  throw new IllegalStateException(
+                      "CPU drain did not rethrow the original cause", exc);
+                }
+              } else if (!gpuDrainedClean || cpuDrainRethrew) {
+                // Recorded, not asserted. The enqueue throw already cleared the CPU error
+                // that the fence event's poison points to, so whether the raced GPU buffer
+                // reports it depends on when that buffer completes. A clean raced drain is
+                // no evidence of recovery, and its output is never read.
+                racedDirtyDrains++;
+              }
+            }
+          }
+        }
+        if (failure == null) {
+          throw new IllegalStateException("No GPU-observed failure within four attempts");
+        }
+        if (!failure.getMessage().contains(SINGULAR_INVERSE_CAUSE)) {
+          throw new IllegalStateException("Unexpected failure cause", failure);
+        }
+        if (cache) {
+          // A read-only retained input must still be intact after the poisoned step.
+          float[] values = retained.toFloatArray();
+          if (values.length != 128 * 128) {
+            throw new IllegalStateException("Retained input has wrong length");
+          }
+          for (float value : values) {
+            if (value != 1.0f) {
+              throw new IllegalStateException("Retained input changed after a failed step");
+            }
+          }
+        }
+        // Fresh exact requests on BOTH streams must run after observing the error.
+        try (MLXScope recovered = parent.newChild()) {
+          MLXArray input = MLX.array(recovered, new float[] {1, 0, 0, 1}, new int[] {2, 2});
+          MLXArray output = inverse(input);
+          enqueue(output);
+          synchronize(NativeOps.DEFAULT_CPU_STREAM);
+          float[] actual = output.toFloatArray();
+          if (actual.length != 4) {
+            throw new IllegalStateException("CPU recovery result has wrong length");
+          }
+          if (actual[0] != 1 || actual[1] != 0 || actual[2] != 0 || actual[3] != 1) {
+            throw new IllegalStateException(
+                "CPU recovery result differs from identity: " + Arrays.toString(actual));
+          }
+        }
+        streamRequest(parent);
+        String message =
+            Base64.getEncoder()
+                .encodeToString(failure.getMessage().getBytes(StandardCharsets.UTF_8));
+        System.out.println(
+            "PHASE91_FAILURE_OBS "
+                + i
+                + " "
+                + observingThread
+                + " "
+                + attempts
+                + " "
+                + observedBoundary
+                + " "
+                + message
+                + " "
+                + (observedGpuDrainClean ? 1 : 0)
+                + " "
+                + (observedCpuDrainRethrew ? 1 : 0)
+                + " "
+                + racedDirtyDrains
+                + (cache ? " 1" : ""));
+      }
+    }
   }
 
   private static void runFailureCase(String mode, int repetitions) {

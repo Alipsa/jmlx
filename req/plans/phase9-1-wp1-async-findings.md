@@ -969,13 +969,198 @@ pinned clean producer; publication adds evidence, tests/CI wiring and docs. Offl
 after collection additionally distinguishes error code 1 from 10 and status 1
 from other statuses; it does not change the Java/native producer or raw results.
 
+## Metal failure procedure — 2026-12-28
+
+The bounded slice is `--suite failures-metal`: four fresh JVMs, two cases in
+both TF32 modes, 64 repetitions each. It uses no model, production API,
+custom native injection, oversized allocation or concurrent Java native
+callers. The default device remains GPU. The first published form used
+schema 11; review found its retry path unrecorded and its cache check vacuous,
+and later reviews narrowed schemas 12 and 13. The accepted slice is schema 14
+below; the earlier bundles are historical and still verify.
+
+A genuine Metal command-buffer *execution* error is not reproducible from
+public mlx-c ops on this platform. Source review of the staged MLX v0.32.4
+producer finds the error plumbing — `backend/metal/device.cpp::commit`
+records `[METAL] Command buffer execution failed:` from the completion
+handler into `CommandEncoder::error_`, poisons signaled events, and
+`error.h::Error::check` throws and clears at `synchronize` — but no public op
+deterministically fails a command buffer at execution: the gather kernels
+(`kernels/indexing/gather.h`, `gather_front.h`) index without bounds checks,
+yet an empirical check shows unmapped device reads on this host silently
+return zeros (an `as_strided` view at a 2^40-element offset read `0.0`
+through an add kernel without error, while offset 2 read the real value 6.0).
+The reproducible delayed GPU-stream failure is therefore the cross-stream
+event-poisoning path. Within one `async_eval`, `transforms.cpp` makes the GPU
+op wait on the CPU inverse through a stream `Fence` (`needs_fence`), not
+through the events attached to the outputs. `backend/metal/fence.cpp` backs
+that fence with an `Event` (an `MTLSharedEvent`) only while
+`MLX_METAL_FAST_SYNCH` is off, its default; with it on, a Metal 3 device on
+macOS 15 or newer uses a spin buffer that carries no error. With the event
+path, `scheduler.cpp::signal_event` poisons the fence event when the CPU stream
+carries an error, the GPU command buffer that waited on it is poisoned with the
+original cause when it completes, and the GPU-stream `mlx_synchronize` throws
+on the calling Java thread. The runner and verifier reject
+`MLX_METAL_FAST_SYNCH`.
+
+Two ordering facts are load-bearing and recorded here for the still-open
+production drain/discard contract. First, draining the GPU stream before any
+CPU-stream operation is required: `Event::set_error` stores a pointer to the
+CPU stream's `Error` object (`event.h`), so if anything clears the CPU error
+(a CPU `synchronize` or main-thread enqueue) before the GPU command buffer
+completes, the completion handler's `store_if_valid` reads a null message and
+the GPU encoder is never poisoned; the failed output then stays unwritten
+with no error raised. The probe always synchronizes the GPU stream first.
+Second, recovery requires draining both streams: the GPU observe clears only
+the encoder error, while the CPU stream keeps its own copy of the cause, so
+the CPU drain must rethrow and clear it before the next enqueue; the probe
+asserts exactly that (a clean GPU drain and a CPU drain rethrowing the same
+cause) on every recorded iteration.
+
+`failure-metal` builds a singular 128×128 float32 CPU-stream inverse and a
+GPU-stream graph consuming it, enqueues the graph, and requires the failure at
+the GPU-stream synchronize with the unmodified CPU cause retained. The whole
+failed child scope is discarded without reading its outputs; fresh exact CPU
+(2×2 identity inverse, with a length check) and GPU (128×128 ones matmul)
+requests must then pass. `failure-cache` additionally retains a 128×128 ones
+array in the parent scope, has the failing graph consume a value derived from
+it (`committed + delta`, allocated in the failed step's scope), and requires
+the retained array to read back as ones afterwards. This shows only that a
+read-only retained input survives a poisoned step. No cache commit or
+promotion is modelled, nothing could write the retained array while its Java
+handle is alive, and no memory release is measured.
+
+One enqueue race is structural: the CPU task can store its error before
+`async_eval` has queued its final CPU signal, and that queueing call then
+throws and clears the error. Such attempts are discarded and retried (at most
+four per iteration), and only when the enqueue error is the inverse cause; any
+other enqueue failure stops the JVM. The consuming graph includes a first-use steel gemm whose
+compile on the calling thread makes the race likely on a fresh JVM's first
+iteration. The verifier requires at least one retry somewhere in the four-JVM
+suite, not in every JVM, because losing the race is likely rather than
+certain.
+
+A raced attempt's drain result is not evidence of recovery. The fence event's
+poison is a pointer to the CPU stream's error object, which the enqueue throw
+clears, possibly before the GPU buffer completes. The GPU drain then returns
+clean although the inverse never wrote its output, and it could instead throw
+if the buffer completed earlier. The probe therefore records the number of
+raced attempts that drained dirty without asserting it. The output of a raced
+attempt is never read.
+
+Schema 14 records iteration, catching Java thread, attempt count (1-4),
+boundary (`gpu` only), base64-encoded primary message, the measured GPU-drain
+and CPU-drain results, the dirty raced-drain count and, for `failure-cache`,
+the retained-input flag. The report's `failed_scope_discarded` and
+`cpu_and_gpu_followups` fields are not measured values: a row is printed only
+after both steps completed. Schema 13 added `backend/metal/fence.cpp` and
+`utils.h` to the identity set (33 files). Schema 12 printed a constant in place
+of the GPU-drain result. Schema 14 renames the report's retained-input field to
+`retained_input_intact` and comes with the check on the raced enqueue cause. The existing 300-second `shared_other` reservation,
+30-second per-JVM timeout, 50% launch/40% in-run memory floors, compiled-byte
+pins and finalization rules apply. Command-buffer status errors from device
+faults, arbitrary backend failures and a production drain/discard contract
+remain unqualified even though this finite slice passes. Native execution is
+recorded separately after a clean producer commit.
+
+### Initial launcher attempt
+
+The first launcher attempt from pre-amend producer `4e8df61` (unreachable
+after the probe's retry structure was amended in) stopped at iteration 0 of
+`tf32-1-failure-metal`: the cold JVM lost the enqueue race. No completed
+observation existed. Its report, stdout and stderr remain in the external
+archive directory
+`wp1-async-metal-failure-initial-attempt-2026-12-28`; they are not committed
+evidence. Reservation `9ef9f091fb81487298a006b19e65e186` finalized at
+0.28140512499885517 seconds with zero open reservations.
+
+### Metal failure execution — 2026-12-28 (schema 11, superseded)
+
+The [first four-JVM slice](evidence/phase9-1-wp1-async-metal-failure-2026-12-28/README.md)
+passed from clean producer `c7443fed5afedb8d39696f863bf293d24cbd6b79` with
+256/256 `gpu`-observed rows in both TF32 modes, the unmodified CPU cause
+retained, failed scopes discarded unread, exact fresh CPU/GPU follow-ups and
+exact committed-state readbacks. Review found two limits in this slice: the
+attempt count was not recorded, so whether this passing run exercised its retry
+path is unrecorded; and the
+`failure-cache` uncommitted update was built lazily but never enqueued or
+consumed by the failing graph, so its committed-state check could not fail.
+The slice remains valid evidence for the delayed GPU-stream observation, the
+retained cause and the discarded-scope recovery, and is retained under its
+original anchors. The retry claim rests on the schema-14 run below; the
+cache-state contract claim is withdrawn. Reservation `a1fa7f6f0e2e4845abb858857c58aa23`
+finalized at 1.1543971250030154 seconds; its receipt's ledger SHA-256 at
+inspection is
+`538cf4f1bf6e769c5bdbb65dbf2ba6b7401f003cb80d3d0ffb3129fb7e677473`.
+
+### Metal failure execution — 2026-12-28 (schema 12)
+
+The [review-hardened four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md)
+passed from clean producer `df2cd2778785bac8a7f345826959657e7862bdf0`. Every
+JVM recorded iteration 0 with `attempts=2` — the gemm-compile race lost at
+enqueue, the raced attempt discarded with both drains clean, and the retry
+observing the delayed failure at the GPU-stream synchronize — and the
+remaining 63 iterations with `attempts=1`; 256/256 rows are `gpu`-observed
+with the unmodified `[Inverse::eval_cpu] LU factorization failed with error
+code 1` cause and both drain assertions (`cpu_drain_rethrew` true on every
+row). All 256 iterations discarded the failed child scope without reading its
+outputs and passed the exact fresh CPU identity inverse (length-checked) and
+GPU ones-matmul follow-ups; every `failure-cache` iteration read the
+parent-retained committed state back as exactly ones after the failed graph
+consumed and discarded the would-be update. The catching Java thread was
+constant per JVM.
+
+A later review narrowed what this run shows: its wait went through the fence's
+event (not pinned by schema 12), its `failure-cache` check covers only a
+read-only retained input, its GPU-drain flag was a constant, and the clean
+drains of its raced attempts were a timing outcome. The schema-13 run below
+replaces it.
+
+Local validation passed `:jmlx-core:check`, formatting and API inventory
+checks, and all offline probe tests including the schema-12 parser, suite and
+verifier fixture tests plus a schema-11 historical regression (also under
+`python -O`). The pre-launch memory reading was 91% and every post-worker
+reading was 91%. Reservation `035d890e6e5941f7833343d789dbcbfc` finalized at
+1.1900503330034553 seconds in `shared_other`; both inspections found zero open
+reservations. The receipt's ledger SHA-256 at inspection is
+`af0a396782e854a5467d1e81cac8237974588c9998efee1526ff8779c456e287`.
+
+### Metal failure execution — 2026-12-28 (schema 13)
+
+The [schema-13 four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md)
+passed from clean producer `24c62150e16c4abd0e44daeb5de0817b6db6a165`.
+All 256 rows observed the retained cause at the GPU-stream synchronize with a
+clean GPU drain and a rethrowing CPU drain. Each JVM retried once, on iteration
+0, and no raced attempt drained dirty. `failure-cache` read its retained input
+back as ones after every failed step. Pre-launch and post-worker memory
+readings were 91%. Reservation `f1b9c7c9eca24100b6fe8fd4af09a508` charged
+1.3056571249981062 seconds in `shared_other` with no open reservation;
+the ledger SHA-256 at inspection was
+`8f7e099802223bdcbb45d879f23ed569c77489488330cb31f51bb9524e68d8e8`.
+
+### Metal failure execution — 2026-12-28 (schema 14)
+
+The [current four-JVM evidence](evidence/phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md)
+passed from clean producer `76b091dd98a51a3afe2e22d646fc4a7d5ada9ffe`.
+All 256 rows observed the retained cause at the GPU-stream synchronize with a
+clean GPU drain and a rethrowing CPU drain. Each JVM retried once, on iteration
+0, after an enqueue error carrying the inverse cause, and no raced attempt
+drained dirty. `failure-cache` read its retained input back as ones after every
+failed step. Pre-launch memory was 92% and post-worker memory 92%.
+Reservation `fcad3b7da320443f8b4bb1b0b97616ba` charged
+1.237291165998613 seconds in `shared_other` with no open reservation;
+the ledger SHA-256 at inspection was
+`69f19260dd326309eb8149ae4076cc89612cd9c15af02315e070b0792f126de9`.
+
 ## Remaining WP1 work
 
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
 graph/backend lifetimes, extend the finite stream-affinity observations as the
-production contract requires, and extend completion/failure recovery beyond the finite CPU scheduler case
-to Metal command-buffer errors and request/cache state, compile trace/callback lifetime and specialization/cache behavior,
+production contract requires, and extend completion/failure recovery beyond
+the finite CPU scheduler and cross-stream poisoning cases
+to genuine Metal command-buffer status errors (not reproducible from public
+ops on this platform), compile trace/callback lifetime and specialization/cache behavior,
 global mode controls, and pipeline
 request-state transitions. Production API/lifetime decisions and the WP1
 amendment remain pending until the applicable evidence is complete and reviewed.
@@ -985,6 +1170,22 @@ amendment remain pending until the applicable evidence is complete and reviewed.
 WP1 launcher phase9-1-wp1-async-completion-failure-2026-12-18/verify-evidence.py SHA-256: `de56b3b67a8de5933df4ccad11a4031fa498d819c61aaf9b9529dcd31b0b52e7`
 
 phase9-1-wp1-async-completion-failure-2026-12-18/index.json SHA-256: `81597339fd229b7016a77ad18123303e108af1427ab48a4f5775b1623ba2f8a0`
+
+WP1 launcher phase9-1-wp1-async-metal-failure-2026-12-28/verify-evidence.py SHA-256: `70aa6bc8173e23d33231f60da91d0e94e58d867ca1582b813412b9f2802a1483`
+
+phase9-1-wp1-async-metal-failure-2026-12-28/index.json SHA-256: `add12c6f96f93015d8060a4eca85fba988710f6dad05d837a038d7d6226e87f9`
+
+WP1 launcher phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/verify-evidence.py SHA-256: `0c6e3b8b4b8c66292e11f15853cdc297984702c161eab52a99919e1bf1e2910a`
+
+phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/index.json SHA-256: `501533964c95d9cd32f104d2020b536dcca44c98c26ae14052417ce2f452e2cd`
+
+WP1 launcher phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/verify-evidence.py SHA-256: `91a1e7d94c3e32525b2e1f6957f9bde1bed43d364c254df1d0637865ab238d8a`
+
+phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/index.json SHA-256: `4e4d2e238d1e02cee5a592bbf8b953933a643e00a52c49cfe35af1c38e0c7d09`
+
+WP1 launcher phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/verify-evidence.py SHA-256: `e94cbf73d77a8cc622a4e99c749724629a1eb2ddfb79ce241075c35d48e6fd96`
+
+phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/index.json SHA-256: `c39d87d49a86c6766875f7336cacd180937fe7e54749a19e664bbdb0fa5a5f53`
 
 WP1 launcher phase9-1-wp1-async-streams-2026-12-18/verify-evidence.py SHA-256: `456f82e08f55eb6a0bb8c1710aeed14be3d2a11eea581989fd5a785c2a999357`
 
@@ -1024,7 +1225,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `c27a11c640f7671c3d5263b6f6fe452ce081b7e27c0d847f0b8328f1a6fed607`
+Shared WP1 verifier SHA-256: `4154ae634c52a35eb0f09984db46d57ed615da9207f1d06cec183e54e71c87bd`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

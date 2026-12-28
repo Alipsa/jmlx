@@ -12,8 +12,13 @@ import sys
 CLEANER_MAX_ELAPSED_NANOS = 21_000_000_000
 CLEANER_MAX_POLLS = 2_000
 CLEANER_ZERO_POLL_MAX_NANOS = 100_000_000
+SCHEMA_11 = 'jmlx-phase91-async-probes-11'
+SCHEMA_12 = 'jmlx-phase91-async-probes-12'
+SCHEMA_13 = 'jmlx-phase91-async-probes-13'
+SCHEMA_14 = 'jmlx-phase91-async-probes-14'
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
-                 'jmlx-phase91-async-probes-10'}
+                 'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
+                 SCHEMA_13, SCHEMA_14}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -42,28 +47,89 @@ def sha256(value):
     return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
 
 
+def delayed_gpu_failure_observations(stdout, repetitions, case, schema=SCHEMA_14):
+    """Schemas 12 to 14: attempt-counted, GPU-only delayed failure observations.
+
+    Schema 12 printed a constant before the CPU-drain flag. Schemas 13 and 14 print both
+    observe drain results and the number of raced attempts that drained dirty. Schema 14
+    renames the retained-input field.
+    """
+    check(case in ('failure-metal', 'failure-cache'), 'unknown failure case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
+    check(len(lines) == repetitions, 'missing or duplicated failure observations')
+    observations = []
+    drains = (r'1 (?P<cpu>[01])' if schema == SCHEMA_12
+              else r'(?P<gpu>[01]) (?P<cpu>[01]) (?P<raced>[0-3])')
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) ([1-4]) gpu '
+                             r'([A-Za-z0-9+/=]+) ' + drains + r'( 1)?', line)
+        check(match is not None, 'invalid failure observation marker')
+        groups = match.groupdict()
+        iteration, thread, attempts, encoded = match.groups()[:4]
+        cpu_drain, committed = groups['cpu'], match.groups()[-1]
+        check(int(iteration) == i, 'failure observation order')
+        check(cpu_drain == '1', 'CPU drain did not rethrow the original cause')
+        check((committed is not None) == (case == 'failure-cache'),
+              'wrong failure observation flags')
+        message = base64.b64decode(encoded, validate=True).decode('utf-8')
+        prefix = ('probe synchronize: mlx-c call failed with status 1: '
+                  '[Inverse::eval_cpu] LU factorization failed with error code 1')
+        check(message == prefix or message.startswith(prefix + ' at '),
+              'original native failure or observing operation missing')
+        check(not observations or int(thread) == observations[0]['observing_thread'],
+              'failure observing Java thread changed')
+        observations.append(dict(iteration=i, observing_thread=int(thread),
+                                 attempts=int(attempts), boundary='gpu', message=message,
+                                 failed_scope_discarded=True, cpu_and_gpu_followups=True,
+                                 cpu_drain_rethrew=True))
+        retained = 'retained_input_intact' if schema == SCHEMA_14 else 'committed_state_verified'
+        observations[-1][retained] = case == 'failure-cache'
+        if schema != SCHEMA_12:
+            check(groups['gpu'] == '1', 'GPU drain rethrew after the observe')
+            check(int(groups['raced']) < int(attempts),
+                  'more dirty raced drains than raced attempts')
+            observations[-1].update(gpu_drain_clean=True,
+                                    raced_dirty_drains=int(groups['raced']))
+    return observations
+
+
 def failure_observations(stdout, repetitions, case):
     """Check actual observing boundaries, retained native causes and successful fresh graphs."""
-    check(case in ('failure-input', 'failure-async'), 'unknown failure case')
+    check(case in ('failure-input', 'failure-async', 'failure-metal', 'failure-cache'),
+          'unknown failure case')
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
     check(len(lines) == repetitions, 'missing or duplicated failure observations')
     observations = []
     for i, line in enumerate(lines):
-        match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
-                             r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
+        if case in ('failure-metal', 'failure-cache'):
+            match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
+                                 r'(gpu) ([A-Za-z0-9+/=]+) 1 1( 1)?', line)
+        else:
+            match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
+                                 r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
         check(match is not None, 'invalid failure observation marker')
-        iteration, thread, boundary, encoded = match.groups()
+        iteration, thread, boundary, encoded = match.groups()[:4]
         check(int(iteration) == i, 'failure observation order')
         message = base64.b64decode(encoded, validate=True).decode('utf-8')
-        immediate = case == 'failure-input'
-        expected = ('[linalg::inv] Inverses are only defined for square matrices.' if immediate
-                    else '[Inverse::eval_cpu] LU factorization failed with error code 1')
-        operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
-                     'synchronize': 'probe synchronize'}[boundary]
+        if case in ('failure-metal', 'failure-cache'):
+            expected = '[Inverse::eval_cpu] LU factorization failed with error code 1'
+            operation = 'probe synchronize'
+        else:
+            immediate = case == 'failure-input'
+            expected = ('[linalg::inv] Inverses are only defined for square matrices.'
+                        if immediate
+                        else '[Inverse::eval_cpu] LU factorization failed with error code 1')
+            operation = {'build': 'probe inverse build', 'enqueue': 'probe async enqueue',
+                         'synchronize': 'probe synchronize'}[boundary]
         prefix = operation + ': mlx-c call failed with status 1: ' + expected
         check(message == prefix or message.startswith(prefix + ' at '),
               'original native failure or observing operation missing')
-        check((boundary == 'build') == immediate, 'wrong failure boundary')
+        if case in ('failure-metal', 'failure-cache'):
+            check(boundary != 'enqueue', 'failure observed at enqueue, not delayed')
+            check((match.group(5) is not None) == (case == 'failure-cache'),
+                  'wrong failure observation flags')
+        else:
+            check((boundary == 'build') == immediate, 'wrong failure boundary')
         check(not observations or int(thread) == observations[0]['observing_thread'],
               'failure observing Java thread changed')
         observations.append(dict(iteration=i, observing_thread=int(thread), boundary=boundary,
@@ -72,6 +138,9 @@ def failure_observations(stdout, repetitions, case):
     if case == 'failure-async':
         check(any(o['boundary'] == 'synchronize' for o in observations),
               'no failure observed after enqueue returned')
+    if case in ('failure-metal', 'failure-cache'):
+        check(any(o['boundary'] == 'gpu' for o in observations),
+              'no failure observed at the GPU-stream synchronize')
     return observations
 
 
@@ -165,7 +234,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     if report['schema'] in SCHEMA_8_PLUS:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java'}
-    if report['schema'] in {'jmlx-phase91-async-probes-9', 'jmlx-phase91-async-probes-10'}:
+    if report['schema'] in {'jmlx-phase91-async-probes-9', 'jmlx-phase91-async-probes-10',
+                            SCHEMA_11, SCHEMA_12, SCHEMA_13, SCHEMA_14}:
         required_files = required_files | {
             'native/scratch/mlx-c/mlx/c/stream.cpp',
             'native/scratch/mlx-release-audit/mlx/stream.cpp',
@@ -183,6 +253,27 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'native/scratch/mlx-release-audit/mlx/linalg.cpp',
             'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
         }
+    if report['schema'] in {SCHEMA_11, SCHEMA_12, SCHEMA_13, SCHEMA_14}:
+        # Cross-stream event poisoning: CPU task error -> poisoned CPU event ->
+        # poisoned GPU encoder -> Error::check throws and clears at synchronize.
+        required_files = required_files | {
+            'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+            'native/scratch/mlx-c/mlx/c/linalg.cpp',
+            'native/scratch/mlx-c/mlx/c/stream.cpp',
+            'native/scratch/mlx-release-audit/mlx/backend/cpu/encoder.h',
+            'native/scratch/mlx-release-audit/mlx/backend/cpu/inverse.cpp',
+            'native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp',
+            'native/scratch/mlx-release-audit/mlx/backend/metal/event.cpp',
+            'native/scratch/mlx-release-audit/mlx/backend/metal/event.h',
+            'native/scratch/mlx-release-audit/mlx/error.h',
+            'native/scratch/mlx-release-audit/mlx/event.h',
+            'native/scratch/mlx-release-audit/mlx/linalg.cpp',
+            'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
+        }
+    if report['schema'] in {SCHEMA_13, SCHEMA_14}:
+        required_files = required_files | {
+            'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
+            'native/scratch/mlx-release-audit/mlx/utils.h'}
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
@@ -232,6 +323,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         # longer identifies the original host, so bare hostnames need manual review.
         check(not re.search(r'\b[A-Za-z0-9][A-Za-z0-9-]*\.local\b', text, re.IGNORECASE),
               f'unnormalized local hostname: {name}')
+    if report['schema'] in {SCHEMA_13, SCHEMA_14}:
+        check('MLX_METAL_FAST_SYNCH' not in report['inherited_environment'],
+              'fast fence environment')
     if runtime_identity:
         check(isinstance(report['inherited_environment'], dict)
               and all(isinstance(k, str) and isinstance(v, str)
@@ -295,10 +389,16 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == 'jmlx-phase91-async-probes-10':
             suites = {'failures'}
             check(report['repetitions'] == 64, 'failure suite requires 64 repetitions')
+        if report['schema'] in {SCHEMA_11, SCHEMA_12, SCHEMA_13, SCHEMA_14}:
+            suites = {'failures-metal'}
+            check(report['repetitions'] == 64, 'failure suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
         if report['probe_suite'] == 'failures':
             check(report['workload'] == 'MATMUL_128', 'failure suite requires MATMUL_128')
             cases = ('failure-input', 'failure-async')
+        if report['probe_suite'] == 'failures-metal':
+            check(report['workload'] == 'MATMUL_128', 'failure suite requires MATMUL_128')
+            cases = ('failure-metal', 'failure-cache')
         if report['probe_suite'] == 'streams':
             check(report['workload'] == 'MATMUL_128', 'stream suite requires MATMUL_128')
             cases = ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual')
@@ -448,14 +548,24 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('stream_observations' not in row and 'PHASE91_STREAM_' not in stdout,
                   'unexpected stream observations outside streams suite')
-        if report['schema'] == 'jmlx-phase91-async-probes-10':
+        if report['schema'] in {'jmlx-phase91-async-probes-10', SCHEMA_11}:
             expected_failures = failure_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('failure_observations'), sort_keys=True)
+                  == json.dumps(expected_failures, sort_keys=True),
+                  'failure observations missing or differ from stdout')
+        elif report['schema'] in {SCHEMA_12, SCHEMA_13, SCHEMA_14}:
+            expected_failures = delayed_gpu_failure_observations(
+                stdout, report['repetitions'], row['case'], report['schema'])
             check(json.dumps(row.get('failure_observations'), sort_keys=True)
                   == json.dumps(expected_failures, sort_keys=True),
                   'failure observations missing or differ from stdout')
         else:
             check('failure_observations' not in row and 'PHASE91_FAILURE_' not in stdout,
                   'unexpected failure observations outside failures suite')
+    if report['schema'] in {SCHEMA_12, SCHEMA_13, SCHEMA_14}:
+        # One lost enqueue race anywhere in the suite exercises the retry path.
+        check(any(o['attempts'] > 1 for row in report['cases']
+                  for o in row['failure_observations']), 'no enqueue-race retry observed')
     receipt = json.loads((root / 'budget-receipt.json').read_text())
     entry = receipt['entry']
     check(report['reservation_outcome'] == 'finalized', 'reservation not finalized')

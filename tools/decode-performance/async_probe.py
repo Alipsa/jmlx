@@ -69,6 +69,8 @@ METAL_FAILURE_IDENTITY_FILES = (
     'native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp',
     'native/scratch/mlx-release-audit/mlx/backend/metal/event.cpp',
     'native/scratch/mlx-release-audit/mlx/backend/metal/event.h',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
+    'native/scratch/mlx-release-audit/mlx/utils.h',
     'native/scratch/mlx-release-audit/mlx/error.h',
     'native/scratch/mlx-release-audit/mlx/event.h',
     'native/scratch/mlx-release-audit/mlx/linalg.cpp',
@@ -78,18 +80,21 @@ METAL_FAILURE_IDENTITY_FILES = (
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
-    """Schema 12: attempt-counted, GPU-only delayed failure observations with drains."""
+    """Schema 13: attempt-counted, GPU-only delayed failure observations with drain results."""
     check(case in ('failure-metal', 'failure-cache'), 'unknown failure case')
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
     check(len(lines) == repetitions, 'missing or duplicated failure observations')
     observations = []
     for i, line in enumerate(lines):
         match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) ([1-4]) gpu '
-                             r'([A-Za-z0-9+/=]+) 1 ([01])( 1)?', line)
+                             r'([A-Za-z0-9+/=]+) ([01]) ([01]) ([0-3])( 1)?', line)
         check(match is not None, 'invalid failure observation marker')
-        iteration, thread, attempts, encoded, cpu_drain, committed = match.groups()
+        iteration, thread, attempts, encoded, gpu_drain, cpu_drain, raced, committed = (
+            match.groups())
         check(int(iteration) == i, 'failure observation order')
+        check(gpu_drain == '1', 'GPU drain rethrew after the observe')
         check(cpu_drain == '1', 'CPU drain did not rethrow the original cause')
+        check(int(raced) < int(attempts), 'more dirty raced drains than raced attempts')
         check((committed is not None) == (case == 'failure-cache'),
               'wrong failure observation flags')
         message = base64.b64decode(encoded, validate=True).decode('utf-8')
@@ -102,8 +107,10 @@ def delayed_gpu_failure_observations(stdout, repetitions, case):
         observations.append(dict(iteration=i, observing_thread=int(thread),
                                  attempts=int(attempts), boundary='gpu', message=message,
                                  failed_scope_discarded=True, cpu_and_gpu_followups=True,
-                                 cpu_drain_rethrew=True,
+                                 gpu_drain_clean=True, cpu_drain_rethrew=True,
+                                 raced_dirty_drains=int(raced),
                                  committed_state_verified=case == 'failure-cache'))
+    check(any(o['attempts'] > 1 for o in observations), 'no enqueue-race retry observed')
     return observations
 
 
@@ -117,7 +124,7 @@ def failure_observations(stdout, repetitions, case):
     for i, line in enumerate(lines):
         if case in ('failure-metal', 'failure-cache'):
             match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
-                                 r'(enqueue|gpu|cpu) ([A-Za-z0-9+/=]+) 1 1( 1)?', line)
+                                 r'(gpu) ([A-Za-z0-9+/=]+) 1 1( 1)?', line)
         else:
             match = re.fullmatch(r'PHASE91_FAILURE_OBS (\d+) ([1-9]\d*) '
                                  r'(build|enqueue|synchronize) ([A-Za-z0-9+/=]+) 1 1', line)
@@ -127,8 +134,7 @@ def failure_observations(stdout, repetitions, case):
         message = base64.b64decode(encoded, validate=True).decode('utf-8')
         if case in ('failure-metal', 'failure-cache'):
             expected = '[Inverse::eval_cpu] LU factorization failed with error code 1'
-            operation = {'enqueue': 'probe async enqueue',
-                         'gpu': 'probe synchronize', 'cpu': 'probe synchronize'}[boundary]
+            operation = 'probe synchronize'
         else:
             immediate = case == 'failure-input'
             expected = ('[linalg::inv] Inverses are only defined for square matrices.'
@@ -410,6 +416,8 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
+    check(suite != 'failures-metal' or 'MLX_METAL_FAST_SYNCH' not in os.environ,
+          'MLX_METAL_FAST_SYNCH removes the fence event this suite depends on')
     inherited_environment = recorded_environment()
     check(sys.platform == 'darwin', 'native WP1 probes require macOS')
     check(java.is_absolute() and java.is_file(), 'java must be an absolute executable path')
@@ -420,7 +428,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '12'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '13'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),

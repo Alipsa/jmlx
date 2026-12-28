@@ -991,12 +991,17 @@ yet an empirical check shows unmapped device reads on this host silently
 return zeros (an `as_strided` view at a 2^40-element offset read `0.0`
 through an add kernel without error, while offset 2 read the real value 6.0).
 The reproducible delayed GPU-stream failure is therefore the cross-stream
-event-poisoning path: `backend/metal/event.cpp` backs every event with an
-`MTLSharedEvent`; `scheduler.cpp::signal_event` poisons the signal event when
-the CPU stream carries an error; a GPU encoder that encoded a wait on that
-event (`CommandEncoder::wait_event` via `transforms.cpp`'s cross-stream tape
-walk) is poisoned with the original cause when its command buffer completes;
-and the GPU-stream `mlx_synchronize` throws on the calling Java thread.
+event-poisoning path. Within one `async_eval`, `transforms.cpp` makes the GPU
+op wait on the CPU inverse through a stream `Fence` (`needs_fence`), not
+through the events attached to the outputs. `backend/metal/fence.cpp` backs
+that fence with an `Event` (an `MTLSharedEvent`) only while
+`MLX_METAL_FAST_SYNCH` is off, its default; with it on, a Metal 3 device on
+macOS 15 or newer uses a spin buffer that carries no error. With the event
+path, `scheduler.cpp::signal_event` poisons the fence event when the CPU stream
+carries an error, the GPU command buffer that waited on it is poisoned with the
+original cause when it completes, and the GPU-stream `mlx_synchronize` throws
+on the calling Java thread. The runner and verifier reject
+`MLX_METAL_FAST_SYNCH`.
 
 Two ordering facts are load-bearing and recorded here for the still-open
 production drain/discard contract. First, draining the GPU stream before any
@@ -1013,47 +1018,47 @@ asserts exactly that (a clean GPU drain and a CPU drain rethrowing the same
 cause) on every recorded iteration.
 
 `failure-metal` builds a singular 128×128 float32 CPU-stream inverse and a
-GPU-stream graph consuming it (the consuming add also folds in a first-use
-steel gemm whose per-JVM compile runs on the calling thread inside
-`async_eval`, deterministically losing the enqueue race against the CPU task
-on each fresh JVM's first iteration), enqueues the graph, and requires the
-failure at the GPU-stream synchronize with the unmodified CPU cause retained.
-The whole failed child scope is discarded without reading its outputs; fresh
-exact CPU (2×2 identity inverse, with a length check) and GPU (128×128 ones
-matmul) requests must then pass. `failure-cache` additionally retains a
-committed 128×128 ones state in the parent scope and makes the failing
-evaluation genuinely touch the cache state: the would-be uncommitted update
-(`committed + delta`, allocated in the failed step's scope through a
-descendant operand) is consumed by the failing add, so it is evaluated with
-the failed step and discarded with its scope; the committed state, which the
-failed graph reads but nothing writes, must then read back exactly ones after
-every failed step.
+GPU-stream graph consuming it, enqueues the graph, and requires the failure at
+the GPU-stream synchronize with the unmodified CPU cause retained. The whole
+failed child scope is discarded without reading its outputs; fresh exact CPU
+(2×2 identity inverse, with a length check) and GPU (128×128 ones matmul)
+requests must then pass. `failure-cache` additionally retains a 128×128 ones
+array in the parent scope, has the failing graph consume a value derived from
+it (`committed + delta`, allocated in the failed step's scope), and requires
+the retained array to read back as ones afterwards. This shows only that a
+read-only retained input survives a poisoned step. No cache commit or
+promotion is modelled, nothing could write the retained array while its Java
+handle is alive, and no memory release is measured.
 
-One inline race is structural: the CPU task can store its error before
-`async_eval`'s epilogue signals the CPU event, in which case the enqueue call
-itself throws after clearing that error (`StreamThread::enqueue` checks the
-stored error on the main thread; `eval_impl`'s catch then re-signals the CPU
-event unpoisoned, so the raced graph's drains complete clean). Such attempts
-are discarded and retried (at most four per iteration) — and once enqueue
-returns, the GPU wait is always encoded before the event signals, so the
-GPU-stream synchronize observes the poisoned error. The raced attempt's clean
-drains are asserted, so a hang or a dirty drain on that path fails the JVM
-rather than passing silently. The gemm compile forces this race on iteration
-0 of every fresh JVM, so the committed evidence exercises the retry in all
-four JVMs. Recorded rows are always `gpu`-observed; the schema-12 parser
-accepts only `gpu` and requires the attempt count and both drain flags.
+One enqueue race is structural: the CPU task can store its error before
+`async_eval` has queued its final CPU signal, and that queueing call then
+throws and clears the error. Such attempts are discarded and retried (at most
+four per iteration). The consuming graph includes a first-use steel gemm whose
+compile on the calling thread makes the race likely on a fresh JVM's first
+iteration; the schema-13 verifier requires at least one retry in every JVM, so
+a run that never hits it does not pass.
 
-Schema 12 records iteration, catching Java thread, attempt count (1-4),
-observing boundary (`gpu` only), base64-encoded primary message, the CPU-drain
-rethrow flag and, for `failure-cache`, the committed-state flag; the report
-carries `attempts`, `cpu_drain_rethrew` and `committed_state_verified` per
-observation. Schema 12 adds the event-poisoning, scheduler, error and inverse
-sources to the identity set (31 files). The existing 300-second `shared_other`
-reservation, 30-second per-JVM timeout, 50% launch/40% in-run memory floors,
-compiled-byte pins and finalization rules apply. Command-buffer status errors
-from device faults, arbitrary backend failures and a production drain/discard
-contract remain unqualified even though this finite slice passes. Native
-execution is recorded separately after a clean producer commit.
+A raced attempt's drain result is not evidence of recovery. The fence event's
+poison is a pointer to the CPU stream's error object, which the enqueue throw
+clears, possibly before the GPU buffer completes. The GPU drain then returns
+clean although the inverse never wrote its output, and it could instead throw
+if the buffer completed earlier. Schema 13 therefore records the number of
+raced attempts that drained dirty without asserting it. The output of a raced
+attempt is never read.
+
+Schema 13 records iteration, catching Java thread, attempt count (1-4),
+boundary (`gpu` only), base64-encoded primary message, the measured GPU-drain
+and CPU-drain results, the dirty raced-drain count and, for `failure-cache`,
+the retained-input flag. The report's `failed_scope_discarded` and
+`cpu_and_gpu_followups` fields are not measured values: a row is printed only
+after both steps completed. Schema 13 adds `backend/metal/fence.cpp` and
+`utils.h` to the identity set (33 files). Schema 12 printed a constant in place
+of the GPU-drain result. The existing 300-second `shared_other` reservation,
+30-second per-JVM timeout, 50% launch/40% in-run memory floors, compiled-byte
+pins and finalization rules apply. Command-buffer status errors from device
+faults, arbitrary backend failures and a production drain/discard contract
+remain unqualified even though this finite slice passes. Native execution is
+recorded separately after a clean producer commit.
 
 ### Initial launcher attempt
 
@@ -1100,11 +1105,13 @@ outputs and passed the exact fresh CPU identity inverse (length-checked) and
 GPU ones-matmul follow-ups; every `failure-cache` iteration read the
 parent-retained committed state back as exactly ones after the failed graph
 consumed and discarded the would-be update. The catching Java thread was
-constant per JVM. This qualifies the finite cross-stream delayed GPU-stream
-failure path — including the raced-enqueue retry and the two-stream drain
-semantics — and the array-level poison/discard cache-state contract: pipeline
-request-state transitions and a production drain/discard contract remain
-open, as do genuine command-buffer status errors from device faults.
+constant per JVM.
+
+A later review narrowed what this run shows: its wait went through the fence's
+event (not pinned by schema 12), its `failure-cache` check covers only a
+read-only retained input, its GPU-drain flag was a constant, and the clean
+drains of its raced attempts were a timing outcome. The schema-13 run below
+replaces it.
 
 Local validation passed `:jmlx-core:check`, formatting and API inventory
 checks, and all offline probe tests including the schema-12 parser, suite and
@@ -1180,7 +1187,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `4882bacedecfa0145b79fa9cb669cb2d69d1997d912cf2b9eced4c27cff5dc57`
+Shared WP1 verifier SHA-256: `49fdf8f03cb04274dbfc981a19d23dcf3b22d6e5367c2f809aeb074b2b0e179e`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

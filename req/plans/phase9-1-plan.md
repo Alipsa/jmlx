@@ -608,27 +608,21 @@ zeros), arbitrary backend failures and a production drain/discard contract
 remain unqualified even after the cross-stream slice below; the production
 async API is unqualified.
 
-The [delayed GPU-stream failure slice](evidence/phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md)
-passed four fresh JVMs from clean producer `df2cd277` via cross-stream event
-poisoning: a CPU-stream singular inverse poisons its shared event, a dependent
-GPU-stream add's encoder waits on it, and the GPU encoder is poisoned with the
-unmodified CPU cause when its command buffer completes, surfacing at the
-GPU-stream synchronize (`error_.check()` throws and clears on the calling
-thread). All 256 rows were `gpu`-observed with the retained cause; every JVM's
-first iteration raced at enqueue, discarded the raced attempt (clean drains
-asserted) and retried successfully (`attempts=2`, recorded). Recovery asserts
-the two-stream drain semantics: a clean GPU drain and a CPU drain rethrowing
-the same cause (the CPU stream keeps its own copy). `failure-cache` makes the
-failing evaluation consume the would-be cache update before it dies with the
-failed scope, and verifies the parent-retained committed state exactly on
-every iteration. The superseded schema-11
-[first slice](evidence/phase9-1-wp1-async-metal-failure-2026-12-28/README.md)
-lacked the recorded retry and a fail-able cache check. This qualifies the
-finite cross-stream delayed GPU-stream failure path and the array-level
-poison/discard cache-state contract only: genuine Metal command-buffer status
-errors, pipeline request-state transitions and a production recovery contract
-remain open; draining the GPU stream before any CPU-stream operation is
-load-bearing (`Event::set_error` holds a pointer to the CPU stream's error).
+The [delayed GPU-stream failure slice](evidence/phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md)
+(schema 13) covers one mechanism: a CPU-stream singular inverse poisons the
+fence event that a dependent GPU-stream op waits on within the same
+`async_eval`, and the GPU-stream synchronize throws the unmodified CPU cause.
+It depends on `MLX_METAL_FAST_SYNCH` being off. Fresh exact CPU and GPU
+requests pass after the failed scope is discarded, and `failure-cache` shows
+that a read-only retained input survives the poisoned step. It does not model
+a cache commit or measure memory release. Two earlier bundles (schema
+[11](evidence/phase9-1-wp1-async-metal-failure-2026-12-28/README.md) and
+[12](evidence/phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md))
+are historical. Genuine Metal command-buffer status errors, pipeline
+request-state transitions, cache commit on success only, and a production
+recovery contract remain open. Draining the GPU stream before any CPU-stream
+operation is load-bearing (`Event::set_error` holds a pointer to the CPU
+stream's error).
 
 - **Async retention:** release temporary vectors after enqueue; close input, output, child
   and parent scopes in varied order; repeat with enqueue and GC/Cleaner pressure. Establish

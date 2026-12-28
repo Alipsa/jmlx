@@ -58,14 +58,24 @@ def failure_stdout(case, repetitions=64):
                    for i in range(repetitions))
 
 
-def metal_failure_stdout(case, repetitions=64):
-    """Schema-12 marker: iteration thread attempts boundary message drain [committed]."""
+SHARED_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
+FENCE_PINS = ('backend/metal/fence.cpp', 'mlx/utils.h')
+
+
+def metal_failure_stdout(case, repetitions=64, schema=13):
+    """Marker: iteration thread attempts boundary message drains [committed].
+
+    Iteration 0 lost the enqueue race. Schema 12 prints `1 cpu`; schema 13 prints
+    `gpu cpu raced-dirty-drains`.
+    """
     error = '[Inverse::eval_cpu] LU factorization failed with error code 1'
     message = base64.b64encode(
         ('probe synchronize: mlx-c call failed with status 1: ' + error
          + ' at native/scratch/mlx-c/mlx/c/stream.cpp:139').encode()).decode()
     committed = ' 1' if case == 'failure-cache' else ''
-    return ''.join(f'PHASE91_FAILURE_OBS {i} 100 1 gpu {message} 1 1{committed}\n'
+    drains = '1 1' if schema == 12 else '1 1 0'
+    return ''.join(f'PHASE91_FAILURE_OBS {i} 100 {2 if i == 0 else 1} gpu {message} '
+                   f'{drains}{committed}\n'
                    for i in range(repetitions))
 
 
@@ -281,21 +291,28 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 valid = metal_failure_stdout(case, 2)
                 parsed = parse(valid, 2, case)
                 self.assertEqual(2, len(parsed))
-                self.assertEqual(1, parsed[0]['attempts'])
+                self.assertEqual([2, 1], [o['attempts'] for o in parsed])
+                self.assertTrue(parsed[0]['gpu_drain_clean'])
+                self.assertEqual(0, parsed[0]['raced_dirty_drains'])
                 self.assertTrue(parsed[0]['cpu_drain_rethrew'])
                 self.assertEqual(case == 'failure-cache',
                                  parsed[0]['committed_state_verified'])
                 line = valid.splitlines()[0]
                 tokens = line.split()
                 encoded = tokens[5]
+                flags = ' 1 1 0 1\n' if case == 'failure-cache' else ' 1 1 0\n'
+                self.assertEqual(1, parse(valid.replace(' 1 1 0', ' 1 1 1', 1), 2, case)
+                                 [0]['raced_dirty_drains'])
                 mutations = [valid + valid, valid.replace('OBS 0 ', 'OBS 1 '),
                              valid.replace(' 100 ', ' 0 '),
-                             valid.replace(' 1 1', ' 1 0', 1),
-                             valid.replace(' 1 1 1', ' 1 1') if case == 'failure-cache'
-                             else valid.replace(tokens[-2] + ' ' + tokens[-1], '1 1 1'),
+                             valid.replace(flags, flags.replace(' 1 1 0', ' 0 1 0'), 1),
+                             valid.replace(flags, flags.replace(' 1 1 0', ' 1 0 0'), 1),
+                             valid.replace(' 1 1 0', ' 1 1 2', 1),
+                             valid.replace(' 2 gpu ', ' 1 gpu '),
+                             valid.replace(' 1 1 0 1', ' 1 1 0') if case == 'failure-cache'
+                             else valid.replace(' 1 1 0', ' 1 1 0 1'),
                              valid.replace(' gpu ', ' cpu '), valid.replace(' gpu ', ' enqueue '),
                              valid.replace(' 1 gpu ', ' 0 gpu '), valid.replace(' 1 gpu ', ' 5 gpu '),
-                             valid.replace(' 1 1\n', ' 0 1\n'),
                              valid.replace(encoded, base64.b64encode(b'wrong cause').decode())]
                 lines = valid.splitlines(keepends=True)
                 mutations.append(lines[0] + lines[1].replace(' 100 ', ' 101 ', 1))
@@ -310,6 +327,12 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                             self.assertRaises(ValueError):
                         parse(stdout, 2, case)
 
+    def test_metal_failure_suite_refuses_fast_fence_environment(self):
+        with patch.dict(os.environ, {'MLX_METAL_FAST_SYNCH': '0'}):
+            with self.assertRaisesRegex(ValueError, 'MLX_METAL_FAST_SYNCH'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='failures-metal')
+
     def test_metal_failure_suite_records_all_four_workers(self):
         def completed(command, directory, environment, deadline, safety):
             case = command[-2]
@@ -323,10 +346,10 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                             suite='failures-metal')
         report = json.loads((self.output / 'report.json').read_text())
         self.assertEqual(4, worker.call_count)
-        self.assertEqual('jmlx-phase91-async-probes-12', report['schema'])
+        self.assertEqual('jmlx-phase91-async-probes-13', report['schema'])
         self.assertEqual('failures-metal', report['probe_suite'])
         self.assertTrue(all(len(r['failure_observations']) == 64 for r in report['cases']))
-        self.assertTrue(all(o['attempts'] == 1 and o['cpu_drain_rethrew']
+        self.assertTrue(all(o['gpu_drain_clean'] and o['cpu_drain_rethrew']
                             for r in report['cases'] for o in r['failure_observations']))
         self.assertEqual(
             {'failure-cache'},
@@ -1368,10 +1391,14 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.verify_both_modes(1, 'source/native digest file set')
             report['file_sha256'][name] = pin
 
-    def metals_fixture_v2(self, schema='jmlx-phase91-async-probes-12'):
+    def metals_fixture_v2(self, schema=13):
         path, report = self.streams_fixture()
-        report.update(schema=schema, probe_suite='failures-metal')
-        for name in async_probe.METAL_FAILURE_IDENTITY_FILES:
+        report.update(schema=f'jmlx-phase91-async-probes-{schema}',
+                      probe_suite='failures-metal')
+        pins = async_probe.METAL_FAILURE_IDENTITY_FILES
+        if schema == 12:
+            pins = [name for name in pins if not name.endswith(FENCE_PINS)]
+        for name in pins:
             report['file_sha256'][name] = '0' * 64
         index_path = self.root / 'index.json'
         index = json.loads(index_path.read_text())
@@ -1386,10 +1413,16 @@ class EvidenceVerifierTest(unittest.TestCase):
             row['case'] = row['command'][-2] = case
             row.pop('stream_observations')
             stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
-                      'PHASE91_WORKLOAD MATMUL_128\n' + metal_failure_stdout(case)
+                      'PHASE91_WORKLOAD MATMUL_128\n'
+                      + metal_failure_stdout(case, schema=schema)
                       + f'PHASE91_ASYNC_OK {case} 64\n')
-            row['failure_observations'] = async_probe.delayed_gpu_failure_observations(
-                stdout, 64, case)
+            if schema == 12:
+                verifier = runpy.run_path(str(SHARED_VERIFIER))
+                row['failure_observations'] = verifier['delayed_gpu_failure_observations'](
+                    stdout, 64, case, 'jmlx-phase91-async-probes-12')
+            else:
+                row['failure_observations'] = async_probe.delayed_gpu_failure_observations(
+                    stdout, 64, case)
             directory = self.root / f"tf32-{row['precision']}-{case}"
             directory.mkdir()
             (directory / 'stdout.txt').write_text(stdout)
@@ -1408,7 +1441,8 @@ class EvidenceVerifierTest(unittest.TestCase):
         path, report = self.streams_fixture()
         report.update(schema='jmlx-phase91-async-probes-11', probe_suite='failures-metal')
         for name in async_probe.METAL_FAILURE_IDENTITY_FILES:
-            report['file_sha256'][name] = '0' * 64
+            if not name.endswith(FENCE_PINS):
+                report['file_sha256'][name] = '0' * 64
         index_path = self.root / 'index.json'
         index = json.loads(index_path.read_text())
         index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
@@ -1421,7 +1455,8 @@ class EvidenceVerifierTest(unittest.TestCase):
             case = 'failure-metal' if row['case'] == 'stream-owner' else 'failure-cache'
             row['case'] = row['command'][-2] = case
             row.pop('stream_observations')
-            legacy_stdout = metal_failure_stdout(case).replace(' 100 1 gpu ', ' 100 gpu ')
+            legacy_stdout = re.sub(r' 100 [12] gpu ', ' 100 gpu ',
+                                   metal_failure_stdout(case, schema=12))
             stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
                       'PHASE91_WORKLOAD MATMUL_128\n' + legacy_stdout
                       + f'PHASE91_ASYNC_OK {case} 64\n')
@@ -1444,7 +1479,7 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.assertEqual('jmlx-phase91-async-probes-11', report['schema'])
         self.verify_both_modes(0)
 
-    def test_schema12_requires_gpu_boundary_cause_and_recovery_even_with_consistent_report(self):
+    def test_schema13_requires_gpu_boundary_cause_and_recovery_even_with_consistent_report(self):
         path, report = self.metals_fixture_v2()
         self.verify_both_modes(0)
         row = report['cases'][1]
@@ -1455,10 +1490,12 @@ class EvidenceVerifierTest(unittest.TestCase):
         for field, value, old, new, error in (
                 ('boundary', 'enqueue', ' gpu ', ' enqueue ', 'invalid failure observation'),
                 ('boundary', 'cpu', ' gpu ', ' cpu ', 'invalid failure observation'),
-                ('attempts', 0, ' 1 gpu ', ' 0 gpu ', 'invalid failure observation'),
-                ('cpu_drain_rethrew', False, ' 1 1', ' 1 0', 'CPU drain did not rethrow'),
+                ('attempts', 0, ' 2 gpu ', ' 0 gpu ', 'invalid failure observation'),
+                ('attempts', 1, ' 2 gpu ', ' 1 gpu ', 'no enqueue-race retry'),
+                ('gpu_drain_clean', False, ' 1 1 0', ' 0 1 0', 'GPU drain rethrew'),
+                ('cpu_drain_rethrew', False, ' 1 1 0', ' 1 0 0', 'CPU drain did not rethrow'),
                 ('message', 'wrong cause', None, None, 'original native failure'),
-                ('cpu_and_gpu_followups', False, ' 1 1', ' 0 1', 'invalid failure observation')):
+                ('raced_dirty_drains', 2, ' 1 1 0', ' 1 1 2', 'more dirty raced drains')):
             row['failure_observations'] = json.loads(json.dumps(original))
             row['failure_observations'][0][field] = value
             if field == 'message':
@@ -1475,7 +1512,7 @@ class EvidenceVerifierTest(unittest.TestCase):
         cache = next(r for r in report['cases'] if r['case'] == 'failure-cache')
         cache_stdout = self.root / f"tf32-{cache['precision']}-{cache['case']}/stdout.txt"
         original_cache_stdout = cache_stdout.read_text()
-        cache_stdout.write_text(original_cache_stdout.replace(' 1 1 1\n', ' 1 1\n', 1))
+        cache_stdout.write_text(original_cache_stdout.replace(' 1 1 0 1\n', ' 1 1 0\n', 1))
         path.write_text(json.dumps(report))
         self.repin_fixture()
         self.verify_both_modes(1, 'wrong failure observation flags')
@@ -1486,7 +1523,18 @@ class EvidenceVerifierTest(unittest.TestCase):
         self.repin_fixture()
         self.verify_both_modes(1, 'failure observations missing or differ from stdout')
 
-    def test_schema12_requires_metal_source_pins(self):
+    def test_schema12_historical_bundle_still_verifies(self):
+        self.metals_fixture_v2(schema=12)
+        self.verify_both_modes(0)
+
+    def test_schema13_rejects_fast_fence_environment(self):
+        path, report = self.metals_fixture_v2()
+        report['inherited_environment']['MLX_METAL_FAST_SYNCH'] = '0'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'fast fence environment')
+
+    def test_schema13_requires_metal_source_pins(self):
         path, report = self.metals_fixture_v2()
         for name in async_probe.METAL_FAILURE_IDENTITY_FILES:
             pin = report['file_sha256'].pop(name)
@@ -1496,7 +1544,7 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.verify_both_modes(1, 'source/native digest file set')
             report['file_sha256'][name] = pin
 
-    def test_schema12_rejects_wrong_suite_workload_and_case_set(self):
+    def test_schema13_rejects_wrong_suite_workload_and_case_set(self):
         path, report = self.metals_fixture_v2()
         self.verify_both_modes(0)
         report['probe_suite'] = 'failures'

@@ -191,7 +191,7 @@ public final class Phase91AsyncProbe {
   private static final String SINGULAR_INVERSE_CAUSE =
       "[Inverse::eval_cpu] LU factorization failed with error code 1";
 
-  private static MLXArray poisonedGpuAdd(MLXScope scope, MLXArray uncommitted) {
+  private static MLXArray poisonedGpuAdd(MLXScope scope, MLXArray derived) {
     MLXArray cpuBad = inverse(MLX.array(scope, new float[128 * 128], new int[] {128, 128}));
     MLXArray gpuOnes = MLX.ones(scope, new int[] {128, 128}, DType.FLOAT32);
     // A first-use steel gemm compile runs on the calling thread inside async_eval, which
@@ -204,13 +204,13 @@ public final class Phase91AsyncProbe {
     MLXArray mixed = MLXOps.add(MLXOps.add(cpuBad, gpuOnes), heavy);
     // The cache case also makes the failing step consume a value derived from a retained
     // parent input. That input is only read; no cache commit is modelled.
-    return uncommitted == null ? mixed : MLXOps.add(mixed, uncommitted);
+    return derived == null ? mixed : MLXOps.add(mixed, derived);
   }
 
   private static void runMetalFailureCase(String mode, int repetitions) {
     boolean cache = mode.equals("failure-cache");
     try (MLXScope parent = new MLXScope()) {
-      MLXArray committed = cache ? retainedInput(parent) : null;
+      MLXArray retained = cache ? retainedInput(parent) : null;
       for (int i = 0; i < repetitions; i++) {
         // The CPU task can store its error before async_eval's epilogue signals the
         // CPU event, in which case enqueue itself throws after clearing that error;
@@ -228,14 +228,14 @@ public final class Phase91AsyncProbe {
           attempts++;
           // Failed step state is disposable: never read its potentially unwritten outputs.
           try (MLXScope failed = parent.newChild()) {
-            MLXArray uncommitted = null;
+            MLXArray derived = null;
             if (cache) {
               // The derived value lands in the failed step's scope through the descendant
               // operand, so it is discarded with the step.
               MLXArray delta = MLX.ones(failed, new int[] {128, 128}, DType.FLOAT32);
-              uncommitted = MLXOps.add(committed, delta);
+              derived = MLXOps.add(retained, delta);
             }
-            MLXArray bad = poisonedGpuAdd(failed, uncommitted);
+            MLXArray bad = poisonedGpuAdd(failed, derived);
             String boundary = "enqueue";
             try {
               enqueue(bad);
@@ -244,6 +244,13 @@ public final class Phase91AsyncProbe {
               throw new IllegalStateException("Expected delayed failure was not observed");
             } catch (MLXException exc) {
               observingThread = Thread.currentThread().threadId();
+              // Only the lost enqueue race may be retried. Any other enqueue failure, such
+              // as a kernel compile error, must not be hidden by a later attempt.
+              if (boundary.equals("enqueue")
+                  && !(exc.getMessage().startsWith("probe async enqueue: ")
+                      && exc.getMessage().contains(SINGULAR_INVERSE_CAUSE))) {
+                throw new IllegalStateException("Unexpected enqueue failure", exc);
+              }
               // Draining the GPU stream first is load-bearing: it observes the
               // poisoned encoder before anything can clear the CPU-stream error the
               // event's poison pointer refers to.
@@ -296,13 +303,13 @@ public final class Phase91AsyncProbe {
         }
         if (cache) {
           // A read-only retained input must still be intact after the poisoned step.
-          float[] retained = committed.toFloatArray();
-          if (retained.length != 128 * 128) {
-            throw new IllegalStateException("Committed state has wrong length");
+          float[] values = retained.toFloatArray();
+          if (values.length != 128 * 128) {
+            throw new IllegalStateException("Retained input has wrong length");
           }
-          for (float value : retained) {
+          for (float value : values) {
             if (value != 1.0f) {
-              throw new IllegalStateException("Committed state changed after a failed step");
+              throw new IllegalStateException("Retained input changed after a failed step");
             }
           }
         }

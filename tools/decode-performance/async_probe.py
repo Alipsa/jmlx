@@ -80,7 +80,7 @@ METAL_FAILURE_IDENTITY_FILES = (
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
-    """Schema 13: attempt-counted, GPU-only delayed failure observations with drain results."""
+    """Schema 14: attempt-counted, GPU-only delayed failure observations with drain results."""
     check(case in ('failure-metal', 'failure-cache'), 'unknown failure case')
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_FAILURE_')]
     check(len(lines) == repetitions, 'missing or duplicated failure observations')
@@ -109,9 +109,14 @@ def delayed_gpu_failure_observations(stdout, repetitions, case):
                                  failed_scope_discarded=True, cpu_and_gpu_followups=True,
                                  gpu_drain_clean=True, cpu_drain_rethrew=True,
                                  raced_dirty_drains=int(raced),
-                                 committed_state_verified=case == 'failure-cache'))
-    check(any(o['attempts'] > 1 for o in observations), 'no enqueue-race retry observed')
+                                 retained_input_intact=case == 'failure-cache'))
     return observations
+
+
+def check_enqueue_race_retry(rows):
+    """The retry path needs one lost race in the suite; losing it is likely, not certain."""
+    check(any(o['attempts'] > 1 for row in rows for o in row['failure_observations']),
+          'no enqueue-race retry observed')
 
 
 def failure_observations(stdout, repetitions, case):
@@ -428,7 +433,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '13'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -545,6 +550,8 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             raise
                         finally:
                             record['finished_unix'] = time.time()
+                if suite == 'failures-metal':
+                    check_enqueue_race_retry(report['cases'])
                 report['status'] = 'passed'
             except BaseException as exc:
                 report.update(status='incomplete', error=f'{type(exc).__name__}: {exc}')

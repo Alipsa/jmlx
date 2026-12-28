@@ -5,11 +5,13 @@
 > `failure-cache` uncommitted update was never enqueued or consumed by the
 > failing graph, so that check could not fail. It remains valid for the
 > delayed GPU-stream observation, the retained cause and the discarded-scope
-> recovery. The current run is
-> [schema 13](../phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md). The earlier schema-12 rerun with the proven retry and the
-> real cache check is
-> [phase9-1-wp1-async-metal-failure-rerun1-2026-12-28](../phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md);
-> see the
+> recovery. Later
+> runs record the retry:
+> [schema 12](../phase9-1-wp1-async-metal-failure-rerun1-2026-12-28/README.md),
+> [schema 13](../phase9-1-wp1-async-metal-failure-rerun2-2026-12-28/README.md) and
+> the current
+> [schema 14](../phase9-1-wp1-async-metal-failure-rerun3-2026-12-28/README.md).
+> None models a cache commit. See the
 > [findings](../../phase9-1-wp1-async-findings.md#metal-failure-procedure--2026-12-28).
 
 All four fresh JVMs passed from clean producer

@@ -976,8 +976,8 @@ both TF32 modes, 64 repetitions each. It uses no model, production API,
 custom native injection, oversized allocation or concurrent Java native
 callers. The default device remains GPU. The first published form used
 schema 11; review found its retry path unrecorded and its cache check vacuous,
-and the accepted slice is schema 12 below. The schema-11 bundle is retained
-as historical material and still verifies through the legacy parser.
+and later reviews narrowed schemas 12 and 13. The accepted slice is schema 14
+below; the earlier bundles are historical and still verify.
 
 A genuine Metal command-buffer *execution* error is not reproducible from
 public mlx-c ops on this platform. Source review of the staged MLX v0.32.4
@@ -1033,27 +1033,30 @@ handle is alive, and no memory release is measured.
 One enqueue race is structural: the CPU task can store its error before
 `async_eval` has queued its final CPU signal, and that queueing call then
 throws and clears the error. Such attempts are discarded and retried (at most
-four per iteration). The consuming graph includes a first-use steel gemm whose
+four per iteration), and only when the enqueue error is the inverse cause; any
+other enqueue failure stops the JVM. The consuming graph includes a first-use steel gemm whose
 compile on the calling thread makes the race likely on a fresh JVM's first
-iteration; the schema-13 verifier requires at least one retry in every JVM, so
-a run that never hits it does not pass.
+iteration. The verifier requires at least one retry somewhere in the four-JVM
+suite, not in every JVM, because losing the race is likely rather than
+certain.
 
 A raced attempt's drain result is not evidence of recovery. The fence event's
 poison is a pointer to the CPU stream's error object, which the enqueue throw
 clears, possibly before the GPU buffer completes. The GPU drain then returns
 clean although the inverse never wrote its output, and it could instead throw
-if the buffer completed earlier. Schema 13 therefore records the number of
+if the buffer completed earlier. The probe therefore records the number of
 raced attempts that drained dirty without asserting it. The output of a raced
 attempt is never read.
 
-Schema 13 records iteration, catching Java thread, attempt count (1-4),
+Schema 14 records iteration, catching Java thread, attempt count (1-4),
 boundary (`gpu` only), base64-encoded primary message, the measured GPU-drain
 and CPU-drain results, the dirty raced-drain count and, for `failure-cache`,
 the retained-input flag. The report's `failed_scope_discarded` and
 `cpu_and_gpu_followups` fields are not measured values: a row is printed only
-after both steps completed. Schema 13 adds `backend/metal/fence.cpp` and
+after both steps completed. Schema 13 added `backend/metal/fence.cpp` and
 `utils.h` to the identity set (33 files). Schema 12 printed a constant in place
-of the GPU-drain result. The existing 300-second `shared_other` reservation,
+of the GPU-drain result. Schema 14 renames the report's retained-input field to
+`retained_input_intact` and comes with the check on the raced enqueue cause. The existing 300-second `shared_other` reservation,
 30-second per-JVM timeout, 50% launch/40% in-run memory floors, compiled-byte
 pins and finalization rules apply. Command-buffer status errors from device
 faults, arbitrary backend failures and a production drain/discard contract
@@ -1078,14 +1081,14 @@ passed from clean producer `c7443fed5afedb8d39696f863bf293d24cbd6b79` with
 256/256 `gpu`-observed rows in both TF32 modes, the unmodified CPU cause
 retained, failed scopes discarded unread, exact fresh CPU/GPU follow-ups and
 exact committed-state readbacks. Review found two limits in this slice: the
-attempt count was not recorded, so its retry path — exercised at most once
-per JVM, and not at all in this passing run — was unproven; and the
+attempt count was not recorded, so whether this passing run exercised its retry
+path is unrecorded; and the
 `failure-cache` uncommitted update was built lazily but never enqueued or
 consumed by the failing graph, so its committed-state check could not fail.
 The slice remains valid evidence for the delayed GPU-stream observation, the
 retained cause and the discarded-scope recovery, and is retained under its
-original anchors; the cache-state contract and the retry claim rest on the
-schema-12 rerun below. Reservation `a1fa7f6f0e2e4845abb858857c58aa23`
+original anchors. The retry claim rests on the schema-14 run below; the
+cache-state contract claim is withdrawn. Reservation `a1fa7f6f0e2e4845abb858857c58aa23`
 finalized at 1.1543971250030154 seconds; its receipt's ledger SHA-256 at
 inspection is
 `538cf4f1bf6e769c5bdbb65dbf2ba6b7401f003cb80d3d0ffb3129fb7e677473`.
@@ -1204,7 +1207,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `49fdf8f03cb04274dbfc981a19d23dcf3b22d6e5367c2f809aeb074b2b0e179e`
+Shared WP1 verifier SHA-256: `4154ae634c52a35eb0f09984db46d57ed615da9207f1d06cec183e54e71c87bd`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

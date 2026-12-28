@@ -62,11 +62,11 @@ SHARED_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verif
 FENCE_PINS = ('backend/metal/fence.cpp', 'mlx/utils.h')
 
 
-def metal_failure_stdout(case, repetitions=64, schema=13):
+def metal_failure_stdout(case, repetitions=64, schema=14, retried=True):
     """Marker: iteration thread attempts boundary message drains [committed].
 
-    Iteration 0 lost the enqueue race. Schema 12 prints `1 cpu`; schema 13 prints
-    `gpu cpu raced-dirty-drains`.
+    With `retried`, iteration 0 lost the enqueue race. Schema 12 prints `1 cpu`; later
+    schemas print `gpu cpu raced-dirty-drains`.
     """
     error = '[Inverse::eval_cpu] LU factorization failed with error code 1'
     message = base64.b64encode(
@@ -74,7 +74,7 @@ def metal_failure_stdout(case, repetitions=64, schema=13):
          + ' at native/scratch/mlx-c/mlx/c/stream.cpp:139').encode()).decode()
     committed = ' 1' if case == 'failure-cache' else ''
     drains = '1 1' if schema == 12 else '1 1 0'
-    return ''.join(f'PHASE91_FAILURE_OBS {i} 100 {2 if i == 0 else 1} gpu {message} '
+    return ''.join(f'PHASE91_FAILURE_OBS {i} 100 {2 if retried and i == 0 else 1} gpu {message} '
                    f'{drains}{committed}\n'
                    for i in range(repetitions))
 
@@ -296,7 +296,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 self.assertEqual(0, parsed[0]['raced_dirty_drains'])
                 self.assertTrue(parsed[0]['cpu_drain_rethrew'])
                 self.assertEqual(case == 'failure-cache',
-                                 parsed[0]['committed_state_verified'])
+                                 parsed[0]['retained_input_intact'])
                 line = valid.splitlines()[0]
                 tokens = line.split()
                 encoded = tokens[5]
@@ -308,7 +308,6 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                              valid.replace(flags, flags.replace(' 1 1 0', ' 0 1 0'), 1),
                              valid.replace(flags, flags.replace(' 1 1 0', ' 1 0 0'), 1),
                              valid.replace(' 1 1 0', ' 1 1 2', 1),
-                             valid.replace(' 2 gpu ', ' 1 gpu '),
                              valid.replace(' 1 1 0 1', ' 1 1 0') if case == 'failure-cache'
                              else valid.replace(' 1 1 0', ' 1 1 0 1'),
                              valid.replace(' gpu ', ' cpu '), valid.replace(' gpu ', ' enqueue '),
@@ -333,6 +332,20 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
                                 suite='failures-metal')
 
+    def test_metal_failure_suite_requires_one_retry_across_workers(self):
+        def completed(command, directory, environment, deadline, safety):
+            case = command[-2]
+            (directory / 'stdout.txt').write_text(
+                'default device GPU; matrix size 128\nPHASE91_WORKLOAD MATMUL_128\n'
+                + metal_failure_stdout(case, retried=False)
+                + f'PHASE91_ASYNC_OK {case} 64\n')
+            (directory / 'stderr.txt').write_text('')
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=completed):
+            with self.assertRaisesRegex(ValueError, 'no enqueue-race retry'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='failures-metal')
+
     def test_metal_failure_suite_records_all_four_workers(self):
         def completed(command, directory, environment, deadline, safety):
             case = command[-2]
@@ -346,7 +359,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                             suite='failures-metal')
         report = json.loads((self.output / 'report.json').read_text())
         self.assertEqual(4, worker.call_count)
-        self.assertEqual('jmlx-phase91-async-probes-13', report['schema'])
+        self.assertEqual('jmlx-phase91-async-probes-14', report['schema'])
         self.assertEqual('failures-metal', report['probe_suite'])
         self.assertTrue(all(len(r['failure_observations']) == 64 for r in report['cases']))
         self.assertTrue(all(o['gpu_drain_clean'] and o['cpu_drain_rethrew']
@@ -354,7 +367,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertEqual(
             {'failure-cache'},
             {r['case'] for r in report['cases']
-             if any(o['committed_state_verified'] for o in r['failure_observations'])})
+             if any(o['retained_input_intact'] for o in r['failure_observations'])})
         self.assertEqual('finalized', report['reservation_outcome'])
 
     def test_workload_marker_must_match_before_next_worker(self):
@@ -1391,7 +1404,7 @@ class EvidenceVerifierTest(unittest.TestCase):
                 self.verify_both_modes(1, 'source/native digest file set')
             report['file_sha256'][name] = pin
 
-    def metals_fixture_v2(self, schema=13):
+    def metals_fixture_v2(self, schema=14):
         path, report = self.streams_fixture()
         report.update(schema=f'jmlx-phase91-async-probes-{schema}',
                       probe_suite='failures-metal')
@@ -1416,10 +1429,10 @@ class EvidenceVerifierTest(unittest.TestCase):
                       'PHASE91_WORKLOAD MATMUL_128\n'
                       + metal_failure_stdout(case, schema=schema)
                       + f'PHASE91_ASYNC_OK {case} 64\n')
-            if schema == 12:
+            if schema != 14:
                 verifier = runpy.run_path(str(SHARED_VERIFIER))
                 row['failure_observations'] = verifier['delayed_gpu_failure_observations'](
-                    stdout, 64, case, 'jmlx-phase91-async-probes-12')
+                    stdout, 64, case, f'jmlx-phase91-async-probes-{schema}')
             else:
                 row['failure_observations'] = async_probe.delayed_gpu_failure_observations(
                     stdout, 64, case)
@@ -1491,7 +1504,6 @@ class EvidenceVerifierTest(unittest.TestCase):
                 ('boundary', 'enqueue', ' gpu ', ' enqueue ', 'invalid failure observation'),
                 ('boundary', 'cpu', ' gpu ', ' cpu ', 'invalid failure observation'),
                 ('attempts', 0, ' 2 gpu ', ' 0 gpu ', 'invalid failure observation'),
-                ('attempts', 1, ' 2 gpu ', ' 1 gpu ', 'no enqueue-race retry'),
                 ('gpu_drain_clean', False, ' 1 1 0', ' 0 1 0', 'GPU drain rethrew'),
                 ('cpu_drain_rethrew', False, ' 1 1 0', ' 1 0 0', 'CPU drain did not rethrow'),
                 ('message', 'wrong cause', None, None, 'original native failure'),
@@ -1526,6 +1538,28 @@ class EvidenceVerifierTest(unittest.TestCase):
     def test_schema12_historical_bundle_still_verifies(self):
         self.metals_fixture_v2(schema=12)
         self.verify_both_modes(0)
+
+    def test_schema13_historical_bundle_still_verifies(self):
+        self.metals_fixture_v2(schema=13)
+        self.verify_both_modes(0)
+
+    def drop_retries(self, path, report, rows):
+        for row in rows:
+            stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+            stdout.write_text(stdout.read_text().replace(' 2 gpu ', ' 1 gpu ', 1))
+            row['failure_observations'][0]['attempts'] = 1
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+
+    def test_retry_is_required_once_per_suite_not_per_jvm(self):
+        for schema in (12, 13, 14):
+            with self.subTest(schema=schema):
+                self.setUp()
+                path, report = self.metals_fixture_v2(schema=schema)
+                self.drop_retries(path, report, report['cases'][:-1])
+                self.verify_both_modes(0)
+                self.drop_retries(path, report, report['cases'][-1:])
+                self.verify_both_modes(1, 'no enqueue-race retry')
 
     def test_schema13_rejects_fast_fence_environment(self):
         path, report = self.metals_fixture_v2()

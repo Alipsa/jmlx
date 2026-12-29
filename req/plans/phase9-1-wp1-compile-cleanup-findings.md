@@ -22,7 +22,8 @@ and bound upcall target from the wrapper, following `MLXGrad.Fn`. Neither the
 holder nor the upcall target has a reference path back to the wrapper. Both C
 closure handles stay live until cleanup, unlike the earlier lifecycle slice
 that freed the source C handle before apply. A reachability fence keeps the
-wrapper alive through apply and temporary-vector release. Native/Java body
+wrapper alive through construction/unwinding, explicit close, and apply with
+temporary-vector release. Native/Java body
 exceptions cannot cross the upcall boundary.
 
 The Cleaner cases return from a helper that keeps only weak references to the
@@ -107,3 +108,11 @@ unchanged.
 ## Execution
 
 Pending a clean-producer bounded native run.
+
+The first bounded run from `37259fc7072d427b4ad0cad2a8d0a32696063f11`
+passed all eight JVMs and 1,152 rows. Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-cleanup-2026-12-29`.
+Reservation `97962af1f53c4f058ef3521ff775f20c` finalized at
+13.157887291999941 seconds in `shared_other`. The subsequent probe also fences
+construction/unwinding and explicit close against premature reachability loss;
+its final-source rerun is recorded below. The initial raw run is retained.

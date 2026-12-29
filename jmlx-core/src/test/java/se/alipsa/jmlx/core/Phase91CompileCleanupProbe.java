@@ -327,6 +327,8 @@ final class Phase91CompileCleanupProbe {
           failure.addSuppressed(witness.failure);
         }
         throw failure;
+      } finally {
+        Reference.reachabilityFence(this);
       }
     }
 
@@ -380,9 +382,13 @@ final class Phase91CompileCleanupProbe {
       if (Thread.currentThread() != owner) {
         throw new IllegalStateException("Foreign-thread cleanup trace close");
       }
-      cleanable.clean();
-      if (holder.witness.failure != null) {
-        throw new IllegalStateException("Compile cleanup failed", holder.witness.failure);
+      try {
+        cleanable.clean();
+        if (holder.witness.failure != null) {
+          throw new IllegalStateException("Compile cleanup failed", holder.witness.failure);
+        }
+      } finally {
+        Reference.reachabilityFence(this);
       }
     }
   }

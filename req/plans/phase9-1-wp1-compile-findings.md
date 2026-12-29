@@ -39,8 +39,8 @@ Source, Java executable and complete classpath bytes are rechecked before
 every worker. The shared offline verifier accepts schema 15 only for these
 four cases and requires exact stdout/report agreement.
 The launcher reuses the standalone verifier's compile parser and case list,
-checking its pinned SHA-256 before loading it on compile use. Unrelated suites
-do not load or check this verifier. This keeps the imported parser
+checking its pinned SHA-256 and executing those same bytes on compile use.
+Unrelated suites do not load or check this verifier. This keeps the imported parser
 bound to the recorded launcher source without changing historical schema 15
 file sets. An offline parity check covers the Java case list.
 
@@ -122,3 +122,10 @@ this validation does not replace the historical committed evidence bundle.
 Reservation `65488f53258b4e709ac90510a6188305` finalized at
 2.229601541999955 seconds in `shared_other`. The report records status `passed`.
 Raw report SHA-256: `c0a9f0731df310768e6d4d0a5099c2c88e4c300a264423c6ccbff767cbce0da5`.
+
+The lazy-verifier launcher then passed the same eight JVMs and 512 observations
+from clean producer `82663c0567e48367d46313e0269cd31b25feacb3`. Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-lazy-verifier-2026-12-29`.
+Reservation `7aa84f3423eb42e39237074b63736501` finalized at
+3.0507903329998953 seconds in `shared_other`, with report status `passed`.
+Raw report SHA-256: `3e4fccf3e9b47a71aae6b0388a94bdabdc6906bb2497a947d90efcbcbd83ec14`.

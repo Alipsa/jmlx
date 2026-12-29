@@ -192,6 +192,31 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             runpy.run_path(str(path))
         self.assertEqual([unittest.mock.call(str(path))], load.call_args_list)
 
+    def test_compile_protocol_executes_the_bytes_it_hashed(self):
+        verifier = self.root / 'verify-evidence.py'
+        code = (b"observed_file = __file__\n"
+                b"if __name__ == '__main__':\n"
+                b"    raise RuntimeError('must not run main')\n"
+                b"marker = 'verified'\n")
+        verifier.write_bytes(code)
+        read_bytes = Path.read_bytes
+
+        def read_and_replace(path):
+            original = read_bytes(path)
+            path.write_text("raise RuntimeError('must not execute replacement')")
+            return original
+
+        with patch.object(async_probe, 'COMPILE_VERIFIER', verifier), \
+                patch.object(async_probe, 'COMPILE_VERIFIER_SHA256',
+                             hashlib.sha256(code).hexdigest()), \
+                patch.object(Path, 'read_bytes', autospec=True,
+                             side_effect=read_and_replace) as read:
+            namespace = async_probe.compile_protocol()
+        read.assert_called_once_with(verifier)
+        self.assertEqual('verified', namespace['marker'])
+        self.assertEqual(str(verifier), namespace['observed_file'])
+        self.assertNotEqual('__main__', namespace['__name__'])
+
     def test_stale_compile_verifier_only_blocks_compile_before_budget(self):
         verifier = self.root / 'verify-evidence.py'
         verifier.write_text('raise RuntimeError("must not execute unverified code")')

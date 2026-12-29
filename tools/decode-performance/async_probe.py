@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import runpy
 import signal
 import subprocess
 import sys
@@ -101,9 +100,12 @@ COMPILE_IDENTITY_FILES = (
 
 def compile_protocol():
     """Load the pinned standalone protocol only when compile helpers are used."""
-    check(hashlib.sha256(COMPILE_VERIFIER.read_bytes()).hexdigest() == COMPILE_VERIFIER_SHA256,
+    code = COMPILE_VERIFIER.read_bytes()
+    check(hashlib.sha256(code).hexdigest() == COMPILE_VERIFIER_SHA256,
           'compile verifier digest mismatch')
-    return runpy.run_path(str(COMPILE_VERIFIER))
+    namespace = {'__name__': '<compile_protocol>', '__file__': str(COMPILE_VERIFIER)}
+    exec(compile(code, str(COMPILE_VERIFIER), 'exec'), namespace)
+    return namespace
 
 
 def suite_cases(suite):

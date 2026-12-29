@@ -188,9 +188,14 @@ class AsyncProbeRunnerTest(unittest.TestCase):
 
     def test_compile_verifier_is_not_loaded_at_import(self):
         path = ROOT / 'tools/decode-performance/async_probe.py'
-        with patch.object(runpy, 'run_path', wraps=runpy.run_path) as load:
+        with patch.object(Path, 'read_bytes', autospec=True,
+                          side_effect=Path.read_bytes) as read, \
+                patch('builtins.compile', wraps=compile) as compile_code:
             runpy.run_path(str(path))
-        self.assertEqual([unittest.mock.call(str(path))], load.call_args_list)
+        verifier = SHARED_VERIFIER.resolve()
+        self.assertNotIn(verifier, [Path(call.args[0]).resolve() for call in read.call_args_list])
+        self.assertNotIn(verifier, [Path(call.args[1]).resolve()
+                                    for call in compile_code.call_args_list])
 
     def test_compile_protocol_executes_the_bytes_it_hashed(self):
         verifier = self.root / 'verify-evidence.py'

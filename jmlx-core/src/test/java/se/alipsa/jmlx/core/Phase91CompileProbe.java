@@ -28,9 +28,9 @@ final class Phase91CompileProbe {
           throw new IllegalStateException("Compilation invoked the callback eagerly");
         }
         if (throwing || invalid) {
+          boolean failed = false;
           try {
             trace.apply(scope, 2);
-            throw new IllegalStateException("Expected callback failure");
           } catch (RuntimeException failure) {
             Class<?> expectedType =
                 throwing ? IllegalStateException.class : IllegalArgumentException.class;
@@ -44,7 +44,11 @@ final class Phase91CompileProbe {
               throw new IllegalStateException(
                   "Callback failure identity/native cause lost", failure);
             }
+            failed = true;
             failures++;
+          }
+          if (!failed) {
+            throw new IllegalStateException("Expected callback failure");
           }
         } else {
           exact(trace.apply(scope, 2), binary ? 5 : 4);
@@ -67,6 +71,9 @@ final class Phase91CompileProbe {
       try (MLXScope scope = new MLXScope();
           Trace fresh = new Trace(false, false, false)) {
         exact(fresh.apply(scope, 3), 6);
+        if (fresh.calls != 1 || fresh.callbackThread != Thread.currentThread().threadId()) {
+          throw new IllegalStateException("Unexpected fresh trace count or callback thread");
+        }
       }
       System.out.println(
           "PHASE91_COMPILE_OBS "
@@ -126,8 +133,9 @@ final class Phase91CompileProbe {
           throw new IllegalStateException("Successful compile returned an empty closure");
         }
         // The compiled std::function must retain the source callable after its C handle is freed.
-        NativeOps.checked("probe source free", () -> mlx_h.mlx_closure_free(source));
+        MemorySegment releasedSource = source;
         source = null;
+        NativeOps.checked("probe source free", () -> mlx_h.mlx_closure_free(releasedSource));
       } catch (Throwable failure) {
         try {
           close();
@@ -153,6 +161,7 @@ final class Phase91CompileProbe {
           if (throwing) {
             throw new IllegalStateException("probe callback sentinel");
           }
+          // compile-invalid injects a Java validation error, not an invalid native output.
           MLXArray result =
               invalid ? null : binary ? MLXOps.add(left, unpack(input, 1, traced)) : value;
           if (result == null) {
@@ -194,6 +203,7 @@ final class Phase91CompileProbe {
         try {
           MemorySegment outputs = mlx_h.mlx_vector_array_new(temporary);
           try {
+            escaped = null;
             NativeOps.checked(
                 "probe compiled apply", () -> mlx_h.mlx_closure_apply(outputs, compiled, inputs));
             if (mlx_h.mlx_vector_array_size(outputs) != 1) {

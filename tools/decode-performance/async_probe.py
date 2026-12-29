@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import signal
 import subprocess
 import sys
@@ -19,6 +20,16 @@ from launcher import (LauncherInterrupted, begin_interruption, canonical_ledger,
 from protocol import ROOT, check, filtered_environment, load_protocol
 from worker import digest
 
+# Keep the evidence verifier standalone; reuse its compile protocol for new runs.
+COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
+# The launcher source identity also binds the imported parser's exact bytes.
+COMPILE_VERIFIER_SHA256 = 'a6109bd7bfa239c2db7c7fd362a7d8cb03284baaf23f4a1ea26318a6bf68fa03'
+check(hashlib.sha256(COMPILE_VERIFIER.read_bytes()).hexdigest() == COMPILE_VERIFIER_SHA256,
+      'compile verifier digest mismatch')
+_compile_protocol = runpy.run_path(str(COMPILE_VERIFIER))
+COMPILE_CASES = _compile_protocol['COMPILE_CASES']
+compile_observations = _compile_protocol['compile_observations']
+
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -30,7 +41,7 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
                'failures-metal': ('failure-metal', 'failure-cache'),
-               'compile-lifecycle': ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')}
+               'compile-lifecycle': COMPILE_CASES}
 SUITES = tuple(SUITE_CASES)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
@@ -93,29 +104,6 @@ COMPILE_IDENTITY_FILES = (
     'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
     'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
 )
-
-
-def compile_observations(stdout, repetitions, case):
-    """Finite shaped-trace observations, not production compile qualification."""
-    check(case in ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid'),
-          'unknown compile case')
-    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_COMPILE_')]
-    check(len(lines) == repetitions, 'missing or duplicated compile observations')
-    observations = []
-    for i, line in enumerate(lines):
-        match = re.fullmatch(r'PHASE91_COMPILE_OBS (\d+) ([1-9]\d*) ([1-9]\d*) (\d+) (\d+)', line)
-        check(match is not None, 'invalid compile observation marker')
-        iteration, owner, callback, calls, failures = map(int, match.groups())
-        check(iteration == i, 'compile observation order')
-        check(owner == callback, 'compile callback left owner thread')
-        check(not observations or owner == observations[0]['owner_thread'],
-              'compile owner thread changed')
-        check(calls == 1, 'unexpected compile trace count')
-        check(failures == int(case in ('compile-throw', 'compile-invalid')),
-              'wrong compile failure count')
-        observations.append(dict(iteration=i, owner_thread=owner, callback_thread=callback,
-                                 callbacks=calls, failures=failures))
-    return observations
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
@@ -458,7 +446,7 @@ def run_worker(command, directory, environment, deadline, safety):
 def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(suite in SUITES, 'unknown async probe suite')
     check(suite == 'ownership' or workload == 'MATMUL_128',
-          'Cleaner/stream suite requires MATMUL_128')
+          'Cleaner/stream/failure/compile suite requires MATMUL_128')
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')

@@ -17,6 +17,7 @@ SCHEMA_12 = 'jmlx-phase91-async-probes-12'
 SCHEMA_13 = 'jmlx-phase91-async-probes-13'
 SCHEMA_14 = 'jmlx-phase91-async-probes-14'
 SCHEMA_15 = 'jmlx-phase91-async-probes-15'
+COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
                  SCHEMA_13, SCHEMA_14, SCHEMA_15}
@@ -50,7 +51,7 @@ def sha256(value):
 
 def compile_observations(stdout, repetitions, case):
     """Finite shaped-trace observations, not production compile qualification."""
-    check(case in ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid'),
+    check(case in COMPILE_CASES,
           'unknown compile case')
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_COMPILE_')]
     check(len(lines) == repetitions, 'missing or duplicated compile observations')
@@ -438,7 +439,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
         if report['probe_suite'] == 'compile-lifecycle':
             check(report['workload'] == 'MATMUL_128', 'compile suite requires MATMUL_128')
-            cases = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
+            cases = COMPILE_CASES
         if report['probe_suite'] == 'failures':
             check(report['workload'] == 'MATMUL_128', 'failure suite requires MATMUL_128')
             cases = ('failure-input', 'failure-async')

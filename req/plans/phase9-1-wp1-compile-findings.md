@@ -3,7 +3,7 @@
 ## Procedure
 
 The next finite WP1 slice is `async_probe.py --suite compile-lifecycle`.
-It runs eight fresh JVMs: unary, binary, throwing callback and invalid-output
+It runs eight fresh JVMs: unary, binary, throwing callback and Java null-validation
 cases in both TF32 modes, 64 repetitions each. It retains the existing soft
 300-second `shared_other` reservation, 30-second per-worker timeout,
 50% pre-launch and 40% post-worker memory floors, process-group cleanup,
@@ -20,7 +20,10 @@ before that scope closes. The apply result copies a reference out before
 freeing the temporary input/output vectors. Explicit close is repeated.
 
 Failure cases allocate a traced intermediate before throwing a sentinel
-exception or rejecting a null output. No Java throwable crosses the upcall:
+exception or rejecting a null output in Java (`compile-invalid`).
+Both cases inject Java exceptions before writing native outputs; neither
+returns status 0 with an invalid native output vector. No Java throwable crosses
+the upcall:
 the callback returns status 1 and the caller recovers the original exception
 object with the native `MLXException` suppressed. Each repetition then closes
 the failed wrapper and successfully evaluates a new independent compiled unary
@@ -35,6 +38,10 @@ with `--suite compile-lifecycle` and a new durable external output directory.
 Source, Java executable and complete classpath bytes are rechecked before
 every worker. The shared offline verifier accepts schema 15 only for these
 four cases and requires exact stdout/report agreement.
+The launcher reuses the standalone verifier's compile parser and case list,
+checking its pinned SHA-256 before loading it. This keeps the imported parser
+bound to the recorded launcher source without changing historical schema 15
+file sets. An offline parity check covers the Java case list.
 
 ## Source review
 
@@ -53,8 +60,9 @@ probe; it does not measure a general native-memory plateau. No
 
 The finite run below passed. This slice does not qualify a production
 `MLXCompile` facade. It does not cover Cleaner cleanup, injected native
-allocation failures, partial native construction failures, shaped versus
-shapeless specialization, dtype/rank/stride changes, constants, global modes,
+allocation failures, invalid native outputs (empty/wrong-count vectors or empty
+array handles returned with status 0), partial native construction failures,
+shaped versus shapeless specialization, dtype/rank/stride changes, constants, global modes,
 model reload or cache-memory plateaus. One observed trace and cache reuse do
 not prove Metal fusion or a performance benefit. Async pipeline request-state
 and commit-on-success cache handling remain separate open gates.
@@ -76,9 +84,12 @@ The [digest-pinned eight-JVM bundle](evidence/phase9-1-wp1-async-compile-lifecyc
 passed from clean producer `959eff8af77da4e857f5a8d114f06774057c3655`. All 512 observations recorded one
 callback on the owner thread. Unary/binary cases passed two exact numerical
 results, one trace across both same-shaped calls, and output evaluation after
-compiled closure/stub cleanup. Throwing/null-output cases preserved exception
+compiled closure/stub cleanup. Throwing/Java null-validation cases preserved exception
 identity with the native error suppressed, then discarded the failed wrapper.
-Every repetition passed an independent fresh compiled unary request.
+Every repetition passed an independent fresh compiled unary request. The
+recorded producer checked its value only; the revised probe additionally
+requires one fresh callback on the owner thread. These stronger assertions
+have not been applied retroactively to the recorded run.
 Pre-launch and all eight post-worker memory readings were 56%; oMLX was
 running on the shared host. This is not a quiet-host performance experiment
 or a measurement of jmlx's share of host memory.

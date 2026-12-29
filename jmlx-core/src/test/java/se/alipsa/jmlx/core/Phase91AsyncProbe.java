@@ -98,7 +98,7 @@ public final class Phase91AsyncProbe {
             || mode.startsWith("failure-")
             || mode.startsWith("compile-"))
         && workload != Workload.MATMUL_128) {
-      throw new IllegalArgumentException("Cleaner/stream case requires MATMUL_128");
+      throw new IllegalArgumentException("Cleaner/stream/failure/compile case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
       MemorySegment type = temporary.allocate(ValueLayout.JAVA_INT);

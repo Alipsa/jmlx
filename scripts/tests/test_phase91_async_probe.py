@@ -186,21 +186,36 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         for row in report['cases']:
             self.assertEqual(64, len(row['compile_observations']))
 
+    def test_compile_cases_match_java_probe(self):
+        source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
+        cases = re.findall(r'"(compile-[a-z]+)"', source.read_text())
+        self.assertEqual(list(async_probe.COMPILE_CASES), cases)
+
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
         verifier = runpy.run_path(str(SHARED_VERIFIER))
         for parse in (async_probe.compile_observations, verifier['compile_observations']):
             for case in async_probe.SUITE_CASES['compile-lifecycle']:
                 valid = compile_stdout(case, 2)
                 self.assertEqual(2, len(parse(valid, 2, case)))
-                for invalid in ('', valid + valid, valid.replace('100 100', '100 200'),
-                                valid.replace('OBS 0', 'OBS 1'),
-                                valid.replace('100 100 1', '100 100 2'),
-                                valid.replace('1 0\n', '1 1\n') if case == 'compile-unary'
-                                else valid.replace('1 1\n', '1 0\n') if case == 'compile-throw'
-                                else valid + 'PHASE91_COMPILE_BAD\n'):
+                wrong_failures = 1 - int(case in ('compile-throw', 'compile-invalid'))
+                invalid_rows = (
+                    ('', 'missing or duplicated compile'),
+                    (valid + valid, 'missing or duplicated compile'),
+                    (valid.replace('100 100', '100 200'), 'compile callback left owner thread'),
+                    (valid.replace('OBS 0', 'OBS 1'), 'compile observation order'),
+                    (valid.replace('100 100 1', '100 100 2'), 'unexpected compile trace count'),
+                    (re.sub(r'1 [01]\n', f'1 {wrong_failures}\n', valid),
+                     'wrong compile failure count'),
+                    (valid.replace('OBS 1 100 100', 'OBS 1 101 101'),
+                     'compile owner thread changed'),
+                    (valid.replace('OBS 0', 'BAD 0'), 'invalid compile observation marker'),
+                    (valid + 'PHASE91_COMPILE_BAD\n', 'missing or duplicated compile'))
+                for invalid, message in invalid_rows:
                     with self.subTest(case=case, invalid=invalid):
-                        with self.assertRaises(ValueError):
+                        with self.assertRaisesRegex(ValueError, message):
                             parse(invalid, 2, case)
+                with self.assertRaisesRegex(ValueError, 'unknown compile case'):
+                    parse(valid, 2, 'compile-unknown')
 
     def test_compile_missing_observations_stops_and_finalizes(self):
         def missing(command, directory, environment, deadline, safety):
@@ -979,6 +994,7 @@ class SharedVerifierPinTest(unittest.TestCase):
         pins = re.findall(r'^Shared WP1 verifier SHA-256: `([0-9a-f]{64})`$',
                           findings, re.MULTILINE)
         self.assertEqual([hashlib.sha256(path.read_bytes()).hexdigest()], pins)
+        self.assertEqual(async_probe.COMPILE_VERIFIER_SHA256, pins[0])
 
     def test_all_bundle_launchers_match_external_findings_pins(self):
         # Pin the complete scripts, including require_compiled=True and the producer argument.

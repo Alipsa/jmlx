@@ -24,21 +24,25 @@ holder nor the upcall target has a reference path back to the wrapper. Both C
 closure handles stay live until cleanup, unlike the earlier lifecycle slice
 that freed the source C handle before apply. A reachability fence keeps the
 wrapper alive through construction/unwinding, explicit close, and apply with
-temporary-vector release. Native/Java body
-exceptions cannot cross the upcall boundary.
+temporary-vector release. Native/Java body exceptions cannot cross the upcall
+boundary.
 
 The Cleaner cases return from a helper that keeps only weak references to the
 wrapper and upcall target, an independent witness and (for traced cleanup) the
-unevaluated second output. Traced cases first check an exact result, then apply
-again with different values at the same shape. One callback across both calls
-is required, so a compile bypass cannot satisfy reuse. They poll until the
-cleanup completion latch and both weak reference checks succeed, with a shared 20-second polling deadline per worker.
-Every poll requests GC then sleeps 10 ms. The owner performs no MLX work while
-waiting; it resumes only after native cleanup completes. It then verifies that
-one cleanup action freed the compiled closure, source closure and arena in that
-order, on a non-owner thread, without a recorded cleanup error. Traced output
-must still evaluate exactly after cleanup. The unused case establishes no
-callback occurred before abandonment.
+unevaluated second output. Traced cases first check an exact result, then
+apply again with different values at the same shape. One callback across both
+calls is required, so a compile bypass cannot satisfy reuse. They poll until
+the cleanup completion latch and both weak reference checks succeed. The
+Cleaner wait deadline is 20 seconds after entry to the probe's `run` method;
+applies, exact evaluations and fresh compile requests also count against that
+deadline. It is checked while polling. The launcher separately limits the
+entire worker to 30 seconds. Every poll requests GC then sleeps 10 ms. The
+owner performs no MLX work while waiting; it resumes only after native cleanup
+completes. It then verifies that one cleanup action freed the compiled
+closure, source closure and arena in that order, on a non-owner thread,
+without a recorded cleanup error. Traced output must still evaluate exactly
+after cleanup. The unused case establishes no callback occurred before
+abandonment.
 
 The explicit case evaluates an output after two explicit closes (followed by
 the automatic close), requiring the same release counts/order on the owner.

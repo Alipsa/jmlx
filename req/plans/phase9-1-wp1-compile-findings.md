@@ -143,5 +143,5 @@ are still open.
 The [bounded cleanup procedure](phase9-1-wp1-compile-cleanup-findings.md) adds
 traced/untraced Cleaner cleanup, an explicit-close control and six Java-injected
 construction checkpoints. Its final eight-JVM run passed 1,152 observations.
-Actual native allocation and free errors, invalid native outputs, global modes and memory plateaus remain
-separate open gates.
+Actual native allocation and free errors, invalid native outputs, global modes
+and memory plateaus remain separate open gates.

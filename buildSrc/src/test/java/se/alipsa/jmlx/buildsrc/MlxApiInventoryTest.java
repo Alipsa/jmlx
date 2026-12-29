@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -27,6 +28,39 @@ class MlxApiInventoryTest {
     assertTrue(first.contains("| `mlx_h.MLX_FLOAT32` | constant | unplanned"));
     assertTrue(first.contains("| `mlx_h.mlx_array_new` | downcall | implemented | reason | test"));
     assertTrue(first.indexOf("`mlx_array_`") < first.indexOf("`mlx_h.MLX_FLOAT32`"));
+  }
+
+  @Test
+  void rendersMultipleSourcesInSortedOrderRegardlessOfDeclarationOrder() throws Exception {
+    Path root = fixture(record("mlx_h.mlx_array_new", "implemented"));
+    List<String> expectedSources =
+        List.of("Alpha", "Bravo", "Charlie", "Delta", "Echo").stream()
+            .map(name -> "jmlx-core/src/test/java/sample/" + name + ".java")
+            .toList();
+    for (String source : expectedSources) {
+      Path path = root.resolve(source);
+      Files.createDirectories(path.getParent());
+      Files.writeString(path, "class Probe {}");
+    }
+    String expectedRow =
+        "| `mlx_h.mlx_array_new` | downcall | implemented | reason | test | — | "
+            + String.join("<br>", expectedSources)
+            + " |";
+    for (List<String> sources : List.of(expectedSources.reversed(), expectedSources)) {
+      String mappings =
+          record("mlx_h.mlx_array_new", "implemented")
+              .replace(
+                  "\"tests\":\"test\"",
+                  "\"tests\":\"test\",\"sources\":[\"" + String.join("\",\"", sources) + "\"]");
+      Files.writeString(root.resolve("req/mlx-api-inventory-overrides.json"), mappings);
+      String actualRow =
+          MlxApiInventory.render(root)
+              .lines()
+              .filter(line -> line.startsWith("| `mlx_h.mlx_array_new` |"))
+              .findFirst()
+              .orElseThrow();
+      assertEquals(expectedRow, actualRow);
+    }
   }
 
   @Test

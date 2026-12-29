@@ -5,12 +5,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -476,7 +478,7 @@ public final class MlxApiInventory {
         throw new IllegalArgumentException(
             context + " field 'sources' must be a non-empty array; found " + String.valueOf(value));
       }
-      Set<String> sources = new TreeSet<>();
+      SortedSet<String> sources = new TreeSet<>();
       for (Object member : values) {
         if (!(member instanceof String source)
             || source.isBlank()
@@ -492,7 +494,7 @@ public final class MlxApiInventory {
         }
         sources.add(source);
       }
-      return Set.copyOf(sources);
+      return Collections.unmodifiableSortedSet(sources);
     }
 
     private static String required(Map<?, ?> object, String field, String context) {

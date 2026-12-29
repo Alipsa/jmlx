@@ -30,9 +30,8 @@ preserve input shape/dtype and equal the analytic per-element result.
 | 8 | Transposed FLOAT32 `[8,8]` view | 6 | 3 |
 | 9 | FLOAT32 `[1,8]` sliced from `[1,16]`, column stride 2 | 6 | 3 |
 
-These are source-derived expectations until execution is recorded below. A
-mismatch stops the run and retains the partial report rather than changing the
-expected table. The rank-2 lengths represent bounded decode/prefill-like shape
+The execution below matched these source-derived expectations. A mismatch
+stops the run and retains the partial report rather than changing the table. The rank-2 lengths represent bounded decode/prefill-like shape
 changes; they do not establish production sequence-length limits.
 
 After the sequence, an independent compiled callable for `2 * x + 7` must
@@ -76,4 +75,25 @@ native construction failures. Those gates remain open.
 
 ## Execution
 
-Pending a clean-producer bounded native run.
+The [digest-pinned four-JVM bundle](evidence/phase9-1-wp1-async-compile-specialization-2026-12-29/README.md)
+passed from clean producer `36660d8646fa7f9da068c00d7207ecd061555307`.
+All 256 repetitions passed all ten boundaries (2,560 observations), exact
+analytic values, output shapes/dtypes, owner-thread callbacks and the isolated
+captured-scalar follow-ups. Shaped compilation traced six distinct signatures;
+shapeless traced three, across the prescribed inputs only. Transpose/slice views
+reused prior signatures without another callback. This is no broader guarantee
+about arbitrary strided inputs or shapeless graphs.
+
+Pre-launch and all four post-worker memory readings were 60%. This was a
+shared-host correctness run with memory gates, not a quiet-host performance or
+memory-plateau measurement. Reservation `c58a958aabba4cc3bfc8accfe5f1ae3f` finalized
+at 2.5944526250004856 seconds in `shared_other`, with zero open
+reservations at inspection. Ledger SHA-256 at inspection:
+`5afd0a310617da6178f9d631e59cba4dfdd59e604c8af69ba114c6b4aa33511b`.
+The source checks, both core precision tasks, 143 offline tests and all 32
+historical bundles in normal and optimized Python passed before execution.
+The new bundle is verified separately in both Python modes.
+
+Cleaner/partial-construction behavior, native invalid outputs, global modes,
+mutable captured arrays and cache-memory bounds remain open before a production
+compile contract can be proposed.

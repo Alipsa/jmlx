@@ -1,0 +1,44 @@
+{
+ "schema": "jmlx-phase91-async-evidence-1",
+ "files": {
+  "budget-receipt.json": {
+   "sha256": "f8436f3bbe0039de0fb35c7453de14ce1fc1726116140f5dff3014e33e39aab3"
+  },
+  "report.json": {
+   "sha256": "ef22be40d2ac1c51eca182ccf1648d183cf72fbcd1de4e59c28bd1755c55d9b0",
+   "producer_sha256": "2f43207683e075df196f492cc9a4d402dde8018f98dc0dfd9e41afc6859423b5"
+  },
+  "tf32-0-compile-shaped/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-0-compile-shaped/stdout.txt": {
+   "sha256": "c07b87297ec3e7e93098cabdda0a716a37f8deb2ee3941b79ae1161065e36cca",
+   "producer_sha256": "c07b87297ec3e7e93098cabdda0a716a37f8deb2ee3941b79ae1161065e36cca"
+  },
+  "tf32-0-compile-shapeless/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-0-compile-shapeless/stdout.txt": {
+   "sha256": "1dfcfbe2a81b2822772451e401c175e455d1a9d54525fdf703854acf113cd2f5",
+   "producer_sha256": "1dfcfbe2a81b2822772451e401c175e455d1a9d54525fdf703854acf113cd2f5"
+  },
+  "tf32-1-compile-shaped/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-1-compile-shaped/stdout.txt": {
+   "sha256": "f1a078ce9d120553e9c54522c0d8360b778561af58fe14706be42c88b4792a38",
+   "producer_sha256": "f1a078ce9d120553e9c54522c0d8360b778561af58fe14706be42c88b4792a38"
+  },
+  "tf32-1-compile-shapeless/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "producer_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-1-compile-shapeless/stdout.txt": {
+   "sha256": "54b3b460188489a8427830d2502d42d38895ed64898bf23585ef7e4b8a7b9d53",
+   "producer_sha256": "54b3b460188489a8427830d2502d42d38895ed64898bf23585ef7e4b8a7b9d53"
+  }
+ }
+}

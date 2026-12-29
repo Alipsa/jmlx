@@ -658,8 +658,11 @@ stream's error).
   dtype/rank changes, strided views and constants. Compare outputs and graph behavior; find
   recompilation boundaries without undocumented cache APIs. The
   [bounded specialization procedure](phase9-1-wp1-compile-specialization-findings.md)
-  covers ten small-array boundaries and immutable captured-scalar isolation in
-  four fresh JVMs; execution is pending and does not qualify production compilation.
+  passed four fresh JVMs from clean producer `36660d86`: 256 ten-boundary
+  repetitions (2,560 observations), with exact outputs, dtype/rank changes,
+  transpose/slice reuse and immutable captured-scalar isolation. It does not
+  qualify arbitrary shapeless graphs, mutable captures, cache-memory bounds or
+  production compilation.
 - **Global mode/cache effects:** isolated workers and all four modes through non-public
   controls; mode changes before/after compile; wrapper close/recreate and model reload.
   Confirm documented global behavior and retained cache memory, including after worker exit.

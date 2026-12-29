@@ -2,6 +2,7 @@ package se.alipsa.jmlx.core;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.lang.ref.Reference;
 import java.util.Arrays;
 import se.alipsa.jmlx.ffi.NativeLoader;
@@ -89,6 +90,128 @@ final class Phase91CompileProbe {
     }
   }
 
+  static void specialize(String mode, int repetitions) {
+    boolean shapeless = mode.equals("compile-shapeless");
+    int[] expectedCounts =
+        shapeless
+            ? new int[] {1, 1, 1, 1, 1, 2, 2, 3, 3, 3}
+            : new int[] {1, 1, 2, 3, 3, 4, 5, 6, 6, 6};
+    for (int iteration = 0; iteration < repetitions; iteration++) {
+      int[] counts = new int[expectedCounts.length];
+      long[] callbackThreads = new long[expectedCounts.length];
+      try (MLXScope scope = new MLXScope();
+          Trace trace = new Trace(false, false, false, shapeless, 3)) {
+        if (trace.calls != 0) {
+          throw new IllegalStateException("Compilation invoked the callback eagerly");
+        }
+        for (int step = 0; step < counts.length; step++) {
+          try (MLXScope call = new MLXScope()) {
+            MLXArray input = specializationInput(call, step, iteration);
+            exactSpecialization(trace.applyArray(call, input), input, 3);
+          }
+          counts[step] = trace.calls;
+          callbackThreads[step] = trace.callbackThread;
+          if (callbackThreads[step] != Thread.currentThread().threadId()) {
+            throw new IllegalStateException("Specialization callback left owner thread");
+          }
+          if (counts[step] != expectedCounts[step]) {
+            throw new IllegalStateException(
+                "Unexpected specialization count at step "
+                    + step
+                    + ": "
+                    + counts[step]
+                    + ", expected "
+                    + expectedCounts[step]);
+          }
+        }
+        // Independent source callable with a different immutable captured scalar.
+        try (Trace alternate = new Trace(false, false, false, shapeless, 7)) {
+          MLXArray input = specializationInput(scope, 0, iteration);
+          exactSpecialization(alternate.applyArray(scope, input), input, 7);
+          if (alternate.calls != 1
+              || alternate.callbackThread != callbackThreads[callbackThreads.length - 1]) {
+            throw new IllegalStateException("Unexpected captured-constant trace or thread");
+          }
+          // Revisit the original signature to detect captured constants crossing wrappers.
+          exactSpecialization(trace.applyArray(scope, input), input, 3);
+          if (trace.calls != expectedCounts[expectedCounts.length - 1]) {
+            throw new IllegalStateException("Captured-constant follow-up retraced");
+          }
+        }
+      }
+      for (int step = 0; step < counts.length; step++) {
+        System.out.println(
+            "PHASE91_SPECIALIZATION_OBS "
+                + iteration
+                + " "
+                + step
+                + " "
+                + Thread.currentThread().threadId()
+                + " "
+                + callbackThreads[step]
+                + " "
+                + counts[step]);
+      }
+    }
+  }
+
+  private static MLXArray specializationInput(MLXScope scope, int step, int iteration) {
+    int[] shape =
+        switch (step) {
+          case 2, 4, 6, 8 -> new int[] {8, 8};
+          case 3 -> new int[] {32, 8};
+          case 7 -> new int[] {8};
+          default -> new int[] {1, 8};
+        };
+    int size = Arrays.stream(shape).reduce(1, (a, b) -> a * b);
+    // Small exact integers remain exactly representable even after FLOAT16 arithmetic.
+    float[] values = new float[step == 9 ? size * 2 : size];
+    for (int i = 0; i < values.length; i++) {
+      values[i] = (iteration + step + i) % 16;
+    }
+    MLXArray input = MLX.array(scope, values, step == 9 ? new int[] {1, 16} : shape);
+    if (step == 5 || step == 6) {
+      input = MLX.astype(input, DType.FLOAT16);
+    } else if (step == 8) {
+      input = MLXShape.transpose(input);
+    } else if (step == 9) {
+      input = MLXShape.slice(input, new int[] {0, 0}, new int[] {1, 16}, new int[] {1, 2});
+    }
+    MLX.eval(input);
+    if (step == 8 || step == 9) {
+      NativeLoader.clearLastNativeError();
+      MemorySegment strides = mlx_h.mlx_array_strides(input.handle());
+      if (strides.address() == 0) {
+        throw NativeOps.nativeFailure("probe input strides");
+      }
+      // This probe runs on macOS ARM64, where size_t is an unsigned 64-bit integer.
+      long[] actual =
+          strides.reinterpret((long) input.ndim() * Long.BYTES).toArray(ValueLayout.JAVA_LONG);
+      long[] expected = step == 8 ? new long[] {1, 8} : new long[] {16, 2};
+      if (!Arrays.equals(actual, expected)) {
+        throw new IllegalStateException(
+            "Unexpected materialized strides at step " + step + ": " + Arrays.toString(actual));
+      }
+    }
+    return input;
+  }
+
+  private static void exactSpecialization(MLXArray result, MLXArray input, float bias) {
+    if (!Arrays.equals(result.shape(), input.shape()) || result.dtype() != input.dtype()) {
+      throw new IllegalStateException("Compiled specialization shape/dtype mismatch");
+    }
+    float[] expected = input.toFloatArray();
+    float[] actual = result.toFloatArray();
+    if (actual.length != expected.length) {
+      throw new IllegalStateException("Compiled specialization length mismatch");
+    }
+    for (int i = 0; i < actual.length; i++) {
+      if (actual[i] != 2 * expected[i] + bias) {
+        throw new IllegalStateException("Compiled specialization value mismatch at " + i);
+      }
+    }
+  }
+
   private static void exact(MLXArray result, float expected) {
     float[] actual = result.toFloatArray();
     if (actual.length != 4) {
@@ -108,6 +231,7 @@ final class Phase91CompileProbe {
     private final boolean binary;
     private final boolean throwing;
     private final boolean invalid;
+    private final float bias;
     private MemorySegment source;
     private MemorySegment compiled;
     private int calls;
@@ -116,6 +240,11 @@ final class Phase91CompileProbe {
     private boolean closed;
 
     Trace(boolean binary, boolean throwing, boolean invalid) {
+      this(binary, throwing, invalid, false, 0);
+    }
+
+    Trace(boolean binary, boolean throwing, boolean invalid, boolean shapeless, float bias) {
+      this.bias = bias;
       this.binary = binary;
       this.throwing = throwing;
       this.invalid = invalid;
@@ -128,7 +257,7 @@ final class Phase91CompileProbe {
         }
         compiled = mlx_h.mlx_closure_new(arena);
         // mlx_closure_new intentionally returns an empty placeholder; compile fills its ctx.
-        NativeOps.checked("probe compile", () -> mlx_h.mlx_compile(compiled, source, false));
+        NativeOps.checked("probe compile", () -> mlx_h.mlx_compile(compiled, source, shapeless));
         if (mlx_closure_.ctx(compiled).address() == 0) {
           throw new IllegalStateException("Successful compile returned an empty closure");
         }
@@ -158,6 +287,9 @@ final class Phase91CompileProbe {
           MLXArray left = unpack(input, 0, traced);
           // Allocate an intermediate before injected failures, exercising scope cleanup.
           MLXArray value = MLXOps.add(left, left);
+          if (bias != 0) {
+            value = MLXOps.add(value, MLX.full(traced, new int[] {}, bias, left.dtype()));
+          }
           if (throwing) {
             throw new IllegalStateException("probe callback sentinel");
           }
@@ -193,6 +325,17 @@ final class Phase91CompileProbe {
               ? MLX.array(
                   target, new float[] {value + 1, value + 1, value + 1, value + 1}, new int[] {4})
               : null;
+      return applyArrays(target, left, right);
+    }
+
+    MLXArray applyArray(MLXScope target, MLXArray left) {
+      return applyArrays(target, left, null);
+    }
+
+    private MLXArray applyArrays(MLXScope target, MLXArray left, MLXArray right) {
+      if (closed || Thread.currentThread() != owner) {
+        throw new IllegalStateException("Closed or foreign-thread trace");
+      }
       try (Arena temporary = Arena.ofConfined()) {
         MemorySegment inputs =
             MLX.newVectorArray(

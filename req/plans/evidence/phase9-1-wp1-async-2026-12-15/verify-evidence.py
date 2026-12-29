@@ -17,10 +17,16 @@ SCHEMA_12 = 'jmlx-phase91-async-probes-12'
 SCHEMA_13 = 'jmlx-phase91-async-probes-13'
 SCHEMA_14 = 'jmlx-phase91-async-probes-14'
 SCHEMA_15 = 'jmlx-phase91-async-probes-15'
+SCHEMA_16 = 'jmlx-phase91-async-probes-16'
+SPECIALIZATION_CASES = ('compile-shaped', 'compile-shapeless')
+SPECIALIZATION_COUNTS = {
+    'compile-shaped': (1, 1, 2, 3, 3, 4, 5, 6, 6, 6),
+    'compile-shapeless': (1, 1, 1, 1, 1, 2, 2, 3, 3, 3),
+}
 COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
-                 SCHEMA_13, SCHEMA_14, SCHEMA_15}
+                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -69,6 +75,30 @@ def compile_observations(stdout, repetitions, case):
               'wrong compile failure count')
         observations.append(dict(iteration=i, owner_thread=owner, callback_thread=callback,
                                  callbacks=calls, failures=failures))
+    return observations
+
+
+def specialization_observations(stdout, repetitions, case):
+    """Ten ordered specialization boundaries per repetition; no timing or memory claims."""
+    check(case in SPECIALIZATION_CASES, 'unknown specialization case')
+    counts = SPECIALIZATION_COUNTS[case]
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_SPECIALIZATION_')]
+    check(len(lines) == repetitions * len(counts), 'missing or duplicated specialization observations')
+    observations = []
+    owner_thread = None
+    for row, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_SPECIALIZATION_OBS (\d+) (\d+) ([1-9]\d*) ([1-9]\d*) (\d+)', line)
+        check(match is not None, 'invalid specialization observation marker')
+        iteration, step, owner, callback, calls = map(int, match.groups())
+        check((iteration, step) == divmod(row, len(counts)), 'specialization observation order')
+        check(owner == callback, 'specialization callback left owner thread')
+        check(owner_thread is None or owner == owner_thread, 'specialization owner thread changed')
+        owner_thread = owner
+        check(calls == counts[step], 'unexpected specialization trace count')
+        if step == 0:
+            observations.append(dict(iteration=iteration, owner_thread=owner,
+                                     callback_thread=callback, trace_counts=[]))
+        observations[-1]['trace_counts'].append(calls)
     return observations
 
 
@@ -299,7 +329,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
             'native/scratch/mlx-release-audit/mlx/utils.h'}
-    if report['schema'] == SCHEMA_15:
+    if report['schema'] in {SCHEMA_15, SCHEMA_16}:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
             'native/scratch/mlx-c/mlx/c/compile.cpp',
@@ -313,6 +343,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
             'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
         }
+    if report['schema'] == SCHEMA_16:
+        required_files = required_files | {'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'}
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
@@ -322,6 +354,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
@@ -436,7 +469,13 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == SCHEMA_15:
             suites = {'compile-lifecycle'}
             check(report['repetitions'] == 64, 'compile suite requires 64 repetitions')
+        if report['schema'] == SCHEMA_16:
+            suites = {'compile-specialization'}
+            check(report['repetitions'] == 64, 'specialization suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'compile-specialization':
+            check(report['workload'] == 'MATMUL_128', 'specialization suite requires MATMUL_128')
+            cases = SPECIALIZATION_CASES
         if report['probe_suite'] == 'compile-lifecycle':
             check(report['workload'] == 'MATMUL_128', 'compile suite requires MATMUL_128')
             cases = COMPILE_CASES
@@ -617,6 +656,15 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('compile_observations' not in row and 'PHASE91_COMPILE_' not in stdout,
                   'unexpected compile observations outside compile suite')
+        if report['schema'] == SCHEMA_16:
+            expected_specialization = specialization_observations(
+                stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('specialization_observations'), sort_keys=True)
+                  == json.dumps(expected_specialization, sort_keys=True),
+                  'specialization observations missing or differ from stdout')
+        else:
+            check('specialization_observations' not in row and 'PHASE91_SPECIALIZATION_' not in stdout,
+                  'unexpected specialization observations outside specialization suite')
     if report['schema'] in {SCHEMA_12, SCHEMA_13, SCHEMA_14}:
         # One lost enqueue race anywhere in the suite exercises the retry path.
         check(any(o['attempts'] > 1 for row in report['cases']

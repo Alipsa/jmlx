@@ -1227,7 +1227,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `a6109bd7bfa239c2db7c7fd362a7d8cb03284baaf23f4a1ea26318a6bf68fa03`
+Shared WP1 verifier SHA-256: `088c22d83bfb02a2843e8cce10a9d3b0b2627b9e05db5832c02b4be1d85928b4`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared
@@ -1341,3 +1341,11 @@ phase9-1-wp1-async-cleaner-timing-control-2026-12-16/index.json SHA-256: `8479dc
 WP1 launcher phase9-1-wp1-async-compile-lifecycle-2026-12-28/verify-evidence.py SHA-256: `0c94812262282e483f8759e2f0759db5c72c5dc7ea59ea92aa3f713deb77812a`
 
 phase9-1-wp1-async-compile-lifecycle-2026-12-28/index.json SHA-256: `a881116815c61c820b0d3b27582a27990e30d9e5c3c50d69f760e7fccd5e1f4e`
+
+WP1 launcher phase9-1-wp1-async-compile-specialization-2026-12-29/verify-evidence.py SHA-256: `05466d80e9d53766ad5967d9a478ba40421f2eaf0b26f6096d8dd549fcd4377a`
+
+phase9-1-wp1-async-compile-specialization-2026-12-29/index.json SHA-256: `44f721bf5a7f607b3434400317c7476446dae505b7dc12fbcd9e6bd03646259c`
+
+WP1 launcher phase9-1-wp1-async-compile-specialization-strides-2026-12-29/verify-evidence.py SHA-256: `80e926ede63d24a7a143343eb3059ec0a427c74808dba4e8d12828051361a415`
+
+phase9-1-wp1-async-compile-specialization-strides-2026-12-29/index.json SHA-256: `84427e0ee2538897c9da2a9421f2986e43b85572418fde94a818457015a04c35`

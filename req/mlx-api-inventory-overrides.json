@@ -1,6 +1,15 @@
 {
   "records": [
     {
+      "binding": "mlx_h.mlx_array_strides",
+      "category": "downcall",
+      "status": "planned",
+      "facadeOrReason": "Phase 9.1 WP1 specialization probe only; assert materialized transpose/slice strides, no production stride facade",
+      "tests": "Phase91CompileProbe",
+      "probe": "req/plans/phase9-1-wp1-compile-specialization-findings.md",
+      "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java"]
+    },
+    {
       "bindings": ["mlx_h.mlx_compile", "mlx_h.mlx_closure_apply", "mlx_h.mlx_closure_new"],
       "category": "downcall",
       "status": "planned",

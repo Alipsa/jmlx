@@ -84,7 +84,13 @@ public final class Phase91AsyncProbe {
         && !mode.equals("cleaner-child")
         && !mode.equals("cleaner-tree")
         && !mode.equals("cleaner-retained-parent")
-        && !List.of("compile-unary", "compile-binary", "compile-throw", "compile-invalid")
+        && !List.of(
+                "compile-unary",
+                "compile-binary",
+                "compile-throw",
+                "compile-invalid",
+                "compile-shaped",
+                "compile-shapeless")
             .contains(mode)
         && !List.of("failure-input", "failure-async").contains(mode)
         && !List.of("failure-metal", "failure-cache").contains(mode)
@@ -116,7 +122,11 @@ public final class Phase91AsyncProbe {
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("compile-")) {
-      Phase91CompileProbe.run(mode, repetitions);
+      if (mode.equals("compile-shaped") || mode.equals("compile-shapeless")) {
+        Phase91CompileProbe.specialize(mode, repetitions);
+      } else {
+        Phase91CompileProbe.run(mode, repetitions);
+      }
       System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
       return;
     }

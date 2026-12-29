@@ -656,7 +656,16 @@ stream's error).
 
 - **Compile specialization:** shaped versus shapeless calls over prefill/decode sizes,
   dtype/rank changes, strided views and constants. Compare outputs and graph behavior; find
-  recompilation boundaries without undocumented cache APIs.
+  recompilation boundaries without undocumented cache APIs. The
+  [bounded specialization procedure](phase9-1-wp1-compile-specialization-findings.md)
+  passed four fresh JVMs from clean producer `36660d86`: 256 ten-boundary
+  repetitions (2,560 observations), with exact outputs, dtype/rank changes,
+  transpose/slice reuse and immutable captured-scalar isolation. It does not
+  qualify arbitrary shapeless graphs, mutable captures, cache-memory bounds or
+  production compilation.
+  The [stride-assertion review run](phase9-1-wp1-compile-specialization-findings.md#stride-assertion-review-run)
+  from `54374bef` additionally passed 512 runtime checks of materialized strides
+  `[1,8]` and `[16,2]`, with per-step snapshots of the most recent callback thread.
 - **Global mode/cache effects:** isolated workers and all four modes through non-public
   controls; mode changes before/after compile; wrapper close/recreate and model reload.
   Confirm documented global behavior and retained cache memory, including after worker exit.

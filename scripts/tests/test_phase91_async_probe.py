@@ -85,6 +85,14 @@ def compile_stdout(case, repetitions=64):
                    for i in range(repetitions))
 
 
+def specialization_stdout(case, repetitions=64):
+    # Deliberately independent of the verifier's expected table.
+    counts = ((1, 1, 2, 3, 3, 4, 5, 6, 6, 6) if case == 'compile-shaped'
+              else (1, 1, 1, 1, 1, 2, 2, 3, 3, 3))
+    return ''.join(f'PHASE91_SPECIALIZATION_OBS {i} {step} 100 100 {calls}\n'
+                   for i in range(repetitions) for step, calls in enumerate(counts))
+
+
 class AsyncProbeRunnerTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -175,6 +183,62 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
 
+    def test_specialization_suite_records_both_modes_and_finalizes(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='compile-specialization')
+        self.assertEqual(4, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-16', report['schema'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        for row in report['cases']:
+            self.assertEqual(64, len(row['specialization_observations']))
+
+    def test_specialization_parser_checks_every_boundary_and_owner(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.specialization_observations,
+                      verifier['specialization_observations']):
+            for case in async_probe.suite_cases('compile-specialization'):
+                valid = specialization_stdout(case, 2)
+                self.assertEqual(2, len(parse(valid, 2, case)))
+                invalid_rows = (
+                    ('', 'missing or duplicated specialization'),
+                    (valid + valid, 'missing or duplicated specialization'),
+                    (valid.replace('OBS 0 0', 'OBS 0 1'), 'specialization observation order'),
+                    (valid.replace('100 100', '100 200'), 'callback left owner thread'),
+                    (valid.replace('OBS 1 0 100 100', 'OBS 1 0 101 101'), 'owner thread changed'),
+                    (valid.replace('OBS 0 0', 'BAD 0 0'), 'invalid specialization observation marker'))
+                for invalid, message in invalid_rows:
+                    with self.subTest(case=case, message=message):
+                        with self.assertRaisesRegex(ValueError, message):
+                            parse(invalid, 2, case)
+                for step in range(10):
+                    lines = valid.splitlines()
+                    fields = lines[step].split()
+                    fields[-1] = str(int(fields[-1]) + 1)
+                    lines[step] = ' '.join(fields)
+                    with self.subTest(case=case, step=step):
+                        with self.assertRaisesRegex(ValueError, 'unexpected specialization trace count'):
+                            parse('\n'.join(lines), 2, case)
+                with self.assertRaisesRegex(ValueError, 'unknown specialization case'):
+                    parse(valid, 2, 'compile-unknown')
+
+    def test_missing_specialization_observations_stops_and_finalizes(self):
+        def missing(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text('\n'.join(line for line in path.read_text().splitlines()
+                                      if not line.startswith('PHASE91_SPECIALIZATION_')))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'missing or duplicated specialization'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-specialization')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
     def test_compile_suite_records_both_modes_and_finalizes(self):
         with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
@@ -242,8 +306,11 @@ class AsyncProbeRunnerTest(unittest.TestCase):
 
     def test_compile_cases_match_java_probe(self):
         source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
-        cases = re.findall(r'"(compile-[a-z]+)"', source.read_text())
-        self.assertEqual(list(async_probe.suite_cases('compile-lifecycle')), cases)
+        declaration = re.search(r'List\.of\(\s*("compile-unary".*?)\)\s*\.contains\(mode\)',
+                                source.read_text(), re.DOTALL).group(1)
+        cases = re.findall(r'"(compile-[a-z]+)"', declaration)
+        self.assertEqual(list(async_probe.suite_cases('compile-lifecycle'))
+                         + list(async_probe.suite_cases('compile-specialization')), cases)
 
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
         verifier = runpy.run_path(str(SHARED_VERIFIER))
@@ -846,8 +913,10 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         if case.startswith('stream-'):
             stdout += stream_stdout(case, int(repetitions))
-        if case.startswith('compile-'):
+        if case.startswith('compile-') and case in async_probe.suite_cases('compile-lifecycle'):
             stdout += compile_stdout(case, int(repetitions))
+        if case.startswith('compile-') and case in async_probe.suite_cases('compile-specialization'):
+            stdout += specialization_stdout(case, int(repetitions))
         (directory / 'stdout.txt').write_text(stdout)
         return 0
 
@@ -1555,6 +1624,80 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.repin_fixture()
         return path, report
+
+    def specialization_fixture(self):
+        path, report = self.compile_fixture()
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        for row in report['cases']:
+            shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
+        report['cases'] = [row for row in report['cases']
+                           if row['case'] in ('compile-unary', 'compile-binary')]
+        report.update(schema='jmlx-phase91-async-probes-16', probe_suite='compile-specialization')
+        report['file_sha256']['jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'] = '0' * 64
+        for row in report['cases']:
+            row['case'] = row['command'][-2] = (
+                'compile-shaped' if row['case'] == 'compile-unary' else 'compile-shapeless')
+            row.pop('compile_observations')
+            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                      'PHASE91_WORKLOAD MATMUL_128\n' + specialization_stdout(row['case'])
+                      + f"PHASE91_ASYNC_OK {row['case']} 64\n")
+            row['specialization_observations'] = async_probe.specialization_observations(
+                stdout, 64, row['case'])
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_specialization_bundle_passes_and_rejects_consistently_tampered_counts(self):
+        path, report = self.specialization_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][0]
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        stdout.write_text(stdout.read_text().replace('OBS 0 0 100 100 1', 'OBS 0 0 100 100 2'))
+        row['specialization_observations'][0]['trace_counts'][0] = 2
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected specialization trace count')
+
+    def test_specialization_bundle_requires_matching_observations(self):
+        path, report = self.specialization_fixture()
+        report['cases'][0].pop('specialization_observations')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'specialization observations missing or differ')
+
+    def test_specialization_bundle_requires_shape_source_pin(self):
+        path, report = self.specialization_fixture()
+        report['file_sha256'].pop('jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'source/native digest file set')
+
+    def test_specialization_bundle_requires_suite_and_repetitions(self):
+        path, report = self.specialization_fixture()
+        for key, value, message in (('probe_suite', 'compile-lifecycle', 'unknown async probe suite'),
+                                    ('repetitions', 63, 'specialization suite requires 64 repetitions')):
+            original = report[key]
+            report[key] = value
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, message)
+            report[key] = original
+
+    def test_specialization_observations_rejected_in_lifecycle_bundle(self):
+        path, report = self.compile_fixture()
+        report['cases'][0]['specialization_observations'] = []
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected specialization observations outside specialization suite')
 
     def test_compile_bundle_rejects_consistently_tampered_thread_and_missing_pins(self):
         path, report = self.compile_fixture()

@@ -10,7 +10,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 - mlx-c: `a26f2d584a14ec619ae8db9a09be03becd47598a`
 - generated entries: 801
 - by category: downcall=678, constant=23, layout/accessor=75, upcall interface=24, jextract infrastructure=1
-- by status: implemented=196, planned=17, unplanned=588
+- by status: implemented=196, planned=18, unplanned=587
 
 | Generated binding | Category | Status | Facade / reason | Tests | Probe | Scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -182,7 +182,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_array_set_int` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_array_shape` | downcall | implemented | MLXArray | MLXArrayTest; MLXNumericTest | — | all handwritten source |
 | `mlx_h.mlx_array_size` | downcall | implemented | MLXArray | MLXArrayTest; MLXNumericTest | — | all handwritten source |
-| `mlx_h.mlx_array_strides` | downcall | unplanned | — | — | — | — |
+| `mlx_h.mlx_array_strides` | downcall | planned | Phase 9.1 WP1 specialization probe only; assert materialized transpose/slice strides, no production stride facade | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-specialization-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_array_tostring` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_as_strided` | downcall | implemented | MLXShape | Phase71OracleTest; StridedViewSafetyTest; Phase71ContractsTest | — | jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java |
 | `mlx_h.mlx_astype` | downcall | implemented | MLXArray | MLXArrayTest; MLXNumericTest | — | all handwritten source |

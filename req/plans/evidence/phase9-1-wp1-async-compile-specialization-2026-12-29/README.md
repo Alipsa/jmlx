@@ -7,6 +7,9 @@ Shaped callback counts were `[1,1,2,3,3,4,5,6,6,6]`; shapeless counts were
 `[1,1,1,1,1,2,2,3,3,3]`. All callbacks used the owner Java thread.
 Exact elementwise values, output shape/dtype, transpose/slice-view reuse and
 isolated immutable scalar captures passed the probe's program assertions.
+This historical producer did not assert materialized input strides. Each row
+repeats the last callback thread for its iteration. See the findings for the
+strengthened probe and its separate validation record.
 
 This is finite correctness and callback-count evidence, not Metal fusion,
 performance, native-memory plateau or production API qualification. See the

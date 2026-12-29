@@ -2,6 +2,7 @@ package se.alipsa.jmlx.core;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import java.lang.ref.Reference;
 import java.util.Arrays;
 import se.alipsa.jmlx.ffi.NativeLoader;
@@ -97,7 +98,7 @@ final class Phase91CompileProbe {
             : new int[] {1, 1, 2, 3, 3, 4, 5, 6, 6, 6};
     for (int iteration = 0; iteration < repetitions; iteration++) {
       int[] counts = new int[expectedCounts.length];
-      long callbackThread;
+      long[] callbackThreads = new long[expectedCounts.length];
       try (MLXScope scope = new MLXScope();
           Trace trace = new Trace(false, false, false, shapeless, 3)) {
         if (trace.calls != 0) {
@@ -109,6 +110,10 @@ final class Phase91CompileProbe {
             exactSpecialization(trace.applyArray(call, input), input, 3);
           }
           counts[step] = trace.calls;
+          callbackThreads[step] = trace.callbackThread;
+          if (callbackThreads[step] != Thread.currentThread().threadId()) {
+            throw new IllegalStateException("Specialization callback left owner thread");
+          }
           if (counts[step] != expectedCounts[step]) {
             throw new IllegalStateException(
                 "Unexpected specialization count at step "
@@ -119,15 +124,12 @@ final class Phase91CompileProbe {
                     + expectedCounts[step]);
           }
         }
-        callbackThread = trace.callbackThread;
-        if (callbackThread != Thread.currentThread().threadId()) {
-          throw new IllegalStateException("Specialization callback left owner thread");
-        }
         // Independent source callable with a different immutable captured scalar.
         try (Trace alternate = new Trace(false, false, false, shapeless, 7)) {
           MLXArray input = specializationInput(scope, 0, iteration);
           exactSpecialization(alternate.applyArray(scope, input), input, 7);
-          if (alternate.calls != 1 || alternate.callbackThread != callbackThread) {
+          if (alternate.calls != 1
+              || alternate.callbackThread != callbackThreads[callbackThreads.length - 1]) {
             throw new IllegalStateException("Unexpected captured-constant trace or thread");
           }
           // Revisit the original signature to detect captured constants crossing wrappers.
@@ -146,7 +148,7 @@ final class Phase91CompileProbe {
                 + " "
                 + Thread.currentThread().threadId()
                 + " "
-                + callbackThread
+                + callbackThreads[step]
                 + " "
                 + counts[step]);
       }
@@ -175,8 +177,22 @@ final class Phase91CompileProbe {
     } else if (step == 9) {
       input = MLXShape.slice(input, new int[] {0, 0}, new int[] {1, 16}, new int[] {1, 2});
     }
-    // Materialize the input while preserving the transpose/slice view's strides.
     MLX.eval(input);
+    if (step == 8 || step == 9) {
+      NativeLoader.clearLastNativeError();
+      MemorySegment strides = mlx_h.mlx_array_strides(input.handle());
+      if (strides.address() == 0) {
+        throw NativeOps.nativeFailure("probe input strides");
+      }
+      // This probe runs on macOS ARM64, where size_t is an unsigned 64-bit integer.
+      long[] actual =
+          strides.reinterpret((long) input.ndim() * Long.BYTES).toArray(ValueLayout.JAVA_LONG);
+      long[] expected = step == 8 ? new long[] {1, 8} : new long[] {16, 2};
+      if (!Arrays.equals(actual, expected)) {
+        throw new IllegalStateException(
+            "Unexpected materialized strides at step " + step + ": " + Arrays.toString(actual));
+      }
+    }
     return input;
   }
 

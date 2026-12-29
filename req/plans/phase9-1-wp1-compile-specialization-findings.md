@@ -16,6 +16,9 @@ The source C closure is freed before the first apply; the confined upcall arena
 outlives the compiled closure. Inputs use varying small exact integers, allowing
 byte-exact numerical checks in both FLOAT32 and FLOAT16. Every output must
 preserve input shape/dtype and equal the analytic per-element result.
+After `MLX.eval(input)`, the revised probe reads `mlx_array_strides` and requires
+`[1,8]` for step 8 and `[16,2]` for step 9 before calling the compiled function.
+This probe-only inventory mapping does not expose a production stride API.
 
 | Step | Input | Shaped callbacks, cumulative | Shapeless callbacks, cumulative |
 | --- | --- | ---: | ---: |
@@ -31,8 +34,8 @@ preserve input shape/dtype and equal the analytic per-element result.
 | 9 | FLOAT32 `[1,8]` sliced from `[1,16]`, column stride 2 | 6 | 3 |
 
 The execution below matched these source-derived expectations. A mismatch
-stops the run and retains the partial report rather than changing the table. The rank-2 lengths represent bounded decode/prefill-like shape
-changes; they do not establish production sequence-length limits.
+stops the run and retains the partial report rather than changing the table.
+The rank-2 lengths represent bounded decode/prefill-like shape changes; they do not establish production sequence-length limits.
 
 After the sequence, an independent compiled callable for `2 * x + 7` must
 trace once on the same owner thread and return exact values. Revisiting the
@@ -43,7 +46,10 @@ Java thread; no calls overlap. Each per-call input/output scope closes before
 the next call, testing reuse after the earlier wrappers are gone.
 
 Schema 16 records ten ordered `PHASE91_SPECIALIZATION_OBS` lines per repetition:
-iteration, step, owner thread, callback thread, cumulative callback count.
+iteration, step, owner thread, last callback thread at that step, cumulative
+callback count. The revised probe snapshots the thread at each step; a reuse
+step reports the preceding callback's thread because no new callback occurs.
+`Trace.invoke` independently rejects every callback off the owner thread.
 Lines print only after the entire repetition, numerical comparisons and
 captured-scalar follow-ups pass. The shared standalone verifier owns the case
 list and expected counts; the launcher checks its pinned bytes before executing
@@ -81,8 +87,11 @@ All 256 repetitions passed all ten boundaries (2,560 observations), exact
 analytic values, output shapes/dtypes, owner-thread callbacks and the isolated
 captured-scalar follow-ups. Shaped compilation traced six distinct signatures;
 shapeless traced three, across the prescribed inputs only. Transpose/slice views
-reused prior signatures without another callback. This is no broader guarantee
-about arbitrary strided inputs or shapeless graphs.
+reused prior signatures without another callback. This producer did not assert
+the materialized strides; its row thread field repeated the last callback
+thread for the iteration. The strengthened run below adds stride assertions
+and per-step thread snapshots. The original bundle is retained unchanged.
+Neither run qualifies arbitrary strided inputs or shapeless graphs.
 
 Pre-launch and all four post-worker memory readings were 60%. This was a
 shared-host correctness run with memory gates, not a quiet-host performance or
@@ -112,3 +121,8 @@ reservations at subsequent inspection. Raw report SHA-256:
 `da0dd5c8c6cd68f6132da0608c35b55e225013f4b68575db1ca153586fd6c944`.
 This control is archived separately and does not replace the historical
 committed lifecycle bundle.
+
+## Stride-assertion review run
+
+Pending a bounded native run from the strengthened probe. Steps 8 and 9 must
+assert materialized strides before numerical or callback-count checks can pass.

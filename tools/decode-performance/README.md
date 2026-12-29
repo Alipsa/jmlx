@@ -27,7 +27,6 @@ It uses schema 16 and the same launcher bounds; see the
 [specialization procedure](../../req/plans/phase9-1-wp1-compile-specialization-findings.md).
 The `MATMUL_128` label again names the envelope, not the elementwise workload.
 
-
 `--suite ownership` is the default. `--suite cleaner` selects two fresh JVMs
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the

@@ -1154,6 +1154,8 @@ the ledger SHA-256 at inspection was
 
 ## Remaining WP1 work
 
+The next bounded slice is the [shaped compile trace lifecycle procedure](phase9-1-wp1-compile-findings.md). The eight-JVM run passed from clean producer `959eff8a`; it does not qualify production compilation.
+
 Further probes must extend the finite graph/overlap and Cleaner observations,
 including additional cascade/race schedules, deeper scope trees and other
 graph/backend lifetimes, extend the finite stream-affinity observations as the
@@ -1225,7 +1227,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `4154ae634c52a35eb0f09984db46d57ed615da9207f1d06cec183e54e71c87bd`
+Shared WP1 verifier SHA-256: `a6109bd7bfa239c2db7c7fd362a7d8cb03284baaf23f4a1ea26318a6bf68fa03`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared
@@ -1335,3 +1337,7 @@ for the same producer-source verification requirement.
 phase9-1-wp1-async-cleaner-timing-2026-12-16/index.json SHA-256: `4089490446e332cf62e5cf1c35d9c0fdf02f7db8e97566b22545445e961bd06c`
 
 phase9-1-wp1-async-cleaner-timing-control-2026-12-16/index.json SHA-256: `8479dca7273e4ab09e08655e683afe91ffcd970cd622eaac4e8d5f09f4ac3ee9`
+
+WP1 launcher phase9-1-wp1-async-compile-lifecycle-2026-12-28/verify-evidence.py SHA-256: `0c94812262282e483f8759e2f0759db5c72c5dc7ea59ea92aa3f713deb77812a`
+
+phase9-1-wp1-async-compile-lifecycle-2026-12-28/index.json SHA-256: `a881116815c61c820b0d3b27582a27990e30d9e5c3c50d69f760e7fccd5e1f4e`

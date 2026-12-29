@@ -16,9 +16,11 @@ SCHEMA_11 = 'jmlx-phase91-async-probes-11'
 SCHEMA_12 = 'jmlx-phase91-async-probes-12'
 SCHEMA_13 = 'jmlx-phase91-async-probes-13'
 SCHEMA_14 = 'jmlx-phase91-async-probes-14'
+SCHEMA_15 = 'jmlx-phase91-async-probes-15'
+COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
-                 SCHEMA_13, SCHEMA_14}
+                 SCHEMA_13, SCHEMA_14, SCHEMA_15}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -45,6 +47,29 @@ def check(condition, message):
 
 def sha256(value):
     return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+
+
+def compile_observations(stdout, repetitions, case):
+    """Finite shaped-trace observations, not production compile qualification."""
+    check(case in COMPILE_CASES,
+          'unknown compile case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_COMPILE_')]
+    check(len(lines) == repetitions, 'missing or duplicated compile observations')
+    observations = []
+    for i, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_COMPILE_OBS (\d+) ([1-9]\d*) ([1-9]\d*) (\d+) (\d+)', line)
+        check(match is not None, 'invalid compile observation marker')
+        iteration, owner, callback, calls, failures = map(int, match.groups())
+        check(iteration == i, 'compile observation order')
+        check(owner == callback, 'compile callback left owner thread')
+        check(not observations or owner == observations[0]['owner_thread'],
+              'compile owner thread changed')
+        check(calls == 1, 'unexpected compile trace count')
+        check(failures == int(case in ('compile-throw', 'compile-invalid')),
+              'wrong compile failure count')
+        observations.append(dict(iteration=i, owner_thread=owner, callback_thread=callback,
+                                 callbacks=calls, failures=failures))
+    return observations
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case, schema=SCHEMA_14):
@@ -274,6 +299,20 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
             'native/scratch/mlx-release-audit/mlx/utils.h'}
+    if report['schema'] == SCHEMA_15:
+        required_files = required_files | {
+            'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
+            'native/scratch/mlx-c/mlx/c/compile.cpp',
+            'native/scratch/mlx-c/mlx/c/closure.cpp',
+            'native/scratch/mlx-c/mlx/c/private/closure.h',
+            'native/scratch/mlx-release-audit/mlx/compile.cpp',
+            'native/scratch/wheel/mlx/include/mlx/compile.h',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
+            'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+        }
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
@@ -281,6 +320,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
+                'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
@@ -392,7 +433,13 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] in {SCHEMA_11, SCHEMA_12, SCHEMA_13, SCHEMA_14}:
             suites = {'failures-metal'}
             check(report['repetitions'] == 64, 'failure suite requires 64 repetitions')
+        if report['schema'] == SCHEMA_15:
+            suites = {'compile-lifecycle'}
+            check(report['repetitions'] == 64, 'compile suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'compile-lifecycle':
+            check(report['workload'] == 'MATMUL_128', 'compile suite requires MATMUL_128')
+            cases = COMPILE_CASES
         if report['probe_suite'] == 'failures':
             check(report['workload'] == 'MATMUL_128', 'failure suite requires MATMUL_128')
             cases = ('failure-input', 'failure-async')
@@ -562,6 +609,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('failure_observations' not in row and 'PHASE91_FAILURE_' not in stdout,
                   'unexpected failure observations outside failures suite')
+        if report['schema'] == SCHEMA_15:
+            expected_compile = compile_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('compile_observations'), sort_keys=True)
+                  == json.dumps(expected_compile, sort_keys=True),
+                  'compile observations missing or differ from stdout')
+        else:
+            check('compile_observations' not in row and 'PHASE91_COMPILE_' not in stdout,
+                  'unexpected compile observations outside compile suite')
     if report['schema'] in {SCHEMA_12, SCHEMA_13, SCHEMA_14}:
         # One lost enqueue race anywhere in the suite exercises the retry path.
         check(any(o['attempts'] > 1 for row in report['cases']

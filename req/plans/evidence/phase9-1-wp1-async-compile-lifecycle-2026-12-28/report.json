@@ -1,0 +1,3967 @@
+{
+  "schema": "jmlx-phase91-async-probes-15",
+  "head": "959eff8af77da4e857f5a8d114f06774057c3655",
+  "classpath_sha256": "b249bc1dbdc5f5d6c80fc2c6806dbac8641c87f3151ae5ffe42f0f12c0f9e720",
+  "cases": [
+    {
+      "case": "compile-unary",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-1-compile-unary/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-unary",
+        "64"
+      ],
+      "started_unix": 1798496778.9194722,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496779.2133288,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        }
+      ],
+      "finished_unix": 1798496779.2136378
+    },
+    {
+      "case": "compile-binary",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-1-compile-binary/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-binary",
+        "64"
+      ],
+      "started_unix": 1798496779.213753,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496779.505633,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        }
+      ],
+      "finished_unix": 1798496779.5057988
+    },
+    {
+      "case": "compile-throw",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-1-compile-throw/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-throw",
+        "64"
+      ],
+      "started_unix": 1798496779.505909,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496779.779362,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        }
+      ],
+      "finished_unix": 1798496779.779535
+    },
+    {
+      "case": "compile-invalid",
+      "precision": "1",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-1-compile-invalid/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-invalid",
+        "64"
+      ],
+      "started_unix": 1798496779.779644,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496780.055105,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        }
+      ],
+      "finished_unix": 1798496780.055323
+    },
+    {
+      "case": "compile-unary",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-0-compile-unary/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-unary",
+        "64"
+      ],
+      "started_unix": 1798496780.0554318,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496780.353908,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        }
+      ],
+      "finished_unix": 1798496780.354086
+    },
+    {
+      "case": "compile-binary",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-0-compile-binary/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-binary",
+        "64"
+      ],
+      "started_unix": 1798496780.354196,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496780.6503968,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 0
+        }
+      ],
+      "finished_unix": 1798496780.650581
+    },
+    {
+      "case": "compile-throw",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-0-compile-throw/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-throw",
+        "64"
+      ],
+      "started_unix": 1798496780.650687,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496780.9263082,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        }
+      ],
+      "finished_unix": 1798496780.926492
+    },
+    {
+      "case": "compile-invalid",
+      "precision": "0",
+      "command": [
+        "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+        "--enable-native-access=ALL-UNNAMED",
+        "-Djmlx.phase91.workload=MATMUL_128",
+        "-Djmlx.library.path=<operator-home>/project/jmlx/native/install/lib",
+        "-XX:ErrorFile=<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28/tf32-0-compile-invalid/hs_err_pid%p.log",
+        "-cp",
+        "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test:<operator-home>/project/jmlx/jmlx-core/build/resources/test:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar:<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar:<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "se.alipsa.jmlx.core.Phase91AsyncProbe",
+        "compile-invalid",
+        "64"
+      ],
+      "started_unix": 1798496780.9265978,
+      "status": "passed",
+      "exit_code": 0,
+      "memory_after": {
+        "unix": 1798496781.2026198,
+        "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+        "free_percentage": 56
+      },
+      "compile_observations": [
+        {
+          "iteration": 0,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 1,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 2,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 3,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 4,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 5,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 6,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 7,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 8,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 9,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 10,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 11,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 12,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 13,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 14,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 15,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 16,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 17,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 18,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 19,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 20,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 21,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 22,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 23,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 24,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 25,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 26,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 27,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 28,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 29,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 30,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 31,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 32,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 33,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 34,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 35,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 36,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 37,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 38,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 39,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 40,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 41,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 42,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 43,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 44,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 45,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 46,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 47,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 48,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 49,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 50,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 51,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 52,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 53,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 54,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 55,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 56,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 57,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 58,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 59,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 60,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 61,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 62,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        },
+        {
+          "iteration": 63,
+          "owner_thread": 3,
+          "callback_thread": 3,
+          "callbacks": 1,
+          "failures": 1
+        }
+      ],
+      "finished_unix": 1798496781.202794
+    }
+  ],
+  "compiled_identity": {
+    "probe_class_sha256": "3943cfeceb5c5b55a28f49b42a337abe8f6f3a5f3f3f9f04a45f26750c8d93ce",
+    "entries": [
+      {
+        "path": "<operator-home>/project/jmlx/jmlx-core/build/classes/java/test",
+        "kind": "directory",
+        "file_count": 99,
+        "files_sha256": "d8a6dd85140003cf7a9ddf1f3d8b98ed2cadc86ec9a57f85e6c4041c72aeb22a"
+      },
+      {
+        "path": "<operator-home>/project/jmlx/jmlx-core/build/resources/test",
+        "kind": "absent-directory"
+      },
+      {
+        "path": "<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "1955afc4242acb5b9379767c646aba0295357f5c7eb5f620457d7f1365b2caf6"
+      },
+      {
+        "path": "<operator-home>/project/jmlx/jmlx-core/build/libs/jmlx-core-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "37a952ddc571236d58f2524c0347320525766f0ec67cbc56ba5c2ca126652ae2"
+      },
+      {
+        "path": "<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT.jar",
+        "kind": "jar",
+        "sha256": "f8b01c59915c5bb73c0d07c01da683bd8e3e2c64fdb08b1e3294499352560f77"
+      },
+      {
+        "path": "<operator-home>/project/jmlx/jmlx-ffi/build/libs/jmlx-ffi-0.5.1-SNAPSHOT-test-fixtures.jar",
+        "kind": "jar",
+        "sha256": "cc2b25c99025fceb5bb20fc41f19d99d433309f6e81160789255fb501dabdebb"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-launcher/6.1.3/dad54f7f53b702e6e6f873bc19903dfec870bf1b/junit-platform-launcher-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "1dec64b1fc0b7c47a11302aa5b4d37d8160c041b396e27067709ce775601a7b6"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-engine/6.1.3/3778a548f15693db463c3d090b419c64b486b848/junit-jupiter-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "414559e78bbfa3bdb2eab009ac3ab1e22369ac31117c270a0bd666da115c5c6c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-params/6.1.3/435fa4ec654c11fb82e666a47d9baefcee3f8df6/junit-jupiter-params-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "05c51cedba2c06a9770707391e006cee825876937dea580b94a265ce145d4939"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter-api/6.1.3/6a57f0ce4d6bfe9784d103077055ba39f3e6f638/junit-jupiter-api-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "555d6cf20fa1710884dd01b86cc5785397ba73e21ada2d4b784f5f1a14dcafc4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-engine/6.1.3/e48a6061b576ebe36eac3b518dc917c23d119a91/junit-platform-engine-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "21ad7ad3a35beda16387979317be1833a72a71d812f9a66ee4b9a7bafb56334c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.platform/junit-platform-commons/6.1.3/acb99d3482ea51fcbcc4f6ea8672761e2b3d5bb7/junit-platform-commons-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "a4774ae923c109544034aeae7c762cf017fbcdd1342403ba90e0921984b608c3"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.junit.jupiter/junit-jupiter/6.1.3/cd72619e9eb4cf64e30a87615a4f9b50a80ce103/junit-jupiter-6.1.3.jar",
+        "kind": "jar",
+        "sha256": "6b0a14075c74221de53047e363860b7d19fce802bebc152df2c35c4089c6c379"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-core/3.3.0/f5be074915f20d6ba1f25a7cc1ce9d24595720f4/jackson-core-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "1496eda4c353276416bd4f672fb3f98be95fb4c86707e8ffcebe04425d63aa63"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/tools.jackson.core/jackson-databind/3.3.0/3adf043af5f653a88e92473895771e0d701d982/jackson-databind-3.3.0.jar",
+        "kind": "jar",
+        "sha256": "856b7348bd08efe5791cf617cc3bed21f5f4a02569507c61e946666d13c33ba4"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/com.fasterxml.jackson.core/jackson-annotations/2.23/cce49304a57c900364a727847c98993ca332b7d5/jackson-annotations-2.23.jar",
+        "kind": "jar",
+        "sha256": "e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c"
+      },
+      {
+        "path": "<operator-home>/.gradle/caches/modules-2/files-2.1/org.opentest4j/opentest4j/1.3.0/152ea56b3a72f655d4fd677fc0ef2596c3dd5e6e/opentest4j-1.3.0.jar",
+        "kind": "jar",
+        "sha256": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+      }
+    ]
+  },
+  "file_sha256": {
+    "tools/decode-performance/async_probe.py": "47545e8720bdacae98b882e47b8b1701b78d104da1b1b950c60d0abddd5e8fd0",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java": "ea051e2b3370a0790aa519c74df11c6a0e6739521c43b58535391e9c017c3b37",
+    "native/install/lib/native-pin.properties": "9fbdc2f67202c57a6e86adbae8f3ab318c89cbbc222df34c197aedf14f5739b7",
+    "native/install/lib/libmlx.dylib": "d8c9393d584e781393c3effccfccd8ba85ad0c70264edaf9f897dca9875375c6",
+    "native/install/lib/libmlxc.dylib": "15a08b85d40333093a38043d0545f9ff6d12ab532e58e7c1af067a23c93a238d",
+    "native/install/lib/mlx.metallib": "c6d7a3facb83568f6e4cb2cf4a8c736ee29302571a48343cb9a3a4d1cd3e3893",
+    "native/scratch/mlx-c/mlx/c/vector.cpp": "38b9e32b4c553521877e1e834c71175c84e1164ad8146102a2a6e22bca9e1451",
+    "native/scratch/mlx-c/mlx/c/transforms.cpp": "021fc75a8da67355d8fe2b58fdabe4e475b7dd86d9d7ce931f3d569293f3a88d",
+    "native/scratch/mlx-release-audit/mlx/transforms.cpp": "f37ce2b416a38e75fe26ed1762f1bb99bb0e0475d925051a5abb5040bd8e56da",
+    "native/scratch/mlx-release-audit/mlx/backend/metal/eval.cpp": "b03bd6c3aabda6f246a5d15ae21dc7e856d18f5af0d488c25e02e484718dce50",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java": "3cbda869554eb0d6d484ac71906fca13a5dc97dd06af0309239bad9e08368755",
+    "jmlx-ffi/src/testFixtures/java/se/alipsa/jmlx/ffi/NativeMemoryProbe.java": "8dd871cb0e5e1bbea5ab97a287a2b038e1c1bc0b90d03ea35ba1fb071e8be888",
+    "native/scratch/mlx-c/mlx/c/array.cpp": "76b5896664763d503ec59f715e6a1048923f93ffa5e36d4966254547554630cc",
+    "native/scratch/mlx-c/mlx/c/private/array.h": "d3bab0904e1f6ba1477a439ef8268b8156b36b02fc924cf13fc5938246fea7f0",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/memory/ScopeProbeAccess.java": "14f6148035245473bec7a71707d97dfb80da8b2b2c2f6635d9e2d93ceace137c",
+    "jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java": "aebede2ec4f1f630ab5850ec7d2c90b976d8d27b532f22a1f7d800c7fe78f1a2",
+    "native/scratch/mlx-c/mlx/c/compile.cpp": "4bd85d9d2abdc85f6cfae41286b176a74ff317167c208f7bbae6ba62beb26467",
+    "native/scratch/mlx-c/mlx/c/closure.cpp": "31f76842eadab4ceea908f3c54ac7ca026f62efbebd8e75b9d7e696bea1f8890",
+    "native/scratch/mlx-c/mlx/c/private/closure.h": "ab2ee9e6d0a967a43b4f444feca7e64bfd287cd4af276ca7f4986c9cb1adeefb",
+    "native/scratch/mlx-release-audit/mlx/compile.cpp": "0abab4d47fd2fb4fdbc685f54a9de7a5a9083a16582fe16d73fce56b3e661f29",
+    "native/scratch/wheel/mlx/include/mlx/compile.h": "d6405672fe2470b9c304a9816644b94b1bd79981f430799dbd2ac2dc2cdbf739",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java": "7faffe70d38f4228cd4a4302e94b986a4e68d885fb59a7f79ad77295a7b6c598",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java": "ebde8778ec5b95da9fcc6ab61da49dabbeec98042d358d2c37fbd3b76514fe83",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java": "a680b2a7b67d31302a0e3b5cbffcd1c7e34190f568f31a7842ae8a261c106ff2",
+    "jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java": "b1d8ebe143569a193bebe6115fbd5952f2b7c9a7229f5f9b392abf5c1bca4bf6",
+    "jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java": "a518992efb83790aab7b81186b8073753365b84dc93b2b34bb57fef6e919ba2e"
+  },
+  "host": [
+    "Darwin",
+    "<operator-host>",
+    "27.3.0",
+    "Darwin Kernel Version 27.3.0: Sat Nov 14 16:59:30 PST 2026; root:xnu-13432.61.2~6/RELEASE_ARM64_T6050",
+    "arm64"
+  ],
+  "qualification": "partial-wp1-evidence",
+  "default_enablement": false,
+  "compile_environment": {
+    "present": false,
+    "value": null
+  },
+  "inherited_environment": {
+    "JAVA_HOME": "<operator-home>/.sdkman/candidates/java/current"
+  },
+  "precision_environments": [
+    {
+      "MLX_ENABLE_TF32": "1"
+    },
+    {
+      "MLX_ENABLE_TF32": "0"
+    }
+  ],
+  "java": {
+    "path": "<operator-home>/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java",
+    "sha256": "95db057beaac270262b148288e1799756ad886d8f9d2d2ab9e9c2e8c73df8473"
+  },
+  "repetitions": 64,
+  "reservation_limit": "soft",
+  "workload": "MATMUL_128",
+  "probe_suite": "compile-lifecycle",
+  "reservation_id": "deb1486f7aae48e9b9b509ada969b2b3",
+  "reserved_seconds": 300,
+  "prelaunch_memory": {
+    "unix": 1798496778.919353,
+    "stdout": "The system has 137438953472 (8388608 pages with a page size of 16384).\nSystem-wide memory free percentage: 56%\n",
+    "free_percentage": 56
+  },
+  "status": "passed",
+  "reservation_outcome": "finalized",
+  "charged_seconds": 2.2882898340030806
+}

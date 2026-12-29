@@ -79,6 +79,12 @@ def metal_failure_stdout(case, repetitions=64, schema=14, retried=True):
                    for i in range(repetitions))
 
 
+def compile_stdout(case, repetitions=64):
+    failures = int(case in ('compile-throw', 'compile-invalid'))
+    return ''.join(f'PHASE91_COMPILE_OBS {i} 100 100 1 {failures}\n'
+                   for i in range(repetitions))
+
+
 class AsyncProbeRunnerTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -168,6 +174,118 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, 'UNKNOWN')
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+    def test_compile_suite_records_both_modes_and_finalizes(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='compile-lifecycle')
+        self.assertEqual(8, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-15', report['schema'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        for row in report['cases']:
+            self.assertEqual(64, len(row['compile_observations']))
+
+    def test_compile_verifier_is_not_loaded_at_import(self):
+        path = ROOT / 'tools/decode-performance/async_probe.py'
+        with patch.object(Path, 'read_bytes', autospec=True,
+                          side_effect=Path.read_bytes) as read, \
+                patch('builtins.compile', wraps=compile) as compile_code:
+            runpy.run_path(str(path))
+        verifier = SHARED_VERIFIER.resolve()
+        self.assertNotIn(verifier, [Path(call.args[0]).resolve() for call in read.call_args_list])
+        compiled_files = [Path(call.kwargs.get('filename',
+                                              call.args[1] if len(call.args) > 1 else '')).resolve()
+                          for call in compile_code.call_args_list]
+        self.assertNotIn(verifier, compiled_files)
+
+    def test_compile_protocol_executes_the_bytes_it_hashed(self):
+        verifier = self.root / 'verify-evidence.py'
+        code = (b"observed_file = __file__\n"
+                b"if __name__ == '__main__':\n"
+                b"    raise RuntimeError('must not run main')\n"
+                b"marker = 'verified'\n")
+        verifier.write_bytes(code)
+        read_bytes = Path.read_bytes
+
+        def read_and_replace(path):
+            original = read_bytes(path)
+            path.write_text("raise RuntimeError('must not execute replacement')")
+            return original
+
+        with patch.object(async_probe, 'COMPILE_VERIFIER', verifier), \
+                patch.object(async_probe, 'COMPILE_VERIFIER_SHA256',
+                             hashlib.sha256(code).hexdigest()), \
+                patch.object(Path, 'read_bytes', autospec=True,
+                             side_effect=read_and_replace) as read:
+            namespace = async_probe.compile_protocol()
+        read.assert_called_once_with(verifier)
+        self.assertEqual('verified', namespace['marker'])
+        self.assertEqual(str(verifier), namespace['observed_file'])
+        self.assertNotEqual('__main__', namespace['__name__'])
+
+    def test_stale_compile_verifier_only_blocks_compile_before_budget(self):
+        verifier = self.root / 'verify-evidence.py'
+        verifier.write_text('raise RuntimeError("must not execute unverified code")')
+        with patch.object(async_probe, 'COMPILE_VERIFIER', verifier):
+            with self.assertRaisesRegex(ValueError, 'compile verifier digest mismatch'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-lifecycle')
+            with self.assertRaisesRegex(ValueError, 'compile verifier digest mismatch'):
+                async_probe.compile_observations('', 1, 'compile-unary')
+            self.assertFalse(self.ledger.exists())
+            self.assertFalse(self.output.exists())
+            with patch.object(async_probe, 'run_worker', side_effect=self.completed):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_compile_cases_match_java_probe(self):
+        source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
+        cases = re.findall(r'"(compile-[a-z]+)"', source.read_text())
+        self.assertEqual(list(async_probe.suite_cases('compile-lifecycle')), cases)
+
+    def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.compile_observations, verifier['compile_observations']):
+            for case in async_probe.suite_cases('compile-lifecycle'):
+                valid = compile_stdout(case, 2)
+                self.assertEqual(2, len(parse(valid, 2, case)))
+                wrong_failures = 1 - int(case in ('compile-throw', 'compile-invalid'))
+                invalid_rows = (
+                    ('', 'missing or duplicated compile'),
+                    (valid + valid, 'missing or duplicated compile'),
+                    (valid.replace('100 100', '100 200'), 'compile callback left owner thread'),
+                    (valid.replace('OBS 0', 'OBS 1'), 'compile observation order'),
+                    (valid.replace('100 100 1', '100 100 2'), 'unexpected compile trace count'),
+                    (re.sub(r'1 [01]\n', f'1 {wrong_failures}\n', valid),
+                     'wrong compile failure count'),
+                    (valid.replace('OBS 1 100 100', 'OBS 1 101 101'),
+                     'compile owner thread changed'),
+                    (valid.replace('OBS 0', 'BAD 0'), 'invalid compile observation marker'),
+                    (valid + 'PHASE91_COMPILE_BAD\n', 'missing or duplicated compile'))
+                for invalid, message in invalid_rows:
+                    with self.subTest(case=case, invalid=invalid):
+                        with self.assertRaisesRegex(ValueError, message):
+                            parse(invalid, 2, case)
+                with self.assertRaisesRegex(ValueError, 'unknown compile case'):
+                    parse(valid, 2, 'compile-unknown')
+
+    def test_compile_missing_observations_stops_and_finalizes(self):
+        def missing(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text('\n'.join(line for line in path.read_text().splitlines()
+                                      if not line.startswith('PHASE91_COMPILE_')))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'missing or duplicated compile'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-lifecycle')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
 
     def test_stream_suite_runs_four_cases_in_each_precision_and_records_identities(self):
         with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
@@ -728,6 +846,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += f'PHASE91_PENDING_AT_CLOSE {case} 3/{repetitions}\n'
         if case.startswith('stream-'):
             stdout += stream_stdout(case, int(repetitions))
+        if case.startswith('compile-'):
+            stdout += compile_stdout(case, int(repetitions))
         (directory / 'stdout.txt').write_text(stdout)
         return 0
 
@@ -928,6 +1048,7 @@ class SharedVerifierPinTest(unittest.TestCase):
         pins = re.findall(r'^Shared WP1 verifier SHA-256: `([0-9a-f]{64})`$',
                           findings, re.MULTILINE)
         self.assertEqual([hashlib.sha256(path.read_bytes()).hexdigest()], pins)
+        self.assertEqual(async_probe.COMPILE_VERIFIER_SHA256, pins[0])
 
     def test_all_bundle_launchers_match_external_findings_pins(self):
         # Pin the complete scripts, including require_compiled=True and the producer argument.
@@ -1403,6 +1524,68 @@ class EvidenceVerifierTest(unittest.TestCase):
             with self.subTest(source=name):
                 self.verify_both_modes(1, 'source/native digest file set')
             report['file_sha256'][name] = pin
+
+    def compile_fixture(self):
+        path, report = self.streams_fixture()
+        report.update(schema='jmlx-phase91-async-probes-15', probe_suite='compile-lifecycle')
+        for name in async_probe.STREAM_IDENTITY_FILES:
+            report['file_sha256'].pop(name, None)
+        for name in async_probe.COMPILE_IDENTITY_FILES:
+            report['file_sha256'][name] = '0' * 64
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        cases = dict(zip(async_probe.SUITE_CASES['streams'],
+                         async_probe.suite_cases('compile-lifecycle')))
+        for row in report['cases']:
+            shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
+            row['case'] = row['command'][-2] = cases[row['case']]
+            row.pop('stream_observations')
+            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                      'PHASE91_WORKLOAD MATMUL_128\n' + compile_stdout(row['case'])
+                      + f"PHASE91_ASYNC_OK {row['case']} 64\n")
+            row['compile_observations'] = async_probe.compile_observations(stdout, 64, row['case'])
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_compile_bundle_rejects_consistently_tampered_thread_and_missing_pins(self):
+        path, report = self.compile_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][0]
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        original = stdout.read_text()
+        stdout.write_text(original.replace('100 100', '100 200', 1))
+        row['compile_observations'][0]['callback_thread'] = 200
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'compile callback left owner thread')
+        stdout.write_text(original)
+        row['compile_observations'][0]['callback_thread'] = 100
+        for name in async_probe.COMPILE_IDENTITY_FILES:
+            pin = report['file_sha256'].pop(name)
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, 'source/native digest file set')
+            report['file_sha256'][name] = pin
+
+    def test_compile_bundle_requires_report_observations_and_correct_suite(self):
+        path, report = self.compile_fixture()
+        report['cases'][0].pop('compile_observations')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'compile observations missing or differ')
+        report['probe_suite'] = 'ownership'
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unknown async probe suite')
 
     def metals_fixture_v2(self, schema=14):
         path, report = self.streams_fixture()

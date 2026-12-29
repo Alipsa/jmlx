@@ -84,6 +84,8 @@ public final class Phase91AsyncProbe {
         && !mode.equals("cleaner-child")
         && !mode.equals("cleaner-tree")
         && !mode.equals("cleaner-retained-parent")
+        && !List.of("compile-unary", "compile-binary", "compile-throw", "compile-invalid")
+            .contains(mode)
         && !List.of("failure-input", "failure-async").contains(mode)
         && !List.of("failure-metal", "failure-cache").contains(mode)
         && !List.of("stream-owner", "stream-workers", "stream-foreign", "stream-virtual")
@@ -91,9 +93,12 @@ public final class Phase91AsyncProbe {
       throw new IllegalArgumentException("Unknown ownership case: " + mode);
     }
     boolean cleaner = mode.startsWith("cleaner");
-    if ((cleaner || mode.startsWith("stream-") || mode.startsWith("failure-"))
+    if ((cleaner
+            || mode.startsWith("stream-")
+            || mode.startsWith("failure-")
+            || mode.startsWith("compile-"))
         && workload != Workload.MATMUL_128) {
-      throw new IllegalArgumentException("Cleaner/stream case requires MATMUL_128");
+      throw new IllegalArgumentException("Cleaner/stream/failure/compile case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
       MemorySegment type = temporary.allocate(ValueLayout.JAVA_INT);
@@ -110,6 +115,11 @@ public final class Phase91AsyncProbe {
             + "; default device GPU; matrix size "
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
+    if (mode.startsWith("compile-")) {
+      Phase91CompileProbe.run(mode, repetitions);
+      System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+      return;
+    }
     if (mode.startsWith("failure-")) {
       if (mode.equals("failure-metal") || mode.equals("failure-cache")) {
         runMetalFailureCase(mode, repetitions);

@@ -19,6 +19,10 @@ from launcher import (LauncherInterrupted, begin_interruption, canonical_ledger,
 from protocol import ROOT, check, filtered_environment, load_protocol
 from worker import digest
 
+# Keep the evidence verifier standalone; reuse its compile protocol for new runs.
+COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
+# The launcher source identity also binds the imported parser's exact bytes.
+COMPILE_VERIFIER_SHA256 = 'a6109bd7bfa239c2db7c7fd362a7d8cb03284baaf23f4a1ea26318a6bf68fa03'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -30,7 +34,7 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
                'failures-metal': ('failure-metal', 'failure-cache')}
-SUITES = tuple(SUITE_CASES)
+SUITES = tuple(SUITE_CASES) + ('compile-lifecycle',)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -77,6 +81,40 @@ METAL_FAILURE_IDENTITY_FILES = (
     'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
     'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
 )
+
+
+COMPILE_IDENTITY_FILES = (
+    'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
+    'native/scratch/mlx-c/mlx/c/compile.cpp',
+    'native/scratch/mlx-c/mlx/c/closure.cpp',
+    'native/scratch/mlx-c/mlx/c/private/closure.h',
+    'native/scratch/mlx-release-audit/mlx/compile.cpp',
+    'native/scratch/wheel/mlx/include/mlx/compile.h',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
+    'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+)
+
+
+def compile_protocol():
+    """Load the pinned standalone protocol only when compile helpers are used."""
+    code = COMPILE_VERIFIER.read_bytes()
+    check(hashlib.sha256(code).hexdigest() == COMPILE_VERIFIER_SHA256,
+          'compile verifier digest mismatch')
+    namespace = {'__name__': '<compile_protocol>', '__file__': str(COMPILE_VERIFIER)}
+    exec(compile(code, str(COMPILE_VERIFIER), 'exec'), namespace)
+    return namespace
+
+
+def suite_cases(suite):
+    return (compile_protocol()['COMPILE_CASES'] if suite == 'compile-lifecycle'
+            else SUITE_CASES[suite])
+
+
+def compile_observations(stdout, repetitions, case):
+    return compile_protocol()['compile_observations'](stdout, repetitions, case)
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
@@ -321,6 +359,8 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     if suite == 'failures-metal':
         paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
+    if suite == 'compile-lifecycle':
+        paths.extend(map(Path, COMPILE_IDENTITY_FILES))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -416,8 +456,9 @@ def run_worker(command, directory, environment, deadline, safety):
 
 def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(suite in SUITES, 'unknown async probe suite')
+    cases = suite_cases(suite)
     check(suite == 'ownership' or workload == 'MATMUL_128',
-          'Cleaner/stream suite requires MATMUL_128')
+          'Cleaner/stream/failure/compile suite requires MATMUL_128')
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
@@ -433,7 +474,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -461,7 +502,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                 check(report['prelaunch_memory']['free_percentage'] >= 50,
                       'pre-launch memory gate below 50%')
                 for precision in ('1', '0'):
-                    for case in SUITE_CASES[suite]:
+                    for case in cases:
                         check(time.monotonic() < end,
                               'reservation deadline exhausted before start')
                         directory = output / f'tf32-{precision}-{case}'
@@ -540,6 +581,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_FAILURE_' not in stdout,
                                       'unexpected failure observations outside failures suite')
+                            if suite == 'compile-lifecycle':
+                                record['compile_observations'] = compile_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_COMPILE_' not in stdout,
+                                      'unexpected compile observations outside compile suite')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

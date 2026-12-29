@@ -1,0 +1,59 @@
+{
+ "schema": "jmlx-phase91-async-evidence-1",
+ "files": {
+  "budget-receipt.json": {
+   "sha256": "cc18464c138c69223dde533f3e9c30b3cf5fd3878b43060b27de4e9b918810d5"
+  },
+  "report.json": {
+   "sha256": "0c0095a60a0b903d84541d41fbd056aaa6897f333572de48533c5ac703e82d3c"
+  },
+  "tf32-0-compile-binary/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-0-compile-binary/stdout.txt": {
+   "sha256": "5eee1e3c2590eac0458248a986899863ac93601f0011c2b6f35307ab632eeec9"
+  },
+  "tf32-0-compile-invalid/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-0-compile-invalid/stdout.txt": {
+   "sha256": "0309b8d309b0f37f09560052120bdeeaba85eb3b8eead0ce758c0333ef63d080"
+  },
+  "tf32-0-compile-throw/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-0-compile-throw/stdout.txt": {
+   "sha256": "dbeb0aff127e74bf96189686196df960e39cf3b2d8674175824f872c2856a74e"
+  },
+  "tf32-0-compile-unary/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-0-compile-unary/stdout.txt": {
+   "sha256": "212c027d58f7a33437fc035d9664732eb615a05dcf7c527a85ff335c8e206e2f"
+  },
+  "tf32-1-compile-binary/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-1-compile-binary/stdout.txt": {
+   "sha256": "e71c3dc0d9ef217dc0a71e6c3fd08aa53f15209eee82fe8ed322546c2d6a9067"
+  },
+  "tf32-1-compile-invalid/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-1-compile-invalid/stdout.txt": {
+   "sha256": "6c1d2e54a56a35ffe0ccf603a67ead2d8269da3ee9ec517c837baafaf9ca3e85"
+  },
+  "tf32-1-compile-throw/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-1-compile-throw/stdout.txt": {
+   "sha256": "c82b318f2c9015b62f2de67a97b5efb0c027b099f07b2009db3525089d30773b"
+  },
+  "tf32-1-compile-unary/stderr.txt": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "tf32-1-compile-unary/stdout.txt": {
+   "sha256": "b318089dc47bce2da03d2e240f93a34f266e8b9b4a7df960af3a333bfdaa7339"
+  }
+ }
+}

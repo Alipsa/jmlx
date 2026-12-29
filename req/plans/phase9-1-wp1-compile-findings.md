@@ -129,3 +129,11 @@ from clean producer `82663c0567e48367d46313e0269cd31b25feacb3`. Raw archive:
 Reservation `7aa84f3423eb42e39237074b63736501` finalized at
 3.0507903329998953 seconds in `shared_other`, with report status `passed`.
 Raw report SHA-256: `3e4fccf3e9b47a71aae6b0388a94bdabdc6906bb2497a947d90efcbcbd83ec14`.
+
+## Next bounded slice
+
+The [specialization procedure](phase9-1-wp1-compile-specialization-findings.md)
+extends this probe with shaped/shapeless size changes, dtype/rank boundaries,
+transpose/slice views and immutable captured-scalar isolation. It remains a
+separate finite qualification slice; Cleaner and partial-construction behavior
+are still open.

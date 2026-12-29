@@ -656,7 +656,10 @@ stream's error).
 
 - **Compile specialization:** shaped versus shapeless calls over prefill/decode sizes,
   dtype/rank changes, strided views and constants. Compare outputs and graph behavior; find
-  recompilation boundaries without undocumented cache APIs.
+  recompilation boundaries without undocumented cache APIs. The
+  [bounded specialization procedure](phase9-1-wp1-compile-specialization-findings.md)
+  covers ten small-array boundaries and immutable captured-scalar isolation in
+  four fresh JVMs; execution is pending and does not qualify production compilation.
 - **Global mode/cache effects:** isolated workers and all four modes through non-public
   controls; mode changes before/after compile; wrapper close/recreate and model reload.
   Confirm documented global behavior and retained cache memory, including after worker exit.

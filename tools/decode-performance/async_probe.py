@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = 'a6109bd7bfa239c2db7c7fd362a7d8cb03284baaf23f4a1ea26318a6bf68fa03'
+COMPILE_VERIFIER_SHA256 = '088c22d83bfb02a2843e8cce10a9d3b0b2627b9e05db5832c02b4be1d85928b4'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -34,7 +34,7 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
                'failures-metal': ('failure-metal', 'failure-cache')}
-SUITES = tuple(SUITE_CASES) + ('compile-lifecycle',)
+SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization')
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -109,12 +109,18 @@ def compile_protocol():
 
 
 def suite_cases(suite):
-    return (compile_protocol()['COMPILE_CASES'] if suite == 'compile-lifecycle'
-            else SUITE_CASES[suite])
+    if suite in ('compile-lifecycle', 'compile-specialization'):
+        return compile_protocol()[
+            'COMPILE_CASES' if suite == 'compile-lifecycle' else 'SPECIALIZATION_CASES']
+    return SUITE_CASES[suite]
 
 
 def compile_observations(stdout, repetitions, case):
     return compile_protocol()['compile_observations'](stdout, repetitions, case)
+
+
+def specialization_observations(stdout, repetitions, case):
+    return compile_protocol()['specialization_observations'](stdout, repetitions, case)
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
@@ -359,8 +365,10 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     if suite == 'failures-metal':
         paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
-    if suite == 'compile-lifecycle':
+    if suite in ('compile-lifecycle', 'compile-specialization'):
         paths.extend(map(Path, COMPILE_IDENTITY_FILES))
+    if suite == 'compile-specialization':
+        paths.append(Path('jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -474,7 +482,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -587,6 +595,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_COMPILE_' not in stdout,
                                       'unexpected compile observations outside compile suite')
+                            if suite == 'compile-specialization':
+                                record['specialization_observations'] = specialization_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_SPECIALIZATION_' not in stdout,
+                                      'unexpected specialization observations outside specialization suite')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

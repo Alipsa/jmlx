@@ -5,8 +5,9 @@ shaped and shapeless compilation in both TF32 modes, 64 repetitions per JVM.
 Each repetition passed ten ordered boundaries, for 2,560 recorded observations.
 Shaped callback counts were `[1,1,2,3,3,4,5,6,6,6]`; shapeless counts were
 `[1,1,1,1,1,2,2,3,3,3]`. All callbacks used the owner Java thread.
-Exact elementwise values, output shape/dtype, transpose/slice-view reuse and
-isolated immutable scalar captures passed the probe's program assertions.
+Exact elementwise values, output shape/dtype, signature reuse after
+transpose/slice operations and isolated immutable scalar captures passed the
+probe's program assertions.
 This historical producer did not assert materialized input strides. Each row
 repeats the last callback thread for its iteration. See the findings for the
 strengthened probe and its separate validation record.

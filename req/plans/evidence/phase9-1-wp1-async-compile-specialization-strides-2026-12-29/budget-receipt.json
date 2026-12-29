@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "d75cb69a05194d22ca436b94de741d69a5e9c3c282854536a4547d8f63691689",
+ "history_head": "23e950e5135f596a9cc4e43cc26d262f742b42c1450ce348340d3ca063616ca5",
+ "entry": {
+  "id": "1b0269970ace4e74a0356c3dcbdf7d42",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-strides-2026-12-29",
+  "started_unix": 1798570479.9406788,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 2.026383459000499,
+  "finished_unix": 1798570481.967045
+ },
+ "open_reservations": 0
+}

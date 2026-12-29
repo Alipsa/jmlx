@@ -86,8 +86,8 @@ passed from clean producer `36660d8646fa7f9da068c00d7207ecd061555307`.
 All 256 repetitions passed all ten boundaries (2,560 observations), exact
 analytic values, output shapes/dtypes, owner-thread callbacks and the isolated
 captured-scalar follow-ups. Shaped compilation traced six distinct signatures;
-shapeless traced three, across the prescribed inputs only. Transpose/slice views
-reused prior signatures without another callback. This producer did not assert
+shapeless traced three, across the prescribed inputs only. Transpose/slice
+operations reused prior signatures without another callback. This producer did not assert
 the materialized strides; its row thread field repeated the last callback
 thread for the iteration. The strengthened run below adds stride assertions
 and per-step thread snapshots. The original bundle is retained unchanged.
@@ -124,5 +124,24 @@ committed lifecycle bundle.
 
 ## Stride-assertion review run
 
-Pending a bounded native run from the strengthened probe. Steps 8 and 9 must
-assert materialized strides before numerical or callback-count checks can pass.
+The [strengthened four-JVM bundle](evidence/phase9-1-wp1-async-compile-specialization-strides-2026-12-29/README.md)
+passed from clean producer `54374beffbc6099a67161144860fc9debe1e0d87`:
+256 repetitions, 2,560 specialization observations, and 512 materialized-stride
+assertions. All step-8 inputs had `[1,8]` strides and all step-9 inputs had
+`[16,2]` strides after `MLX.eval`, before compiled apply. Counts, exact values,
+output shape/dtype and captured-scalar checks also passed. Thread fields now
+snapshot the most recent callback thread at each step; reuse steps inherit the
+preceding callback thread, while `Trace.invoke` guards every actual callback.
+
+This supersedes the earlier bundle's unasserted view claim without rewriting
+its raw record. Schema 16 remains unchanged: strides are producer program
+assertions, not separately recorded fields. `mlx_array_strides` has an explicit
+probe-only inventory record. No generated bindings or native pins changed.
+
+Memory percentages (pre-launch followed by each worker) were `[90, 90, 90, 90, 90]`.
+Reservation `1b0269970ace4e74a0356c3dcbdf7d42` finalized at
+2.026383459000499 seconds in `shared_other`, with zero open
+reservations at inspection. Ledger SHA-256:
+`d75cb69a05194d22ca436b94de741d69a5e9c3c282854536a4547d8f63691689`.
+All 143 offline tests and core/root checks passed before this run. The new
+bundle is verified independently under normal and optimized Python.

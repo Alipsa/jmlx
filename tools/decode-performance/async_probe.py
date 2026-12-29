@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = '088c22d83bfb02a2843e8cce10a9d3b0b2627b9e05db5832c02b4be1d85928b4'
+COMPILE_VERIFIER_SHA256 = '571039cce7d28a184a93713974a899a8cb284d308519f5dbb391851259b4fc8f'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -34,7 +34,7 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
                'failures-metal': ('failure-metal', 'failure-cache')}
-SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization')
+SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization', 'compile-cleanup')
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -109,9 +109,10 @@ def compile_protocol():
 
 
 def suite_cases(suite):
-    if suite in ('compile-lifecycle', 'compile-specialization'):
+    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup'):
         return compile_protocol()[
-            'COMPILE_CASES' if suite == 'compile-lifecycle' else 'SPECIALIZATION_CASES']
+            {'compile-lifecycle': 'COMPILE_CASES', 'compile-specialization': 'SPECIALIZATION_CASES',
+             'compile-cleanup': 'CLEANUP_CASES'}[suite]]
     return SUITE_CASES[suite]
 
 
@@ -121,6 +122,10 @@ def compile_observations(stdout, repetitions, case):
 
 def specialization_observations(stdout, repetitions, case):
     return compile_protocol()['specialization_observations'](stdout, repetitions, case)
+
+
+def cleanup_observations(stdout, repetitions, case):
+    return compile_protocol()['cleanup_observations'](stdout, repetitions, case)
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
@@ -365,10 +370,14 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     if suite == 'failures-metal':
         paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
-    if suite in ('compile-lifecycle', 'compile-specialization'):
+    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup'):
         paths.extend(map(Path, COMPILE_IDENTITY_FILES))
     if suite == 'compile-specialization':
         paths.append(Path('jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'))
+    if suite == 'compile-cleanup':
+        paths.extend(map(Path, (
+            'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXGrad.java')))
     for path in paths:
         check((ROOT / path).is_file(), f'required source/native identity file missing: {path}')
     return {str(p): digest(ROOT / p) for p in paths}
@@ -482,7 +491,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -601,6 +610,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_SPECIALIZATION_' not in stdout,
                                       'unexpected specialization observations outside specialization suite')
+                            if suite == 'compile-cleanup':
+                                record['cleanup_observations'] = cleanup_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_CLEANUP_' not in stdout,
+                                      'unexpected cleanup observations outside cleanup suite')
                             record['status'] = 'passed'
                         except BaseException as exc:
                             record.update(status=record['status'] if record['status'] == 'host-observation-error'

@@ -18,6 +18,9 @@ SCHEMA_13 = 'jmlx-phase91-async-probes-13'
 SCHEMA_14 = 'jmlx-phase91-async-probes-14'
 SCHEMA_15 = 'jmlx-phase91-async-probes-15'
 SCHEMA_16 = 'jmlx-phase91-async-probes-16'
+SCHEMA_17 = 'jmlx-phase91-async-probes-17'
+CLEANUP_CASES = ('compile-cleanup-traced', 'compile-cleanup-untraced',
+                 'compile-cleanup-explicit', 'compile-cleanup-partial')
 SPECIALIZATION_CASES = ('compile-shaped', 'compile-shapeless')
 SPECIALIZATION_COUNTS = {
     'compile-shaped': (1, 1, 2, 3, 3, 4, 5, 6, 6, 6),
@@ -26,7 +29,7 @@ SPECIALIZATION_COUNTS = {
 COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
-                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16}
+                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -99,6 +102,49 @@ def specialization_observations(stdout, repetitions, case):
             observations.append(dict(iteration=iteration, owner_thread=owner,
                                      callback_thread=callback, trace_counts=[]))
         observations[-1]['trace_counts'].append(calls)
+    return observations
+
+
+def cleanup_observations(stdout, repetitions, case):
+    """Finite cleanup/collection witnesses; free counts include empty placeholders."""
+    check(case in CLEANUP_CASES, 'unknown cleanup case')
+    partial = case == 'compile-cleanup-partial'
+    cleaner = case in ('compile-cleanup-traced', 'compile-cleanup-untraced')
+    stages = range(1, 7) if partial else (0,)
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_CLEANUP_')]
+    check(len(lines) == repetitions * len(stages), 'missing or duplicated cleanup observations')
+    observations = []
+    owner_thread = None
+    for row, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_CLEANUP_OBS ' + r'(\d+) ' * 11 + r'(\d+)', line)
+        check(match is not None, 'invalid cleanup observation marker')
+        (iteration, stage, owner, cleanup, callbacks, source, compiled, arena,
+         runs, collected, polls, elapsed) = map(int, match.groups())
+        expected_iteration, offset = divmod(row, len(stages))
+        check((iteration, stage) == (expected_iteration, stages[offset]), 'cleanup observation order')
+        check(owner > 0 and cleanup > 0, 'invalid cleanup thread')
+        check(owner_thread is None or owner == owner_thread, 'cleanup owner thread changed')
+        owner_thread = owner
+        check((cleanup != owner) == cleaner, 'wrong cleanup execution thread')
+        check(callbacks == int(case in ('compile-cleanup-traced', 'compile-cleanup-explicit')),
+              'unexpected cleanup callback count')
+        check((source, compiled, arena, runs) ==
+              (int(stage not in (1, 2)), int(stage not in (1, 2, 3)), 1, 1),
+              'wrong cleanup release counts')
+        check(collected == int(cleaner), 'cleanup collection proof missing or unexpected')
+        if cleaner:
+            check(0 < elapsed <= CLEANER_MAX_ELAPSED_NANOS
+                  and 0 <= polls <= CLEANER_MAX_POLLS and elapsed >= polls * 10_000_000
+                  and (polls > 0 or elapsed <= CLEANER_ZERO_POLL_MAX_NANOS),
+                  'invalid cleanup detection timing')
+        else:
+            check(polls == 0 and elapsed == 0, 'unexpected cleanup detection timing')
+        observations.append(dict(iteration=iteration, stage=stage, owner_thread=owner,
+                                 cleanup_thread=cleanup, callbacks=callbacks,
+                                 source_frees=source, compiled_frees=compiled,
+                                 arena_closes=arena, cleanup_runs=runs,
+                                 collection_verified=bool(collected), polls=polls,
+                                 elapsed_nanos=elapsed))
     return observations
 
 
@@ -329,7 +375,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
             'native/scratch/mlx-release-audit/mlx/utils.h'}
-    if report['schema'] in {SCHEMA_15, SCHEMA_16}:
+    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17}:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
             'native/scratch/mlx-c/mlx/c/compile.cpp',
@@ -345,6 +391,10 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         }
     if report['schema'] == SCHEMA_16:
         required_files = required_files | {'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'}
+    if report['schema'] == SCHEMA_17:
+        required_files = required_files | {
+            'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java',
+            'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXGrad.java'}
     check(set(report['file_sha256']) == required_files, 'source/native digest file set')
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
@@ -353,6 +403,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
+                'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXGrad.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/memory/MLXScope.java',
@@ -472,7 +524,13 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == SCHEMA_16:
             suites = {'compile-specialization'}
             check(report['repetitions'] == 64, 'specialization suite requires 64 repetitions')
+        if report['schema'] == SCHEMA_17:
+            suites = {'compile-cleanup'}
+            check(report['repetitions'] == 64, 'cleanup suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'compile-cleanup':
+            check(report['workload'] == 'MATMUL_128', 'cleanup suite requires MATMUL_128')
+            cases = CLEANUP_CASES
         if report['probe_suite'] == 'compile-specialization':
             check(report['workload'] == 'MATMUL_128', 'specialization suite requires MATMUL_128')
             cases = SPECIALIZATION_CASES
@@ -665,6 +723,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('specialization_observations' not in row and 'PHASE91_SPECIALIZATION_' not in stdout,
                   'unexpected specialization observations outside specialization suite')
+        if report['schema'] == SCHEMA_17:
+            expected_cleanup = cleanup_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('cleanup_observations'), sort_keys=True)
+                  == json.dumps(expected_cleanup, sort_keys=True),
+                  'cleanup observations missing or differ from stdout')
+        else:
+            check('cleanup_observations' not in row and 'PHASE91_CLEANUP_' not in stdout,
+                  'unexpected cleanup observations outside cleanup suite')
     if report['schema'] in {SCHEMA_12, SCHEMA_13, SCHEMA_14}:
         # One lost enqueue race anywhere in the suite exercises the retry path.
         check(any(o['attempts'] > 1 for row in report['cases']

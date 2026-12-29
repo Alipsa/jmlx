@@ -27,6 +27,14 @@ It uses schema 16 and the same launcher bounds; see the
 [specialization procedure](../../req/plans/phase9-1-wp1-compile-specialization-findings.md).
 The `MATMUL_128` label again names the envelope, not the elementwise workload.
 
+`--suite compile-cleanup` selects eight fresh JVMs for traced/untraced compiled
+wrapper Cleaner cleanup, explicit close and six injected Java construction
+checkpoints. Schema 17 records cleanup threads, successful free calls and
+collection/detection witnesses; see the
+[cleanup procedure](../../req/plans/phase9-1-wp1-compile-cleanup-findings.md).
+The owner makes no MLX calls during the shared 20-second Cleaner polling window.
+This does not inject native allocation failures or measure a memory plateau.
+
 `--suite ownership` is the default. `--suite cleaner` selects two fresh JVMs
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the

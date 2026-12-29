@@ -653,6 +653,10 @@ stream's error).
   exceptions (including Java null-output validation) and independent fresh compiled requests.
   It leaves invalid native outputs, Cleaner, native allocation/partial-construction failure,
   specialization, global modes and memory plateaus open and qualifies no production compile API.
+  The [bounded cleanup follow-up](phase9-1-wp1-compile-cleanup-findings.md)
+  covers traced/untraced Cleaner cleanup and Java-injected construction
+  checkpoints, with execution pending. It does not inject native allocation
+  failures or qualify a production cleanup contract.
 
 - **Compile specialization:** shaped versus shapeless calls over prefill/decode sizes,
   dtype/rank changes, strided views and constants. Compare outputs and graph behavior; find

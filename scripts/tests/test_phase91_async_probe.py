@@ -93,6 +93,17 @@ def specialization_stdout(case, repetitions=64):
                    for i in range(repetitions) for step, calls in enumerate(counts))
 
 
+def cleanup_stdout(case, repetitions=64):
+    partial = case == 'compile-cleanup-partial'
+    cleaner = case in ('compile-cleanup-traced', 'compile-cleanup-untraced')
+    counts = ((0, 0), (0, 0), (1, 0), (1, 1), (1, 1), (1, 1)) if partial else ((1, 1),)
+    callbacks = int(case in ('compile-cleanup-traced', 'compile-cleanup-explicit'))
+    return ''.join(f'PHASE91_CLEANUP_OBS {i} {step + 1 if partial else 0} '
+                   f'100 {200 if cleaner else 100} {callbacks} {source} {compiled} 1 1 '
+                   f'{int(cleaner)} {int(cleaner)} {12000000 if cleaner else 0}\n'
+                   for i in range(repetitions) for step, (source, compiled) in enumerate(counts))
+
+
 class AsyncProbeRunnerTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -182,6 +193,81 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, 'UNKNOWN')
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+    def test_cleanup_suite_records_all_cases_and_finalizes(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='compile-cleanup')
+        self.assertEqual(8, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-17', report['schema'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual(1152, sum(len(row['cleanup_observations']) for row in report['cases']))
+
+    def test_cleanup_parser_rejects_bad_order_threads_counts_collection_and_timing(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.cleanup_observations, verifier['cleanup_observations']):
+            for case in async_probe.suite_cases('compile-cleanup'):
+                valid = cleanup_stdout(case, 2)
+                self.assertEqual(12 if case.endswith('partial') else 2, len(parse(valid, 2, case)))
+                cleaner = case.endswith(('traced', 'untraced'))
+                invalid_rows = [('', 'missing or duplicated cleanup'),
+                                (valid + valid, 'missing or duplicated cleanup'),
+                                (valid.replace('OBS 0', 'OBS 1'), 'cleanup observation order'),
+                                (valid.replace('CLEANUP_OBS', 'CLEANUP_BAD'), 'invalid cleanup observation')]
+                for field, value, message in (
+                        (3, '0', 'invalid cleanup thread'),
+                        (4, '100' if cleaner else '200', 'wrong cleanup execution thread'),
+                        (5, '2', 'unexpected cleanup callback count'),
+                        (6, '2', 'wrong cleanup release counts'),
+                        (7, '2', 'wrong cleanup release counts'),
+                        (8, '2', 'wrong cleanup release counts'),
+                        (9, '2', 'wrong cleanup release counts'),
+                        (10, '0' if cleaner else '1', 'collection proof missing or unexpected'),
+                        (11, '2001', 'cleanup detection timing'),
+                        (12, '0' if cleaner else '1', 'cleanup detection timing')):
+                    lines = valid.splitlines()
+                    fields = lines[0].split()
+                    fields[field] = value
+                    lines[0] = ' '.join(fields)
+                    invalid_rows.append(('\n'.join(lines), message))
+                lines = valid.splitlines()
+                fields = lines[1].split()
+                fields[3], fields[4] = '101', '201' if cleaner else '101'
+                lines[1] = ' '.join(fields)
+                invalid_rows.append(('\n'.join(lines), 'cleanup owner thread changed'))
+                for invalid, message in invalid_rows:
+                    with self.subTest(case=case, message=message):
+                        with self.assertRaisesRegex(ValueError, message):
+                            parse(invalid, 2, case)
+                with self.assertRaisesRegex(ValueError, 'unknown cleanup case'):
+                    parse(valid, 2, 'compile-unknown')
+
+    def test_cleanup_partial_parser_checks_all_construction_checkpoints(self):
+        for stage in range(6):
+            lines = cleanup_stdout('compile-cleanup-partial', 1).splitlines()
+            fields = lines[stage].split()
+            fields[6] = '2'
+            lines[stage] = ' '.join(fields)
+            with self.subTest(stage=stage):
+                with self.assertRaisesRegex(ValueError, 'wrong cleanup release counts'):
+                    async_probe.cleanup_observations('\n'.join(lines), 1, 'compile-cleanup-partial')
+
+    def test_cleanup_missing_observations_stops_and_finalizes(self):
+        def missing(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text('\n'.join(line for line in path.read_text().splitlines()
+                                      if not line.startswith('PHASE91_CLEANUP_')))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'missing or duplicated cleanup'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-cleanup')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
 
     def test_specialization_suite_records_both_modes_and_finalizes(self):
         with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
@@ -308,9 +394,10 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
         declaration = re.search(r'List\.of\(\s*("compile-unary".*?)\)\s*\.contains\(mode\)',
                                 source.read_text(), re.DOTALL).group(1)
-        cases = re.findall(r'"(compile-[a-z]+)"', declaration)
+        cases = re.findall(r'"(compile-[a-z-]+)"', declaration)
         self.assertEqual(list(async_probe.suite_cases('compile-lifecycle'))
-                         + list(async_probe.suite_cases('compile-specialization')), cases)
+                         + list(async_probe.suite_cases('compile-specialization'))
+                         + list(async_probe.suite_cases('compile-cleanup')), cases)
 
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
         verifier = runpy.run_path(str(SHARED_VERIFIER))
@@ -917,6 +1004,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += compile_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-specialization'):
             stdout += specialization_stdout(case, int(repetitions))
+        if case.startswith('compile-') and case in async_probe.suite_cases('compile-cleanup'):
+            stdout += cleanup_stdout(case, int(repetitions))
         (directory / 'stdout.txt').write_text(stdout)
         return 0
 
@@ -1624,6 +1713,80 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.repin_fixture()
         return path, report
+
+    def cleanup_fixture(self):
+        path, report = self.compile_fixture()
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        report.update(schema='jmlx-phase91-async-probes-17', probe_suite='compile-cleanup')
+        for name in ('jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java',
+                     'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXGrad.java'):
+            report['file_sha256'][name] = '0' * 64
+        cases = dict(zip(async_probe.suite_cases('compile-lifecycle'),
+                         async_probe.suite_cases('compile-cleanup')))
+        for row in report['cases']:
+            shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
+            row['case'] = row['command'][-2] = cases[row['case']]
+            row.pop('compile_observations')
+            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                      'PHASE91_WORKLOAD MATMUL_128\n' + cleanup_stdout(row['case'])
+                      + f"PHASE91_ASYNC_OK {row['case']} 64\n")
+            row['cleanup_observations'] = async_probe.cleanup_observations(stdout, 64, row['case'])
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_cleanup_bundle_passes_and_rejects_consistently_tampered_frees(self):
+        path, report = self.cleanup_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][0]
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        stdout.write_text(stdout.read_text().replace('200 1 1 1 1 1', '200 1 2 1 1 1', 1))
+        row['cleanup_observations'][0]['source_frees'] = 2
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'wrong cleanup release counts')
+
+    def test_cleanup_bundle_requires_observations_and_source_pins(self):
+        path, report = self.cleanup_fixture()
+        observations = report['cases'][0].pop('cleanup_observations')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'cleanup observations missing or differ')
+        report['cases'][0]['cleanup_observations'] = observations
+        for name in ('jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java',
+                     'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXGrad.java'):
+            pin = report['file_sha256'].pop(name)
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, 'source/native digest file set')
+            report['file_sha256'][name] = pin
+
+    def test_cleanup_bundle_requires_suite_and_repetitions(self):
+        path, report = self.cleanup_fixture()
+        for key, value, message in (('probe_suite', 'compile-lifecycle', 'unknown async probe suite'),
+                                    ('repetitions', 63, 'cleanup suite requires 64 repetitions')):
+            original = report[key]
+            report[key] = value
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, message)
+            report[key] = original
+
+    def test_cleanup_observations_rejected_in_other_suites(self):
+        path, report = self.compile_fixture()
+        report['cases'][0]['cleanup_observations'] = []
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected cleanup observations outside cleanup suite')
 
     def specialization_fixture(self):
         path, report = self.compile_fixture()

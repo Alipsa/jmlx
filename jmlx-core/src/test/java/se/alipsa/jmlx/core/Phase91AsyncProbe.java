@@ -90,7 +90,11 @@ public final class Phase91AsyncProbe {
                 "compile-throw",
                 "compile-invalid",
                 "compile-shaped",
-                "compile-shapeless")
+                "compile-shapeless",
+                "compile-cleanup-traced",
+                "compile-cleanup-untraced",
+                "compile-cleanup-explicit",
+                "compile-cleanup-partial")
             .contains(mode)
         && !List.of("failure-input", "failure-async").contains(mode)
         && !List.of("failure-metal", "failure-cache").contains(mode)
@@ -122,7 +126,9 @@ public final class Phase91AsyncProbe {
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("compile-")) {
-      if (mode.equals("compile-shaped") || mode.equals("compile-shapeless")) {
+      if (mode.startsWith("compile-cleanup-")) {
+        Phase91CompileCleanupProbe.run(mode, repetitions);
+      } else if (mode.equals("compile-shaped") || mode.equals("compile-shapeless")) {
         Phase91CompileProbe.specialize(mode, repetitions);
       } else {
         Phase91CompileProbe.run(mode, repetitions);

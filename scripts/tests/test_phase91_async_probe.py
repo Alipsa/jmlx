@@ -194,8 +194,10 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             runpy.run_path(str(path))
         verifier = SHARED_VERIFIER.resolve()
         self.assertNotIn(verifier, [Path(call.args[0]).resolve() for call in read.call_args_list])
-        self.assertNotIn(verifier, [Path(call.args[1]).resolve()
-                                    for call in compile_code.call_args_list])
+        compiled_files = [Path(call.kwargs.get('filename',
+                                              call.args[1] if len(call.args) > 1 else '')).resolve()
+                          for call in compile_code.call_args_list]
+        self.assertNotIn(verifier, compiled_files)
 
     def test_compile_protocol_executes_the_bytes_it_hashed(self):
         verifier = self.root / 'verify-evidence.py'

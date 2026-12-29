@@ -24,12 +24,6 @@ from worker import digest
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
 COMPILE_VERIFIER_SHA256 = 'a6109bd7bfa239c2db7c7fd362a7d8cb03284baaf23f4a1ea26318a6bf68fa03'
-check(hashlib.sha256(COMPILE_VERIFIER.read_bytes()).hexdigest() == COMPILE_VERIFIER_SHA256,
-      'compile verifier digest mismatch')
-_compile_protocol = runpy.run_path(str(COMPILE_VERIFIER))
-COMPILE_CASES = _compile_protocol['COMPILE_CASES']
-compile_observations = _compile_protocol['compile_observations']
-
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -40,9 +34,8 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'cleaner-retention': ('cleaner-retained-parent',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
-               'failures-metal': ('failure-metal', 'failure-cache'),
-               'compile-lifecycle': COMPILE_CASES}
-SUITES = tuple(SUITE_CASES)
+               'failures-metal': ('failure-metal', 'failure-cache')}
+SUITES = tuple(SUITE_CASES) + ('compile-lifecycle',)
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -104,6 +97,22 @@ COMPILE_IDENTITY_FILES = (
     'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
     'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
 )
+
+
+def compile_protocol():
+    """Load the pinned standalone protocol only when compile helpers are used."""
+    check(hashlib.sha256(COMPILE_VERIFIER.read_bytes()).hexdigest() == COMPILE_VERIFIER_SHA256,
+          'compile verifier digest mismatch')
+    return runpy.run_path(str(COMPILE_VERIFIER))
+
+
+def suite_cases(suite):
+    return (compile_protocol()['COMPILE_CASES'] if suite == 'compile-lifecycle'
+            else SUITE_CASES[suite])
+
+
+def compile_observations(stdout, repetitions, case):
+    return compile_protocol()['compile_observations'](stdout, repetitions, case)
 
 
 def delayed_gpu_failure_observations(stdout, repetitions, case):
@@ -445,6 +454,7 @@ def run_worker(command, directory, environment, deadline, safety):
 
 def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(suite in SUITES, 'unknown async probe suite')
+    cases = suite_cases(suite)
     check(suite == 'ownership' or workload == 'MATMUL_128',
           'Cleaner/stream/failure/compile suite requires MATMUL_128')
     check(workload in WORKLOADS, 'unknown async workload')
@@ -490,7 +500,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                 check(report['prelaunch_memory']['free_percentage'] >= 50,
                       'pre-launch memory gate below 50%')
                 for precision in ('1', '0'):
-                    for case in SUITE_CASES[suite]:
+                    for case in cases:
                         check(time.monotonic() < end,
                               'reservation deadline exhausted before start')
                         directory = output / f'tf32-{precision}-{case}'

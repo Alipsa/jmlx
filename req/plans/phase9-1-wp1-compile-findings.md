@@ -39,7 +39,8 @@ Source, Java executable and complete classpath bytes are rechecked before
 every worker. The shared offline verifier accepts schema 15 only for these
 four cases and requires exact stdout/report agreement.
 The launcher reuses the standalone verifier's compile parser and case list,
-checking its pinned SHA-256 before loading it. This keeps the imported parser
+checking its pinned SHA-256 before loading it on compile use. Unrelated suites
+do not load or check this verifier. This keeps the imported parser
 bound to the recorded launcher source without changing historical schema 15
 file sets. An offline parity check covers the Java case list.
 
@@ -109,3 +110,15 @@ was followed by stricter checks requiring the injected exception's exact type
 and message, so unrelated callback failures cannot satisfy the negative cases.
 The final committed evidence comes from that strengthened producer; the
 first raw success remains archived separately.
+
+## Review validation — 2026-12-29
+
+The revised probe ran natively from clean producer
+`0e66041e2c9ce0d8fe46a05c7a89d9c164725d79`: eight JVMs and 512 observations
+passed across both TF32 modes, including the fresh callback count/thread checks,
+cleared exception state and reordered source-handle release. The durable raw
+archive is `~/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-review-2026-12-29`;
+this validation does not replace the historical committed evidence bundle.
+Reservation `65488f53258b4e709ac90510a6188305` finalized at
+2.229601541999955 seconds in `shared_other`. The report records status `passed`.
+Raw report SHA-256: `c0a9f0731df310768e6d4d0a5099c2c88e4c300a264423c6ccbff767cbce0da5`.

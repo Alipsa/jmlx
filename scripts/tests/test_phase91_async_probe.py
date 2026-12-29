@@ -186,15 +186,37 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         for row in report['cases']:
             self.assertEqual(64, len(row['compile_observations']))
 
+    def test_compile_verifier_is_not_loaded_at_import(self):
+        path = ROOT / 'tools/decode-performance/async_probe.py'
+        with patch.object(runpy, 'run_path', wraps=runpy.run_path) as load:
+            runpy.run_path(str(path))
+        self.assertEqual([unittest.mock.call(str(path))], load.call_args_list)
+
+    def test_stale_compile_verifier_only_blocks_compile_before_budget(self):
+        verifier = self.root / 'verify-evidence.py'
+        verifier.write_text('raise RuntimeError("must not execute unverified code")')
+        with patch.object(async_probe, 'COMPILE_VERIFIER', verifier):
+            with self.assertRaisesRegex(ValueError, 'compile verifier digest mismatch'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-lifecycle')
+            with self.assertRaisesRegex(ValueError, 'compile verifier digest mismatch'):
+                async_probe.compile_observations('', 1, 'compile-unary')
+            self.assertFalse(self.ledger.exists())
+            self.assertFalse(self.output.exists())
+            with patch.object(async_probe, 'run_worker', side_effect=self.completed):
+                self.launch()
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('finalized', report['reservation_outcome'])
+
     def test_compile_cases_match_java_probe(self):
         source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
         cases = re.findall(r'"(compile-[a-z]+)"', source.read_text())
-        self.assertEqual(list(async_probe.COMPILE_CASES), cases)
+        self.assertEqual(list(async_probe.suite_cases('compile-lifecycle')), cases)
 
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
         verifier = runpy.run_path(str(SHARED_VERIFIER))
         for parse in (async_probe.compile_observations, verifier['compile_observations']):
-            for case in async_probe.SUITE_CASES['compile-lifecycle']:
+            for case in async_probe.suite_cases('compile-lifecycle'):
                 valid = compile_stdout(case, 2)
                 self.assertEqual(2, len(parse(valid, 2, case)))
                 wrong_failures = 1 - int(case in ('compile-throw', 'compile-invalid'))
@@ -1482,7 +1504,7 @@ class EvidenceVerifierTest(unittest.TestCase):
         index = json.loads(index_path.read_text())
         index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
         cases = dict(zip(async_probe.SUITE_CASES['streams'],
-                         async_probe.SUITE_CASES['compile-lifecycle']))
+                         async_probe.suite_cases('compile-lifecycle')))
         for row in report['cases']:
             shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
             row['case'] = row['command'][-2] = cases[row['case']]

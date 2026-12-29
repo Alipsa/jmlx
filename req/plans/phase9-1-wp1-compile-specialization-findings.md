@@ -97,3 +97,18 @@ The new bundle is verified separately in both Python modes.
 Cleaner/partial-construction behavior, native invalid outputs, global modes,
 mutable captured arrays and cache-memory bounds remain open before a production
 compile contract can be proposed.
+
+## Lifecycle regression control
+
+The existing `--suite compile-lifecycle` also passed eight JVMs and 512
+observations from clean producer `7487f6a58ea3a768581ef2a684abfefa3cb233b5`, whose Java
+probe bytes match the specialization producer. This rechecks unary/binary
+reuse, callback failures and closure cleanup through the shared helper after
+the specialization refactor. Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-lifecycle-control-2026-12-29`.
+Reservation `4a379176c5704ee5b5c254590d21f5b4` finalized at
+2.4785877080003047 seconds in `shared_other`, with zero open
+reservations at subsequent inspection. Raw report SHA-256:
+`da0dd5c8c6cd68f6132da0608c35b55e225013f4b68575db1ca153586fd6c944`.
+This control is archived separately and does not replace the historical
+committed lifecycle bundle.

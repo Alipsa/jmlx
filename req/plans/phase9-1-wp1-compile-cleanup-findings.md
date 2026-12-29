@@ -8,7 +8,8 @@ launcher envelope label, 300-second soft `shared_other` reservation, 30-second
 worker timeout, process-group cleanup, memory floors (50% before launch, 40%
 after each worker), absent-only `MLX_DISABLE_COMPILE` gate and clean
 source/compiled-byte identities. Actual graphs are four-element `x + x`, not
-matmul or model graphs. No production API is added or changed.
+matmul or model graphs. Compilation is shaped (`shapeless=false`). No production
+API is added or changed.
 
 | Case | Expected callback count | Cleanup thread | Collection proof |
 | --- | ---: | --- | --- |
@@ -30,8 +31,8 @@ The Cleaner cases return from a helper that keeps only weak references to the
 wrapper and upcall target, an independent witness and (for traced cleanup) the
 unevaluated second output. Traced cases first check an exact result, then apply
 again with different values at the same shape. One callback across both calls
-is required, so a compile bypass cannot satisfy reuse. They poll until the cleanup completion latch and both weak
-reference checks succeed, with a shared 20-second polling deadline per worker.
+is required, so a compile bypass cannot satisfy reuse. They poll until the
+cleanup completion latch and both weak reference checks succeed, with a shared 20-second polling deadline per worker.
 Every poll requests GC then sleeps 10 ms. The owner performs no MLX work while
 waiting; it resumes only after native cleanup completes. It then verifies that
 one cleanup action freed the compiled closure, source closure and arena in that
@@ -101,13 +102,14 @@ This is bounded lifecycle evidence, not a production `MLXCompile` contract.
 It does not prove a native-memory plateau, general Cleaner thread safety,
 concurrent native caller safety, native allocation-failure recovery, native
 free-error recovery, invalid native outputs, mutable captures, all compile
-modes, or model cache/reload bounds. No global compile controls or
+modes, shapeless cleanup, or model cache/reload bounds. No global compile controls or
 `mlx_detail_compile*` calls are used. Existing production `MLXGrad` stays
 unchanged.
 
 ## Execution
 
-Pending a clean-producer bounded native run.
+The two bounded native runs below passed; the committed bundle uses the final
+probe source with all reachability fences.
 
 The first bounded run from `37259fc7072d427b4ad0cad2a8d0a32696063f11`
 passed all eight JVMs and 1,152 rows. Raw archive:
@@ -116,3 +118,24 @@ Reservation `97962af1f53c4f058ef3521ff775f20c` finalized at
 13.157887291999941 seconds in `shared_other`. The subsequent probe also fences
 construction/unwinding and explicit close against premature reachability loss;
 its final-source rerun is recorded below. The initial raw run is retained.
+
+The [final-source eight-JVM bundle](evidence/phase9-1-wp1-async-compile-cleanup-2026-12-29/README.md)
+passed from clean producer `604000d82e8ec40da12a53e0554d30fa0d37fd17`.
+All 512 iterations and 1,152 rows passed: 256 Cleaner collection witnesses,
+128 explicit-close controls and 768 construction-checkpoint observations.
+Both weak references cleared in every Cleaner observation; every off-owner
+cleanup recorded one successful compiled free, source free and arena close,
+with the program-asserted order. Pending outputs and independent compiled
+follow-ups passed exact numerical checks. Unused wrappers recorded no callback.
+All 256 collection detections took two polls, with elapsed nanoseconds ranging
+from 26012708 to 31158916. This is detection delay, not action timing.
+
+Memory percentages (pre-launch followed by each worker) were
+`[56, 56, 56, 56, 56, 55, 56, 56, 56]`. No quiet-host or memory-plateau
+claim is made. Reservation `f71d68d881474e7993e7596e1c3ba60e` finalized at
+10.473833000000013 seconds in `shared_other`, with zero open
+reservations at inspection. Ledger SHA-256:
+`32deb4bcdd1602e8eb7f511a20241e3a660b3f6d99d5d1968570a2c2d68526ff`.
+The 165 Phase 9 tests, core/root checks and all 34 historical bundles under
+normal and optimized Python passed before execution. The final bundle is
+verified separately in both Python modes. The limits above remain open.

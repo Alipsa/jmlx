@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "32deb4bcdd1602e8eb7f511a20241e3a660b3f6d99d5d1968570a2c2d68526ff",
+ "history_head": "73f33609b4181fca47c7df288e37d6a3ccd81666947359b225f37c71be67c24e",
+ "entry": {
+  "id": "f71d68d881474e7993e7596e1c3ba60e",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-cleanup-final-2026-12-29",
+  "started_unix": 1798574103.6985831,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 10.473833000000013,
+  "finished_unix": 1798574114.1724029
+ },
+ "open_reservations": 0
+}

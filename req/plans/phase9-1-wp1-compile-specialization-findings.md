@@ -35,7 +35,8 @@ This probe-only inventory mapping does not expose a production stride API.
 
 The execution below matched these source-derived expectations. A mismatch
 stops the run and retains the partial report rather than changing the table.
-The rank-2 lengths represent bounded decode/prefill-like shape changes; they do not establish production sequence-length limits.
+The rank-2 lengths represent bounded decode/prefill-like shape changes; they
+do not establish production sequence-length limits.
 
 After the sequence, an independent compiled callable for `2 * x + 7` must
 trace once on the same owner thread and return exact values. Revisiting the

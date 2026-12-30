@@ -448,14 +448,16 @@ Prelaunch free memory was 61%; post-worker readings were 60–61%. Reservation
 
 ## Model reload review execution — 2026-12-30
 
-The [review bundle](evidence/phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md)
-passed from clean producer `aaaf3f25739126372efc871ec7d1a2788ae9e01c` after
-two changes: worker cases warm up on a worker, and the retention check counts
-the captured embedding. The first bundle's observations also satisfy the
-stricter check. Eight JVMs completed 512 cycles and 1,536 samples, with the
-reference tokens and exact wrapper output in every cycle. Live active bytes were 394,500 compiled and 394,496 eager, every
-after-close active sample was zero, and allocator-cached bytes returned to the
-anchor. No collection ran during the measured cycles.
+The [review
+bundle](evidence/phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md)
+passed from clean producer `aaaf3f25739126372efc871ec7d1a2788ae9e01c` after two
+changes: worker cases warm up on a worker, and the retention check counts the
+captured embedding. The first bundle's observations also satisfy the stricter
+check. Eight JVMs completed 512 cycles and 1,536 samples, with the reference
+tokens and exact wrapper output in every cycle. Live active bytes were 394,500
+compiled and 394,496 eager, every after-close active sample was zero, and
+allocator-cached bytes returned to the anchor. No collection ran during the
+measured cycles.
 
 All values compare after-close RSS samples, in MiB. The first two columns start
 at the anchor, the sample after warmup; the last three name the cycles compared.

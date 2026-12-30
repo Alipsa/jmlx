@@ -42,6 +42,7 @@ final class Phase91CompileProbe {
         initial == disabled
             ? new int[] {2, 4, 6, 8, 10, 12, 2, 14, 1, 2}
             : new int[] {1, 1, 1, 2, 2, 3, 1, 3, 1, 2};
+    Throwable primary = null;
     try {
       for (int iteration = 0; iteration < repetitions; iteration++) {
         int[] counts = new int[modes.length];
@@ -57,19 +58,16 @@ final class Phase91CompileProbe {
               NativeOps.checked("probe disable compile", mlx_h::mlx_disable_compile);
             } else if (step == 2) {
               NativeOps.checked("probe enable compile", mlx_h::mlx_enable_compile);
-            } else {
+            } else if (step > 0 && step < 8) {
               setMode(modes[step]);
             }
-            Trace selected = original;
             boolean fresh = step == 6 || step >= 8;
-            if (fresh) {
-              // At steps 8/9, switch modes between wrapper creation and its first application.
-              if (step >= 8) {
-                setMode(step == 8 ? enabled : disabled);
-              }
-              selected = new Trace(false, false, false, false, 7);
+            // At steps 8/9, switch modes between wrapper creation and its first application.
+            if (step >= 8) {
+              setMode(step == 8 ? enabled : disabled);
             }
-            try {
+            try (Trace freshTrace = fresh ? new Trace(false, false, false, false, 7) : null) {
+              Trace selected = fresh ? freshTrace : original;
               if (fresh && selected.calls != 0) {
                 throw new IllegalStateException("Compilation invoked the callback eagerly");
               }
@@ -84,7 +82,6 @@ final class Phase91CompileProbe {
                   || threads[step] != Thread.currentThread().threadId()) {
                 throw new IllegalStateException("Unexpected compile mode trace at step " + step);
               }
-            } finally {
               if (fresh) {
                 selected.close();
                 selected.close();
@@ -109,8 +106,19 @@ final class Phase91CompileProbe {
                   + counts[step]);
         }
       }
+    } catch (RuntimeException | Error failure) {
+      primary = failure;
+      throw failure;
     } finally {
-      NativeOps.checked("probe restore compile", mlx_h::mlx_enable_compile);
+      try {
+        NativeOps.checked("probe restore compile", mlx_h::mlx_enable_compile);
+      } catch (RuntimeException | Error cleanup) {
+        if (primary != null) {
+          primary.addSuppressed(cleanup);
+        } else {
+          throw cleanup;
+        }
+      }
     }
   }
 

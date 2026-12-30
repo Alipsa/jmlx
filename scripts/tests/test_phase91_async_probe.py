@@ -214,6 +214,14 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertEqual('finalized', report['reservation_outcome'])
         self.assertEqual(5120, sum(len(row['mode_observations']) for row in report['cases']))
 
+    def test_mode_values_do_not_depend_on_case_order(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        parse = verifier['mode_observations']
+        cases = verifier['MODE_CASES']
+        with patch.dict(parse.__globals__, MODE_CASES=tuple(reversed(cases))):
+            for case in cases:
+                self.assertEqual(10, len(parse(mode_stdout(case, 1), 1, case)))
+
     def test_mode_parser_rejects_bad_boundaries_modes_counts_and_threads(self):
         verifier = runpy.run_path(str(SHARED_VERIFIER))
         for parse in (async_probe.mode_observations, verifier['mode_observations']):

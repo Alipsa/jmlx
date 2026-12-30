@@ -20,8 +20,9 @@ SCHEMA_15 = 'jmlx-phase91-async-probes-15'
 SCHEMA_16 = 'jmlx-phase91-async-probes-16'
 SCHEMA_17 = 'jmlx-phase91-async-probes-17'
 SCHEMA_18 = 'jmlx-phase91-async-probes-18'
-MODE_CASES = ('compile-mode-disabled', 'compile-mode-no-simplify',
-              'compile-mode-no-fuse', 'compile-mode-enabled')
+MODE_VALUES = {'compile-mode-disabled': 0, 'compile-mode-no-simplify': 1,
+               'compile-mode-no-fuse': 2, 'compile-mode-enabled': 3}
+MODE_CASES = tuple(MODE_VALUES)
 CLEANUP_CASES = ('compile-cleanup-traced', 'compile-cleanup-untraced',
                  'compile-cleanup-explicit', 'compile-cleanup-partial')
 SPECIALIZATION_CASES = ('compile-shaped', 'compile-shapeless')
@@ -111,7 +112,7 @@ def specialization_observations(stdout, repetitions, case):
 def mode_observations(stdout, repetitions, case):
     """Ten finite mode/creation boundaries; callback counts do not prove kernel fusion."""
     check(case in MODE_CASES, 'unknown mode case')
-    initial = MODE_CASES.index(case)
+    initial = MODE_VALUES[case]
     modes = (initial, 0, 3, 1, 2, 3, initial, 3, 0, 3)
     counts = ((2, 4, 6, 8, 10, 12, 2, 14, 1, 2) if initial == 0
               else (1, 1, 1, 2, 2, 3, 1, 3, 1, 2))

@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = 'e49ce7d9ca8b3505b7ca5ba62da8cb460e89820d594543b5402e2d13737373a4'
+COMPILE_VERIFIER_SHA256 = 'd9367a03bde500b118623158a7d881db26843d61b726dcc79e162d99bf4d0f4e'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300

@@ -25,15 +25,22 @@ original closes at iteration end. The next iteration recreates all wrappers.
 | 1 | Disabled via `mlx_disable_compile` | Original | 4 | 4 / 1 |
 | 2 | Enabled via `mlx_enable_compile` | Original | 4 | 6 / 1 |
 | 3 | No simplify | Original | 8 | 8 / 2 |
-| 4 | No fuse | Original | 8 | 10 / 2 |
+| 4 | No fuse | Original; cache hit from step 3 when compiled | 8 | 10 / 2 |
 | 5 | Enabled | Original | 16 | 12 / 3 |
 | 6 | Initial | New, created under initial mode | 4 | 2 / 1 |
 | 7 | Enabled | Original, after fresh wrapper close | 4 | 14 / 3 |
 | 8 | Disabled | New, created enabled then disabled before first apply | 4 | 1 / 1 |
 | 9 | Enabled | New, created disabled then enabled before first apply | 4 | 2 / 2 |
 
+Step 4 tests a mode change on a cached shape; it builds no new compiled graph.
+Actual tracing under `no_fuse` occurs at steps 0 and 6 of the
+`compile-mode-no-fuse` case. Disabled-created wrappers remain eager throughout.
+
 All mode selections except steps 1/2 use `mlx_set_compile_mode`. The worker
 restores enabled mode in `finally`; each case still gets its own fresh process.
+Fresh wrappers use try-with-resources, with the two explicit closes inside the
+try body. A cleanup or mode-restoration failure is suppressed onto an existing
+step failure, preserving the original diagnostic.
 The step-8 cached trace is first built while disabled, after enabled creation.
 This explicitly tests the construction-versus-first-apply distinction.
 
@@ -67,7 +74,9 @@ a missing cache entry: `no_simplify` omits simplification; `no_fuse` omits
 fusion. Neither the cache lookup nor its signature includes compile mode.
 Therefore toggling a mode does not imply retracing an existing shape or
 changing a previously compiled graph. Under this source, even `disabled` at
-first apply of an enabled-created wrapper follows the compiled path.
+first apply of an enabled-created wrapper follows the compiled path. Because
+`disabled` matches neither `no_simplify` nor `no_fuse`, that first trace runs
+both simplification and fusion, just as under `enabled`.
 
 The C wrapper forwards all three controls and converts exceptions to status
 codes. `compile.h` defines the mode values in the order reported above.
@@ -111,5 +120,6 @@ neither a quiet host nor a memory plateau. Reservation
 `abdd67063e8fa78884ebe101709a9b6e8de190d507f2b53bb6934ea8175c7347`.
 Validation includes all 172 Phase 9 offline tests and core/root checks. The
 final bundle and all 35 historical bundles pass verification in normal and
-optimized Python. The qualification limits above remain open. The next global-mode/cache slice must address retained
-cache memory and model reload before a production contract can be proposed.
+optimized Python. The qualification limits above remain open. The next
+global-mode/cache slice must address retained cache memory and model reload
+before a production contract can be proposed.

@@ -448,8 +448,8 @@ Prelaunch free memory was 61%; post-worker readings were 60–61%. Reservation
 
 ## Model reload review execution — 2026-12-30
 
-The [review
-bundle](evidence/phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md)
+The
+[review bundle](evidence/phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md)
 passed from clean producer `aaaf3f25739126372efc871ec7d1a2788ae9e01c` after two
 changes: worker cases warm up on a worker, and the retention check counts the
 captured embedding. The first bundle's observations also satisfy the stricter

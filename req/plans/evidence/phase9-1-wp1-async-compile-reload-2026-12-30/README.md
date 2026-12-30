@@ -12,9 +12,8 @@ Model weights were active while loaded, and every after-close active-byte sample
 was zero. RSS still rose by 9 to 27 MiB between the first and last after-close
 samples, in compiled and eager cases alike, and by 16 to 32 MiB from the
 pre-measurement anchor. Worker cases were warmed on the main thread; see the
-[review
-rerun](../phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md). This
-establishes no host-memory plateau and no bound for a compiled decoder, which
+[review rerun](../phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md).
+This establishes no host-memory plateau and no bound for a compiled decoder, which
 does not exist.
 
 See the [procedure, results and limits](../../phase9-1-wp1-compile-memory-findings.md#model-reload-execution--2026-12-30).

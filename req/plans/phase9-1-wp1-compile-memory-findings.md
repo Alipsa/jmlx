@@ -269,5 +269,63 @@ cost, and do not witness native TLS destructor completion.
 
 Warmup uses weight 65 instead of the first measured weight 1. Trace counters
 are private again, exposed only by read-only package accessors. Blank lines
-before execution headings are normalized. The revised native run will be
-recorded from a clean producer in a new archive; earlier results are not rebound.
+before execution headings are normalized. The revised native run is
+recorded below from a clean producer in a new archive; earlier results are not
+rebound.
+
+## Schema-20 review execution — 2026-12-30
+
+The [new twelve-JVM bundle](evidence/phase9-1-wp1-async-compile-memory-review-2026-12-30/README.md)
+passed from clean producer `ae3558fdd97e3a40e61edb966d4586b9956be1aa`:
+768 cycles and 2,304 memory observations, with exact outputs, warmup weight 65,
+private trace counters and three eager controls per precision mode. Eager
+controls invoked the callback eighteen times per cycle without calling
+`mlx_compile`; compiled cases retained the expected 1 / 16 / 1 trace counts.
+Every after-close active-byte sample was zero, and every compiled case's
+allocator cache returned to its anchor. Eager pool samples could exceed their
+anchor by a few bytes (at most eight); all stayed within the declared limit.
+
+After-close RSS rose in all 63 transitions in each of the twelve JVMs,
+including every eager control. The report's derived growth flags are all true.
+The following growth values compare cycle 63 with cycle 0 at the after-close
+boundary, in MiB rounded to two decimals. They are net changes, not maxima over
+anchor or totals of positive fluctuations; raw bytes remain in the report.
+
+| Case | TF32 | Compiled RSS growth | Eager RSS growth | Compiled heap-used growth | Eager heap-used growth |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| reuse | 1 | 18.23 | 22.70 | 16.00 | 16.00 |
+| reuse | 0 | 18.34 | 23.59 | 16.00 | 16.00 |
+| signatures | 1 | 37.22 | 38.06 | 32.00 | 32.00 |
+| signatures | 0 | 37.44 | 38.02 | 32.00 | 32.00 |
+| worker | 1 | 22.98 | 26.56 | 65.71 | 81.78 |
+| worker | 0 | 23.11 | 27.55 | 81.72 | 65.75 |
+
+Committed heap remained 2,164,260,864 bytes in every sample in all twelve JVMs.
+Used heap rose in compiled and eager cases, with equal 16 MiB / 32 MiB net
+changes for the reuse / signature pairs. Worker heap readings differ between
+JVMs; they are not a measure of stream storage, native cache bytes or resident
+heap pages. No forced GC or matched post-GC live-set measurement was performed.
+These observations support shared Java allocation/heap residency as a possible
+contributor. They do not prove which allocation remains live or attribute the
+full RSS change. In particular, compilation is not required for the observed
+RSS growth, and subtracting the eager run is not an isolated cache measurement.
+
+This review resolves the missing instrumentation and control comparison, not
+retained host-memory qualification. Steady RSS growth and the known never-freed
+per-worker streams leave a host-memory plateau unestablished. Actual model
+reload and any production memory bound remain open. The 128 MiB cap is only a
+coarse run limit and must not be used as evidence that accumulation stopped.
+
+Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-memory-pr166-review-2026-12-30`.
+Report SHA-256:
+`cf2f51e8a388453b8c1444d3901c4a181b1e2fe870aeb07fb5f83fe01841fe6b`.
+Reservation `f72658d6a98149c2a33e5a2d596b2447` finalized at
+30.626375874999212 seconds in `shared_other`, with zero open reservations
+at inspection. Ledger SHA-256:
+`13600ed60ed77e57c9db4d62426366689fbee9466b9c2c141f4057e1d0f9cca3`.
+Prelaunch host free memory was 59%; post-worker readings were 59–60%.
+Source/compiled identities and the original schema-19 bundle remain distinct.
+
+Core/root checks and 167 offline tests passed in both Python modes. All 38
+historical/current WP1 bundles verify in normal and optimized Python.

@@ -10,7 +10,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 - mlx-c: `a26f2d584a14ec619ae8db9a09be03becd47598a`
 - generated entries: 801
 - by category: downcall=678, constant=23, layout/accessor=75, upcall interface=24, jextract infrastructure=1
-- by status: implemented=196, planned=18, unplanned=587
+- by status: implemented=196, planned=25, unplanned=580
 
 | Generated binding | Category | Status | Facade / reason | Tests | Probe | Scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -73,10 +73,10 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h$shared` | jextract infrastructure | unplanned | — | — | — | — |
 | `mlx_h.MLX_BFLOAT16` | constant | implemented | DType | MLXNumericTest | — | all handwritten source |
 | `mlx_h.MLX_BOOL` | constant | implemented | DType | MLXNumericTest | — | all handwritten source |
-| `mlx_h.MLX_COMPILE_MODE_DISABLED` | constant | unplanned | — | — | — | — |
-| `mlx_h.MLX_COMPILE_MODE_ENABLED` | constant | unplanned | — | — | — | — |
-| `mlx_h.MLX_COMPILE_MODE_NO_FUSE` | constant | unplanned | — | — | — | — |
-| `mlx_h.MLX_COMPILE_MODE_NO_SIMPLIFY` | constant | unplanned | — | — | — | — |
+| `mlx_h.MLX_COMPILE_MODE_DISABLED` | constant | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.MLX_COMPILE_MODE_ENABLED` | constant | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.MLX_COMPILE_MODE_NO_FUSE` | constant | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.MLX_COMPILE_MODE_NO_SIMPLIFY` | constant | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.MLX_COMPLEX64` | constant | unplanned | — | — | — | — |
 | `mlx_h.MLX_CPU` | constant | implemented | NativeOps DEFAULT_CPU_STREAM (the MLXIO loader stream) | MLXIOTest | — | all handwritten source |
 | `mlx_h.MLX_FFT_NORM_BACKWARD` | constant | unplanned | — | — | — | — |
@@ -204,7 +204,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_clear_cache` | downcall | implemented | MLXMemory | MLXMemoryLeakTest; VisionLanguageMemoryTest | — | all handwritten source |
 | `mlx_h.mlx_clear_streams` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_clip` | downcall | implemented | MLXOps | Phase71OracleTest; StridedViewSafetyTest; Phase71ContractsTest | — | jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java |
-| `mlx_h.mlx_closure_apply` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.mlx_closure_apply` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_closure_custom_apply` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_custom_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_custom_jvp_apply` | downcall | unplanned | — | — | — | — |
@@ -230,7 +230,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_closure_kwargs_new_func` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_set` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_closure_new` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.mlx_closure_new` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_closure_new_func` | downcall | implemented | MLXGrad | MLXGradTest | — | all handwritten source |
 | `mlx_h.mlx_closure_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_new_unary` | downcall | unplanned | — | — | — | — |
@@ -241,7 +241,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_closure_value_and_grad_new_func` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_value_and_grad_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_value_and_grad_set` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_compile` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.mlx_compile` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_compile_cache_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_compile_cache_new` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_concatenate` | downcall | unplanned | — | — | — | — |
@@ -304,7 +304,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_diag` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_diagonal` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_diff` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_disable_compile` | downcall | unplanned | — | — | — | — |
+| `mlx_h.mlx_disable_compile` | downcall | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_distributed_all_gather` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_distributed_all_max` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_distributed_all_min` | downcall | unplanned | — | — | — | — |
@@ -326,7 +326,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_divmod` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_dtype_size` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_einsum` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_enable_compile` | downcall | unplanned | — | — | — | — |
+| `mlx_h.mlx_enable_compile` | downcall | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_equal` | downcall | implemented | MLXOps | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |
 | `mlx_h.mlx_erf` | downcall | implemented | MLXOps | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |
 | `mlx_h.mlx_erfinv` | downcall | unplanned | — | — | — | — |
@@ -620,7 +620,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_searchsorted` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_segmented_mm` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_set_cache_limit` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_set_compile_mode` | downcall | unplanned | — | — | — | — |
+| `mlx_h.mlx_set_compile_mode` | downcall | planned | Phase 9.1 WP1 isolated global-mode probe only; no production compile controls | Phase91CompileProbe | req/plans/phase9-1-wp1-compile-mode-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
 | `mlx_h.mlx_set_default_device` | downcall | implemented | MLX and NativeOps implementation support | MLXNumericTest; MLXEvalTest | — | all handwritten source |
 | `mlx_h.mlx_set_default_stream` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_set_error_handler` | downcall | implemented | MLX and NativeOps implementation support | MLXNumericTest; MLXEvalTest | — | all handwritten source |

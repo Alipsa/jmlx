@@ -93,6 +93,16 @@ def specialization_stdout(case, repetitions=64):
                    for i in range(repetitions) for step, calls in enumerate(counts))
 
 
+def mode_stdout(case, repetitions=64):
+    initial = {'compile-mode-disabled': 0, 'compile-mode-no-simplify': 1,
+               'compile-mode-no-fuse': 2, 'compile-mode-enabled': 3}[case]
+    modes = (initial, 0, 3, 1, 2, 3, initial, 3, 0, 3)
+    counts = ((2, 4, 6, 8, 10, 12, 2, 14, 1, 2) if initial == 0
+              else (1, 1, 1, 2, 2, 3, 1, 3, 1, 2))
+    return ''.join(f'PHASE91_MODE_OBS {i} {step} {mode} 100 100 {counts[step]}\n'
+                   for i in range(repetitions) for step, mode in enumerate(modes))
+
+
 def cleanup_stdout(case, repetitions=64):
     partial = case == 'compile-cleanup-partial'
     cleaner = case in ('compile-cleanup-traced', 'compile-cleanup-untraced')
@@ -193,6 +203,90 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, 'UNKNOWN')
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+    def test_mode_suite_records_all_boundaries_and_finalizes(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='compile-modes')
+        self.assertEqual(8, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-18', report['schema'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual(5120, sum(len(row['mode_observations']) for row in report['cases']))
+
+    def test_mode_values_do_not_depend_on_case_order(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        parse = verifier['mode_observations']
+        cases = verifier['MODE_CASES']
+        with patch.dict(parse.__globals__, MODE_CASES=tuple(reversed(cases))):
+            for case in cases:
+                self.assertEqual(10, len(parse(mode_stdout(case, 1), 1, case)))
+
+    def test_mode_parser_rejects_bad_boundaries_modes_counts_and_threads(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.mode_observations, verifier['mode_observations']):
+            for case in async_probe.suite_cases('compile-modes'):
+                valid = mode_stdout(case, 2)
+                self.assertEqual(20, len(parse(valid, 2, case)))
+                invalid_rows = [('', 'missing or duplicated mode'),
+                                (valid + valid, 'missing or duplicated mode'),
+                                (valid.replace('MODE_OBS', 'MODE_BAD'), 'invalid mode observation')]
+                for row in range(20):
+                    for field, value, message in (
+                            (1, '99', 'mode observation order'),
+                            (2, '99', 'mode observation order'),
+                            (3, '4', 'invalid mode observation'),
+                            (4, '0', 'invalid mode observation'),
+                            (5, '200', 'mode callback left owner thread'),
+                            (6, '99', 'unexpected mode trace count')):
+                        lines = valid.splitlines()
+                        fields = lines[row].split()
+                        fields[field] = value
+                        lines[row] = ' '.join(fields)
+                        invalid_rows.append(('\n'.join(lines), message))
+                    lines = valid.splitlines()
+                    fields = lines[row].split()
+                    fields[3] = str((int(fields[3]) + 1) % 4)
+                    lines[row] = ' '.join(fields)
+                    invalid_rows.append(('\n'.join(lines), 'unexpected compile mode'))
+                lines = valid.splitlines()
+                fields = lines[1].split()
+                fields[4] = fields[5] = '101'
+                lines[1] = ' '.join(fields)
+                invalid_rows.append(('\n'.join(lines), 'mode owner thread changed'))
+                for invalid, message in invalid_rows:
+                    with self.subTest(case=case, message=message):
+                        with self.assertRaisesRegex(ValueError, message):
+                            parse(invalid, 2, case)
+                with self.assertRaisesRegex(ValueError, 'unknown mode case'):
+                    parse(valid, 2, 'compile-unknown')
+
+    def test_mode_missing_observations_stops_and_finalizes(self):
+        def missing(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text('\n'.join(line for line in path.read_text().splitlines()
+                                      if not line.startswith('PHASE91_MODE_')))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'missing or duplicated mode'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-modes')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('incomplete', report['status'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_mode_environment_rejected_before_native_launch_or_budget(self):
+        for value in ('', '1'):
+            with patch.dict(os.environ, {'MLX_DISABLE_COMPILE': value}), \
+                    patch.object(async_probe, 'run_worker') as worker:
+                with self.assertRaisesRegex(ValueError, 'MLX_DISABLE_COMPILE is present'):
+                    async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                    suite='compile-modes')
+            worker.assert_not_called()
+            self.assertFalse(self.ledger.exists())
+            self.assertFalse(self.output.exists())
 
     def test_cleanup_suite_records_all_cases_and_finalizes(self):
         with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
@@ -397,6 +491,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         cases = re.findall(r'"(compile-[a-z-]+)"', declaration)
         self.assertEqual(list(async_probe.suite_cases('compile-lifecycle'))
                          + list(async_probe.suite_cases('compile-specialization'))
+                         + list(async_probe.suite_cases('compile-modes'))
                          + list(async_probe.suite_cases('compile-cleanup')), cases)
 
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
@@ -1004,6 +1099,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += compile_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-specialization'):
             stdout += specialization_stdout(case, int(repetitions))
+        if case.startswith('compile-') and case in async_probe.suite_cases('compile-modes'):
+            stdout += mode_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-cleanup'):
             stdout += cleanup_stdout(case, int(repetitions))
         (directory / 'stdout.txt').write_text(stdout)
@@ -1713,6 +1810,75 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.repin_fixture()
         return path, report
+
+    def mode_fixture(self):
+        path, report = self.compile_fixture()
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        report.update(schema='jmlx-phase91-async-probes-18', probe_suite='compile-modes')
+        for name in ('native/scratch/mlx-c/mlx/c/compile.h',):
+            report['file_sha256'][name] = '0' * 64
+        cases = dict(zip(async_probe.suite_cases('compile-lifecycle'),
+                         async_probe.suite_cases('compile-modes')))
+        for row in report['cases']:
+            shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
+            row['case'] = row['command'][-2] = cases[row['case']]
+            row.pop('compile_observations')
+            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                      'PHASE91_WORKLOAD MATMUL_128\n' + mode_stdout(row['case'])
+                      + f"PHASE91_ASYNC_OK {row['case']} 64\n")
+            row['mode_observations'] = async_probe.mode_observations(stdout, 64, row['case'])
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_mode_bundle_passes_and_rejects_consistently_tampered_counts(self):
+        path, report = self.mode_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][0]
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        stdout.write_text(stdout.read_text().replace('OBS 0 0 0 100 100 2',
+                                                    'OBS 0 0 0 100 100 1', 1))
+        row['mode_observations'][0]['callbacks'] = 1
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected mode trace count')
+
+    def test_mode_bundle_requires_observations_source_pins_suite_and_repetitions(self):
+        path, report = self.mode_fixture()
+        observations = report['cases'][0].pop('mode_observations')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'mode observations missing or differ')
+        report['cases'][0]['mode_observations'] = observations
+        pin = report['file_sha256'].pop('native/scratch/mlx-c/mlx/c/compile.h')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'source/native digest file set')
+        report['file_sha256']['native/scratch/mlx-c/mlx/c/compile.h'] = pin
+        for key, value, message in (('probe_suite', 'ownership', 'unknown async probe suite'),
+                                    ('repetitions', 63, 'mode suite requires 64 repetitions')):
+            original = report[key]
+            report[key] = value
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, message)
+            report[key] = original
+
+    def test_mode_observations_rejected_in_other_suites(self):
+        path, report = self.compile_fixture()
+        report['cases'][0]['mode_observations'] = []
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected mode observations outside mode suite')
 
     def cleanup_fixture(self):
         path, report = self.compile_fixture()

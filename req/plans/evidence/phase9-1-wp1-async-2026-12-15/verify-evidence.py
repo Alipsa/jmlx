@@ -19,6 +19,10 @@ SCHEMA_14 = 'jmlx-phase91-async-probes-14'
 SCHEMA_15 = 'jmlx-phase91-async-probes-15'
 SCHEMA_16 = 'jmlx-phase91-async-probes-16'
 SCHEMA_17 = 'jmlx-phase91-async-probes-17'
+SCHEMA_18 = 'jmlx-phase91-async-probes-18'
+MODE_VALUES = {'compile-mode-disabled': 0, 'compile-mode-no-simplify': 1,
+               'compile-mode-no-fuse': 2, 'compile-mode-enabled': 3}
+MODE_CASES = tuple(MODE_VALUES)
 CLEANUP_CASES = ('compile-cleanup-traced', 'compile-cleanup-untraced',
                  'compile-cleanup-explicit', 'compile-cleanup-partial')
 SPECIALIZATION_CASES = ('compile-shaped', 'compile-shapeless')
@@ -29,7 +33,7 @@ SPECIALIZATION_COUNTS = {
 COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
-                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17}
+                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -102,6 +106,32 @@ def specialization_observations(stdout, repetitions, case):
             observations.append(dict(iteration=iteration, owner_thread=owner,
                                      callback_thread=callback, trace_counts=[]))
         observations[-1]['trace_counts'].append(calls)
+    return observations
+
+
+def mode_observations(stdout, repetitions, case):
+    """Ten finite mode/creation boundaries; callback counts do not prove kernel fusion."""
+    check(case in MODE_CASES, 'unknown mode case')
+    initial = MODE_VALUES[case]
+    modes = (initial, 0, 3, 1, 2, 3, initial, 3, 0, 3)
+    counts = ((2, 4, 6, 8, 10, 12, 2, 14, 1, 2) if initial == 0
+              else (1, 1, 1, 2, 2, 3, 1, 3, 1, 2))
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_MODE_')]
+    check(len(lines) == repetitions * len(modes), 'missing or duplicated mode observations')
+    observations = []
+    owner_thread = None
+    for row, line in enumerate(lines):
+        match = re.fullmatch(r'PHASE91_MODE_OBS (\d+) (\d+) ([0-3]) ([1-9]\d*) ([1-9]\d*) (\d+)', line)
+        check(match is not None, 'invalid mode observation marker')
+        iteration, step, mode, owner, callback, calls = map(int, match.groups())
+        check((iteration, step) == divmod(row, len(modes)), 'mode observation order')
+        check(mode == modes[step], 'unexpected compile mode')
+        check(owner == callback, 'mode callback left owner thread')
+        check(owner_thread is None or owner == owner_thread, 'mode owner thread changed')
+        owner_thread = owner
+        check(calls == counts[step], 'unexpected mode trace count')
+        observations.append(dict(iteration=iteration, step=step, mode=mode,
+                                 owner_thread=owner, callback_thread=callback, callbacks=calls))
     return observations
 
 
@@ -375,7 +405,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
             'native/scratch/mlx-release-audit/mlx/utils.h'}
-    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17}:
+    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18}:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
             'native/scratch/mlx-c/mlx/c/compile.cpp',
@@ -391,6 +421,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         }
     if report['schema'] == SCHEMA_16:
         required_files = required_files | {'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'}
+    if report['schema'] == SCHEMA_18:
+        required_files = required_files | {'native/scratch/mlx-c/mlx/c/compile.h'}
     if report['schema'] == SCHEMA_17:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java',
@@ -524,10 +556,16 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == SCHEMA_16:
             suites = {'compile-specialization'}
             check(report['repetitions'] == 64, 'specialization suite requires 64 repetitions')
+        if report['schema'] == SCHEMA_18:
+            suites = {'compile-modes'}
+            check(report['repetitions'] == 64, 'mode suite requires 64 repetitions')
         if report['schema'] == SCHEMA_17:
             suites = {'compile-cleanup'}
             check(report['repetitions'] == 64, 'cleanup suite requires 64 repetitions')
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
+        if report['probe_suite'] == 'compile-modes':
+            check(report['workload'] == 'MATMUL_128', 'mode suite requires MATMUL_128')
+            cases = MODE_CASES
         if report['probe_suite'] == 'compile-cleanup':
             check(report['workload'] == 'MATMUL_128', 'cleanup suite requires MATMUL_128')
             cases = CLEANUP_CASES
@@ -723,6 +761,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('specialization_observations' not in row and 'PHASE91_SPECIALIZATION_' not in stdout,
                   'unexpected specialization observations outside specialization suite')
+        if report['schema'] == SCHEMA_18:
+            expected_modes = mode_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('mode_observations'), sort_keys=True)
+                  == json.dumps(expected_modes, sort_keys=True),
+                  'mode observations missing or differ from stdout')
+        else:
+            check('mode_observations' not in row and 'PHASE91_MODE_' not in stdout,
+                  'unexpected mode observations outside mode suite')
         if report['schema'] == SCHEMA_17:
             expected_cleanup = cleanup_observations(stdout, report['repetitions'], row['case'])
             check(json.dumps(row.get('cleanup_observations'), sort_keys=True)

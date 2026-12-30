@@ -15,6 +15,130 @@ import se.alipsa.jmlx.memory.MLXScope;
 final class Phase91CompileProbe {
   private Phase91CompileProbe() {}
 
+  static void modes(String mode, int repetitions) {
+    int initial =
+        switch (mode) {
+          case "compile-mode-disabled" -> mlx_h.MLX_COMPILE_MODE_DISABLED();
+          case "compile-mode-no-simplify" -> mlx_h.MLX_COMPILE_MODE_NO_SIMPLIFY();
+          case "compile-mode-no-fuse" -> mlx_h.MLX_COMPILE_MODE_NO_FUSE();
+          case "compile-mode-enabled" -> mlx_h.MLX_COMPILE_MODE_ENABLED();
+          default -> throw new IllegalArgumentException("Unknown compile mode case: " + mode);
+        };
+    int disabled = mlx_h.MLX_COMPILE_MODE_DISABLED();
+    int enabled = mlx_h.MLX_COMPILE_MODE_ENABLED();
+    int[] modes = {
+      initial,
+      disabled,
+      enabled,
+      mlx_h.MLX_COMPILE_MODE_NO_SIMPLIFY(),
+      mlx_h.MLX_COMPILE_MODE_NO_FUSE(),
+      enabled,
+      initial,
+      enabled,
+      disabled,
+      enabled
+    };
+    int[] expected =
+        initial == disabled
+            ? new int[] {2, 4, 6, 8, 10, 12, 2, 14, 1, 2}
+            : new int[] {1, 1, 1, 2, 2, 3, 1, 3, 1, 2};
+    Throwable primary = null;
+    try {
+      for (int iteration = 0; iteration < repetitions; iteration++) {
+        int[] counts = new int[modes.length];
+        long[] threads = new long[modes.length];
+        setMode(initial);
+        try (MLXScope scope = new MLXScope();
+            Trace original = new Trace(false, false, false, false, 3)) {
+          if (original.calls != 0) {
+            throw new IllegalStateException("Compilation invoked the callback eagerly");
+          }
+          for (int step = 0; step < modes.length; step++) {
+            if (step == 1) {
+              NativeOps.checked("probe disable compile", mlx_h::mlx_disable_compile);
+            } else if (step == 2) {
+              NativeOps.checked("probe enable compile", mlx_h::mlx_enable_compile);
+            } else if (step > 0 && step < 8) {
+              setMode(modes[step]);
+            }
+            boolean fresh = step == 6 || step >= 8;
+            // At steps 8/9, switch modes between wrapper creation and its first application.
+            if (step >= 8) {
+              setMode(step == 8 ? enabled : disabled);
+            }
+            try (Trace freshTrace = fresh ? new Trace(false, false, false, false, 7) : null) {
+              Trace selected = fresh ? freshTrace : original;
+              if (fresh && selected.calls != 0) {
+                throw new IllegalStateException("Compilation invoked the callback eagerly");
+              }
+              if (fresh && step >= 8) {
+                setMode(modes[step]);
+              }
+              int size = step == 3 || step == 4 ? 8 : step == 5 ? 16 : 4;
+              modePair(selected, size, iteration, fresh ? 7 : 3);
+              counts[step] = selected.calls;
+              threads[step] = selected.callbackThread;
+              if (counts[step] != expected[step]
+                  || threads[step] != Thread.currentThread().threadId()) {
+                throw new IllegalStateException("Unexpected compile mode trace at step " + step);
+              }
+              if (fresh) {
+                selected.close();
+                selected.close();
+              }
+            }
+          }
+        }
+        // Print only after every exact result, callback and explicit release has passed.
+        for (int step = 0; step < modes.length; step++) {
+          System.out.println(
+              "PHASE91_MODE_OBS "
+                  + iteration
+                  + " "
+                  + step
+                  + " "
+                  + modes[step]
+                  + " "
+                  + Thread.currentThread().threadId()
+                  + " "
+                  + threads[step]
+                  + " "
+                  + counts[step]);
+        }
+      }
+    } catch (RuntimeException | Error failure) {
+      primary = failure;
+      throw failure;
+    } finally {
+      try {
+        NativeOps.checked("probe restore compile", mlx_h::mlx_enable_compile);
+      } catch (RuntimeException | Error cleanup) {
+        if (primary != null) {
+          primary.addSuppressed(cleanup);
+        } else {
+          throw cleanup;
+        }
+      }
+    }
+  }
+
+  private static void setMode(int mode) {
+    NativeOps.checked("probe set compile mode", () -> mlx_h.mlx_set_compile_mode(mode));
+  }
+
+  private static void modePair(Trace trace, int size, int iteration, float bias) {
+    for (int call = 0; call < 2; call++) {
+      try (MLXScope inputs = new MLXScope()) {
+        float[] values = new float[size];
+        for (int i = 0; i < size; i++) {
+          values[i] = (iteration + call + i) % 16;
+        }
+        MLXArray input = MLX.array(inputs, values, new int[] {size});
+        exactSpecialization(trace.applyArray(inputs, input), input, bias);
+      }
+    }
+  }
+
   static void run(String mode, int repetitions) {
     for (int i = 0; i < repetitions; i++) {
       boolean binary = mode.equals("compile-binary");

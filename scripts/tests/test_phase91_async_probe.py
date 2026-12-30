@@ -103,6 +103,17 @@ def mode_stdout(case, repetitions=64):
                    for i in range(repetitions) for step, mode in enumerate(modes))
 
 
+def memory_stdout(case, repetitions=64):
+    lines = ['PHASE91_MEMORY_ANCHOR 1024 2097152 2098176 104857600']
+    for i in range(repetitions):
+        owner = 100 + i if case == 'compile-memory-worker' else 100
+        calls = 16 if case == 'compile-memory-signatures' else 1
+        for step, active in enumerate((1024, 1049600, 1024)):
+            lines.append(f'PHASE91_MEMORY_OBS {i} {step} {owner} {owner} {calls} '
+                         f'{active} 2097152 2098176 104857600')
+    return '\n'.join(lines) + '\n'
+
+
 def cleanup_stdout(case, repetitions=64):
     partial = case == 'compile-cleanup-partial'
     cleaner = case in ('compile-cleanup-traced', 'compile-cleanup-untraced')
@@ -203,6 +214,66 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output, 'UNKNOWN')
         self.assertFalse(self.ledger.exists())
         self.assertFalse(self.output.exists())
+
+    def test_memory_suite_records_witnesses_and_finalizes(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='compile-memory')
+        self.assertEqual(6, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-19', report['schema'])
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual(1152, sum(len(row['memory_observations']['observations'])
+                                   for row in report['cases']))
+
+    def test_memory_parser_rejects_missing_witness_release_growth_and_wrong_workers(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.memory_observations, verifier['memory_observations']):
+            for case in async_probe.suite_cases('compile-memory'):
+                valid = memory_stdout(case, 2)
+                self.assertEqual(6, len(parse(valid, 2, case)['observations']))
+                mutations = (
+                    ('', 'missing or duplicated memory'),
+                    (valid + 'PHASE91_MEMORY_BAD\n', 'missing or duplicated memory'),
+                    (valid.replace('OBS 0 1', 'OBS 0 2'), 'memory observation order'),
+                    (valid.replace(' 100 100 ', ' 100 200 '), 'callback left owner'),
+                    (valid.replace('1049600', '1049599'), 'retention witness missing'),
+                    (valid.replace('1049600', '2098177'), 'invalid memory counters'),
+                    (valid.replace(' 2097152 ', ' -1 ', 1), 'invalid memory anchor'),
+                    (valid.replace(' 104857600', ' 0'), 'invalid memory anchor'),
+                )
+                for invalid, message in mutations:
+                    with self.subTest(case=case, message=message):
+                        with self.assertRaisesRegex(ValueError, message):
+                            parse(invalid, 2, case)
+                lines = valid.splitlines()
+                for column, value, message in ((6, 20000, 'not released'),
+                                               (7, 40000000, 'finite envelope'),
+                                               (9, 300000000, 'finite envelope')):
+                    fields = lines[3].split()
+                    fields[column] = str(value)
+                    tampered = lines.copy()
+                    tampered[3] = ' '.join(fields)
+                    with self.assertRaisesRegex(ValueError, message):
+                        parse('\n'.join(tampered), 2, case)
+                if case == 'compile-memory-worker':
+                    with self.assertRaisesRegex(ValueError, 'worker thread reused'):
+                        parse(valid.replace(' 101 101 ', ' 100 100 '), 2, case)
+
+    def test_memory_bad_witness_stops_worker_sequence_and_finalizes(self):
+        def missing(command, directory, environment, deadline, safety):
+            self.completed(command, directory, environment, deadline, safety)
+            path = directory / 'stdout.txt'
+            path.write_text(path.read_text().replace('1049600', '1049599'))
+            return 0
+        with patch.object(async_probe, 'run_worker', side_effect=missing) as worker:
+            with self.assertRaisesRegex(ValueError, 'retention witness missing'):
+                async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                                suite='compile-memory')
+        self.assertEqual(1, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('finalized', report['reservation_outcome'])
+        self.assertEqual('failed', report['cases'][0]['status'])
 
     def test_mode_suite_records_all_boundaries_and_finalizes(self):
         with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
@@ -492,6 +563,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         self.assertEqual(list(async_probe.suite_cases('compile-lifecycle'))
                          + list(async_probe.suite_cases('compile-specialization'))
                          + list(async_probe.suite_cases('compile-modes'))
+                         + list(async_probe.suite_cases('compile-memory'))
                          + list(async_probe.suite_cases('compile-cleanup')), cases)
 
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
@@ -1099,6 +1171,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += compile_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-specialization'):
             stdout += specialization_stdout(case, int(repetitions))
+        if case.startswith('compile-memory-'):
+            stdout += memory_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-modes'):
             stdout += mode_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-cleanup'):
@@ -1810,6 +1884,79 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path.write_text(json.dumps(index))
         self.repin_fixture()
         return path, report
+
+    def memory_fixture(self):
+        path, report = self.compile_fixture()
+        index_path = self.root / 'index.json'
+        index = json.loads(index_path.read_text())
+        index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
+        report.update(schema='jmlx-phase91-async-probes-19', probe_suite='compile-memory')
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for name in verifier['MEMORY_IDENTITY_FILES']:
+            report['file_sha256'][name] = '0' * 64
+        cases = dict(zip(async_probe.suite_cases('compile-lifecycle'),
+                         async_probe.suite_cases('compile-memory')))
+        rows = []
+        for row in report['cases']:
+            shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
+            if row['case'] not in cases:
+                continue
+            row['case'] = row['command'][-2] = cases[row['case']]
+            row.pop('compile_observations')
+            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
+                      'PHASE91_WORKLOAD MATMUL_128\n' + memory_stdout(row['case'])
+                      + f"PHASE91_ASYNC_OK {row['case']} 64\n")
+            row['memory_observations'] = async_probe.memory_observations(stdout, 64, row['case'])
+            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
+            directory.mkdir()
+            (directory / 'stdout.txt').write_text(stdout)
+            (directory / 'stderr.txt').write_text('')
+            for name in ('stdout.txt', 'stderr.txt'):
+                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+            rows.append(row)
+        report['cases'] = rows
+        path.write_text(json.dumps(report))
+        index_path.write_text(json.dumps(index))
+        self.repin_fixture()
+        return path, report
+
+    def test_memory_bundle_rejects_consistently_tampered_retention_and_release(self):
+        path, report = self.memory_fixture()
+        self.verify_both_modes(0)
+        row = report['cases'][0]
+        stdout = self.root / f"tf32-{row['precision']}-{row['case']}/stdout.txt"
+        original = stdout.read_text()
+        for step, value, message in ((1, 1049599, 'retention witness missing'),
+                                      (2, 20000, 'not released')):
+            lines = original.splitlines()
+            fields = lines[3 + step].split()
+            fields[6] = str(value)
+            lines[3 + step] = ' '.join(fields)
+            stdout.write_text('\n'.join(lines) + '\n')
+            row['memory_observations']['observations'][step]['active_bytes'] = value
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, message)
+
+    def test_memory_bundle_requires_source_identity_and_observations(self):
+        path, report = self.memory_fixture()
+        for name in runpy.run_path(str(SHARED_VERIFIER))['MEMORY_IDENTITY_FILES']:
+            pin = report['file_sha256'].pop(name)
+            path.write_text(json.dumps(report))
+            self.repin_fixture()
+            self.verify_both_modes(1, 'source/native digest file set')
+            report['file_sha256'][name] = pin
+        report['cases'][0].pop('memory_observations')
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'memory observations missing or differ')
+
+    def test_memory_observations_rejected_in_other_suites(self):
+        path, report = self.compile_fixture()
+        report['cases'][0]['memory_observations'] = {}
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'unexpected memory observations outside memory suite')
 
     def mode_fixture(self):
         path, report = self.compile_fixture()

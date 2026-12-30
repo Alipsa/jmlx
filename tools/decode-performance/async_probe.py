@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = 'd9367a03bde500b118623158a7d881db26843d61b726dcc79e162d99bf4d0f4e'
+COMPILE_VERIFIER_SHA256 = 'e4260bf37673d059c259d1280377c6aabbdf7b92e5607f7c6266d059a53f5c47'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -34,7 +34,7 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
                'failures-metal': ('failure-metal', 'failure-cache')}
-SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes')
+SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory')
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -109,10 +109,10 @@ def compile_protocol():
 
 
 def suite_cases(suite):
-    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes'):
+    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory'):
         return compile_protocol()[
             {'compile-lifecycle': 'COMPILE_CASES', 'compile-specialization': 'SPECIALIZATION_CASES',
-             'compile-cleanup': 'CLEANUP_CASES', 'compile-modes': 'MODE_CASES'}[suite]]
+             'compile-cleanup': 'CLEANUP_CASES', 'compile-modes': 'MODE_CASES', 'compile-memory': 'MEMORY_CASES'}[suite]]
     return SUITE_CASES[suite]
 
 
@@ -122,6 +122,10 @@ def compile_observations(stdout, repetitions, case):
 
 def specialization_observations(stdout, repetitions, case):
     return compile_protocol()['specialization_observations'](stdout, repetitions, case)
+
+
+def memory_observations(stdout, repetitions, case):
+    return compile_protocol()['memory_observations'](stdout, repetitions, case)
 
 
 def mode_observations(stdout, repetitions, case):
@@ -374,8 +378,10 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     if suite == 'failures-metal':
         paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
-    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes'):
+    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory'):
         paths.extend(map(Path, COMPILE_IDENTITY_FILES))
+    if suite == 'compile-memory':
+        paths.extend(map(Path, compile_protocol()['MEMORY_IDENTITY_FILES']))
     if suite == 'compile-modes':
         paths.append(Path('native/scratch/mlx-c/mlx/c/compile.h'))
     if suite == 'compile-specialization':
@@ -497,7 +503,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '19'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text),
@@ -616,6 +622,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_SPECIALIZATION_' not in stdout,
                                       'unexpected specialization observations outside specialization suite')
+                            if suite == 'compile-memory':
+                                record['memory_observations'] = memory_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_MEMORY_' not in stdout,
+                                      'unexpected memory observations outside memory suite')
                             if suite == 'compile-modes':
                                 record['mode_observations'] = mode_observations(
                                     stdout, REPETITIONS, case)

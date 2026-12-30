@@ -1,0 +1,108 @@
+# WP1 retained compile-cache memory
+
+## Procedure
+
+`async_probe.py --suite compile-memory` runs six fresh GPU JVMs: three cases
+in both TF32 modes, 64 cycles each. The existing launcher retains its soft
+300-second `shared_other` reservation, 30-second worker timeout, process-group
+cleanup, absent-only `MLX_DISABLE_COMPILE` gate, source/compiled-byte identities
+and host memory floors (50% before launch, 40% after each worker). No quiet-host
+or performance claim is made. `MATMUL_128` names the launcher envelope; the
+actual workload below uses a 512 by 512 matrix. No production API is added.
+
+Each cycle creates and evaluates a float32 weight matrix occupying 1 MiB,
+with every weight equal to `cycle + 1`. A shaped capturing wrapper computes
+`input @ weights + 7`. Inputs have shape `[batch, 512]` and exact integer values.
+All output values, shape and dtype are checked, as is callback owner-thread
+identity. Changing weights between cycles checks against stale wrapper reuse.
+Construction must invoke no callback.
+
+| Case | Calls before returning to the first shape | Expected traces per cycle | End boundary |
+| --- | --- | ---: | --- |
+| `compile-memory-reuse` | 16 calls with batch 1 and changing values | 1 | Wrapper closed twice |
+| `compile-memory-signatures` | Batches 1 through 16 | 16 | Wrapper closed twice |
+| `compile-memory-worker` | 16 calls with batch 1 on a fresh platform worker | 1 | Wrapper closed twice, then worker joined |
+
+Every cycle additionally calls batch 1 with a different value. Its lack of an
+additional trace checks that the oldest of the finite signature set remains
+cached. All wrappers, outputs and weight scopes close explicitly. The worker
+case runs sequentially: only scalar observations cross threads, and each
+worker closes its native resources before exiting. It does not test worker
+exit as a substitute for closing a live wrapper.
+
+Before measurement, each JVM runs one full sixteen-signature cycle, closes it,
+and records a post-warmup anchor. Each measured cycle records three boundaries:
+
+1. Before allocating weights.
+2. After evaluating outputs and closing all input/output and Java weight
+   scopes, while the compiled wrapper remains live. Active native bytes must
+   exceed the cycle baseline by at least 1,048,576 bytes.
+3. After compiled-wrapper release, and after joining the worker in the worker
+   case. Active bytes must return within 16,384 bytes of the cycle baseline.
+
+Sampling polls active bytes for three unchanged readings, 1 ms apart, with a
+1-second deadline. Boundary 3 must also stay within the post-warmup anchor's
+active bytes plus 16 KiB, allocator cache plus 32 MiB and process RSS plus
+128 MiB. These broad, predeclared envelopes detect substantial accumulation
+over 64 cycles; they are not a proof of an asymptotic plateau. RSS comes from
+`/bin/ps -o rss= -p <current-pid>` with a 1-second deadline and KiB-to-byte
+conversion. It includes the JVM, native code and other process storage.
+No compiler-cache flush, allocator-cache clear, peak reset or forced GC is used.
+
+Schema 19 prints one `PHASE91_MEMORY_ANCHOR` and 192
+`PHASE91_MEMORY_OBS` rows per JVM: cycle, boundary, callback owner/thread,
+final cycle trace count, active/cached/peak native bytes and process RSS bytes.
+Rows print only after the cycle's exact outputs and release checks pass.
+The owner, callback and count fields describe the completed cycle, including
+on its pre-load boundary; they do not imply a callback during sampling.
+The worker's last sample is taken by the joining thread after worker exit.
+There are 384 measured cycles and 1,152 rows across the six JVMs.
+
+The shared standalone verifier owns the parser. Both launcher and verifier
+reject missing retention witnesses, release failures, exceeded envelopes,
+wrong callbacks/threads, malformed/out-of-order observations and report/stdout
+disagreement. New schema source identities include the memory probe,
+`MLXMemory.java` and pinned Metal allocator source. Build with
+`./gradlew :jmlx-core:writePhase91ProbeClasspath`, then follow the
+[existing launcher procedure](phase9-1-wp1-async-findings.md#reproduction-and-accounting)
+using `--suite compile-memory` and a new durable external output directory.
+
+## Source review and production consequence
+
+At pinned MLX `36969c094354086e15d2a327a9c50feb20b9cf11`,
+`CompileCache::find` appends a `CacheEntry` for each unmatched signature to a
+per-function vector. The matching checks include stream, shapeless setting,
+input rank/dtype, shaped dimensions and constants. Entries hold traced inputs,
+outputs and tape, and can retain captured device buffers. There is no capacity
+or eviction policy in this path. Revisiting an old signature need not retrace.
+
+The cache is thread-local behind a shared pointer. For a capturing callable,
+the public `compile` overload captures a shared callable whose deleter erases
+its function identity through a weak pointer to the originating cache. The
+mlx-c wrapper supplies a capturing callable. Releasing the last compiled
+callable therefore removes that function's entries; thread exit also releases
+the thread-local cache owner. Pending outputs can retain their own graph
+resources independently, so this experiment evaluates and closes all outputs
+before measuring release. No `mlx_detail_compile*` API is used.
+
+A live shaped wrapper with unrestricted distinct shapes has no source-level
+cache bound. Passing a small finite memory experiment cannot qualify that
+usage for production. A future contract needs a demonstrably finite signature
+set or bounded wrapper replacement, together with actual model reload evidence.
+Shapeless compilation alone is not a general bound: rank, dtype, stream and
+other matching fields can still generate new entries.
+
+## Limits and execution status
+
+This measures captured device-buffer retention and release, plus broad finite
+process envelopes. MLX active/cached counters describe the device allocator,
+not C++ graph metadata or Metal kernel/pipeline caches. RSS includes Java heap,
+thread stacks, driver state and native graph storage; it cannot isolate those
+components. System-wide memory percentages are host gates, not per-process
+release evidence. Worker exit observations follow explicit cleanup and do not
+qualify abandoned wrappers, concurrent MLX callers or cross-thread handles.
+
+Full model load/generate/close/reload, larger signature counts, arbitrary graph
+sizes, native allocation/free failures and production compilation remain open.
+The bounded native execution and its evidence will be recorded after a clean
+producer commit; implementation and offline validation alone are not a pass.

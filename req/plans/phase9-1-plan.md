@@ -683,7 +683,11 @@ stream's error).
   close/recreate and mode changes before first apply. Mode toggles preserved
   cached signatures and did not change disabled-created wrappers into compiled
   ones. This does not certify graph fusion/simplification or memory bounds;
-  retained cache memory and model reload remain open.
+  retained cache memory and model reload remain open. The next
+  [bounded cache-memory procedure](phase9-1-wp1-compile-memory-findings.md)
+  separates captured-buffer retention, explicit wrapper release and sequential
+  worker exit. Source review finds no eviction bound for unrestricted shaped
+  signatures within a live wrapper; finite experiments cannot certify that usage.
 - **Pipeline state:** EOS/stop, max-token boundary, cancellation, listener failure, penalties,
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.

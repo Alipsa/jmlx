@@ -349,17 +349,18 @@ final class Phase91CompileProbe {
   }
 
   /** Explicit-close experiment only; this deliberately supplies no production lifecycle API. */
-  private static final class Trace implements AutoCloseable {
+  static final class Trace implements AutoCloseable {
     private final Arena arena = Arena.ofConfined();
     private final Thread owner = Thread.currentThread();
     private final boolean binary;
     private final boolean throwing;
     private final boolean invalid;
     private final float bias;
+    private final MLXArray weights;
     private MemorySegment source;
     private MemorySegment compiled;
-    private int calls;
-    private long callbackThread;
+    int calls;
+    long callbackThread;
     private RuntimeException escaped;
     private boolean closed;
 
@@ -368,7 +369,22 @@ final class Phase91CompileProbe {
     }
 
     Trace(boolean binary, boolean throwing, boolean invalid, boolean shapeless, float bias) {
+      this(binary, throwing, invalid, shapeless, bias, null);
+    }
+
+    Trace(MLXArray weights, float bias) {
+      this(false, false, false, false, bias, weights);
+    }
+
+    private Trace(
+        boolean binary,
+        boolean throwing,
+        boolean invalid,
+        boolean shapeless,
+        float bias,
+        MLXArray weights) {
       this.bias = bias;
+      this.weights = weights;
       this.binary = binary;
       this.throwing = throwing;
       this.invalid = invalid;
@@ -410,7 +426,7 @@ final class Phase91CompileProbe {
             Arena temporary = Arena.ofConfined()) {
           MLXArray left = unpack(input, 0, traced);
           // Allocate an intermediate before injected failures, exercising scope cleanup.
-          MLXArray value = MLXOps.add(left, left);
+          MLXArray value = weights == null ? MLXOps.add(left, left) : MLXOps.matmul(left, weights);
           if (bias != 0) {
             value = MLXOps.add(value, MLX.full(traced, new int[] {}, bias, left.dtype()));
           }

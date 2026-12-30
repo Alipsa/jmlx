@@ -95,6 +95,9 @@ public final class Phase91AsyncProbe {
                 "compile-mode-no-simplify",
                 "compile-mode-no-fuse",
                 "compile-mode-enabled",
+                "compile-memory-reuse",
+                "compile-memory-signatures",
+                "compile-memory-worker",
                 "compile-cleanup-traced",
                 "compile-cleanup-untraced",
                 "compile-cleanup-explicit",
@@ -130,7 +133,9 @@ public final class Phase91AsyncProbe {
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("compile-")) {
-      if (mode.startsWith("compile-mode-")) {
+      if (mode.startsWith("compile-memory-")) {
+        Phase91CompileMemoryProbe.run(mode, repetitions);
+      } else if (mode.startsWith("compile-mode-")) {
         Phase91CompileProbe.modes(mode, repetitions);
       } else if (mode.startsWith("compile-cleanup-")) {
         Phase91CompileCleanupProbe.run(mode, repetitions);

@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = 'c352a1c3a6096e32a3eec5206507c44cb85d26cee2f215a754233edda4fccbde'
+COMPILE_VERIFIER_SHA256 = 'e7dd16cac2ea5fca9ebf1f1016fec945b35703d4b0c7fbf7508872747d7925ca'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -397,7 +397,7 @@ def evidence_identity(suite='ownership'):
     if suite == 'compile-reload':
         paths.extend(map(Path, sorted(compile_protocol()['RELOAD_IDENTITY_FILES'])))
     if suite == 'pipeline':
-        paths.extend(p for p in map(Path, sorted(compile_protocol()['PIPE_IDENTITY_FILES']))
+        paths.extend(p for p in map(Path, sorted(compile_protocol()['PIPE_IDENTITY_FILES_V23']))
                      if p not in paths)
     if suite == 'compile-modes':
         paths.append(Path('native/scratch/mlx-c/mlx/c/compile.h'))
@@ -538,7 +538,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '20', 'compile-reload': '21', 'pipeline': '22'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '20', 'compile-reload': '21', 'pipeline': '23'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text, suite),

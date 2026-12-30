@@ -641,7 +641,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                             suite='pipeline')
         self.assertEqual(12, worker.call_count)
         report = json.loads((self.output / 'report.json').read_text())
-        self.assertEqual('jmlx-phase91-async-probes-22', report['schema'])
+        self.assertEqual('jmlx-phase91-async-probes-23', report['schema'])
         rows = {row['case']: row['pipeline_observations'] for row in report['cases']}
         self.assertEqual({'synchronize': 64}, rows['pipeline-failure']['boundaries'])
         self.assertEqual({'none': 64}, rows['pipeline-max']['boundaries'])
@@ -668,6 +668,26 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 parse(lines[0], 2, case)
             with self.assertRaisesRegex(ValueError, 'invalid pipeline anchor'):
                 parse(valid.replace('ANCHOR 67,', 'ANCHOR 66,'), 2, case)
+
+    def test_pipeline_parser_accepts_a_lost_step_only_with_its_own_outcome(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.pipeline_observations, verifier['pipeline_observations']):
+            anchor, row = pipeline_stdout('pipeline-failure', 1).splitlines()
+            fields = row.split()
+
+            def line(reason, boundary):
+                changed = list(fields)
+                changed[3], changed[10] = reason, boundary
+                return anchor + '\n' + ' '.join(changed)
+
+            for boundary in ('current', 'enqueue'):
+                parse(line('SPECULATIVE_FAILURE', boundary), 1, 'pipeline-failure')
+            for reason, boundary, message in (
+                    ('STOP_TOKEN', 'current', 'lost-step boundary'),
+                    ('SPECULATIVE_FAILURE', 'synchronize', 'lost-step boundary'),
+                    ('MAX_TOKENS', 'current', 'differs from the scenario')):
+                with self.assertRaisesRegex(ValueError, message):
+                    parse(line(reason, boundary), 1, 'pipeline-failure')
 
     def test_pipeline_cases_match_java_probe(self):
         source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')

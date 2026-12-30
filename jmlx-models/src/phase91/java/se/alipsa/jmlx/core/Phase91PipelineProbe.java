@@ -17,6 +17,7 @@ import se.alipsa.jmlx.models.GenerationCachePolicy;
 import se.alipsa.jmlx.models.GenerationConfig;
 import se.alipsa.jmlx.models.GenerationRequest;
 import se.alipsa.jmlx.models.GenerationResult;
+import se.alipsa.jmlx.models.Phase91DeferredForward;
 import se.alipsa.jmlx.models.TextGenerationModels;
 import se.alipsa.jmlx.nn.KVCache;
 import se.alipsa.jmlx.nn.KVCachePolicy;
@@ -35,6 +36,7 @@ final class Phase91PipelineProbe {
   // Exactly the positions a pipeline that never schedules beyond the token limit needs.
   private static final int CAPACITY = PROMPT.length + MAX_TOKENS - 1;
   private static final long SLACK = 16_384;
+  private static final String SPECULATIVE_FAILURE = "SPECULATIVE_FAILURE";
 
   private Phase91PipelineProbe() {}
 
@@ -113,6 +115,10 @@ final class Phase91PipelineProbe {
           Outcome synchronous = synchronous(model, plan);
           Stats stats = new Stats();
           Outcome pipelined = pipelined(model, modelScope, policy, plan, stats, referenceCaches);
+          if (pipelined.reason().equals(SPECULATIVE_FAILURE)) {
+            // Only the poisoned case can end this way, with the same tokens already emitted.
+            synchronous = new Outcome(synchronous.tokens(), SPECULATIVE_FAILURE);
+          }
           if (!pipelined.equals(synchronous)) {
             throw new IllegalStateException(
                 "Pipelined outcome " + pipelined + " differs from " + synchronous);
@@ -220,6 +226,7 @@ final class Phase91PipelineProbe {
       List<KVCache> caches = caches(model, generation, policy);
       Flight current = submit(model, generation, caches, null, false, stats);
       Flight next = null;
+      Throwable primary = null;
       try {
         for (int step = 0; step < MAX_TOKENS; step++) {
           stats.committed = PROMPT.length + step;
@@ -234,10 +241,14 @@ final class Phase91PipelineProbe {
             if (!plan.kind().equals("failure") || step != plan.terminalStep()) {
               throw failure;
             }
-            // The poisoned successor reached this step's command buffer.
+            // The poisoned successor took this kept step's read down with it. Its token is lost:
+            // the request ends without it rather than with an assumed value.
             requireInjected(failure);
-            stats.boundary = "current";
-            value = plan.expected()[step];
+            if (stats.boundary.equals("none")) {
+              stats.boundary = "current";
+            }
+            reason = SPECULATIVE_FAILURE;
+            break;
           }
           boolean eos = plan.eos().contains(value);
           if (!eos && plan.stop().contains(value)) {
@@ -265,12 +276,25 @@ final class Phase91PipelineProbe {
             next = null;
           }
         }
+      } catch (RuntimeException | Error failure) {
+        primary = failure;
+        throw failure;
       } finally {
-        if (next != null) {
-          drain(next, caches, generation, plan, stats);
-          next.close();
+        try {
+          if (next != null) {
+            drain(next, caches, generation, plan, stats);
+          }
+        } catch (RuntimeException | Error failure) {
+          if (primary == null) {
+            throw failure;
+          }
+          primary.addSuppressed(failure);
+        } finally {
+          if (next != null) {
+            next.close();
+          }
+          current.close();
         }
-        current.close();
       }
       stats.cacheLength = caches.getFirst().length();
       if (!plan.kind().equals("failure")) {
@@ -298,7 +322,7 @@ final class Phase91PipelineProbe {
           previous == null
               ? MLX.array(scope, PROMPT.clone(), new int[] {1, PROMPT.length})
               : MLXShape.transpose(previous.token, scope);
-      MLXArray logits = model.forward(ids, caches);
+      MLXArray logits = Phase91DeferredForward.forward(model, ids, caches);
       int[] shape = logits.shape();
       MLXArray last =
           MLXShape.slice(logits, new int[] {0, shape[1] - 1, 0}, new int[] {1, shape[1], shape[2]});
@@ -317,6 +341,11 @@ final class Phase91PipelineProbe {
       for (KVCache cache : caches) {
         outputs.add(cache.keys());
         outputs.add(cache.values());
+      }
+      for (MLXArray output : outputs) {
+        if (Phase91AsyncProbe.isAvailable(output)) {
+          throw new IllegalStateException("Step was evaluated before it was enqueued");
+        }
       }
       try {
         Phase91AsyncProbe.enqueue(outputs.toArray(MLXArray[]::new));

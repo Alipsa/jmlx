@@ -6,7 +6,7 @@ production pipeline.
 
 ## Procedure
 
-`async_probe.py --suite pipeline` (schema 22) runs twelve fresh GPU JVMs: six
+`async_probe.py --suite pipeline` (schema 23) runs twelve fresh GPU JVMs: six
 cases in both TF32 modes, 64 iterations each. Build its classpath with
 `./gradlew :jmlx-models:writePhase91ReloadClasspath` and pass
 `build/phase91-probes/reload-classpath.txt` to the launcher. The reservation,
@@ -14,9 +14,12 @@ timeout, identities and memory floors are those of the earlier WP1 suites.
 `MLX_METAL_FAST_SYNCH` must be absent, as for the Metal failure suite.
 
 Each JVM loads the pinned synthetic Mistral checkpoint. The pipeline keeps one
-greedy step in flight: it submits step n+1 from step n's token as a device
-array with `mlx_async_eval`, then reads token n on the host and applies the
-request policy. The token limit is 16 after a six-token prompt, the cache
+greedy step in flight: it builds step n+1's forward pass from step n's token as
+a device array, submits the whole pass with `mlx_async_eval`, then reads token
+n on the host and applies the request policy. The public `DecoderModel.forward`
+evaluates its logits and caches before returning, so the probe reaches the pass
+through a test-only bridge that skips that boundary. Each submission first
+checks that none of its outputs has been evaluated. The token limit is 16 after a six-token prompt, the cache
 capacity is exactly 21 positions, and no step is scheduled beyond the limit.
 When the request ends, the step in flight is drained: its outputs are
 evaluated, the stream is synchronized, and nothing from it is emitted.
@@ -39,9 +42,23 @@ sixteen-token request must be exact on both paths, and active memory must stay
 within 16,384 bytes of the value before the loop.
 
 The poisoned step adds a failing CPU-stream inverse to its token, the mechanism
-of the Metal failure suite. The probe records which boundary raised the
-original cause first: the enqueue, the evaluation, or the stream
-synchronization. After a rejected enqueue the outputs are not evaluated.
+of the Metal failure suite. The poison is in token selection; the forward pass
+itself does not fail. The probe records which boundary raised the original
+cause first:
+
+| Boundary | Where the cause was first raised |
+| --- | --- |
+| `enqueue` | `mlx_async_eval` of the poisoned step |
+| `current` | reading the token of the step that was to be kept |
+| `eval` | the drain's `MLX.eval` |
+| `synchronize` | the drain's GPU stream synchronization |
+| `cpu-synchronize` | the drain's CPU stream synchronization |
+
+With `current`, the kept step's token is lost. The request then ends with the
+outcome `SPECULATIVE_FAILURE` and the tokens emitted before it; no token is
+assumed in its place. After a rejected enqueue the outputs are not evaluated.
+If the drain fails while another failure is propagating, it is attached to that
+failure as suppressed.
 
 Each iteration also counts submissions where the previous step's token was
 still unavailable after the next step had been enqueued. That count is the

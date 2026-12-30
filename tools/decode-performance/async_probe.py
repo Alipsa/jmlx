@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = '21e56bb4dffabf24a6153473f7f5e64f8f71c6de42f6cea99c71c87aa9295de3'
+COMPILE_VERIFIER_SHA256 = 'e7dd16cac2ea5fca9ebf1f1016fec945b35703d4b0c7fbf7508872747d7925ca'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -33,7 +33,9 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'cleaner-retention': ('cleaner-retained-parent',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
-               'failures-metal': ('failure-metal', 'failure-cache')}
+               'failures-metal': ('failure-metal', 'failure-cache'),
+               'pipeline': ('pipeline-max', 'pipeline-eos', 'pipeline-stop', 'pipeline-cancel',
+                            'pipeline-listener', 'pipeline-failure')}
 SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory', 'compile-reload')
 COMPILE_SUITES = tuple(s for s in SUITES if s.startswith('compile-'))
 CLEANER_WITNESS_BYTES = 4_000_000
@@ -132,6 +134,10 @@ def memory_observations(stdout, repetitions, case):
 
 def reload_observations(stdout, repetitions, case):
     return compile_protocol()['reload_observations'](stdout, repetitions, case)
+
+
+def pipeline_observations(stdout, repetitions, case):
+    return compile_protocol()['pipeline_observations'](stdout, repetitions, case)
 
 
 def mode_observations(stdout, repetitions, case):
@@ -390,6 +396,9 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, compile_protocol()['MEMORY_IDENTITY_FILES']))
     if suite == 'compile-reload':
         paths.extend(map(Path, sorted(compile_protocol()['RELOAD_IDENTITY_FILES'])))
+    if suite == 'pipeline':
+        paths.extend(p for p in map(Path, sorted(compile_protocol()['PIPE_IDENTITY_FILES_V23']))
+                     if p not in paths)
     if suite == 'compile-modes':
         paths.append(Path('native/scratch/mlx-c/mlx/c/compile.h'))
     if suite == 'compile-specialization':
@@ -410,6 +419,8 @@ def compiled_identity(classpath_text, suite='ownership'):
     probe_hash = None
     reload_probe = 'se/alipsa/jmlx/core/Phase91ModelReloadProbe.class'
     reload_found = False
+    pipeline_probe = 'se/alipsa/jmlx/core/Phase91PipelineProbe.class'
+    pipeline_found = False
     for name in classpath_text.split(os.pathsep):
         path = Path(name)
         check(path.is_absolute(), f'classpath entry is relative: {name}')
@@ -425,6 +436,7 @@ def compiled_identity(classpath_text, suite='ownership'):
                           files_sha256=hashlib.sha256(json.dumps(
                               files, sort_keys=True, separators=(',', ':')).encode()).hexdigest())
             reload_found = reload_found or reload_probe in files
+            pipeline_found = pipeline_found or pipeline_probe in files
             if probe in files and probe_hash is None:
                 probe_hash = files[probe]
         else:
@@ -434,6 +446,8 @@ def compiled_identity(classpath_text, suite='ownership'):
     check(probe_hash is not None, 'compiled Phase91AsyncProbe.class missing from classpath directories')
     check(suite != 'compile-reload' or reload_found,
           'compiled Phase91ModelReloadProbe.class missing; use the reload classpath')
+    check(suite != 'pipeline' or pipeline_found,
+          'compiled Phase91PipelineProbe.class missing; use the reload classpath')
     return {'probe_class_sha256': probe_hash, 'entries': entries}
 
 
@@ -497,6 +511,8 @@ def run_worker(command, directory, environment, deadline, safety):
 
 
 def reload_arguments(suite):
+    if suite == 'pipeline':
+        return ['-Djmlx.phase91.repository=' + str(ROOT)]
     if suite != 'compile-reload':
         return []
     return [*compile_protocol()['RELOAD_JVM_FLAGS'], '-Djmlx.phase91.repository=' + str(ROOT)]
@@ -510,7 +526,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(workload in WORKLOADS, 'unknown async workload')
     check('MLX_DISABLE_COMPILE' not in os.environ,
           'MLX_DISABLE_COMPILE is present (even empty)')
-    check(suite != 'failures-metal' or 'MLX_METAL_FAST_SYNCH' not in os.environ,
+    check(suite not in ('failures-metal', 'pipeline') or 'MLX_METAL_FAST_SYNCH' not in os.environ,
           'MLX_METAL_FAST_SYNCH removes the fence event this suite depends on')
     inherited_environment = recorded_environment()
     check(sys.platform == 'darwin', 'native WP1 probes require macOS')
@@ -522,7 +538,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '20', 'compile-reload': '21'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '20', 'compile-reload': '21', 'pipeline': '23'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
               'compiled_identity': compiled_identity(classpath_text, suite),
@@ -654,6 +670,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_RELOAD_' not in stdout,
                                       'unexpected reload observations outside reload suite')
+                            if suite == 'pipeline':
+                                record['pipeline_observations'] = pipeline_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_PIPE_' not in stdout,
+                                      'unexpected pipeline observations outside pipeline suite')
                             if suite == 'compile-modes':
                                 record['mode_observations'] = mode_observations(
                                     stdout, REPETITIONS, case)

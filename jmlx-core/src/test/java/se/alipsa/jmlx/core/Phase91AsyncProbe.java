@@ -58,6 +58,15 @@ public final class Phase91AsyncProbe {
 
   private Phase91AsyncProbe() {}
 
+  private static final List<String> PIPELINE_CASES =
+      List.of(
+          "pipeline-max",
+          "pipeline-eos",
+          "pipeline-stop",
+          "pipeline-cancel",
+          "pipeline-listener",
+          "pipeline-failure");
+
   /**
    * Runs one ownership case without introducing a production async facade.
    *
@@ -110,6 +119,7 @@ public final class Phase91AsyncProbe {
                 "compile-cleanup-explicit",
                 "compile-cleanup-partial")
             .contains(mode)
+        && !PIPELINE_CASES.contains(mode)
         && !List.of("failure-input", "failure-async").contains(mode)
         && !List.of("failure-metal", "failure-cache").contains(mode)
         && !List.of("stream-owner", "stream-workers", "stream-foreign", "stream-virtual")
@@ -120,9 +130,11 @@ public final class Phase91AsyncProbe {
     if ((cleaner
             || mode.startsWith("stream-")
             || mode.startsWith("failure-")
+            || mode.startsWith("pipeline-")
             || mode.startsWith("compile-"))
         && workload != Workload.MATMUL_128) {
-      throw new IllegalArgumentException("Cleaner/stream/failure/compile case requires MATMUL_128");
+      throw new IllegalArgumentException(
+          "Cleaner/stream/failure/pipeline/compile case requires MATMUL_128");
     }
     try (Arena temporary = Arena.ofConfined()) {
       MemorySegment type = temporary.allocate(ValueLayout.JAVA_INT);
@@ -141,7 +153,7 @@ public final class Phase91AsyncProbe {
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("compile-")) {
       if (mode.startsWith("compile-reload")) {
-        runModelReload(mode, repetitions);
+        runModelProbe("Phase91ModelReloadProbe", mode, repetitions);
       } else if (mode.startsWith("compile-memory-")) {
         Phase91CompileMemoryProbe.run(mode, repetitions);
       } else if (mode.startsWith("compile-mode-")) {
@@ -153,6 +165,11 @@ public final class Phase91AsyncProbe {
       } else {
         Phase91CompileProbe.run(mode, repetitions);
       }
+      System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
+      return;
+    }
+    if (mode.startsWith("pipeline-")) {
+      runModelProbe("Phase91PipelineProbe", mode, repetitions);
       System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
       return;
     }
@@ -220,7 +237,7 @@ public final class Phase91AsyncProbe {
     System.out.println("PHASE91_ASYNC_OK " + mode + " " + repetitions);
   }
 
-  private static MLXArray inverse(MLXArray input) {
+  static MLXArray inverse(MLXArray input) {
     MLXScope scope = input.scope();
     MemorySegment result = mlx_h.mlx_array_new(scope);
     // The scope allocator tracks this handle, including the construction-failure path.
@@ -234,7 +251,7 @@ public final class Phase91AsyncProbe {
   // the dependent GPU-stream op waits through a Fence, which with MLX_METAL_FAST_SYNCH off
   // is backed by an Event: the CPU signal poisons it, and the GPU encoder is poisoned with
   // the original cause when its command buffer completes.
-  private static final String SINGULAR_INVERSE_CAUSE =
+  static final String SINGULAR_INVERSE_CAUSE =
       "[Inverse::eval_cpu] LU factorization failed with error code 1";
 
   private static MLXArray poisonedGpuAdd(MLXScope scope, MLXArray derived) {
@@ -855,7 +872,7 @@ public final class Phase91AsyncProbe {
     return MLX.array(scope, values, new int[] {size, size});
   }
 
-  private static boolean isAvailable(MLXArray output) {
+  static boolean isAvailable(MLXArray output) {
     try (Arena temporary = Arena.ofConfined()) {
       MemorySegment available = temporary.allocate(ValueLayout.JAVA_BOOLEAN);
       NativeOps.checked(() -> mlx_h._mlx_array_is_available(available, output.handle()));
@@ -863,10 +880,13 @@ public final class Phase91AsyncProbe {
     }
   }
 
-  private static void enqueue(MLXArray output) {
-    MemorySegment handle = output.handle();
+  static void enqueue(MLXArray... outputs) {
+    MemorySegment[] handles = new MemorySegment[outputs.length];
+    for (int i = 0; i < outputs.length; i++) {
+      handles[i] = outputs[i].handle();
+    }
     try (Arena temporary = Arena.ofConfined()) {
-      MemorySegment vector = MLX.newVectorArray(new MemorySegment[] {handle}, temporary);
+      MemorySegment vector = MLX.newVectorArray(handles, temporary);
       try {
         NativeOps.checked("probe async enqueue", () -> mlx_h.mlx_async_eval(vector));
       } finally {
@@ -875,7 +895,7 @@ public final class Phase91AsyncProbe {
     }
   }
 
-  private static void synchronize(MemorySegment stream) {
+  static void synchronize(MemorySegment stream) {
     NativeOps.checked("probe synchronize", () -> mlx_h.mlx_synchronize(stream));
   }
 
@@ -898,18 +918,19 @@ public final class Phase91AsyncProbe {
     }
   }
 
-  private static void runModelReload(String mode, int repetitions) throws InterruptedException {
+  private static void runModelProbe(String probe, String mode, int repetitions)
+      throws InterruptedException {
     try {
-      // The probe needs jmlx-models, so it is compiled by that module's opt-in phase91 source set.
+      // These probes need jmlx-models, so that module's opt-in phase91 source set compiles them.
       var method =
-          Class.forName("se.alipsa.jmlx.core.Phase91ModelReloadProbe")
+          Class.forName("se.alipsa.jmlx.core." + probe)
               .getDeclaredMethod("run", String.class, int.class);
       method.setAccessible(true);
       method.invoke(null, mode, repetitions);
     } catch (java.lang.reflect.InvocationTargetException failure) {
-      throw new IllegalStateException("Model-reload probe failed", failure.getCause());
+      throw new IllegalStateException(probe + " failed", failure.getCause());
     } catch (ReflectiveOperationException failure) {
-      throw new IllegalStateException("Model-reload probe classpath is missing", failure);
+      throw new IllegalStateException(probe + " classpath is missing", failure);
     }
   }
 }

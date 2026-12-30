@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "44cb71afa1d1d5fd3602f3088aa3682239158da568d23e59e49180ceeb3bb7a9",
+ "history_head": "d689773a96684950dd72589099ccb6400c8320b728fdc59489d060b7fabf1eca",
+ "entry": {
+  "id": "a50cf151b67c472e98d6daf1dc9e1add",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-pipeline-overlap-2026-12-30",
+  "started_unix": 1798659665.323158,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 25.67004229200029,
+  "finished_unix": 1798659690.9930828
+ },
+ "open_reservations": 0
+}

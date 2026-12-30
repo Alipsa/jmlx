@@ -713,6 +713,13 @@ stream's error).
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.
 
+  The [first pipeline slice](phase9-1-wp1-pipeline-findings.md) passed twelve
+  fresh JVMs with a whole greedy forward pass in flight, drained and discarded at
+  token limit, EOS, stop, cancellation, listener failure and injected failure.
+  An injected failure in the successor can take the kept step's token with it.
+  Penalties, log probabilities, scheduler membership changes and cache rollback
+  remain open.
+
 Publish an amendment with actual findings and any API changes before WP2. Do not promote
 `mlx_detail_compile*` merely because the public compile API's cache lifetime is inconvenient.
 An unbounded cache or unrecoverable async failure blocks that optimization.

@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "d682674a29d4b5c65b2efc61a37398713b9e3fec791e9f1af90db9c225843e70",
+ "history_head": "ed921859f875a196afb500032895231bc6ad541ab04b6cc22c0fda3b02c86b63",
+ "entry": {
+  "id": "871011c302044d1babe90ef5722e2c65",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-pipeline-2026-12-30",
+  "started_unix": 1798650179.2830431,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 27.463930375000928,
+  "finished_unix": 1798650206.7469199
+ },
+ "open_reservations": 0
+}

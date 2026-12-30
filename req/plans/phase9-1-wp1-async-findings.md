@@ -1227,7 +1227,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `21e56bb4dffabf24a6153473f7f5e64f8f71c6de42f6cea99c71c87aa9295de3`
+Shared WP1 verifier SHA-256: `e7dd16cac2ea5fca9ebf1f1016fec945b35703d4b0c7fbf7508872747d7925ca`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared
@@ -1378,3 +1378,16 @@ WP1 launcher phase9-1-wp1-async-compile-reload-2026-12-30/verify-evidence.py SHA
 phase9-1-wp1-async-compile-reload-review-2026-12-30/index.json SHA-256: `3fe54960a2f6bce640f72a71c82c8e869dc0f411c2a0334b5ba48ce3dc816de5`
 
 WP1 launcher phase9-1-wp1-async-compile-reload-review-2026-12-30/verify-evidence.py SHA-256: `e0c5b5a5a8c1aa56c5e3babaf28a3a1b5c54754c1e0bb87b362bcec7c2584d80`
+
+## Pipeline request-state evidence anchor — 2026-12-30
+
+The [pipeline request-state results](phase9-1-wp1-pipeline-findings.md) have
+their own findings document.
+
+phase9-1-wp1-async-pipeline-2026-12-30/index.json SHA-256: `49a402faa8df9b58631a45d37c698a110a44f86c1f508d23189f900df73f347c`
+
+WP1 launcher phase9-1-wp1-async-pipeline-2026-12-30/verify-evidence.py SHA-256: `fadd66d49a8bc828a3b3c5346a3ca74d83fae300601985dfa40c83d8e0b8284e`
+
+phase9-1-wp1-async-pipeline-overlap-2026-12-30/index.json SHA-256: `87124749165852512e9d4d3f8d90128420cff44233750f03aa169cf88d9290bd`
+
+WP1 launcher phase9-1-wp1-async-pipeline-overlap-2026-12-30/verify-evidence.py SHA-256: `40149c1978998c8de737fa4fc523ebfddbc14e6c23cf9f5b1ccbc49ad7f296f6`

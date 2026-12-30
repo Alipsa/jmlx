@@ -158,6 +158,9 @@ contracts before they are implemented as production API. If a probe invalidates 
 amend this plan and review the replacement before consumers land; do not conceal a failed
 probe behind an implementation change.
 
+The [WP1 amendment](#wp1-amendment--2026-12-30-api-and-lifetime-decisions-before-wp2)
+proposes changes to the completion boundary, compile use and first pipeline scope.
+
 ### Core API
 
 ```java
@@ -175,6 +178,7 @@ public static final class Fn implements AutoCloseable {
 `asyncEval` enqueues evaluation; it does not promise host-visible values or successful
 completion. Empty input is a no-op; null, closed and foreign-thread inputs fail before any
 submission. `MLX.eval` of the retained outputs is the explicit completion/error boundary.
+*(Replaced by the WP1 amendment, decision 1: `eval` is not a sufficient boundary.)*
 The proposal is viable only if WP1 establishes that native submission retains every resource
 needed after temporary vector release and ordinary array/scope close. If it does not, block
 this signature and design an owned completion object plus scope-close integration in a
@@ -741,9 +745,11 @@ permits it; measure actual overlap rather than inferring it from an enqueue call
 
 Separate tentative cache updates from committed request state. On EOS, stop, cancellation or
 listener failure, join outstanding work, discard the uncommitted step and emit exactly the
-existing prefix and terminal event. No speculative token may escape, consume the next
-request's random stream or survive in a reused cache. A speculative native failure must be
-observed and classified even if the request has stopped; it cannot be silently ignored.
+existing prefix and terminal event.
+*(Replaced in part by the WP1 amendment, decision 3: a speculative failure fails the request.)*
+No speculative token may escape, consume the next request's random stream or survive in a reused
+cache. A speculative native failure must be observed and classified even if the request has
+stopped; it cannot be silently ignored.
 
 Then qualify scheduler operation: drain before removing/repacking rows or changing cohort
 shape, preserve each remaining row's committed position, and bound shutdown while work is
@@ -757,10 +763,11 @@ coverage must continue to pass through the fallback. No performance claim covers
 Implement the verified SiLU/SwiGLU elementwise function first, preserving dtype/promotion,
 shape/broadcast and lazy semantics. Preserve dense/quantized projections and MoE routing;
 do not silently substitute dense weights or compile data-dependent routing with new semantics.
-Compare shaped/shapeless compilation, first trace cost and steady state. Own compiled
-functions per model/worker with explicit close; cap specializations or fall back for unseen
-shapes if WP1 cannot establish a bounded native cache. Repeated load/generate/close must not
-accumulate wrappers, arenas, weights or native cache entries without bound.
+Compare shaped/shapeless compilation, first trace cost and steady state.
+*(Replaced in part by the WP1 amendment, decision 2: decoder paths compile shapeless only.)*
+Own compiled functions per model/worker with explicit close; cap specializations or fall back
+for unseen shapes if WP1 cannot establish a bounded native cache. Repeated load/generate/close
+must not accumulate wrappers, arenas, weights or native cache entries without bound.
 
 ### WP5 — Independent evaluation and default decision
 
@@ -1522,3 +1529,132 @@ re-confirmation, rather than a settled acceptance.
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md
+
+## WP1 amendment — 2026-12-30: API and lifetime decisions before WP2
+
+This amendment is a proposal until its PR is reviewed and merged. Where it differs from §3 or §4,
+it replaces them. It rests on the finite WP1 probes linked in §4; none of them used a real-size
+model or a quiet host, and none measured a performance benefit.
+
+### Findings that decide the design
+
+| Area | Observed | Not established |
+| --- | --- | --- |
+| [Retention, stream affinity, Cleaner][a-async] | Releasing vector, inputs, output or parent scope with work pending stayed correct; existing confinement rejected foreign and virtual threads | All primitives and output buffers; general Cleaner thread safety |
+| [Delayed failure][a-async] | A CPU-stream cause reached the GPU-stream synchronize unchanged, and fresh requests passed | Genuine Metal command-buffer errors (no public op reproduces one) |
+| [Pipeline][a-pipeline] | A step could be drained and discarded; a successor's failure could cost the kept token | Sustained overlap, saved time, membership changes, cache rollback |
+| Compile [lifecycle][a-compile], [cleanup][a-cleanup], [modes][a-modes] | Reuse, callback errors and cleanup behaved; a mode change does not retrace a cached graph | Native allocation or free failures; invalid native outputs |
+| Compile [specialization][a-spec] and [memory][a-memory] | Shaped wrappers trace per shape and their cache has no eviction; shapeless does not key on shape | A process-memory plateau, with or without compilation |
+
+### Decision 1 — `asyncEval` stays, with a different completion boundary
+
+No owned completion object is introduced: no probe or inspected source showed a resource that
+closing handles or scopes releases too early. This rests on finite runs and a partial source
+review.
+
+`MLX.eval` of the retained outputs is **not** a sufficient completion boundary. In 118 of 128
+poisoned drains in the overlap bundle it returned normally and the cause was first raised by the
+stream synchronization. In a local run, `MLX.eval` after a thrown `asyncEval` blocked and
+did not return within ten minutes. WP2 adds a drain modelled on the probes':
+
+```java
+// In se.alipsa.jmlx.core.MLX:
+public static void synchronize(MLXScope scope); // drains the scope's GPU stream, then CPU
+```
+
+`synchronize` drains the scope's stream and then the default CPU stream, in that order. The GPU
+drain clears only the encoder error; the CPU stream keeps its own copy of a cause, which would
+otherwise surface in a later CPU-stream operation such as `MLXIO`. Both drains are attempted. The
+first failure is thrown, and a later one is attached to it as suppressed.
+
+The contract to document and test:
+
+- Success is known only after the outputs are evaluated **and** `synchronize` has returned.
+- A pending failure may be raised by any later evaluation on the thread, including the read of an
+  earlier, unrelated step.
+- After `asyncEval` throws, the caller must not evaluate or read its outputs, or anything built
+  from them. A later clean `synchronize` does not show that they were written.
+- No CPU-stream operation may run on the thread between an enqueue and its drain. A CPU drain,
+  or an enqueue onto the CPU stream from the process's first MLX thread (including one MLX makes
+  internally), clears the pending CPU cause. If that happens before the GPU buffer completes, the
+  GPU failure can go unreported.
+
+WP2 decides whether the facade can also make rejected outputs fail fast instead of blocking. The
+block was one local observation outside the evidence bundles, so the rule above does not depend
+on reproducing it.
+
+### Decision 2 — compile only shapeless elementwise functions
+
+A shaped wrapper has no cache bound for unseen shapes, so no decoder path uses `shapeless=false`.
+`MLXCompile` keeps the parameter and documents that a shaped `Fn` grows with each new signature.
+
+WP4 compiles only the SiLU/SwiGLU elementwise function with `shapeless=true`. Its cache keys on
+stream, input count, rank, dtype and constants, which form a finite set for one owner thread and
+a fixed set of decoder ranks and dtypes. The probes exercised shapeless reuse with one input and
+a captured scalar, not this two-input function, so WP2 and WP4 must add differential tests
+against uncompiled output over the supported ranks and dtypes in both TF32 modes.
+
+Each `Fn` is applied and closed on its creating thread: an apply elsewhere would leave cache
+entries that close does not erase. The §3 lifecycle contract is otherwise unchanged.
+
+### Decision 3 — first pipeline scope and speculative failures
+
+The first WP3 slice is narrower than §4 describes: one request, greedy, FULL retention, no
+penalties or log probabilities, no scheduler. Everything else stays synchronous with a recorded
+reason. The probe covered only a capacity of exactly prompt length + `maxNewTokens` - 1. WP3 may
+enable a looser capacity, unbounded retention included, only after testing it against the
+speculative append, and must test how a tighter one is rejected.
+
+The scheduler, which both framework adapters use, therefore gains nothing from the first slice
+and needs its own membership and drain probes.
+
+It also needs two internal changes in `jmlx-models`: a forward path that does not evaluate logits
+and caches before returning, and a decode step that accepts the previous token as a device array.
+No step is scheduled beyond the token limit, and a request's cache is never reused after a
+discarded step.
+
+A speculative step is one that synchronous decode might never run. Its native failure therefore
+changes outcomes in two ways, both decided here:
+
+- **Lost token.** The failure surfaces while reading the token being kept. The request fails
+  after the tokens already emitted, at most one fewer than synchronous decode would have emitted:
+  none is missing when the lost token is a stop token.
+  Recomputing the token is rejected for the first slice: it needs a cache rollback that does not
+  exist.
+- **Failed drain.** The failure surfaces after EOS, stop or cancellation, where synchronous decode
+  would have finished normally. The request fails instead: no terminal `GenerationEvent` (one with
+  a `finishReason`) is sent, and a cancelled request does not report `CANCELLED`. The alternative,
+  logging the failure and keeping the terminal result, is rejected because it reports success
+  after a failure on the request's own stream. With another failure already propagating, such as a
+  listener's, the drain failure is attached to it as suppressed.
+
+Both raise `GenerationAbortedException` with stage `speculative step`, no failing token ID and the
+native `MLXException` as its cause, so callers can tell them from a listener failure and keep the
+emitted prefix in `generatedTokenIds`. This also differs from synchronous decode, which throws a
+native step failure unwrapped. WP3 updates the class Javadoc, which names only output decoding and
+listener failures, and the `generatedTokenIds()` Javadoc, which describes only the listener case's
+last token.
+
+WP3 must measure overlap on the pinned text checkpoints and record which step each overlapping
+submission was. The probe recorded only a count per request, at most one, on a tiny model; that
+one may always be the first step after the prompt. Overlap is a diagnostic, not the gate: async
+decode stays disabled or is removed unless it shows a repeatable time benefit that passes §7.
+
+### Accepted limits and open items
+
+- Metal command-buffer errors, native allocation and free failures and invalid native outputs
+  cannot be provoked through public operations. WP2 covers what it can with defensive checks;
+  the rest is a documented limit.
+- Retained host memory has no established plateau. It also rose in controls that never compiled,
+  so it does not block WP2; WP5 reports memory under §7.
+- Compile mode controls remain test-only, as §3 states.
+
+Accepting this amendment closes WP1 as an input to WP2. It does not qualify any production path.
+
+[a-async]: phase9-1-wp1-async-findings.md
+[a-pipeline]: phase9-1-wp1-pipeline-findings.md
+[a-compile]: phase9-1-wp1-compile-findings.md
+[a-cleanup]: phase9-1-wp1-compile-cleanup-findings.md
+[a-modes]: phase9-1-wp1-compile-mode-findings.md
+[a-spec]: phase9-1-wp1-compile-specialization-findings.md
+[a-memory]: phase9-1-wp1-compile-memory-findings.md

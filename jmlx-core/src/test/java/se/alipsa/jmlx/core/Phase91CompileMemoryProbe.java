@@ -170,7 +170,7 @@ final class Phase91CompileMemoryProbe {
     throw new IllegalStateException("Native active memory did not settle below " + ceiling);
   }
 
-  private static long rss() throws InterruptedException {
+  static long rss() throws InterruptedException {
     try {
       Process reader =
           new ProcessBuilder(

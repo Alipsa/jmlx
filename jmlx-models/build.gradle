@@ -24,7 +24,14 @@ tasks.named('javadoc', Javadoc) {
     options.addStringOption('Xdoclint:all,-missing', '-quiet')
 }
 
+// The WP1 reload probe reuses jmlx-core's probe-only compile trace, which lives in its test output.
+evaluationDependsOn(':jmlx-core')
+
 sourceSets {
+    phase91 {
+        compileClasspath += sourceSets.main.output + project(':jmlx-core').sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + project(':jmlx-core').sourceSets.test.output
+    }
     tierB {
         java.srcDir 'src/tierB/java'
         compileClasspath += sourceSets.main.output + sourceSets.test.output +
@@ -58,6 +65,13 @@ dependencies {
     tierBImplementation testFixtures(project(':jmlx-ffi'))
     exactBitsImplementation sourceSets.test.output
     exactBitsImplementation testFixtures(project(':jmlx-ffi'))
+    phase91Implementation project(':jmlx-core')
+    phase91Implementation project(':jmlx-tokenizer')
+    phase91Implementation project(':jmlx-vision')
+    phase91Implementation project(':jmlx-ffi')
+    phase91Implementation libs.jackson.databind
+    phase91Implementation testFixtures(project(':jmlx-ffi'))
+    phase91Implementation testFixtures(project(':jmlx-core'))
 }
 
 tasks.named('test') {
@@ -187,6 +201,22 @@ tasks.register('writeDecodePerformanceClasspath') {
         def target = outputFile.get().asFile
         target.parentFile.mkdirs()
         target.setText(workerClasspath.asPath + '\n', 'UTF-8')
+    }
+}
+
+tasks.register('writePhase91ReloadClasspath') {
+    group = 'build'
+    description = 'Builds the WP1 model-reload probe and writes its classpath without running it.'
+    def probeClasspath = sourceSets.phase91.runtimeClasspath
+    def outputFile = rootProject.layout.buildDirectory.file('phase91-probes/reload-classpath.txt')
+    dependsOn probeClasspath
+    inputs.files(probeClasspath)
+    outputs.file(outputFile)
+    outputs.upToDateWhen { false } // Classpath entries are absolute paths for this checkout.
+    doLast {
+        def target = outputFile.get().asFile
+        target.parentFile.mkdirs()
+        target.setText(probeClasspath.asPath + '\n', 'UTF-8')
     }
 }
 

@@ -114,6 +114,18 @@ def memory_stdout(case, repetitions=64):
     return '\n'.join(lines) + '\n'
 
 
+def reload_stdout(case, repetitions=64):
+    lines = ['PHASE91_RELOAD_ANCHOR 0 2097152 2098176 104857600 4194304 536870912 1 1000']
+    for i in range(repetitions):
+        owner = 100 + i if case.endswith('-worker') else 100
+        calls = 2 if '-eager' in case else 1
+        for step, active in enumerate((0, 394500, 0)):
+            lines.append(f'PHASE91_RELOAD_OBS {i} {step} {owner} {owner} {calls} {active} '
+                         f'2097152 2098176 {104857600 + 1024 * i} {4194304 + 1024 * i} '
+                         f'536870912 1 {1000 + 3 * i + step}')
+    return '\n'.join(lines) + '\n'
+
+
 def cleanup_stdout(case, repetitions=64):
     partial = case == 'compile-cleanup-partial'
     cleaner = case in ('compile-cleanup-traced', 'compile-cleanup-untraced')
@@ -259,6 +271,41 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 if case.endswith('-worker'):
                     with self.assertRaisesRegex(ValueError, 'worker thread reused'):
                         parse(valid.replace(' 101 101 ', ' 100 100 '), 2, case)
+
+    def test_reload_suite_fixes_the_heap_and_records_witnesses(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='compile-reload')
+        self.assertEqual(8, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-21', report['schema'])
+        for row in report['cases']:
+            for flag in ('-Xms512m', '-Xmx512m', '-XX:+AlwaysPreTouch'):
+                self.assertIn(flag, row['command'])
+            self.assertEqual(63, row['reload_observations']['after_close_trend']['transitions'])
+
+    def test_reload_parser_rejects_bad_witnesses(self):
+        parse = async_probe.reload_observations
+        for case in async_probe.suite_cases('compile-reload'):
+            valid = reload_stdout(case, 2)
+            self.assertEqual(6, len(parse(valid, 2, case)['observations']))
+            owner = 101 if case.endswith('-worker') else 100
+            calls = 2 if '-eager' in case else 1
+            for invalid, message in (
+                    ('', 'missing or duplicated reload'),
+                    (valid.replace('OBS 0 1', 'OBS 0 2'), 'reload observation order'),
+                    (valid.replace(' 394500 ', ' 100 '), 'retention witness missing'),
+                    (valid.replace(f'OBS 1 2 {owner} {owner}', f'OBS 1 2 {owner} 7'),
+                     'left owner thread'),
+                    (valid.replace('536870912 1 1003', '536870913 1 1003'), 'heap was not fixed'),
+                    (valid.replace('536870912 1 1003', '536870912 0 1003'),
+                     'invalid reload counters'),
+                    (valid.replace(f'OBS 1 2 {owner} {owner} {calls} 0 ',
+                                   f'OBS 1 2 {owner} {owner} {calls} 20000 '),
+                     'not released after close')):
+                with self.subTest(case=case, message=message), \
+                        self.assertRaisesRegex(ValueError, message):
+                    parse(invalid, 2, case)
 
     def test_memory_heap_counters_and_growth_flags_are_checked(self):
         verifier = runpy.run_path(str(SHARED_VERIFIER))
@@ -584,6 +631,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                          + list(async_probe.suite_cases('compile-specialization'))
                          + list(async_probe.suite_cases('compile-modes'))
                          + list(async_probe.suite_cases('compile-memory'))
+                         + list(async_probe.suite_cases('compile-reload'))
                          + list(async_probe.suite_cases('compile-cleanup')), cases)
 
     def test_compile_parser_rejects_missing_rows_wrong_threads_retraces_and_failures(self):
@@ -1193,6 +1241,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += specialization_stdout(case, int(repetitions))
         if case.startswith('compile-memory-'):
             stdout += memory_stdout(case, int(repetitions))
+        if case.startswith('compile-reload'):
+            stdout += reload_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-modes'):
             stdout += mode_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-cleanup'):

@@ -353,3 +353,36 @@ Source/compiled identities and the original schema-19 bundle remain distinct.
 
 Core/root checks and 167 offline tests passed in both Python modes. All 38
 historical/current WP1 bundles verify in normal and optimized Python.
+
+## Model reload procedure
+
+`async_probe.py --suite compile-reload` (schema 21) runs eight fresh GPU JVMs:
+a compiled and an eager case, on the main thread and on a fresh platform worker
+per cycle, in both TF32 modes, 64 cycles each. Build its classpath with
+`./gradlew :jmlx-models:writePhase91ReloadClasspath` and pass
+`build/phase91-probes/reload-classpath.txt` to the launcher. The reservation,
+timeout, environment gate, identities and memory floors are those above.
+
+Each cycle loads the pinned synthetic Mistral checkpoint
+(`tools/hf-reference/goldens/checkpoints/mistral`, 361,728 bytes of float32
+tensors) through `TextGenerationModels.load`, loads its embedding matrix a
+second time through `MLXIO` for the wrapper to capture, and builds the wrapper.
+The wrapper is applied, the model generates sixteen greedy tokens that must
+equal the reference's `long_decode`, and the wrapper is applied again. Both
+applications must equal the eager `matmul` and add. The compiled case traces
+once per cycle and the eager control twice. The wrapper, capture scope and model
+scope then close. One cycle of the same case warms the JVM before the anchor.
+
+The decoder itself compiles nothing: production has no compiled path yet. The
+experiment therefore shows whether reload releases weights with a compiled
+wrapper present, not how a compiled decoder would behave.
+
+Each cycle samples before loading, with model and wrapper live (active bytes
+must exceed the first sample by at least 361,728), and after closing (active
+bytes within 16,384 of the first sample and of the anchor, allocator cache
+within 32 MiB and RSS within 128 MiB of the anchor). Workers run one at a time
+and are joined before the last sample.
+
+This suite fixes the heap with `-Xms512m -Xmx512m -XX:+AlwaysPreTouch`, so
+later RSS growth is not first use of Java heap pages. Rows add collection counts
+and `getTotalThreadAllocatedBytes()`. Committed heap must not change.

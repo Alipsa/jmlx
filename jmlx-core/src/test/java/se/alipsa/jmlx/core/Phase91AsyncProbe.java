@@ -101,6 +101,10 @@ public final class Phase91AsyncProbe {
                 "compile-memory-eager-reuse",
                 "compile-memory-eager-signatures",
                 "compile-memory-eager-worker",
+                "compile-reload",
+                "compile-reload-eager",
+                "compile-reload-worker",
+                "compile-reload-eager-worker",
                 "compile-cleanup-traced",
                 "compile-cleanup-untraced",
                 "compile-cleanup-explicit",
@@ -136,7 +140,9 @@ public final class Phase91AsyncProbe {
             + workload.size);
     System.out.println("PHASE91_WORKLOAD " + workload.name());
     if (mode.startsWith("compile-")) {
-      if (mode.startsWith("compile-memory-")) {
+      if (mode.startsWith("compile-reload")) {
+        runModelReload(mode, repetitions);
+      } else if (mode.startsWith("compile-memory-")) {
         Phase91CompileMemoryProbe.run(mode, repetitions);
       } else if (mode.startsWith("compile-mode-")) {
         Phase91CompileProbe.modes(mode, repetitions);
@@ -889,6 +895,21 @@ public final class Phase91AsyncProbe {
       if (values[i] != expected) {
         throw new AssertionError("At " + i + ": expected " + expected + ", got " + values[i]);
       }
+    }
+  }
+
+  private static void runModelReload(String mode, int repetitions) throws InterruptedException {
+    try {
+      // The probe needs jmlx-models, so it is compiled by that module's opt-in phase91 source set.
+      var method =
+          Class.forName("se.alipsa.jmlx.core.Phase91ModelReloadProbe")
+              .getDeclaredMethod("run", String.class, int.class);
+      method.setAccessible(true);
+      method.invoke(null, mode, repetitions);
+    } catch (java.lang.reflect.InvocationTargetException failure) {
+      throw new IllegalStateException("Model-reload probe failed", failure.getCause());
+    } catch (ReflectiveOperationException failure) {
+      throw new IllegalStateException("Model-reload probe classpath is missing", failure);
     }
   }
 }

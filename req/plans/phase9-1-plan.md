@@ -677,6 +677,10 @@ stream's error).
   Confirm documented global behavior and retained cache memory, including after worker exit.
   Test absent, empty and nonempty `MLX_DISABLE_COMPILE`: benchmark preflight rejects the
   latter two in both runtimes before native initialization.
+  The [bounded mode procedure](phase9-1-wp1-compile-mode-findings.md)
+  specifies constructor-time mode selection, existing-wrapper cache reuse,
+  close/recreate and mode changes before first apply in eight isolated JVMs.
+  Execution is pending; retained cache memory and model reload remain open.
 - **Pipeline state:** EOS/stop, max-token boundary, cancellation, listener failure, penalties,
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.

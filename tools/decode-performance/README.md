@@ -38,6 +38,14 @@ the owner makes no MLX calls while waiting. The launcher retains its separate
 30-second worker timeout.
 This does not inject native allocation failures or measure a memory plateau.
 
+`--suite compile-modes` selects eight schema-18 JVMs for all four initial
+compile modes, mode changes on existing wrappers, close/recreate and controls
+between construction and first apply. Ten boundaries per iteration require
+exact outputs and owner-thread callback counts; see the
+[mode procedure](../../req/plans/phase9-1-wp1-compile-mode-findings.md).
+It keeps the same launcher bounds and absent-only environment gate. The small
+elementwise graphs do not measure fusion, performance or cache-memory plateaus.
+
 `--suite ownership` is the default. `--suite cleaner` selects two fresh JVMs
 (one per precision), each requiring 64 scope-collection/native-memory-drop
 observations after async submission. It accepts only `MATMUL_128`, keeps the

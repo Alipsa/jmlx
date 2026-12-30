@@ -294,7 +294,7 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             for invalid, message in (
                     ('', 'missing or duplicated reload'),
                     (valid.replace('OBS 0 1', 'OBS 0 2'), 'reload observation order'),
-                    (valid.replace(' 394500 ', ' 100 '), 'retention witness missing'),
+                    (valid.replace(' 394500 ', ' 394495 '), 'retention witness missing'),
                     (valid.replace(f'OBS 1 2 {owner} {owner}', f'OBS 1 2 {owner} 7'),
                      'left owner thread'),
                     (valid.replace('536870912 1 1003', '536870913 1 1003'), 'heap was not fixed'),

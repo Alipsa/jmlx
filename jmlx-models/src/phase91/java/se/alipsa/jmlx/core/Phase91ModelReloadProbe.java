@@ -72,35 +72,15 @@ final class Phase91ModelReloadProbe {
 
   static void run(String mode, int repetitions) throws InterruptedException {
     Fixture fixture = fixture();
-    // Warm the device, kernels, loader classes and owner stream before the anchor.
-    cycle(mode, fixture);
+    // Warm the device, kernels and loader classes before the anchor, on the case's kind of thread.
+    runCycle(mode, fixture);
     Sample anchor = sample(Long.MAX_VALUE);
     System.out.println("PHASE91_RELOAD_ANCHOR " + anchor.fields());
     for (int iteration = 0; iteration < repetitions; iteration++) {
-      Cycle result;
+      Cycle result = runCycle(mode, fixture);
       if (mode.endsWith("-worker")) {
-        AtomicReference<Cycle> completed = new AtomicReference<>();
-        AtomicReference<Throwable> failed = new AtomicReference<>();
-        Thread worker =
-            Thread.ofPlatform()
-                .unstarted(
-                    () -> {
-                      try {
-                        completed.set(cycle(mode, fixture));
-                      } catch (Throwable failure) {
-                        failed.set(failure);
-                      }
-                    });
-        // Only scalar observations leave the worker; no native handles cross threads.
-        worker.start();
-        worker.join();
-        if (failed.get() != null) {
-          throw new IllegalStateException("Model-reload worker failed", failed.get());
-        }
-        result = completed.get();
+        // Sample again after the joined worker has terminated.
         result.samples()[2] = sample(result.samples()[0].active() + SLACK);
-      } else {
-        result = cycle(mode, fixture);
       }
       Sample closed = result.samples()[2];
       if (closed.active() > anchor.active() + SLACK
@@ -124,6 +104,31 @@ final class Phase91ModelReloadProbe {
                 + result.samples()[step].fields());
       }
     }
+  }
+
+  private static Cycle runCycle(String mode, Fixture fixture) throws InterruptedException {
+    if (!mode.endsWith("-worker")) {
+      return cycle(mode, fixture);
+    }
+    AtomicReference<Cycle> completed = new AtomicReference<>();
+    AtomicReference<Throwable> failed = new AtomicReference<>();
+    Thread worker =
+        Thread.ofPlatform()
+            .unstarted(
+                () -> {
+                  try {
+                    completed.set(cycle(mode, fixture));
+                  } catch (Throwable failure) {
+                    failed.set(failure);
+                  }
+                });
+    // Only scalar observations leave the worker; no native handles cross threads.
+    worker.start();
+    worker.join();
+    if (failed.get() != null) {
+      throw new IllegalStateException("Model-reload worker failed", failed.get());
+    }
+    return completed.get();
   }
 
   private static Fixture fixture() {
@@ -183,7 +188,9 @@ final class Phase91ModelReloadProbe {
             throw new IllegalStateException("Unexpected model-reload callbacks");
           }
           samples[1] = sample(Long.MAX_VALUE);
-          if (samples[1].active() < samples[0].active() + MODEL_BYTES) {
+          // The separately loaded embedding is live too, so it is counted on top of the model.
+          long capturedBytes = (long) ROWS * COLUMNS * Float.BYTES;
+          if (samples[1].active() < samples[0].active() + MODEL_BYTES + capturedBytes) {
             throw new IllegalStateException("Model weight retention witness missing");
           }
         }

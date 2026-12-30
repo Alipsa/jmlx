@@ -28,6 +28,8 @@ RELOAD_CASES = ('compile-reload', 'compile-reload-eager',
 # Fixed, pre-touched heap: later RSS growth cannot be first use of Java heap pages.
 RELOAD_JVM_FLAGS = ('-Xms512m', '-Xmx512m', '-XX:+AlwaysPreTouch')
 RELOAD_MODEL_BYTES = 361_728
+# The wrapper's separately loaded 128x64 float32 embedding is live alongside the model.
+RELOAD_CAPTURED_BYTES = 128 * 64 * 4
 RELOAD_IDENTITY_FILES = {
     'jmlx-models/src/phase91/java/se/alipsa/jmlx/core/Phase91ModelReloadProbe.java',
     'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileMemoryProbe.java',
@@ -271,7 +273,7 @@ def reload_observations(stdout, repetitions, case):
             check(owner == observations[-1]['owner_thread'], 'reload cycle owner changed')
             check(calls == observations[-1]['callbacks'], 'reload cycle trace count changed')
         if step == 1:
-            check(sample['active_bytes'] >= baseline + RELOAD_MODEL_BYTES,
+            check(sample['active_bytes'] >= baseline + RELOAD_MODEL_BYTES + RELOAD_CAPTURED_BYTES,
                   'model weight retention witness missing')
         if step == 2:
             check(sample['active_bytes'] <= baseline + 16_384,

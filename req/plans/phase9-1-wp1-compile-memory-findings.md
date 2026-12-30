@@ -94,7 +94,7 @@ set or bounded wrapper replacement, together with actual model reload evidence.
 Shapeless compilation alone is not a general bound: rank, dtype, stream and
 other matching fields can still generate new entries.
 
-## Limits and execution status
+## Limits
 
 This measures captured device-buffer retention and release, plus broad finite
 process envelopes. MLX active/cached counters describe the device allocator,
@@ -106,8 +106,8 @@ qualify abandoned wrappers, concurrent MLX callers or cross-thread handles.
 
 Full model load/generate/close/reload, larger signature counts, arbitrary graph
 sizes, native allocation/free failures and production compilation remain open.
-The bounded native execution and its evidence will be recorded after a clean
-producer commit; implementation and offline validation alone are not a pass.
+The execution records below qualify only this bounded slice. They do not
+complete the remaining WP1 gates or establish a production memory contract.
 
 ## First native attempt — 2026-12-30
 
@@ -145,3 +145,47 @@ Reservation `d7f6f24a8ea44666b60fb05717dcc37b` finalized at
 15.779607457999191 seconds in `shared_other`. All host memory readings were
 59%. Ledger SHA-256 at inspection, with zero open reservations:
 `48ab37968e9516992195594aa1cb0348732d33cc8c52f8cce9e873e11195af56`.
+
+
+## Final native execution — 2026-12-30
+
+The [digest-pinned six-JVM bundle](evidence/phase9-1-wp1-async-compile-memory-2026-12-30/README.md)
+passed from clean producer `77efb512fe29d810965695b65258a3d15f4b1e2e`.
+All 384 cycles and 1,152 sampled boundaries passed, including the additional
+exact cached-output check after closing each Java weight scope. Repeated
+close/recreate used different weight values and preserved exact outputs.
+All post-close active-byte samples were zero; the worker samples were taken
+after explicit cleanup and worker join. The oldest of the sixteen signatures
+remained cached. Both TF32 modes produced the same retained-byte witnesses.
+
+| Case | Active bytes while wrapper live | Active bytes after close | Maximum RSS increase over anchor, TF32 1 / 0 (bytes) |
+| --- | ---: | ---: | ---: |
+| Reuse | 1,048,580 | 0 | 19,939,328 / 20,873,216 |
+| Sixteen signatures | 1,048,640 | 0 | 40,534,016 / 39,993,344 |
+| Worker exit after close | 1,048,580 | 0 | 25,395,200 / 25,182,208 |
+
+Allocator-cached bytes stayed at their anchor: 1,261,640 bytes with TF32 1,
+and 1,314,888 with TF32 0. RSS increased across these finite runs; remaining
+below the broad envelope is not a plateau or an attribution to compiler-cache
+metadata. These results establish release of the captured device-buffer
+witness under explicit cleanup, not a bound for unrestricted live signatures.
+
+Both native source checkouts were clean at their recorded pins: MLX
+`36969c094354086e15d2a327a9c50feb20b9cf11` and mlx-c
+`a26f2d584a14ec619ae8db9a09be03becd47598a`. Matching source provenance is
+not a reproducible-build claim for the wheel.
+
+Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-memory-final-2026-12-30`.
+Report SHA-256:
+`3148c5fae12e512077715d502c7ac7759bb0fcf0dd6fbb0a1520c3e05dbf5c40`.
+Prelaunch and all six post-worker host memory readings were 59%. Reservation
+`68a094719160403c82109514f965f840` finalized at 15.15877166700011 seconds
+in `shared_other`, with zero open reservations at inspection. Ledger SHA-256:
+`7e770c9ec8f44b7574e6f8f32610725acafe3386bd16a249800fabbde96cf113`.
+The earlier incomplete and preliminary passing runs remain separate archives.
+
+Core/root checks and the 165-test offline probe suite passed. The new bundle
+and all 36 historical bundles verify in normal and optimized Python. Full model
+reload is the next global-mode/cache slice; unrestricted live-signature caches
+remain blocked by the source-level absence of eviction.

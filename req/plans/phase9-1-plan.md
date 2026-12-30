@@ -682,12 +682,17 @@ stream's error).
   covering constructor-time mode selection, existing-wrapper cache reuse,
   close/recreate and mode changes before first apply. Mode toggles preserved
   cached signatures and did not change disabled-created wrappers into compiled
-  ones. This does not certify graph fusion/simplification or memory bounds;
-  retained cache memory and model reload remain open. The next
+  ones. This does not certify graph fusion/simplification or memory bounds.
+  The subsequent
   [bounded cache-memory procedure](phase9-1-wp1-compile-memory-findings.md)
-  separates captured-buffer retention, explicit wrapper release and sequential
-  worker exit. Source review finds no eviction bound for unrestricted shaped
-  signatures within a live wrapper; finite experiments cannot certify that usage.
+  passed six fresh JVMs from clean producer `77efb512`: 384 close/recreate
+  cycles and 1,152 memory boundaries. Captured 1 MiB weights stayed active while
+  wrappers were live and released to zero active bytes after every close,
+  including worker exit after explicit cleanup. RSS rose within the finite
+  envelope, so no process-memory plateau is claimed. Source review finds no
+  eviction bound for unrestricted shaped signatures within a live wrapper;
+  finite experiments cannot certify that usage. Full model reload and arbitrary
+  graph/cache memory bounds remain open.
 - **Pipeline state:** EOS/stop, max-token boundary, cancellation, listener failure, penalties,
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.

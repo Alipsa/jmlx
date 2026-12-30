@@ -1357,3 +1357,7 @@ phase9-1-wp1-async-compile-cleanup-2026-12-29/index.json SHA-256: `30c11c14c2236
 phase9-1-wp1-async-compile-modes-2026-12-30/index.json SHA-256: `f05f9e758ab91a47ff1906c75e8bc387e3ca7879bed590a1f05c42823a75c1c9`
 
 WP1 launcher phase9-1-wp1-async-compile-modes-2026-12-30/verify-evidence.py SHA-256: `00beefafec73fcdfc205f615571a462268e6fec19c6ce5effc1506e8f0530d52`
+
+WP1 launcher phase9-1-wp1-async-compile-memory-2026-12-30/verify-evidence.py SHA-256: `866ca302cdac05ca48d8bc6e85f8b2fd7378b6f9f5e842c92f4f03666a965a6d`
+
+phase9-1-wp1-async-compile-memory-2026-12-30/index.json SHA-256: `7f7d8579d6456b79bc27e2a927508066222a9d81aa24a325be004a3571ffd9e1`

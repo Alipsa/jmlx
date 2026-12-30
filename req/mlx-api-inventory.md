@@ -10,7 +10,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 - mlx-c: `a26f2d584a14ec619ae8db9a09be03becd47598a`
 - generated entries: 801
 - by category: downcall=678, constant=23, layout/accessor=75, upcall interface=24, jextract infrastructure=1
-- by status: implemented=196, planned=25, unplanned=580
+- by status: implemented=201, planned=20, unplanned=580
 
 | Generated binding | Category | Status | Facade / reason | Tests | Probe | Scope |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -186,7 +186,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_array_tostring` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_as_strided` | downcall | implemented | MLXShape | Phase71OracleTest; StridedViewSafetyTest; Phase71ContractsTest | — | jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java |
 | `mlx_h.mlx_astype` | downcall | implemented | MLXArray | MLXArrayTest; MLXNumericTest | — | all handwritten source |
-| `mlx_h.mlx_async_eval` | downcall | planned | Phase 9.1 WP1 direct ownership/stream-affinity/completion-failure probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h.mlx_async_eval` | downcall | implemented | MLX.asyncEval and MLX.synchronize | MLXAsyncEvalTest | — | all handwritten source |
 | `mlx_h.mlx_atleast_1d` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_atleast_2d` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_atleast_3d` | downcall | unplanned | — | — | — | — |
@@ -204,7 +204,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_clear_cache` | downcall | implemented | MLXMemory | MLXMemoryLeakTest; VisionLanguageMemoryTest | — | all handwritten source |
 | `mlx_h.mlx_clear_streams` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_clip` | downcall | implemented | MLXOps | Phase71OracleTest; StridedViewSafetyTest; Phase71ContractsTest | — | jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java |
-| `mlx_h.mlx_closure_apply` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.mlx_closure_apply` | downcall | implemented | MLXCompile | MLXCompileTest | — | all handwritten source |
 | `mlx_h.mlx_closure_custom_apply` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_custom_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_custom_jvp_apply` | downcall | unplanned | — | — | — | — |
@@ -223,15 +223,15 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_closure_custom_vmap_new_func` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_custom_vmap_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_custom_vmap_set` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_closure_free` | downcall | implemented | MLXGrad | MLXGradTest | — | all handwritten source |
+| `mlx_h.mlx_closure_free` | downcall | implemented | MLXGrad and MLXCompile | MLXGradTest; MLXCompileTest | — | all handwritten source |
 | `mlx_h.mlx_closure_kwargs_apply` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_new` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_new_func` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_kwargs_set` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_closure_new` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
-| `mlx_h.mlx_closure_new_func` | downcall | implemented | MLXGrad | MLXGradTest | — | all handwritten source |
+| `mlx_h.mlx_closure_new` | downcall | implemented | MLXCompile | MLXCompileTest | — | all handwritten source |
+| `mlx_h.mlx_closure_new_func` | downcall | implemented | MLXGrad and MLXCompile | MLXGradTest; MLXCompileTest | — | all handwritten source |
 | `mlx_h.mlx_closure_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_new_unary` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_set` | downcall | unplanned | — | — | — | — |
@@ -241,7 +241,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_closure_value_and_grad_new_func` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_value_and_grad_new_func_payload` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_closure_value_and_grad_set` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_compile` | downcall | planned | Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade | Phase91CompileProbe; Phase91CompileCleanupProbe | req/plans/phase9-1-wp1-compile-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java |
+| `mlx_h.mlx_compile` | downcall | implemented | MLXCompile | MLXCompileTest | — | all handwritten source |
 | `mlx_h.mlx_compile_cache_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_compile_cache_new` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_concatenate` | downcall | unplanned | — | — | — | — |
@@ -467,7 +467,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_linalg_eigh` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_eigvals` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_eigvalsh` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_linalg_inv` | downcall | planned | Phase 9.1 WP1 direct ownership/stream-affinity/completion-failure probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h.mlx_linalg_inv` | downcall | planned | Phase 9.1 WP1 probes and the MLXAsyncEvalTest failure fixture only; no production facade | Phase91AsyncProbe; MLXAsyncEvalTest | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h.mlx_linalg_lu` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_lu_factor` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_norm` | downcall | unplanned | — | — | — | — |
@@ -660,7 +660,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_stream_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_stream_from_thread_local` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_stream_get_device` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_stream_get_index` | downcall | planned | Phase 9.1 WP1 direct ownership/stream-affinity/completion-failure probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h.mlx_stream_get_index` | downcall | planned | Phase 9.1 WP1 probes and the MLXAsyncEvalTest failure fixture only; no production facade | Phase91AsyncProbe; MLXAsyncEvalTest | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
 | `mlx_h.mlx_stream_new` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_stream_new_device` | downcall | implemented | MLX and NativeOps implementation support | MLXNumericTest; MLXEvalTest | — | all handwritten source |
 | `mlx_h.mlx_stream_new_thread_unsafe` | downcall | implemented | MLX and NativeOps implementation support | MLXNumericTest; MLXEvalTest | — | all handwritten source |
@@ -679,7 +679,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_sum_axes` | downcall | implemented | MLXOps | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |
 | `mlx_h.mlx_sum_axis` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_swapaxes` | downcall | implemented | MLXShape | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |
-| `mlx_h.mlx_synchronize` | downcall | planned | Phase 9.1 WP1 direct ownership/stream-affinity/completion-failure probes only; no production async facade | Phase91AsyncProbe | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h.mlx_synchronize` | downcall | implemented | MLX.asyncEval and MLX.synchronize | MLXAsyncEvalTest | — | all handwritten source |
 | `mlx_h.mlx_synchronize_default` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_synchronize_thread_local` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_take` | downcall | implemented | MLXShape | MLXArrayTest; MLXSamplingOpsTest | — | all handwritten source |

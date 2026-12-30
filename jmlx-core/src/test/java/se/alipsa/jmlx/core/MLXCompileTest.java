@@ -1,0 +1,309 @@
+package se.alipsa.jmlx.core;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.lang.ref.WeakReference;
+import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import se.alipsa.jmlx.ffi.EnabledIfNativeAvailable;
+import se.alipsa.jmlx.memory.MLXScope;
+
+/** {@link MLXCompile}. */
+@EnabledIfNativeAvailable
+class MLXCompileTest {
+
+  private static final Function<MLXArray[], MLXArray[]> DOUBLE =
+      in -> new MLXArray[] {MLXOps.add(in[0], in[0])};
+
+  private static final Function<MLXArray[], MLXArray[]> GATED =
+      in -> new MLXArray[] {MLXOps.multiply(MLXOps.multiply(in[0], MLXOps.sigmoid(in[0])), in[1])};
+
+  @Test
+  void shapedTracesOncePerShape() {
+    AtomicInteger traces = new AtomicInteger();
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(counting(traces, DOUBLE), false)) {
+      assertEquals(0, traces.get());
+      assertDoubles(scope, fn, 4);
+      assertDoubles(scope, fn, 4);
+      assertEquals(1, traces.get());
+      assertDoubles(scope, fn, 8);
+      assertEquals(2, traces.get());
+    }
+  }
+
+  @Test
+  void shapelessDoesNotRetraceForANewSize() {
+    AtomicInteger traces = new AtomicInteger();
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(counting(traces, DOUBLE), true)) {
+      assertDoubles(scope, fn, 4);
+      assertDoubles(scope, fn, 8);
+      assertEquals(1, traces.get());
+    }
+  }
+
+  @Test
+  void shapelessMatchesUncompiledOutputInDefaultPrecision() {
+    assertShapelessMatchesUncompiled();
+  }
+
+  @Test
+  @Tag("full-float32")
+  void shapelessMatchesUncompiledOutputInFullPrecision() {
+    assertShapelessMatchesUncompiled();
+  }
+
+  @Test
+  void capturedArraysInputsFromAnotherScopeAndUnchangedOutputsWork() {
+    try (MLXScope model = new MLXScope();
+        MLXScope elsewhere = new MLXScope()) {
+      MLXArray bias = MLX.array(model, new float[] {10, 20}, new int[] {2});
+      try (MLXScope step = model.newChild();
+          MLXCompile.Fn fn =
+              MLXCompile.compile(in -> new MLXArray[] {MLXOps.add(in[0], bias), in[0]}, false)) {
+        MLXArray input = MLX.array(elsewhere, new float[] {1, 2}, new int[] {2});
+        MLXArray[] out = fn.apply(step, input);
+        assertEquals(2, out.length);
+        assertArrayEquals(new float[] {11, 22}, out[0].toFloatArray());
+        assertArrayEquals(new float[] {1, 2}, out[1].toFloatArray());
+        assertSame(step, out[0].scope());
+        assertSame(step, out[1].scope());
+      }
+    }
+  }
+
+  @Test
+  void noInputsAndNoOutputsAreAllowed() {
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn empty = MLXCompile.compile(in -> new MLXArray[0], false)) {
+      assertEquals(0, empty.apply(scope).length);
+    }
+  }
+
+  @Test
+  void pendingOutputsSurviveClosingTheFunction() {
+    try (MLXScope scope = new MLXScope()) {
+      MLXCompile.Fn fn = MLXCompile.compile(DOUBLE, false);
+      MLXArray out = fn.apply(scope, values(scope, 4))[0];
+      fn.close();
+      fn.close();
+      assertArrayEquals(new float[] {0, 2, 4, 6}, out.toFloatArray());
+      assertThrows(IllegalStateException.class, () -> fn.apply(scope, values(scope, 4)));
+    }
+  }
+
+  @Test
+  void bodyFailureIsRethrownUnchangedAndTheFunctionStaysUsable() {
+    AtomicReference<RuntimeException> injected = new AtomicReference<>(new RuntimeException("x"));
+    RuntimeException expected = injected.get();
+    Function<MLXArray[], MLXArray[]> body =
+        in -> {
+          MLXArray[] out = DOUBLE.apply(in);
+          RuntimeException failure = injected.getAndSet(null);
+          if (failure != null) {
+            throw failure;
+          }
+          return out;
+        };
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(body, false)) {
+      RuntimeException thrown =
+          assertThrows(RuntimeException.class, () -> fn.apply(scope, values(scope, 4)));
+      assertSame(expected, thrown);
+      assertTrue(thrown.getSuppressed()[0] instanceof MLXException);
+      assertDoubles(scope, fn, 4);
+    }
+  }
+
+  @Test
+  void invalidBodyResultsAreRejected() {
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn nothing = MLXCompile.compile(in -> null, false);
+        MLXCompile.Fn hole = MLXCompile.compile(in -> new MLXArray[] {null}, false)) {
+      assertThrows(IllegalArgumentException.class, () -> nothing.apply(scope, values(scope, 2)));
+      assertThrows(IllegalArgumentException.class, () -> hole.apply(scope, values(scope, 2)));
+    }
+  }
+
+  @Test
+  void borrowedInputsAreClosedAfterTheTrace() {
+    AtomicReference<MLXArray> escaped = new AtomicReference<>();
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn =
+            MLXCompile.compile(
+                in -> {
+                  escaped.set(in[0]);
+                  return DOUBLE.apply(in);
+                },
+                false)) {
+      assertDoubles(scope, fn, 4);
+      assertThrows(IllegalStateException.class, () -> escaped.get().shape());
+    }
+  }
+
+  @Test
+  void reentrantApplyAndCloseAreRejected() {
+    AtomicReference<MLXCompile.Fn> self = new AtomicReference<>();
+    AtomicInteger rejected = new AtomicInteger();
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn =
+            MLXCompile.compile(
+                in -> {
+                  assertThrows(IllegalStateException.class, () -> self.get().apply(scope, in));
+                  assertThrows(IllegalStateException.class, () -> self.get().close());
+                  rejected.incrementAndGet();
+                  return DOUBLE.apply(in);
+                },
+                false)) {
+      self.set(fn);
+      assertDoubles(scope, fn, 4);
+      assertEquals(1, rejected.get());
+    }
+  }
+
+  @Test
+  void invalidArgumentsFailBeforeTheBodyRuns() {
+    AtomicInteger traces = new AtomicInteger();
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(counting(traces, DOUBLE), false)) {
+      MLXArray input = values(scope, 2);
+      final MLXScope closedScope = scope.newChild();
+      final MLXArray closed = values(closedScope, 2);
+      closedScope.close();
+      assertThrows(IllegalArgumentException.class, () -> fn.apply(null, input));
+      assertThrows(IllegalArgumentException.class, () -> fn.apply(scope, input, null));
+      assertThrows(IllegalStateException.class, () -> fn.apply(scope, closed));
+      assertThrows(IllegalStateException.class, () -> fn.apply(closedScope, input));
+      assertEquals(0, traces.get());
+    }
+  }
+
+  @Test
+  void anotherThreadCanNeitherApplyNorClose() throws InterruptedException {
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(DOUBLE, false)) {
+      AtomicInteger rejected = new AtomicInteger();
+      Thread other =
+          new Thread(
+              () -> {
+                try (MLXScope foreign = new MLXScope()) {
+                  assertThrows(IllegalStateException.class, () -> fn.apply(foreign));
+                  rejected.incrementAndGet();
+                  assertThrows(IllegalStateException.class, fn::close);
+                  rejected.incrementAndGet();
+                }
+              });
+      other.start();
+      other.join();
+      assertEquals(2, rejected.get());
+      assertDoubles(scope, fn, 4);
+    }
+  }
+
+  @Test
+  void repeatedCompileApplyCloseDoesNotAccumulateNativeMemory() {
+    try (MLXScope model = new MLXScope()) {
+      long baseline = 0;
+      for (int i = 0; i < 60; i++) {
+        try (MLXScope request = model.newChild()) {
+          // Host data, not MLX.ones: that is a broadcast view of one value, with nothing to retain.
+          MLXArray weight = MLX.array(request, new float[256 * 256], new int[] {256, 256});
+          try (MLXCompile.Fn fn =
+              MLXCompile.compile(in -> new MLXArray[] {MLXOps.add(in[0], weight)}, false)) {
+            MLXArray input = MLX.ones(request, new int[] {256, 256}, DType.FLOAT32);
+            MLX.eval(fn.apply(request, input)[0]);
+          }
+        }
+        if (i == 9) {
+          baseline = MLXMemory.activeBytes();
+        }
+      }
+      // One retained 256x256 weight per iteration would be 256 KiB each, over 12 MiB in total.
+      long growth = MLXMemory.activeBytes() - baseline;
+      assertTrue(growth < 1 << 20, "active memory grew by " + growth);
+    }
+  }
+
+  @Test
+  void anAbandonedFunctionIsCollectable() throws InterruptedException {
+    WeakReference<MLXCompile.Fn> abandoned = abandon();
+    for (int i = 0; i < 500 && abandoned.get() != null; i++) {
+      System.gc();
+      Thread.sleep(10);
+    }
+    assertEquals(null, abandoned.get());
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(DOUBLE, false)) {
+      assertDoesNotThrow(() -> assertDoubles(scope, fn, 4));
+    }
+  }
+
+  private static WeakReference<MLXCompile.Fn> abandon() {
+    try (MLXScope scope = new MLXScope()) {
+      MLXCompile.Fn fn = MLXCompile.compile(DOUBLE, false);
+      assertDoubles(scope, fn, 4);
+      return new WeakReference<>(fn);
+    }
+  }
+
+  /** The two-input gated function over the ranks and dtypes the decoders use. */
+  private static void assertShapelessMatchesUncompiled() {
+    int[][] shapes = {{1, 8}, {2, 16}, {1, 1, 32}, {2, 3, 8}, {1, 4, 64}};
+    try (MLXScope scope = new MLXScope();
+        MLXCompile.Fn fn = MLXCompile.compile(GATED, true)) {
+      for (DType dtype : new DType[] {DType.FLOAT32, DType.FLOAT16, DType.BFLOAT16}) {
+        for (int[] shape : shapes) {
+          float[] data = new float[Arrays.stream(shape).reduce(1, (a, b) -> a * b)];
+          for (int i = 0; i < data.length; i++) {
+            data[i] = (i - data.length / 2) * 0.37f;
+          }
+          MLXArray gate = MLX.astype(MLX.array(scope, data, shape), dtype);
+          MLXArray x = MLXOps.add(gate, MLX.full(scope, new int[] {}, 0.5f, dtype));
+          MLXArray expected = GATED.apply(new MLXArray[] {gate, x})[0];
+          MLXArray actual = fn.apply(scope, gate, x)[0];
+          assertEquals(dtype, actual.dtype());
+          assertArrayEquals(shape, actual.shape());
+          assertArrayEquals(
+              MLX.astype(expected, DType.FLOAT32).toFloatArray(),
+              MLX.astype(actual, DType.FLOAT32).toFloatArray(),
+              dtype + " " + Arrays.toString(shape));
+        }
+      }
+    }
+  }
+
+  private static Function<MLXArray[], MLXArray[]> counting(
+      AtomicInteger traces, Function<MLXArray[], MLXArray[]> body) {
+    return in -> {
+      traces.incrementAndGet();
+      return body.apply(in);
+    };
+  }
+
+  private static MLXArray values(MLXScope scope, int size) {
+    float[] data = new float[size];
+    for (int i = 0; i < size; i++) {
+      data[i] = i;
+    }
+    return MLX.array(scope, data, new int[] {size});
+  }
+
+  private static void assertDoubles(MLXScope scope, MLXCompile.Fn fn, int size) {
+    MLXArray input = values(scope, size);
+    float[] expected = input.toFloatArray();
+    for (int i = 0; i < expected.length; i++) {
+      expected[i] *= 2;
+    }
+    assertArrayEquals(expected, fn.apply(scope, input)[0].toFloatArray());
+  }
+}

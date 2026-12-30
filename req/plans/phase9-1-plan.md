@@ -1582,6 +1582,8 @@ The contract to document and test:
 WP2 decides whether the facade can also make rejected outputs fail fast instead of blocking. The
 block was one local observation outside the evidence bundles, so the rule above does not depend
 on reproducing it.
+*(Decided in WP2: it does not. Arrays derived from a rejected output are not tracked, so a check on
+the submitted handles would be partial; the rule is documented on `MLX.asyncEval`.)*
 
 ### Decision 2 — compile only shapeless elementwise functions
 

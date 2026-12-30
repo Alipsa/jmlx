@@ -1,6 +1,27 @@
 {
   "records": [
     {
+      "bindings": ["mlx_h.mlx_closure_free", "mlx_h.mlx_closure_new_func"],
+      "category": "downcall",
+      "status": "implemented",
+      "facadeOrReason": "MLXGrad and MLXCompile",
+      "tests": "MLXGradTest; MLXCompileTest"
+    },
+    {
+      "bindings": ["mlx_h.mlx_async_eval", "mlx_h.mlx_synchronize"],
+      "category": "downcall",
+      "status": "implemented",
+      "facadeOrReason": "MLX.asyncEval and MLX.synchronize",
+      "tests": "MLXAsyncEvalTest"
+    },
+    {
+      "bindings": ["mlx_h.mlx_compile", "mlx_h.mlx_closure_apply", "mlx_h.mlx_closure_new"],
+      "category": "downcall",
+      "status": "implemented",
+      "facadeOrReason": "MLXCompile",
+      "tests": "MLXCompileTest"
+    },
+    {
       "bindings": ["mlx_h.mlx_set_compile_mode", "mlx_h.mlx_enable_compile", "mlx_h.mlx_disable_compile"],
       "category": "downcall",
       "status": "planned",
@@ -28,23 +49,14 @@
       "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java"]
     },
     {
-      "bindings": ["mlx_h.mlx_compile", "mlx_h.mlx_closure_apply", "mlx_h.mlx_closure_new"],
+      "bindings": ["mlx_h.mlx_stream_get_index", "mlx_h.mlx_linalg_inv"],
       "category": "downcall",
       "status": "planned",
-      "facadeOrReason": "Phase 9.1 WP1 compile lifecycle/specialization/cleanup/mode probes only; no production compile facade",
-      "tests": "Phase91CompileProbe; Phase91CompileCleanupProbe",
-      "probe": "req/plans/phase9-1-wp1-compile-findings.md",
-      "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java",
-        "jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileCleanupProbe.java"]
-    },
-    {
-      "bindings": ["mlx_h.mlx_async_eval", "mlx_h.mlx_synchronize", "mlx_h.mlx_stream_get_index", "mlx_h.mlx_linalg_inv"],
-      "category": "downcall",
-      "status": "planned",
-      "facadeOrReason": "Phase 9.1 WP1 direct ownership/stream-affinity/completion-failure probes only; no production async facade",
-      "tests": "Phase91AsyncProbe",
+      "facadeOrReason": "Phase 9.1 WP1 probes and the MLXAsyncEvalTest failure fixture only; no production facade",
+      "tests": "Phase91AsyncProbe; MLXAsyncEvalTest",
       "probe": "req/plans/phase9-1-wp1-async-findings.md",
-      "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java"]
+      "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java",
+        "jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java"]
     },
     {
       "binding": "mlx_h._mlx_array_is_available",
@@ -164,7 +176,6 @@
     },
     {
       "bindings": [
-        "mlx_h.mlx_closure_free", "mlx_h.mlx_closure_new_func",
         "mlx_h.mlx_closure_value_and_grad_apply", "mlx_h.mlx_closure_value_and_grad_free",
         "mlx_h.mlx_closure_value_and_grad_new", "mlx_h.mlx_value_and_grad"
       ],

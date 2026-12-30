@@ -2,8 +2,10 @@
 
 ## Procedure
 
-`async_probe.py --suite compile-memory` runs six fresh GPU JVMs: three cases
-in both TF32 modes, 64 cycles each. The existing launcher retains its soft
+`async_probe.py --suite compile-memory` now runs twelve fresh GPU JVMs:
+three compiled cases and three paired eager controls in both TF32 modes,
+64 cycles each. This is schema 20; the original schema-19 six-JVM bundle
+below remains unchanged and is historical device-buffer evidence. The existing launcher retains its soft
 300-second `shared_other` reservation, 30-second worker timeout, process-group
 cleanup, absent-only `MLX_DISABLE_COMPILE` gate, source/compiled-byte identities
 and host memory floors (50% before launch, 40% after each worker). No quiet-host
@@ -15,20 +17,46 @@ with every weight equal to `cycle + 1`. A shaped capturing wrapper computes
 `input @ weights + 7`. Inputs have shape `[batch, 512]` and exact integer values.
 All output values, shape and dtype are checked, as is callback owner-thread
 identity. Changing weights between cycles checks against stale wrapper reuse.
-Construction must invoke no callback.
+Construction must invoke no callback. Warmup uses weight 65; measured cycles
+use weights 1 through 64, so the first measured cycle also detects stale
+warmup-wrapper reuse.
 
 | Case | Calls before returning to the first shape | Expected traces per cycle | End boundary |
 | --- | --- | ---: | --- |
 | `compile-memory-reuse` | 16 calls with batch 1 and changing values | 1 | Wrapper closed twice |
 | `compile-memory-signatures` | Batches 1 through 16 | 16 | Wrapper closed twice |
 | `compile-memory-worker` | 16 calls with batch 1 on a fresh platform worker | 1 | Wrapper closed twice, then worker joined |
+| `compile-memory-eager-reuse` | Same batch-1 calls without compilation | 18 eager callbacks | Source closure and weight scope closed |
+| `compile-memory-eager-signatures` | Same batch-1 through batch-16 calls without compilation | 18 eager callbacks | Source closure and weight scope closed |
+| `compile-memory-eager-worker` | Same batch-1 calls on a fresh platform worker without compilation | 18 eager callbacks | Resources closed, then worker joined |
 
-Every cycle additionally calls batch 1 with a different value. Its lack of an
-additional trace checks that the oldest of the finite signature set remains
-cached. All wrappers, outputs and weight scopes close explicitly. The worker
+Each compiled cycle additionally calls batch 1 with a different value. Its
+lack of an additional trace checks that the oldest of the finite signature
+set remains cached. All wrappers, outputs and weight scopes close explicitly. The worker
 case runs sequentially: only scalar observations cross threads, and each
 worker closes its native resources before exiting. It does not test worker
-exit as a substitute for closing a live wrapper.
+exit as a substitute for closing a live wrapper. `Thread.join()` witnesses
+Java thread termination; these samples do not independently witness completion
+of OS-thread native thread-local destructors.
+
+The eager controls directly apply the source closure and never invoke
+`mlx_compile`. They use the same eighteen input shapes/values, matrix weights,
+readbacks, Java result-array sizes and sampling/worker schedule. Their last
+call occurs while the Java weight scope remains open, and boundary 2 holds
+that scope open intentionally: this is a known buffer-retention control,
+not a compiler-cache witness. Compiled cases instead perform the last call
+after closing the Java weight scope, checking cached-output independence.
+Eager callbacks run eighteen times, so intermediate callback allocations and
+native graphs differ from cached execution. The controls compare shared
+allocation costs; subtracting their RSS is not an isolated cache-byte count.
+
+The [repository threading guidance](../../AGENTS.md) records that each MLX
+thread's stream is created once and never freed, at approximately 60 KB per
+thread. Each worker case creates 64 new platform threads, so its RSS includes
+this known per-worker cost in addition to Java/OS thread setup. This limits
+scaling of the worker experiment under a fixed RSS cap. The exact stream cost
+and its contribution to the measured worker-minus-reuse difference are not
+measured here; neither can be attributed from RSS alone.
 
 Before measurement, each JVM runs one full sixteen-signature cycle, closes it,
 and records a post-warmup anchor. Each measured cycle records three boundaries:
@@ -37,28 +65,37 @@ and records a post-warmup anchor. Each measured cycle records three boundaries:
 2. After evaluating outputs and closing all input/output and Java weight
    scopes, while the compiled wrapper remains live. A further batch-1 call
    must still evaluate exactly without retracing after the Java weight scope
-   closes. Active native bytes must
-   exceed the cycle baseline by at least 1,048,576 bytes.
+   closes. The eager controls instead retain their Java weight scope.
+   Active native bytes must exceed the cycle baseline by at least 1,048,576 bytes.
 3. After compiled-wrapper release, and after joining the worker in the worker
    case. Active bytes must return within 16,384 bytes of the cycle baseline.
 
 Sampling polls active bytes for three unchanged readings, 1 ms apart, with a
 1-second deadline. Boundary 3 must also stay within the post-warmup anchor's
 active bytes plus 16 KiB, allocator cache plus 32 MiB and process RSS plus
-128 MiB. These broad, predeclared envelopes detect substantial accumulation
-over 64 cycles; they are not a proof of an asymptotic plateau. RSS comes from
+128 MiB. The RSS cap is a coarse run limit, not a leak detector: it allows
+roughly 2 MiB of average growth per cycle and the original run accumulated
+steadily below it. Passing this limit cannot qualify retained host memory.
+RSS comes from
 `/bin/ps -o rss= -p <current-pid>` with a 1-second deadline and KiB-to-byte
 conversion. It includes the JVM, native code and other process storage.
+Schema 20 also samples used and committed Java heap bytes through
+`MemoryMXBean.getHeapMemoryUsage()`. Heap and RSS are adjacent observations,
+not an atomic partition of resident memory; committed heap need not be resident.
 No compiler-cache flush, allocator-cache clear, peak reset or forced GC is used.
 
-Schema 19 prints one `PHASE91_MEMORY_ANCHOR` and 192
+Schema 20 prints one `PHASE91_MEMORY_ANCHOR` and 192
 `PHASE91_MEMORY_OBS` rows per JVM: cycle, boundary, callback owner/thread,
-final cycle trace count, active/cached/peak native bytes and process RSS bytes.
+final cycle trace count, active/cached/peak native bytes, process RSS bytes,
+and Java heap used/committed bytes. Eager rows report callback count 18.
 Rows print only after the cycle's exact outputs and release checks pass.
 The owner, callback and count fields describe the completed cycle, including
 on its pre-load boundary; they do not imply a callback during sampling.
-The worker's last sample is taken by the joining thread after worker exit.
-There are 384 measured cycles and 1,152 rows across the six JVMs.
+The worker's last sample is taken by the joining thread after Java thread
+termination. There are 768 measured cycles and 2,304 rows across twelve JVMs.
+The report derives after-close RSS net growth, positive-transition count and
+a strictly-increasing flag, plus heap used/committed net growth. The verifier
+recomputes those fields from stdout, including rejecting a false growth flag.
 
 The shared standalone verifier owns the parser. Both launcher and verifier
 reject missing retention witnesses, release failures, exceeded envelopes,
@@ -82,8 +119,14 @@ The cache is thread-local behind a shared pointer. For a capturing callable,
 the public `compile` overload captures a shared callable whose deleter erases
 its function identity through a weak pointer to the originating cache. The
 mlx-c wrapper supplies a capturing callable. Releasing the last compiled
-callable therefore removes that function's entries; thread exit also releases
-the thread-local cache owner. Pending outputs can retain their own graph
+callable removes entries created on the wrapper's creating thread. Each apply
+looks up the calling thread's cache, while the deleter only erases from the
+originating cache. Hypothetical use on another thread can leave entries and
+captured weights in that other thread's cache until native thread exit. This
+probe creates/applies/closes every wrapper on one owner thread and does not
+authorize cross-thread handles. Source-level native thread exit releases the
+thread-local cache owner; a joining-thread sample after Java thread termination
+does not establish when that native destruction completed. Pending outputs can retain their own graph
 resources independently, so this experiment evaluates and closes all outputs
 before measuring release. No `mlx_detail_compile*` API is used.
 
@@ -127,7 +170,6 @@ Reservation `8e4f9861d0b44e1bb1bc4fee2fae6216` finalized at
 0.27942841700041754 seconds in `shared_other`. The corrected run must use a
 new output directory and clean producer; the failed attempt is not overwritten.
 
-
 ## Preliminary passing run — 2026-12-30
 
 Clean producer `97282fdaaeece33d7439facb039810c1c230c62e` passed all six
@@ -146,8 +188,7 @@ Reservation `d7f6f24a8ea44666b60fb05717dcc37b` finalized at
 59%. Ledger SHA-256 at inspection, with zero open reservations:
 `48ab37968e9516992195594aa1cb0348732d33cc8c52f8cce9e873e11195af56`.
 
-
-## Final native execution — 2026-12-30
+## Original schema-19 final native execution — 2026-12-30
 
 The [digest-pinned six-JVM bundle](evidence/phase9-1-wp1-async-compile-memory-2026-12-30/README.md)
 passed from clean producer `77efb512fe29d810965695b65258a3d15f4b1e2e`.
@@ -158,16 +199,40 @@ All post-close active-byte samples were zero; the worker samples were taken
 after explicit cleanup and worker join. The oldest of the sixteen signatures
 remained cached. Both TF32 modes produced the same retained-byte witnesses.
 
-| Case | Active bytes while wrapper live | Active bytes after close | Maximum RSS increase over anchor, TF32 1 / 0 (bytes) |
+| Case | Active bytes while wrapper live | Active bytes after close | Maximum after-close RSS increase over anchor, TF32 1 / 0 (bytes) |
 | --- | ---: | ---: | ---: |
 | Reuse | 1,048,580 | 0 | 19,939,328 / 20,873,216 |
 | Sixteen signatures | 1,048,640 | 0 | 40,534,016 / 39,993,344 |
 | Worker exit after close | 1,048,580 | 0 | 25,395,200 / 25,182,208 |
 
-Allocator-cached bytes stayed at their anchor: 1,261,640 bytes with TF32 1,
-and 1,314,888 with TF32 0. RSS increased across these finite runs; remaining
-below the broad envelope is not a plateau or an attribution to compiler-cache
-metadata. These results establish release of the captured device-buffer
+The table's RSS maxima refer specifically to boundary 3 (after close; raw
+step 2). The worker maxima across all boundaries are 25,444,352 / 25,264,128
+bytes; the other cases' maxima coincide with their after-close maxima.
+
+Allocator-cached bytes never exceeded their anchor and returned to it at every
+close: 1,261,640 bytes with TF32 1 and 1,314,888 with TF32 0. While a wrapper
+was live, cached bytes instead fell to 213,060 / 266,308 bytes for reuse and
+worker cases, or 213,000 / 266,248 for sixteen signatures. The retained 1 MiB
+weight buffer was reused from the allocator's pool; its active-byte witness
+is not an additional 1 MiB of new process allocation on each cycle.
+
+RSS rose in every one of the 63 after-close cycle transitions in all six JVMs.
+The following table derives the mean from `(cycle63 - cycle0) / 63`; each half
+uses the 31 transitions within cycles 0–31 and 32–63, respectively. All values
+are bytes, reported as TF32 1 / 0.
+
+| Case | Mean increase per cycle | First-half increase | Second-half increase |
+| --- | ---: | ---: | ---: |
+| Reuse | 302,974 / 319,098 | 11,157,504 / 11,436,032 | 7,667,712 / 7,749,632 |
+| Sixteen signatures | 620,511 / 610,889 | 21,692,416 / 20,938,752 | 16,875,520 / 16,990,208 |
+| Worker | 384,114 / 380,993 | 13,582,336 / 13,631,488 | 10,338,304 / 10,092,544 |
+
+Growth slowed but did not stop. The original run did not record Java heap
+usage, so heap expansion, graph/driver storage and other causes cannot be
+separated retrospectively. The worker excess is compatible with the known
+stream cost and thread setup, but this report does not verify that attribution.
+The 128 MiB cap passed despite steady accumulation; retained host-memory
+qualification remains open. These results establish release of the captured device-buffer
 witness under explicit cleanup, not a bound for unrestricted live signatures.
 
 Both native source checkouts were clean at their recorded pins: MLX
@@ -189,3 +254,20 @@ Core/root checks and the 165-test offline probe suite passed. The new bundle
 and all 36 historical bundles verify in normal and optimized Python. Full model
 reload is the next global-mode/cache slice; unrestricted live-signature caches
 remain blocked by the source-level absence of eviction.
+
+## PR 166 review follow-up
+
+Schema 20 adds used/committed Java heap snapshots and three paired eager
+controls while retaining the original schema-19 evidence and its producer.
+The report derives after-close RSS growth explicitly; it must not be interpreted
+as a plateau merely because the coarse RSS cap passes. The old run's monotonic
+per-cycle growth, allocator-pool reuse and exact after-close versus all-boundary
+maxima are recorded above. The source review now limits deleter erasure to
+entries in the wrapper's creating-thread cache. Worker samples follow explicit
+cleanup and Java thread termination, include the documented per-thread stream
+cost, and do not witness native TLS destructor completion.
+
+Warmup uses weight 65 instead of the first measured weight 1. Trace counters
+are private again, exposed only by read-only package accessors. Blank lines
+before execution headings are normalized. The revised native run will be
+recorded from a clean producer in a new archive; earlier results are not rebound.

@@ -21,7 +21,10 @@ SCHEMA_16 = 'jmlx-phase91-async-probes-16'
 SCHEMA_17 = 'jmlx-phase91-async-probes-17'
 SCHEMA_18 = 'jmlx-phase91-async-probes-18'
 SCHEMA_19 = 'jmlx-phase91-async-probes-19'
-MEMORY_CASES = ('compile-memory-reuse', 'compile-memory-signatures', 'compile-memory-worker')
+SCHEMA_20 = 'jmlx-phase91-async-probes-20'
+MEMORY_CASES_V19 = ('compile-memory-reuse', 'compile-memory-signatures', 'compile-memory-worker')
+MEMORY_CASES = MEMORY_CASES_V19 + ('compile-memory-eager-reuse',
+                                   'compile-memory-eager-signatures', 'compile-memory-eager-worker')
 MEMORY_IDENTITY_FILES = {
     'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileMemoryProbe.java',
     'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXMemory.java',
@@ -40,7 +43,7 @@ SPECIALIZATION_COUNTS = {
 COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
-                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19}
+                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -142,32 +145,41 @@ def mode_observations(stdout, repetitions, case):
     return observations
 
 
-def memory_observations(stdout, repetitions, case):
+def memory_observations(stdout, repetitions, case, schema=SCHEMA_20):
     """Finite device-buffer witnesses and broad process envelopes, not a graph-cache byte count."""
-    check(case in MEMORY_CASES, 'unknown memory case')
+    heap_fields = schema == SCHEMA_20
+    check(schema in {SCHEMA_19, SCHEMA_20}, 'unknown memory schema')
+    check(case in (MEMORY_CASES if heap_fields else MEMORY_CASES_V19), 'unknown memory case')
     lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_MEMORY_')]
     check(len(lines) == 1 + repetitions * 3, 'missing or duplicated memory observations')
-    match = re.fullmatch(r'PHASE91_MEMORY_ANCHOR ' + r'(\d+) ' * 3 + r'(\d+)', lines[0])
+    match = re.fullmatch(r'PHASE91_MEMORY_ANCHOR ' + r'(\d+) ' * (5 if heap_fields else 3) + r'(\d+)', lines[0])
     check(match is not None, 'invalid memory anchor')
     keys = ('active_bytes', 'cached_bytes', 'peak_bytes', 'rss_bytes')
+    if heap_fields:
+        keys += ('heap_used_bytes', 'heap_committed_bytes')
     anchor = dict(zip(keys, map(int, match.groups())))
     check(anchor['peak_bytes'] >= anchor['active_bytes'] and anchor['rss_bytes'] > 0,
           'invalid memory anchor counters')
+    if heap_fields:
+        check(0 <= anchor['heap_used_bytes'] <= anchor['heap_committed_bytes'],
+              'invalid memory anchor heap counters')
     observations = []
     owners = set()
     previous_peak = anchor['peak_bytes']
     for row, line in enumerate(lines[1:]):
-        match = re.fullmatch(r'PHASE91_MEMORY_OBS ' + r'(\d+) ' * 8 + r'(\d+)', line)
+        match = re.fullmatch(r'PHASE91_MEMORY_OBS ' + r'(\d+) ' * (10 if heap_fields else 8) + r'(\d+)', line)
         check(match is not None, 'invalid memory observation marker')
-        iteration, step, owner, callback, calls, active, cached, peak, rss = map(int, match.groups())
+        iteration, step, owner, callback, calls, active, cached, peak, rss, *heap = map(int, match.groups())
         check((iteration, step) == divmod(row, 3), 'memory observation order')
         check(owner > 0 and owner == callback, 'memory callback left owner thread')
-        check(calls == (16 if case == 'compile-memory-signatures' else 1),
+        check(calls == (18 if '-eager-' in case else 16 if case.endswith('-signatures') else 1),
               'unexpected memory trace count')
         check(peak >= active and peak >= previous_peak and rss > 0, 'invalid memory counters')
         previous_peak = peak
+        if heap_fields:
+            check(0 <= heap[0] <= heap[1], 'invalid memory heap counters')
         if step == 0:
-            if case == 'compile-memory-worker':
+            if case.endswith('-worker'):
                 check(owner not in owners, 'memory worker thread reused')
             else:
                 check(not owners or owner in owners, 'memory owner thread changed')
@@ -186,8 +198,19 @@ def memory_observations(stdout, repetitions, case):
                   'memory finite envelope exceeded')
         observations.append(dict(iteration=iteration, step=step, owner_thread=owner,
                                  callback_thread=callback, callbacks=calls,
-                                 **dict(zip(keys, (active, cached, peak, rss)))))
-    return dict(anchor=anchor, observations=observations)
+                                 **dict(zip(keys, (active, cached, peak, rss, *heap)))))
+    result = dict(anchor=anchor, observations=observations)
+    if heap_fields:
+        closed = [o for o in observations if o['step'] == 2]
+        deltas = [b['rss_bytes'] - a['rss_bytes'] for a, b in zip(closed, closed[1:])]
+        result['after_close_trend'] = dict(
+            transitions=len(deltas), positive_rss_transitions=sum(d > 0 for d in deltas),
+            rss_increased_every_cycle=bool(deltas) and all(d > 0 for d in deltas),
+            rss_net_growth_bytes=closed[-1]['rss_bytes'] - closed[0]['rss_bytes'],
+            heap_used_net_growth_bytes=closed[-1]['heap_used_bytes'] - closed[0]['heap_used_bytes'],
+            heap_committed_net_growth_bytes=(closed[-1]['heap_committed_bytes']
+                                            - closed[0]['heap_committed_bytes']))
+    return result
 
 
 def cleanup_observations(stdout, repetitions, case):
@@ -460,7 +483,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
             'native/scratch/mlx-release-audit/mlx/utils.h'}
-    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19}:
+    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20}:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
             'native/scratch/mlx-c/mlx/c/compile.cpp',
@@ -474,7 +497,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
             'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
         }
-    if report['schema'] == SCHEMA_19:
+    if report['schema'] in {SCHEMA_19, SCHEMA_20}:
         required_files = required_files | MEMORY_IDENTITY_FILES
     if report['schema'] == SCHEMA_16:
         required_files = required_files | {'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'}
@@ -615,7 +638,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == SCHEMA_16:
             suites = {'compile-specialization'}
             check(report['repetitions'] == 64, 'specialization suite requires 64 repetitions')
-        if report['schema'] == SCHEMA_19:
+        if report['schema'] in {SCHEMA_19, SCHEMA_20}:
             suites = {'compile-memory'}
             check(report['repetitions'] == 64, 'memory suite requires 64 repetitions')
         if report['schema'] == SCHEMA_18:
@@ -627,7 +650,7 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         check(report.get('probe_suite') in suites, 'unknown async probe suite')
         if report['probe_suite'] == 'compile-memory':
             check(report['workload'] == 'MATMUL_128', 'memory suite requires MATMUL_128')
-            cases = MEMORY_CASES
+            cases = MEMORY_CASES_V19 if report['schema'] == SCHEMA_19 else MEMORY_CASES
         if report['probe_suite'] == 'compile-modes':
             check(report['workload'] == 'MATMUL_128', 'mode suite requires MATMUL_128')
             cases = MODE_CASES
@@ -826,8 +849,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('specialization_observations' not in row and 'PHASE91_SPECIALIZATION_' not in stdout,
                   'unexpected specialization observations outside specialization suite')
-        if report['schema'] == SCHEMA_19:
-            expected_memory = memory_observations(stdout, report['repetitions'], row['case'])
+        if report['schema'] in {SCHEMA_19, SCHEMA_20}:
+            expected_memory = memory_observations(
+                stdout, report['repetitions'], row['case'], report['schema'])
             check(json.dumps(row.get('memory_observations'), sort_keys=True)
                   == json.dumps(expected_memory, sort_keys=True),
                   'memory observations missing or differ from stdout')

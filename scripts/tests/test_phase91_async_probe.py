@@ -104,13 +104,13 @@ def mode_stdout(case, repetitions=64):
 
 
 def memory_stdout(case, repetitions=64):
-    lines = ['PHASE91_MEMORY_ANCHOR 1024 2097152 2098176 104857600']
+    lines = ['PHASE91_MEMORY_ANCHOR 1024 2097152 2098176 104857600 4194304 16777216']
     for i in range(repetitions):
-        owner = 100 + i if case == 'compile-memory-worker' else 100
-        calls = 16 if case == 'compile-memory-signatures' else 1
+        owner = 100 + i if case.endswith('-worker') else 100
+        calls = 18 if '-eager-' in case else 16 if case.endswith('-signatures') else 1
         for step, active in enumerate((1024, 1049600, 1024)):
             lines.append(f'PHASE91_MEMORY_OBS {i} {step} {owner} {owner} {calls} '
-                         f'{active} 2097152 2098176 104857600')
+                         f'{active} 2097152 2098176 {104857600 + 1024 * i} {4194304 + 1024 * i} 16777216')
     return '\n'.join(lines) + '\n'
 
 
@@ -219,11 +219,11 @@ class AsyncProbeRunnerTest(unittest.TestCase):
         with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
             async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
                             suite='compile-memory')
-        self.assertEqual(6, worker.call_count)
+        self.assertEqual(12, worker.call_count)
         report = json.loads((self.output / 'report.json').read_text())
-        self.assertEqual('jmlx-phase91-async-probes-19', report['schema'])
+        self.assertEqual('jmlx-phase91-async-probes-20', report['schema'])
         self.assertEqual('finalized', report['reservation_outcome'])
-        self.assertEqual(1152, sum(len(row['memory_observations']['observations'])
+        self.assertEqual(2304, sum(len(row['memory_observations']['observations'])
                                    for row in report['cases']))
 
     def test_memory_parser_rejects_missing_witness_release_growth_and_wrong_workers(self):
@@ -256,9 +256,29 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                     tampered[3] = ' '.join(fields)
                     with self.assertRaisesRegex(ValueError, message):
                         parse('\n'.join(tampered), 2, case)
-                if case == 'compile-memory-worker':
+                if case.endswith('-worker'):
                     with self.assertRaisesRegex(ValueError, 'worker thread reused'):
                         parse(valid.replace(' 101 101 ', ' 100 100 '), 2, case)
+
+    def test_memory_heap_counters_and_growth_flags_are_checked(self):
+        verifier = runpy.run_path(str(SHARED_VERIFIER))
+        for parse in (async_probe.memory_observations, verifier['memory_observations']):
+            valid = memory_stdout('compile-memory-reuse', 2)
+            result = parse(valid, 2, 'compile-memory-reuse')
+            self.assertTrue(result['after_close_trend']['rss_increased_every_cycle'])
+            self.assertEqual(1, result['after_close_trend']['positive_rss_transitions'])
+            self.assertEqual(1024, result['after_close_trend']['rss_net_growth_bytes'])
+            for invalid in (valid.replace('4194304', '16777217', 1),
+                            valid.replace('4195328', '16777217', 1)):
+                with self.assertRaisesRegex(ValueError, 'heap counters'):
+                    parse(invalid, 2, 'compile-memory-reuse')
+            # Schema 20 must not accept missing heap fields or silently fall back to schema 19.
+            legacy = '\n'.join(' '.join(line.split()[:-2]) for line in valid.splitlines())
+            with self.assertRaisesRegex(ValueError, 'invalid memory anchor'):
+                parse(legacy, 2, 'compile-memory-reuse')
+        legacy = '\n'.join(' '.join(line.split()[:-2]) for line in valid.splitlines())
+        self.assertNotIn('after_close_trend', verifier['memory_observations'](
+            legacy, 2, 'compile-memory-reuse', verifier['SCHEMA_19']))
 
     def test_memory_bad_witness_stops_worker_sequence_and_finalizes(self):
         def missing(command, directory, environment, deadline, safety):
@@ -1890,30 +1910,30 @@ class EvidenceVerifierTest(unittest.TestCase):
         index_path = self.root / 'index.json'
         index = json.loads(index_path.read_text())
         index['files'] = {name: pin for name, pin in index['files'].items() if '/' not in name}
-        report.update(schema='jmlx-phase91-async-probes-19', probe_suite='compile-memory')
+        report.update(schema='jmlx-phase91-async-probes-20', probe_suite='compile-memory')
         verifier = runpy.run_path(str(SHARED_VERIFIER))
         for name in verifier['MEMORY_IDENTITY_FILES']:
             report['file_sha256'][name] = '0' * 64
-        cases = dict(zip(async_probe.suite_cases('compile-lifecycle'),
-                         async_probe.suite_cases('compile-memory')))
-        rows = []
+        templates = {row['precision']: row for row in report['cases']}
         for row in report['cases']:
             shutil.rmtree(self.root / f"tf32-{row['precision']}-{row['case']}")
-            if row['case'] not in cases:
-                continue
-            row['case'] = row['command'][-2] = cases[row['case']]
-            row.pop('compile_observations')
-            stdout = (f"TF32={row['precision']}; default device GPU; matrix size 128\n"
-                      'PHASE91_WORKLOAD MATMUL_128\n' + memory_stdout(row['case'])
-                      + f"PHASE91_ASYNC_OK {row['case']} 64\n")
-            row['memory_observations'] = async_probe.memory_observations(stdout, 64, row['case'])
-            directory = self.root / f"tf32-{row['precision']}-{row['case']}"
-            directory.mkdir()
-            (directory / 'stdout.txt').write_text(stdout)
-            (directory / 'stderr.txt').write_text('')
-            for name in ('stdout.txt', 'stderr.txt'):
-                index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
-            rows.append(row)
+        rows = []
+        for precision in ('1', '0'):
+            for case in async_probe.suite_cases('compile-memory'):
+                row = json.loads(json.dumps(templates[precision]))
+                row['case'] = row['command'][-2] = case
+                row.pop('compile_observations')
+                stdout = (f"TF32={precision}; default device GPU; matrix size 128\n"
+                          'PHASE91_WORKLOAD MATMUL_128\n' + memory_stdout(case)
+                          + f"PHASE91_ASYNC_OK {case} 64\n")
+                row['memory_observations'] = async_probe.memory_observations(stdout, 64, case)
+                directory = self.root / f"tf32-{precision}-{case}"
+                directory.mkdir()
+                (directory / 'stdout.txt').write_text(stdout)
+                (directory / 'stderr.txt').write_text('')
+                for name in ('stdout.txt', 'stderr.txt'):
+                    index['files'][f'{directory.name}/{name}'] = {'sha256': '0' * 64}
+                rows.append(row)
         report['cases'] = rows
         path.write_text(json.dumps(report))
         index_path.write_text(json.dumps(index))
@@ -1937,6 +1957,20 @@ class EvidenceVerifierTest(unittest.TestCase):
             path.write_text(json.dumps(report))
             self.repin_fixture()
             self.verify_both_modes(1, message)
+
+    def test_memory_bundle_rejects_false_plateau_and_missing_eager_control(self):
+        path, report = self.memory_fixture()
+        self.verify_both_modes(0)
+        trend = report['cases'][0]['memory_observations']['after_close_trend']
+        trend['rss_increased_every_cycle'] = False
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'memory observations missing or differ')
+        trend['rss_increased_every_cycle'] = True
+        report['cases'].pop()
+        path.write_text(json.dumps(report))
+        self.repin_fixture()
+        self.verify_both_modes(1, 'case count')
 
     def test_memory_bundle_requires_source_identity_and_observations(self):
         path, report = self.memory_fixture()

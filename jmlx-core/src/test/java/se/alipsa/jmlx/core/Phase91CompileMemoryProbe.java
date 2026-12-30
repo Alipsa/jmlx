@@ -1,6 +1,8 @@
 package se.alipsa.jmlx.core;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryUsage;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
@@ -15,9 +17,10 @@ final class Phase91CompileMemoryProbe {
 
   private Phase91CompileMemoryProbe() {}
 
-  private record Sample(long active, long cached, long peak, long rss) {
+  private record Sample(
+      long active, long cached, long peak, long rss, long heapUsed, long heapCommitted) {
     String fields() {
-      return active + " " + cached + " " + peak + " " + rss;
+      return active + " " + cached + " " + peak + " " + rss + " " + heapUsed + " " + heapCommitted;
     }
   }
 
@@ -25,12 +28,14 @@ final class Phase91CompileMemoryProbe {
 
   static void run(String mode, int repetitions) throws InterruptedException {
     // Prime the exact matrix family and all sixteen signatures before measuring cycles.
-    cycle("compile-memory-signatures", 0);
+    cycle(
+        mode.contains("-eager-") ? "compile-memory-eager-signatures" : "compile-memory-signatures",
+        64);
     Sample anchor = sample(Long.MAX_VALUE);
     System.out.println("PHASE91_MEMORY_ANCHOR " + anchor.fields());
     for (int iteration = 0; iteration < repetitions; iteration++) {
       Cycle result;
-      if (mode.equals("compile-memory-worker")) {
+      if (mode.endsWith("-worker")) {
         AtomicReference<Cycle> completed = new AtomicReference<>();
         AtomicReference<Throwable> failed = new AtomicReference<>();
         int cycleIteration = iteration;
@@ -80,6 +85,7 @@ final class Phase91CompileMemoryProbe {
   }
 
   private static Cycle cycle(String mode, int iteration) throws InterruptedException {
+    boolean compile = !mode.contains("-eager-");
     Sample[] samples = new Sample[3];
     samples[0] = sample(Long.MAX_VALUE);
     int traces;
@@ -88,27 +94,26 @@ final class Phase91CompileMemoryProbe {
       float weight = iteration + 1;
       MLXArray weights = MLX.full(captured, new int[] {WIDTH, WIDTH}, weight, DType.FLOAT32);
       MLX.eval(weights);
-      try (Phase91CompileProbe.Trace trace = new Phase91CompileProbe.Trace(weights, 7)) {
-        if (trace.calls != 0) {
+      try (Phase91CompileProbe.Trace trace = new Phase91CompileProbe.Trace(weights, 7, compile)) {
+        if (trace.calls() != 0) {
           throw new IllegalStateException("Compilation invoked the callback eagerly");
         }
         for (int call = 0; call < CALLS; call++) {
-          int batch = mode.equals("compile-memory-signatures") ? call + 1 : 1;
+          int batch = mode.endsWith("-signatures") ? call + 1 : 1;
           exact(trace, batch, call + 1, weight);
         }
         // The oldest signature must still hit after all newer signatures were traced.
         exact(trace, 1, 23, weight);
-        traces = trace.calls;
-        callback = trace.callbackThread;
-        int expected = mode.equals("compile-memory-signatures") ? CALLS : 1;
+        if (compile) {
+          // Only a compiled cache hit may outlive the Java weight handle.
+          captured.close();
+        }
+        exact(trace, 1, 29, weight);
+        traces = trace.calls();
+        callback = trace.callbackThread();
+        int expected = compile ? (mode.endsWith("-signatures") ? CALLS : 1) : CALLS + 2;
         if (traces != expected || callback != Thread.currentThread().threadId()) {
           throw new IllegalStateException("Unexpected compile-memory callbacks");
-        }
-        // No subsequent callback may dereference the now-closed Java weight handle.
-        captured.close();
-        exact(trace, 1, 29, weight);
-        if (trace.calls != traces) {
-          throw new IllegalStateException("Closed-capture cache hit retraced");
         }
         samples[1] = sample(Long.MAX_VALUE);
         if (samples[1].active() < samples[0].active() + (long) WIDTH * WIDTH * Float.BYTES) {
@@ -151,7 +156,14 @@ final class Phase91CompileMemoryProbe {
       stable = active == previous && active <= ceiling ? stable + 1 : 0;
       previous = active;
       if (stable >= 3) {
-        return new Sample(active, MLXMemory.cachedBytes(), MLXMemory.peakBytes(), rss());
+        MemoryUsage heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+        return new Sample(
+            active,
+            MLXMemory.cachedBytes(),
+            MLXMemory.peakBytes(),
+            rss(),
+            heap.getUsed(),
+            heap.getCommitted());
       }
       Thread.sleep(1);
     } while (System.nanoTime() < deadline);

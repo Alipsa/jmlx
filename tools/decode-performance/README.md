@@ -38,10 +38,13 @@ the owner makes no MLX calls while waiting. The launcher retains its separate
 30-second worker timeout.
 This does not inject native allocation failures or measure a memory plateau.
 
-`--suite compile-memory` selects six schema-19 JVMs for captured-weight
+`--suite compile-memory` selects twelve schema-20 JVMs for captured-weight
 retention/release, fixed versus sixteen shaped signatures, and sequential
 worker exit after explicit cleanup. It records native allocator counters and
-process RSS across 64 close/recreate cycles per case. See the
+process RSS and used/committed Java heap across 64 close/recreate cycles per
+case, with paired eager controls that never call `mlx_compile`. After-close
+RSS growth flags are derived explicitly; passing the broad RSS cap does not
+qualify a host-memory plateau. See the
 [cache-memory procedure and limits](../../req/plans/phase9-1-wp1-compile-memory-findings.md).
 
 `--suite compile-modes` selects eight schema-18 JVMs for all four initial

@@ -359,8 +359,8 @@ final class Phase91CompileProbe {
     private final MLXArray weights;
     private MemorySegment source;
     private MemorySegment compiled;
-    int calls;
-    long callbackThread;
+    private int calls;
+    private long callbackThread;
     private RuntimeException escaped;
     private boolean closed;
 
@@ -369,11 +369,11 @@ final class Phase91CompileProbe {
     }
 
     Trace(boolean binary, boolean throwing, boolean invalid, boolean shapeless, float bias) {
-      this(binary, throwing, invalid, shapeless, bias, null);
+      this(binary, throwing, invalid, shapeless, bias, null, true);
     }
 
-    Trace(MLXArray weights, float bias) {
-      this(false, false, false, false, bias, weights);
+    Trace(MLXArray weights, float bias, boolean compile) {
+      this(false, false, false, false, bias, weights, compile);
     }
 
     private Trace(
@@ -382,7 +382,8 @@ final class Phase91CompileProbe {
         boolean invalid,
         boolean shapeless,
         float bias,
-        MLXArray weights) {
+        MLXArray weights,
+        boolean compile) {
       this.bias = bias;
       this.weights = weights;
       this.binary = binary;
@@ -394,6 +395,12 @@ final class Phase91CompileProbe {
         source = mlx_h.mlx_closure_new_func(arena, stub);
         if (mlx_closure_.ctx(source).address() == 0) {
           throw NativeOps.nativeFailure("probe source closure");
+        }
+        if (!compile) {
+          // Eager control: retain the source closure directly and never call mlx_compile.
+          compiled = source;
+          source = null;
+          return;
         }
         compiled = mlx_h.mlx_closure_new(arena);
         // mlx_closure_new intentionally returns an empty placeholder; compile fills its ctx.
@@ -413,6 +420,14 @@ final class Phase91CompileProbe {
         }
         throw failure;
       }
+    }
+
+    int calls() {
+      return calls;
+    }
+
+    long callbackThread() {
+      return callbackThread;
     }
 
     private int invoke(MemorySegment output, MemorySegment input) {

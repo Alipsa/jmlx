@@ -15,12 +15,20 @@ all three boundary rows describe the completed cycle.
 
 Before wrapper close, active native bytes were 1,048,580 for the single-shape
 cases and 1,048,640 for sixteen signatures. After every close, including after
-worker exit, active bytes were zero. Allocator-cached bytes stayed at the
-post-warmup anchor. Process RSS rose by at most 40,534,016 bytes across the
-finite cycles, within the predeclared 128 MiB envelope. These observations do
+worker exit, active bytes were zero. Allocator-cached bytes never exceeded the
+post-warmup anchor and returned to it at every close; they fell while the
+wrapper was live as the 1 MiB weight buffer was reused from the pool. After-close RSS rose in all 63 cycle transitions in every JVM, by about
+303–319 KB per cycle for reuse, 611–621 KB for sixteen signatures and
+381–384 KB for workers. Its maximum increase was 40,534,016 bytes. The
+128 MiB limit is coarse and did not flag this steady accumulation. Worker
+maxima of 25,395,200 / 25,182,208 bytes are after-close maxima; all-boundary
+maxima are 25,444,352 / 25,264,128 bytes. No Java heap readings were captured
+in this schema-19 run, so the cause cannot be attributed retrospectively. These observations do
 not establish a process-memory plateau or measure graph-cache metadata alone.
-The worker case explicitly closes wrappers before exit and transfers no native
-handles. See the [procedure, source review and limits](../../phase9-1-wp1-compile-memory-findings.md).
+The worker case explicitly closes wrappers before Java thread termination
+and transfers no native handles. Its RSS includes the documented never-freed
+per-thread MLX stream cost (roughly 60 KB per worker); these samples do not
+witness completion of native thread-local destructors after `Thread.join()`. See the [procedure, source review and limits](../../phase9-1-wp1-compile-memory-findings.md).
 
 The native source has no eviction bound for unrestricted shaped signatures
 within a live wrapper. A finite passing run does not qualify that usage or a

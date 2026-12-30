@@ -1378,3 +1378,12 @@ WP1 launcher phase9-1-wp1-async-compile-reload-2026-12-30/verify-evidence.py SHA
 phase9-1-wp1-async-compile-reload-review-2026-12-30/index.json SHA-256: `3fe54960a2f6bce640f72a71c82c8e869dc0f411c2a0334b5ba48ce3dc816de5`
 
 WP1 launcher phase9-1-wp1-async-compile-reload-review-2026-12-30/verify-evidence.py SHA-256: `e0c5b5a5a8c1aa56c5e3babaf28a3a1b5c54754c1e0bb87b362bcec7c2584d80`
+
+## Pipeline request-state evidence anchor — 2026-12-30
+
+The [pipeline request-state results](phase9-1-wp1-pipeline-findings.md) have
+their own findings document.
+
+phase9-1-wp1-async-pipeline-2026-12-30/index.json SHA-256: `49a402faa8df9b58631a45d37c698a110a44f86c1f508d23189f900df73f347c`
+
+WP1 launcher phase9-1-wp1-async-pipeline-2026-12-30/verify-evidence.py SHA-256: `fadd66d49a8bc828a3b3c5346a3ca74d83fae300601985dfa40c83d8e0b8284e`

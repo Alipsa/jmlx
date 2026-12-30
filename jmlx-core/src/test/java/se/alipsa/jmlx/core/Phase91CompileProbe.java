@@ -349,13 +349,14 @@ final class Phase91CompileProbe {
   }
 
   /** Explicit-close experiment only; this deliberately supplies no production lifecycle API. */
-  private static final class Trace implements AutoCloseable {
+  static final class Trace implements AutoCloseable {
     private final Arena arena = Arena.ofConfined();
     private final Thread owner = Thread.currentThread();
     private final boolean binary;
     private final boolean throwing;
     private final boolean invalid;
     private final float bias;
+    private final MLXArray weights;
     private MemorySegment source;
     private MemorySegment compiled;
     private int calls;
@@ -368,7 +369,23 @@ final class Phase91CompileProbe {
     }
 
     Trace(boolean binary, boolean throwing, boolean invalid, boolean shapeless, float bias) {
+      this(binary, throwing, invalid, shapeless, bias, null, true);
+    }
+
+    Trace(MLXArray weights, float bias, boolean compile) {
+      this(false, false, false, false, bias, weights, compile);
+    }
+
+    private Trace(
+        boolean binary,
+        boolean throwing,
+        boolean invalid,
+        boolean shapeless,
+        float bias,
+        MLXArray weights,
+        boolean compile) {
       this.bias = bias;
+      this.weights = weights;
       this.binary = binary;
       this.throwing = throwing;
       this.invalid = invalid;
@@ -378,6 +395,12 @@ final class Phase91CompileProbe {
         source = mlx_h.mlx_closure_new_func(arena, stub);
         if (mlx_closure_.ctx(source).address() == 0) {
           throw NativeOps.nativeFailure("probe source closure");
+        }
+        if (!compile) {
+          // Eager control: retain the source closure directly and never call mlx_compile.
+          compiled = source;
+          source = null;
+          return;
         }
         compiled = mlx_h.mlx_closure_new(arena);
         // mlx_closure_new intentionally returns an empty placeholder; compile fills its ctx.
@@ -399,6 +422,14 @@ final class Phase91CompileProbe {
       }
     }
 
+    int calls() {
+      return calls;
+    }
+
+    long callbackThread() {
+      return callbackThread;
+    }
+
     private int invoke(MemorySegment output, MemorySegment input) {
       try {
         callbackThread = Thread.currentThread().threadId();
@@ -406,11 +437,11 @@ final class Phase91CompileProbe {
           throw new IllegalStateException("Callback left the owner thread");
         }
         calls++;
-        try (MLXScope traced = new MLXScope();
+        try (MLXScope traced = weights == null ? new MLXScope() : weights.scope().newChild();
             Arena temporary = Arena.ofConfined()) {
           MLXArray left = unpack(input, 0, traced);
           // Allocate an intermediate before injected failures, exercising scope cleanup.
-          MLXArray value = MLXOps.add(left, left);
+          MLXArray value = weights == null ? MLXOps.add(left, left) : MLXOps.matmul(left, weights);
           if (bias != 0) {
             value = MLXOps.add(value, MLX.full(traced, new int[] {}, bias, left.dtype()));
           }

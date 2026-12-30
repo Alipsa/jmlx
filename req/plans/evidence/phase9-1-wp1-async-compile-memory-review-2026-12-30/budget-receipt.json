@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "13600ed60ed77e57c9db4d62426366689fbee9466b9c2c141f4057e1d0f9cca3",
+ "history_head": "3a0c06fe0d940c5926abb09e2786d7209e22a3f6022dfcaaf3d6cd58de2120cc",
+ "entry": {
+  "id": "f72658d6a98149c2a33e5a2d596b2447",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-memory-pr166-review-2026-12-30",
+  "started_unix": 1798639009.9355679,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 30.626375874999212,
+  "finished_unix": 1798639040.561831
+ },
+ "open_reservations": 0
+}

@@ -705,8 +705,10 @@ stream's error).
   The [model reload slice](phase9-1-wp1-compile-memory-findings.md#model-reload-execution--2026-12-30)
   passed eight fresh JVMs (512 load/generate/close cycles with a capturing
   wrapper) from clean producer `f5b59272`. Weights were released on every
-  close. With a pre-touched fixed heap RSS still rose by 9–27 MiB, slowing but
-  not stopping. Real-size models and a compiled decoder remain unqualified.
+  close. With a pre-touched fixed heap RSS still rose by 9–27 MiB after the
+  first cycle (16–32 MiB from the anchor). A review rerun with worker-thread
+  warmup measured 18–37 MiB from the anchor. No plateau is established, and
+  real-size models and a compiled decoder remain unqualified.
 - **Pipeline state:** EOS/stop, max-token boundary, cancellation, listener failure, penalties,
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.

@@ -1374,3 +1374,7 @@ are recorded with the compile-memory findings.
 phase9-1-wp1-async-compile-reload-2026-12-30/index.json SHA-256: `29156e482db7db1d533b1b77f16917d6b99cd48e55ea6af8cf0212621268d64e`
 
 WP1 launcher phase9-1-wp1-async-compile-reload-2026-12-30/verify-evidence.py SHA-256: `dd77a653d6a60382ca284d95569e78083eceeaf02798d7c627a4e1db20ab2395`
+
+phase9-1-wp1-async-compile-reload-review-2026-12-30/index.json SHA-256: `3fe54960a2f6bce640f72a71c82c8e869dc0f411c2a0334b5ba48ce3dc816de5`
+
+WP1 launcher phase9-1-wp1-async-compile-reload-review-2026-12-30/verify-evidence.py SHA-256: `e0c5b5a5a8c1aa56c5e3babaf28a3a1b5c54754c1e0bb87b362bcec7c2584d80`

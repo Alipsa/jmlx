@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "e42a75adf51986c3cdb23af74382118da57023689fc765d6a60462035ad20b88",
+ "history_head": "8dc4486afb1f8fef5e45161fd477055d09844d1208d4235df42e70f4fb73b7cb",
+ "entry": {
+  "id": "a9ab1b916a2a4a5d8099a96ba8a2d394",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-reload-pr167-review-2026-12-30",
+  "started_unix": 1798644756.464724,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 25.9796478749995,
+  "finished_unix": 1798644782.44432
+ },
+ "open_reservations": 0
+}

@@ -327,11 +327,12 @@ required for the observed RSS growth, and subtracting the eager run is not an
 isolated cache measurement.
 
 A future attribution run could record collection counts
-(`GarbageCollectorMXBean`) and allocated bytes
-(`com.sun.management.ThreadMXBean`), including those of exited workers. It
-could instead make heap pages resident before the anchor (equal `-Xms` and
-`-Xmx` with `-XX:+AlwaysPreTouch`), so that later RSS growth excludes
-first-touch of the Java heap. Neither was done here.
+(`GarbageCollectorMXBean`) and allocated bytes with
+`com.sun.management.ThreadMXBean.getTotalThreadAllocatedBytes()`, which
+includes exited workers; the per-thread `getThreadAllocatedBytes(id)` returns
+-1 once a thread has exited. It could instead make heap pages resident before
+the anchor (equal `-Xms` and `-Xmx` with `-XX:+AlwaysPreTouch`), so that later
+RSS growth excludes first-touch of the Java heap. Neither was done here.
 
 This review resolves the missing instrumentation and control comparison, not
 retained host-memory qualification. Steady RSS growth and the known never-freed

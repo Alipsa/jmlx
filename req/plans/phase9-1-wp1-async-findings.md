@@ -1387,3 +1387,7 @@ their own findings document.
 phase9-1-wp1-async-pipeline-2026-12-30/index.json SHA-256: `49a402faa8df9b58631a45d37c698a110a44f86c1f508d23189f900df73f347c`
 
 WP1 launcher phase9-1-wp1-async-pipeline-2026-12-30/verify-evidence.py SHA-256: `fadd66d49a8bc828a3b3c5346a3ca74d83fae300601985dfa40c83d8e0b8284e`
+
+phase9-1-wp1-async-pipeline-overlap-2026-12-30/index.json SHA-256: `87124749165852512e9d4d3f8d90128420cff44233750f03aa169cf88d9290bd`
+
+WP1 launcher phase9-1-wp1-async-pipeline-overlap-2026-12-30/verify-evidence.py SHA-256: `40149c1978998c8de737fa4fc523ebfddbc14e6c23cf9f5b1ccbc49ad7f296f6`

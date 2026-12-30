@@ -83,11 +83,12 @@ These came from unrecorded local runs and are not part of an evidence bundle.
 
 ## Execution — 2026-12-30
 
-The [twelve-JVM bundle](evidence/phase9-1-wp1-async-pipeline-2026-12-30/README.md) passed from clean producer
-`57a267381e6122c8d34eb69bfc417268b6c21ac0`: 768 iterations. Every iteration matched the synchronous
-outcome, every follow-up request was exact, and active memory after each
-iteration equalled the anchor of 374,016 bytes. Outside the failure case the
-committed KV prefix was bit-equal to the synchronous cache.
+The [twelve-JVM bundle](evidence/phase9-1-wp1-async-pipeline-overlap-2026-12-30/README.md) passed from clean producer
+`ee78841c68e07671ab86f137201e9789554cc4c2`: 768 iterations. All but two matched the synchronous
+outcome. Those two, one per TF32 mode, ended with `SPECULATIVE_FAILURE` after
+the same emitted tokens. Every follow-up request was exact, and active memory
+after each iteration equalled the anchor of 374,016 bytes. Outside the failure
+case the committed KV prefix was bit-equal to the synchronous cache.
 
 Submitted and discarded steps per JVM, the same in both TF32 modes:
 
@@ -101,22 +102,30 @@ Submitted and discarded steps per JVM, the same in both TF32 modes:
 | failure | 530 | 64 |
 
 A request that ends on the sixteenth token has no step in flight. Drains of an
-unpoisoned step took 0.019–0.332 ms and of a poisoned step 0.102–0.974 ms.
+unpoisoned step took 0.023–0.475 ms and of a poisoned step 0.071–0.754 ms.
 These are not latency bounds.
 
-In each TF32 mode the injected cause was raised first by the stream
-synchronization 61 times, by `MLX.eval` twice and by the enqueue once. The
-evaluation therefore returned normally in most poisoned iterations.
+Where the injected cause was raised first, in iterations:
 
-**No overlap was observed.** In all 768 iterations the previous step's token was
-already available once the next step had been enqueued. On this tiny model the
-step finishes before the host has built and enqueued its successor. This run
-shows that a step in flight can be drained and discarded without changing
-results. It does not show that pipelining saves any time; that needs a model
-whose step outlasts graph construction, and remains open.
+| Boundary | TF32=0 | TF32=1 |
+| --- | ---: | ---: |
+| `synchronize` | 58 | 60 |
+| `eval` | 4 | 2 |
+| `enqueue` | 1 | 1 |
+| `current` | 1 | 1 |
+
+**Overlap.** In 662 of 7,076 successor submissions the previous step's token was
+still unavailable after the successor had been enqueued, between 50 and 59 per
+JVM of 64 requests. The probe records a count per request, not which submission
+it was, or whether a discarded step was still running when its drain began.
+This shows that two steps can be outstanding. It does not show that pipelining
+saves time.
 
 Consequences for WP3, within these limits:
 
+- A failure in the speculative step can surface while reading the step that was
+  to be kept. A pipeline cannot assume that discarding the successor isolates
+  its failure, and needs a defined outcome for a lost kept token.
 - A drain has to synchronize the stream. A successful evaluation of the
   discarded token does not show that the step succeeded.
 - After a rejected enqueue, do not wait on that step's outputs.
@@ -124,11 +133,22 @@ Consequences for WP3, within these limits:
   cohort alive needs a new design. Membership changes in the scheduler are not
   probed.
 
-Raw archive: `~/jmlx-evidence-archive/phase9-1/wp1-pipeline-2026-12-30`.
+The injected failure is in token selection. How a failure inside the forward
+pass itself surfaces was not probed.
+
+Raw archive: `~/jmlx-evidence-archive/phase9-1/wp1-pipeline-overlap-2026-12-30`.
 Report SHA-256:
-`44c3a330f3077695be8ae1bc3e7e3c4e3a610fe11b4a8020604643567b512643`.
-Prelaunch and post-worker free memory were 60%. Reservation
-`871011c302044d1babe90ef5722e2c65` finalized at
-27.463930375000928 seconds in `shared_other`, with
+`bdfc60ab27d457109346ed42e674cda3fe9926aaad011a809f74681501ddd610`.
+Prelaunch free memory was 59%, and 59–60% after the workers. Reservation
+`a50cf151b67c472e98d6daf1dc9e1add` finalized at
+25.67004229200029 seconds in `shared_other`, with
 0 open reservations at inspection. Ledger SHA-256:
-`d682674a29d4b5c65b2efc61a37398713b9e3fec791e9f1af90db9c225843e70`.
+`44cb71afa1d1d5fd3602f3088aa3682239158da568d23e59e49180ceeb3bb7a9`.
+
+### Superseded first run
+
+The [first bundle](evidence/phase9-1-wp1-async-pipeline-2026-12-30/README.md), from producer
+`57a267381e6122c8d34eb69bfc417268b6c21ac0`, ran the successor through the
+evaluating `DecoderModel.forward`. Only token selection was asynchronous, so its
+zero overlap count followed from the construction and said nothing about the
+model. Its drain times and failure boundaries apply to that tail only.

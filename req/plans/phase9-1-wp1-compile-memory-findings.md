@@ -386,3 +386,55 @@ and are joined before the last sample.
 This suite fixes the heap with `-Xms512m -Xmx512m -XX:+AlwaysPreTouch`, so
 later RSS growth is not first use of Java heap pages. Rows add collection counts
 and `getTotalThreadAllocatedBytes()`. Committed heap must not change.
+
+## Model reload execution — 2026-12-30
+
+The [eight-JVM bundle](evidence/phase9-1-wp1-async-compile-reload-2026-12-30/README.md)
+passed from clean producer `f5b592721622e7d1d23ea441a20df230f57e10a7`: 512 cycles and 1,536 samples.
+Every cycle produced the reference tokens and exact wrapper output. Live
+active bytes were 394,500 compiled and 394,496 eager. Every after-close
+active-byte sample was zero, and allocator-cached bytes returned exactly to the
+anchor (644,889 or 644,885 bytes with TF32 1; 565,017 or 565,013 with TF32 0).
+
+After-close values below are cycle 63 minus cycle 0, in MiB.
+
+| Case | TF32 | RSS growth | RSS growth, cycles 0–31 | RSS growth, cycles 32–63 |
+| --- | ---: | ---: | ---: | ---: |
+| compiled | 1 | 9.16 | 7.12 | 1.97 |
+| eager | 1 | 17.53 | 15.28 | 2.30 |
+| compiled worker | 1 | 11.92 | 9.20 | 2.69 |
+| eager worker | 1 | 24.52 | 21.31 | 3.17 |
+| compiled | 0 | 9.00 | 7.11 | 1.89 |
+| eager | 0 | 19.47 | 16.77 | 2.70 |
+| compiled worker | 0 | 14.53 | 11.42 | 3.09 |
+| eager worker | 0 | 27.05 | 23.72 | 3.28 |
+
+RSS rose in 46 to 54 of the 63 transitions per JVM and fell in at most one.
+Committed heap stayed at 536,870,912 bytes and no collection ran during the
+measured cycles (each JVM had one before the anchor). Used heap and allocated
+bytes each grew by roughly 1 MiB per cycle inside the pre-touched heap, so the
+RSS growth is not first use of Java heap pages. It may include JIT code,
+class metadata, thread stacks, driver state and native allocator storage; this
+run does not separate them.
+
+Growth was slower in the second half of every JVM, but it did not stop, so no
+plateau is claimed. Eager cases grew more than compiled ones in these runs.
+The eager callback runs on every application and the compiled callback once,
+so the difference is not a cache measurement. Worker cases include the
+never-freed per-thread stream.
+
+The checkpoint is tiny and the decoder compiles nothing. This shows that
+explicit close releases the weights across reload with a capturing wrapper
+present. It does not qualify real-size models, a compiled decoder, unrestricted
+live signatures or abandoned wrappers, and retained host-memory qualification
+remains open.
+
+Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-reload-2026-12-30`.
+Report SHA-256:
+`e7db1c87b747321daaa9bdd875680b0f4262b8341d970091d995974b8cff39d4`.
+Prelaunch free memory was 61%; post-worker readings were 60–61%. Reservation
+`cf8721f974ec4833861144cc017a891a` finalized at
+24.760847290999664 seconds in `shared_other`, with
+0 open reservations at inspection. Ledger SHA-256:
+`af312fa42053d8276fb6e51c3e480dae7e98e651a3e127981eabc32aba5cf69c`.

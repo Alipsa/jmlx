@@ -702,6 +702,11 @@ stream's error).
   the full RSS cause or establish a plateau. Known per-thread stream retention
   remains a worker cost, and `join()` samples do not witness native TLS teardown.
   Retained host-memory qualification therefore remains open.
+  The [model reload slice](phase9-1-wp1-compile-memory-findings.md#model-reload-execution--2026-12-30)
+  passed eight fresh JVMs (512 load/generate/close cycles with a capturing
+  wrapper) from clean producer `f5b59272`. Weights were released on every
+  close. With a pre-touched fixed heap RSS still rose by 9–27 MiB, slowing but
+  not stopping. Real-size models and a compiled decoder remain unqualified.
 - **Pipeline state:** EOS/stop, max-token boundary, cancellation, listener failure, penalties,
   log probabilities and scheduler membership changes while a step is in flight. Prove a
   bounded drain/discard path and correct committed offsets.

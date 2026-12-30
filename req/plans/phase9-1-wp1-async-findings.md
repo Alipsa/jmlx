@@ -1365,3 +1365,12 @@ phase9-1-wp1-async-compile-memory-2026-12-30/index.json SHA-256: `7f7d8579d6456b
 WP1 launcher phase9-1-wp1-async-compile-memory-review-2026-12-30/verify-evidence.py SHA-256: `8ff73f8887820e14512de6a02272129b28e1efec1c88dc3f5e175f9ffa1b6162`
 
 phase9-1-wp1-async-compile-memory-review-2026-12-30/index.json SHA-256: `5636bf905851124bfff2faf4a11ad4f2beaefdfa2f78cd78626bc1f019d81c19`
+
+## Model reload evidence anchor — 2026-12-30
+
+The [model-reload results](phase9-1-wp1-compile-memory-findings.md#model-reload-execution--2026-12-30)
+are recorded with the compile-memory findings.
+
+phase9-1-wp1-async-compile-reload-2026-12-30/index.json SHA-256: `29156e482db7db1d533b1b77f16917d6b99cd48e55ea6af8cf0212621268d64e`
+
+WP1 launcher phase9-1-wp1-async-compile-reload-2026-12-30/verify-evidence.py SHA-256: `dd77a653d6a60382ca284d95569e78083eceeaf02798d7c627a4e1db20ab2395`

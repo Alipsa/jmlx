@@ -123,3 +123,29 @@ final bundle and all 35 historical bundles pass verification in normal and
 optimized Python. The qualification limits above remain open. The next
 global-mode/cache slice must address retained cache memory and model reload
 before a production contract can be proposed.
+
+## Review validation — 2026-12-30
+
+The revised probe preserves a failing step's primary exception when fresh
+wrapper cleanup or mode restoration also fails. The two explicit closes are
+inside a try-with-resources body, and restoration adds its failure as a
+suppressed exception. Redundant mode settings at step 0 and before creation at
+steps 8/9 are removed. The verifier uses an explicit case-to-enum map, with a
+regression that reverses case order. The procedure and source review above
+clarify step 4's cache hit and step 8's simplification/fusion passes.
+
+Eight fresh JVMs passed all 5,120 observations from clean producer
+`8914f5f35b348c2186361cd15f0a68d92667debb`. Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-modes-pr165-review-2026-12-30`.
+Report SHA-256:
+`bede269bebd6beb20dce523ab4431366fef5eef1c82c1430961b6474211e165a`.
+This rerun is separate from the original committed evidence bundle; it does
+not replace that bundle or inject native cleanup failures.
+
+Pre-launch and all eight post-worker memory readings were 59%. Reservation
+`f829ac37a6ee48d08c85eb614f03cfd3` finalized at 4.842800083999919 seconds in
+`shared_other`, with zero open reservations at inspection. Ledger SHA-256:
+`2e4db24faeb3493e9768db9ce812b668fbbcbeab218991abda83c2e357ed8ad1`.
+Core/root checks, offline tests (including the case-order regression and the
+173-test optimized suite), and all 36 bundles in both Python modes passed.
+The qualification limits remain open.

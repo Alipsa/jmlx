@@ -126,6 +126,19 @@ def reload_stdout(case, repetitions=64):
     return '\n'.join(lines) + '\n'
 
 
+def pipeline_stdout(case, repetitions=64):
+    verifier = runpy.run_path(str(SHARED_VERIFIER))
+    tokens = ','.join(map(str, verifier['PIPE_REFERENCE']))
+    lines = [f'PHASE91_PIPE_ANCHOR {tokens} 374016']
+    boundary = 'synchronize' if case == 'pipeline-failure' else 'none'
+    for i in range(repetitions):
+        row = verifier['pipeline_expectation'](case, i)
+        lines.append(f"PHASE91_PIPE_OBS {i} {row['step']} {row['reason']} {row['emitted']} "
+                     f"{row['submitted']} {row['discarded']} {row['committed']} "
+                     f"{row['cache_length']} 0 {boundary} {35000 * row['discarded']} 374016")
+    return '\n'.join(lines) + '\n'
+
+
 def cleanup_stdout(case, repetitions=64):
     partial = case == 'compile-cleanup-partial'
     cleaner = case in ('compile-cleanup-traced', 'compile-cleanup-untraced')
@@ -621,6 +634,47 @@ class AsyncProbeRunnerTest(unittest.TestCase):
                 self.launch()
         report = json.loads((self.output / 'report.json').read_text())
         self.assertEqual('finalized', report['reservation_outcome'])
+
+    def test_pipeline_suite_records_outcomes_and_boundaries(self):
+        with patch.object(async_probe, 'run_worker', side_effect=self.completed) as worker:
+            async_probe.run(Path(sys.executable).resolve(), self.classpath, self.output,
+                            suite='pipeline')
+        self.assertEqual(12, worker.call_count)
+        report = json.loads((self.output / 'report.json').read_text())
+        self.assertEqual('jmlx-phase91-async-probes-22', report['schema'])
+        rows = {row['case']: row['pipeline_observations'] for row in report['cases']}
+        self.assertEqual({'synchronize': 64}, rows['pipeline-failure']['boundaries'])
+        self.assertEqual({'none': 64}, rows['pipeline-max']['boundaries'])
+
+    def test_pipeline_parser_rejects_bad_outcomes(self):
+        parse = async_probe.pipeline_observations
+        for case in async_probe.suite_cases('pipeline'):
+            valid = pipeline_stdout(case, 2)
+            self.assertEqual(2, len(parse(valid, 2, case)['observations']))
+            lines = valid.splitlines()
+            fields = lines[1].split()
+            for index, value, message in (
+                    (1, '1', 'observation order'),
+                    (4, str(int(fields[4]) + 1), 'differs from the scenario'),
+                    (7, str(int(fields[7]) + 1), 'differs from the scenario'),
+                    (9, fields[5], 'pending count'),
+                    (10, 'current' if case != 'pipeline-failure' else 'none', 'failure boundary'),
+                    (12, '400401', 'memory retained')):
+                tampered = list(fields)
+                tampered[index] = value
+                with self.assertRaisesRegex(ValueError, message):
+                    parse('\n'.join([lines[0], ' '.join(tampered), lines[2]]), 2, case)
+            with self.assertRaisesRegex(ValueError, 'missing or duplicated'):
+                parse(lines[0], 2, case)
+            with self.assertRaisesRegex(ValueError, 'invalid pipeline anchor'):
+                parse(valid.replace('ANCHOR 67,', 'ANCHOR 66,'), 2, case)
+
+    def test_pipeline_cases_match_java_probe(self):
+        source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
+        declaration = re.search(r'PIPELINE_CASES =\s*List\.of\((.*?)\);',
+                                source.read_text(), re.DOTALL).group(1)
+        self.assertEqual(list(async_probe.suite_cases('pipeline')),
+                         re.findall(r'"(pipeline-[a-z]+)"', declaration))
 
     def test_compile_cases_match_java_probe(self):
         source = (ROOT / 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java')
@@ -1241,6 +1295,8 @@ class AsyncProbeRunnerTest(unittest.TestCase):
             stdout += specialization_stdout(case, int(repetitions))
         if case.startswith('compile-memory-'):
             stdout += memory_stdout(case, int(repetitions))
+        if case.startswith('pipeline-'):
+            stdout += pipeline_stdout(case, int(repetitions))
         if case.startswith('compile-reload'):
             stdout += reload_stdout(case, int(repetitions))
         if case.startswith('compile-') and case in async_probe.suite_cases('compile-modes'):

@@ -1,0 +1,65 @@
+# WP1 pipeline request state
+
+This is the first bounded slice of the "pipeline state" probe in the
+[Phase 9.1 plan](phase9-1-plan.md). It is test-only code and qualifies no
+production pipeline.
+
+## Procedure
+
+`async_probe.py --suite pipeline` (schema 22) runs twelve fresh GPU JVMs: six
+cases in both TF32 modes, 64 iterations each. Build its classpath with
+`./gradlew :jmlx-models:writePhase91ReloadClasspath` and pass
+`build/phase91-probes/reload-classpath.txt` to the launcher. The reservation,
+timeout, identities and memory floors are those of the earlier WP1 suites.
+`MLX_METAL_FAST_SYNCH` must be absent, as for the Metal failure suite.
+
+Each JVM loads the pinned synthetic Mistral checkpoint. The pipeline keeps one
+greedy step in flight: it submits step n+1 from step n's token as a device
+array with `mlx_async_eval`, then reads token n on the host and applies the
+request policy. The token limit is 16 after a six-token prompt, the cache
+capacity is exactly 21 positions, and no step is scheduled beyond the limit.
+When the request ends, the step in flight is drained: its outputs are
+evaluated, the stream is synchronized, and nothing from it is emitted.
+
+| Case | How the request ends at generated step k |
+| --- | --- |
+| `pipeline-max` | token limit |
+| `pipeline-eos` | the reference token at k is the EOS token |
+| `pipeline-stop` | the reference token at k is a stop token |
+| `pipeline-cancel` | the listener cancels on the token at k |
+| `pipeline-listener` | the listener throws on the token at k |
+| `pipeline-failure` | as `stop`, with the step in flight poisoned |
+
+k cycles through the generated steps. Each iteration requires the same emitted
+tokens and finish reason as the synchronous public `generate` (for a listener
+failure, the tokens carried by `GenerationAbortedException`). The cache must
+hold the committed positions plus the one discarded position, and its committed
+prefix must be bit-equal to a synchronously built cache. A following
+sixteen-token request must be exact on both paths, and active memory must stay
+within 16,384 bytes of the value before the loop.
+
+The poisoned step adds a failing CPU-stream inverse to its token, the mechanism
+of the Metal failure suite. The probe records which boundary raised the
+original cause first: the enqueue, the evaluation, or the stream
+synchronization. After a rejected enqueue the outputs are not evaluated.
+
+Each iteration also counts submissions where the previous step's token was
+still unavailable after the next step had been enqueued. That count is the
+measure of overlap.
+
+## Limits
+
+One request, batch size one, FULL retention, greedy selection, a tiny dense
+model. Penalties, log probabilities, sampled selection, text decoding,
+scheduler membership changes, other cache policies and Metal command-buffer
+errors are not covered. `KVCache` has no rollback: the probe discards the whole
+request cache, so a cache that outlives a discarded step is not covered either.
+
+## Behavior found while writing the probe
+
+These came from unrecorded local runs and are not part of an evidence bundle.
+
+- `MLX.eval` of a poisoned step's token can return normally. The drain therefore
+  synchronizes the stream as well.
+- After `mlx_async_eval` had thrown, `MLX.eval` on that step's token blocked in
+  `Event::wait` and did not return within ten minutes. The probe was stopped.

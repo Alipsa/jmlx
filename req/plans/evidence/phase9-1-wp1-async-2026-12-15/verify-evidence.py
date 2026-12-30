@@ -23,6 +23,38 @@ SCHEMA_18 = 'jmlx-phase91-async-probes-18'
 SCHEMA_19 = 'jmlx-phase91-async-probes-19'
 SCHEMA_20 = 'jmlx-phase91-async-probes-20'
 SCHEMA_21 = 'jmlx-phase91-async-probes-21'
+SCHEMA_22 = 'jmlx-phase91-async-probes-22'
+PIPE_CASES = ('pipeline-max', 'pipeline-eos', 'pipeline-stop', 'pipeline-cancel',
+              'pipeline-listener', 'pipeline-failure')
+# The sixteen tokens of mistral-window.json's long_decode, after a six-token prompt.
+PIPE_REFERENCE = (67, 43, 11, 91, 121, 97, 61, 21, 61, 21, 44, 37, 44, 42, 25, 41)
+PIPE_PROMPT_LENGTH = 6
+PIPE_FAILURE_BOUNDARIES = ('enqueue', 'eval', 'synchronize', 'cpu-synchronize', 'current')
+PIPE_IDENTITY_FILES = {
+    'jmlx-models/src/phase91/java/se/alipsa/jmlx/core/Phase91PipelineProbe.java',
+    'jmlx-models/src/main/java/se/alipsa/jmlx/models/DecoderModel.java',
+    'jmlx-models/src/main/java/se/alipsa/jmlx/models/GenerationLoop.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/nn/KVCache.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLX.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXArray.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXMemory.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXOps.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/NativeOps.java',
+    'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
+    'tools/hf-reference/goldens/mistral-window.json',
+    'tools/hf-reference/goldens/checkpoints/mistral/config.json',
+    'tools/hf-reference/goldens/checkpoints/mistral/generation_config.json',
+    'tools/hf-reference/goldens/checkpoints/mistral/model.safetensors',
+    'native/scratch/mlx-c/mlx/c/linalg.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/cpu/inverse.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/cpu/encoder.h',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/device.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/event.cpp',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
+    'native/scratch/mlx-release-audit/mlx/transforms.cpp',
+    'native/scratch/mlx-release-audit/mlx/scheduler.cpp',
+}
 RELOAD_CASES = ('compile-reload', 'compile-reload-eager',
                 'compile-reload-worker', 'compile-reload-eager-worker')
 # Fixed, pre-touched heap: later RSS growth cannot be first use of Java heap pages.
@@ -63,7 +95,7 @@ COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-in
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
                  SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20,
-                 SCHEMA_21}
+                 SCHEMA_21, SCHEMA_22}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -291,6 +323,62 @@ def reload_observations(stdout, repetitions, case):
     for name in ('rss_bytes', 'heap_used_bytes', 'gc_collections', 'allocated_bytes'):
         trend[name + '_net_growth'] = closed[-1][name] - closed[0][name]
     return dict(anchor=anchor, observations=observations, after_close_trend=trend)
+
+
+def pipeline_expectation(case, iteration):
+    """Recompute one iteration's scenario outcome from the reference tokens."""
+    kind = case.removeprefix('pipeline-')
+    step = iteration % (15 if kind == 'failure' else 16)
+    reason, last, emitted = 'MAX_TOKENS', 15, 16
+    if kind in ('eos', 'stop', 'failure'):
+        last = PIPE_REFERENCE.index(PIPE_REFERENCE[step])
+        reason = 'EOS' if kind == 'eos' else 'STOP_TOKEN'
+        emitted = last + 1 if kind == 'eos' else last
+    elif kind == 'cancel' and step < 15:
+        reason, last, emitted = 'CANCELLED', step, step + 1
+    elif kind == 'listener':
+        reason, last, emitted = 'ABORTED', step, step + 1
+    discarded = int(last < 15)
+    committed = PIPE_PROMPT_LENGTH + last
+    return dict(step=step, reason=reason, emitted=emitted, submitted=last + 1 + discarded,
+                discarded=discarded, committed=committed, cache_length=committed + discarded)
+
+
+def pipeline_observations(stdout, repetitions, case):
+    """Two-step greedy pipeline: outcomes, committed offsets and drain classification."""
+    check(case in PIPE_CASES, 'unknown pipeline case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_PIPE_')]
+    check(len(lines) == 1 + repetitions, 'missing or duplicated pipeline observations')
+    tokens = ','.join(map(str, PIPE_REFERENCE))
+    match = re.fullmatch(r'PHASE91_PIPE_ANCHOR ' + tokens + r' (\d+)', lines[0])
+    check(match is not None, 'invalid pipeline anchor')
+    anchor = int(match.group(1))
+    observations = []
+    for iteration, line in enumerate(lines[1:]):
+        match = re.fullmatch(r'PHASE91_PIPE_OBS (\d+) (\d+) ([A-Z_]+) ' + r'(\d+) ' * 6
+                             + r'([a-z-]+) (\d+) (\d+)', line)
+        check(match is not None, 'invalid pipeline observation marker')
+        values = match.groups()
+        check(int(values[0]) == iteration, 'pipeline observation order')
+        row = dict(step=int(values[1]), reason=values[2], emitted=int(values[3]),
+                   submitted=int(values[4]), discarded=int(values[5]),
+                   committed=int(values[6]), cache_length=int(values[7]))
+        check(row == pipeline_expectation(case, iteration),
+              'pipeline outcome differs from the scenario')
+        pending, boundary = int(values[8]), values[9]
+        drain, active = int(values[10]), int(values[11])
+        check(pending < row['submitted'], 'invalid pipeline pending count')
+        check(boundary in (PIPE_FAILURE_BOUNDARIES if case == 'pipeline-failure' else ('none',)),
+              'unexpected pipeline failure boundary')
+        check((drain > 0) == bool(row['discarded']), 'pipeline drain timing')
+        check(active <= anchor + 16_384, 'pipeline request memory retained')
+        observations.append(dict(row, iteration=iteration, pending=pending, boundary=boundary,
+                                 drain_nanos=drain, active_bytes=active))
+    boundaries = {}
+    for row in observations:
+        boundaries[row['boundary']] = boundaries.get(row['boundary'], 0) + 1
+    return dict(anchor_active_bytes=anchor, observations=observations, boundaries=boundaries,
+                pending_total=sum(row['pending'] for row in observations))
 
 
 def cleanup_observations(stdout, repetitions, case):
@@ -583,6 +671,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     if report['schema'] == SCHEMA_21:
         # The reload suite applies the same compile facade and native sources.
         required_files = required_files | RELOAD_IDENTITY_FILES
+    if report['schema'] == SCHEMA_22:
+        required_files = required_files | PIPE_IDENTITY_FILES
     if report['schema'] == SCHEMA_16:
         required_files = required_files | {'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'}
     if report['schema'] == SCHEMA_18:
@@ -595,6 +685,10 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
         if has_git and name in {
+                'jmlx-models/src/phase91/java/se/alipsa/jmlx/core/Phase91PipelineProbe.java',
+                'jmlx-models/src/main/java/se/alipsa/jmlx/models/DecoderModel.java',
+                'jmlx-models/src/main/java/se/alipsa/jmlx/models/GenerationLoop.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/nn/KVCache.java',
                 'jmlx-models/src/phase91/java/se/alipsa/jmlx/core/Phase91ModelReloadProbe.java',
                 'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXIO.java',
                 'tools/hf-reference/goldens/mistral-window.json',
@@ -734,6 +828,11 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] == SCHEMA_21:
             suites = {'compile-reload'}
             check(report['repetitions'] == 64, 'reload suite requires 64 repetitions')
+        if report['schema'] == SCHEMA_22:
+            suites = {'pipeline'}
+            check(report['repetitions'] == 64, 'pipeline suite requires 64 repetitions')
+            check('MLX_METAL_FAST_SYNCH' not in report['inherited_environment'],
+                  'fast synchronization removes the fence this suite depends on')
         if report['schema'] == SCHEMA_18:
             suites = {'compile-modes'}
             check(report['repetitions'] == 64, 'mode suite requires 64 repetitions')
@@ -747,6 +846,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['probe_suite'] == 'compile-reload':
             check(report['workload'] == 'MATMUL_128', 'reload suite requires MATMUL_128')
             cases = RELOAD_CASES
+        if report['probe_suite'] == 'pipeline':
+            check(report['workload'] == 'MATMUL_128', 'pipeline suite requires MATMUL_128')
+            cases = PIPE_CASES
         if report['probe_suite'] == 'compile-modes':
             check(report['workload'] == 'MATMUL_128', 'mode suite requires MATMUL_128')
             cases = MODE_CASES
@@ -965,6 +1067,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('reload_observations' not in row and 'PHASE91_RELOAD_' not in stdout,
                   'unexpected reload observations outside reload suite')
+        if report['schema'] == SCHEMA_22:
+            expected_pipeline = pipeline_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('pipeline_observations'), sort_keys=True)
+                  == json.dumps(expected_pipeline, sort_keys=True),
+                  'pipeline observations missing or differ from stdout')
+        else:
+            check('pipeline_observations' not in row and 'PHASE91_PIPE_' not in stdout,
+                  'unexpected pipeline observations outside pipeline suite')
         if report['schema'] == SCHEMA_18:
             expected_modes = mode_observations(stdout, report['repetitions'], row['case'])
             check(json.dumps(row.get('mode_observations'), sort_keys=True)

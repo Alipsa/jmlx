@@ -1227,7 +1227,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `21e56bb4dffabf24a6153473f7f5e64f8f71c6de42f6cea99c71c87aa9295de3`
+Shared WP1 verifier SHA-256: `c352a1c3a6096e32a3eec5206507c44cb85d26cee2f215a754233edda4fccbde`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared

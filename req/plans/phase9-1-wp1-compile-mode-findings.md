@@ -88,5 +88,28 @@ atomic is not authorization for a public per-model mode toggle.
 
 ## Execution
 
-Pending a clean-producer bounded native run. The procedure and source findings
-above are not passing execution evidence.
+The [digest-pinned eight-JVM bundle](evidence/phase9-1-wp1-async-compile-modes-2026-12-30/README.md)
+passed from clean producer `e5ed3b75b893f8ba8371827653f3a236c5e5111a`.
+All 512 iterations and 5,120 boundary observations passed in both TF32 modes,
+including exact outputs, owner-thread callbacks and the table's cumulative
+trace counts. Existing shape entries survived mode changes without retracing;
+disabled-created wrappers remained eager after enable, while enabled-created
+wrappers traced and reused their graph even when disabled before first apply.
+Fresh captured-scalar wrappers and returning to the original cached signature
+passed, with explicit close/recreate throughout.
+
+Both native source checkouts were clean at their recorded pins: MLX
+`36969c094354086e15d2a327a9c50feb20b9cf11` and mlx-c
+`a26f2d584a14ec619ae8db9a09be03becd47598a`. Matching source provenance is
+not a reproducible-build claim for the wheel.
+
+Raw archive: `~/jmlx-evidence-archive/phase9-1/wp1-compile-modes-2026-12-30`.
+Pre-launch and all eight post-worker memory readings were 95%; this establishes
+neither a quiet host nor a memory plateau. Reservation
+`4168a27503e2430da586b550802a03b7` finalized at 4.671484834000012 seconds in
+`shared_other`, with zero open reservations at inspection. Ledger SHA-256:
+`abdd67063e8fa78884ebe101709a9b6e8de190d507f2b53bb6934ea8175c7347`.
+Validation includes all 172 Phase 9 offline tests and core/root checks. The
+final bundle and all 35 historical bundles pass verification in normal and
+optimized Python. The qualification limits above remain open. The next global-mode/cache slice must address retained
+cache memory and model reload before a production contract can be proposed.

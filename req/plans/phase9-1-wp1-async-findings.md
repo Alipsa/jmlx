@@ -1353,3 +1353,7 @@ phase9-1-wp1-async-compile-specialization-strides-2026-12-29/index.json SHA-256:
 WP1 launcher phase9-1-wp1-async-compile-cleanup-2026-12-29/verify-evidence.py SHA-256: `567515757be2664f7f54f5cac0e7cfa95ef3820167c59348afab557851add46c`
 
 phase9-1-wp1-async-compile-cleanup-2026-12-29/index.json SHA-256: `30c11c14c223648670ef20e82184bcebedb5dcd7a0ad53f2dd54624fb02dff64`
+
+phase9-1-wp1-async-compile-modes-2026-12-30/index.json SHA-256: `f05f9e758ab91a47ff1906c75e8bc387e3ca7879bed590a1f05c42823a75c1c9`
+
+WP1 launcher phase9-1-wp1-async-compile-modes-2026-12-30/verify-evidence.py SHA-256: `00beefafec73fcdfc205f615571a462268e6fec19c6ce5effc1506e8f0530d52`

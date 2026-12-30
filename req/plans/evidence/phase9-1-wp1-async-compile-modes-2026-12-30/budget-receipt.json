@@ -1,0 +1,15 @@
+{
+ "ledger_sha256_at_inspection": "abdd67063e8fa78884ebe101709a9b6e8de190d507f2b53bb6934ea8175c7347",
+ "history_head": "3c2c8f6c7e33fda7c617e04488e040f91c08809e7947d199668eaeefbd163860",
+ "entry": {
+  "id": "4168a27503e2430da586b550802a03b7",
+  "bucket": "shared_other",
+  "output": "<operator-home>/jmlx-evidence-archive/phase9-1/wp1-compile-modes-2026-12-30",
+  "started_unix": 1798629547.005007,
+  "state": "finished",
+  "reserved_seconds": 300,
+  "charged_seconds": 4.671484834000012,
+  "finished_unix": 1798629551.676437
+ },
+ "open_reservations": 0
+}

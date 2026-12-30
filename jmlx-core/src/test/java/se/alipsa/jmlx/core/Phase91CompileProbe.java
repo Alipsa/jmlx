@@ -422,7 +422,7 @@ final class Phase91CompileProbe {
           throw new IllegalStateException("Callback left the owner thread");
         }
         calls++;
-        try (MLXScope traced = new MLXScope();
+        try (MLXScope traced = weights == null ? new MLXScope() : weights.scope().newChild();
             Arena temporary = Arena.ofConfined()) {
           MLXArray left = unpack(input, 0, traced);
           // Allocate an intermediate before injected failures, exercising scope cleanup.

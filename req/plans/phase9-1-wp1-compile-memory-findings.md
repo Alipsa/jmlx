@@ -106,3 +106,21 @@ Full model load/generate/close/reload, larger signature counts, arbitrary graph
 sizes, native allocation/free failures and production compilation remain open.
 The bounded native execution and its evidence will be recorded after a clean
 producer commit; implementation and offline validation alone are not a pass.
+
+## First native attempt — 2026-12-30
+
+Clean producer `c4acf983a573f6213157a5b3b0a0a30c7163abd4` stopped in the
+first JVM during warmup: the temporary callback scope and captured weight scope
+were unrelated, and the existing `MLXScope.innermost` guard rejected matmul.
+No measured memory cycle completed. This is a probe scope-layout failure,
+not native cache-retention evidence. The correction creates callback scopes
+as children of the captured weight scope; existing callbacks without captured
+weights keep their original scope arrangement.
+
+The incomplete raw archive remains at
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-memory-2026-12-30`.
+Report SHA-256:
+`6ea9e81355ec578f7fc41fc84bad05783dbd426f5c2ee5ef87b26392b5797b0d`.
+Reservation `8e4f9861d0b44e1bb1bc4fee2fae6216` finalized at
+0.27942841700041754 seconds in `shared_other`. The corrected run must use a
+new output directory and clean producer; the failed attempt is not overwritten.

@@ -19,10 +19,11 @@ a device array, submits the whole pass with `mlx_async_eval`, then reads token
 n on the host and applies the request policy. The public `DecoderModel.forward`
 evaluates its logits and caches before returning, so the probe reaches the pass
 through a test-only bridge that skips that boundary. Each submission first
-checks that none of its outputs has been evaluated. The token limit is 16 after a six-token prompt, the cache
-capacity is exactly 21 positions, and no step is scheduled beyond the limit.
-When the request ends, the step in flight is drained: its outputs are
-evaluated, the stream is synchronized, and nothing from it is emitted.
+checks that none of its outputs has been evaluated. The token limit is 16 after
+a six-token prompt, the cache capacity is exactly 21 positions, and no step is
+scheduled beyond the limit. When the request ends, the step in flight is
+drained: its outputs are evaluated, the stream is synchronized, and nothing from
+it is emitted.
 
 | Case | How the request ends at generated step k |
 | --- | --- |
@@ -115,11 +116,13 @@ Where the injected cause was raised first, in iterations:
 | `current` | 1 | 1 |
 
 **Overlap.** In 662 of 7,076 successor submissions the previous step's token was
-still unavailable after the successor had been enqueued, between 50 and 59 per
-JVM of 64 requests. The probe records a count per request, not which submission
-it was, or whether a discarded step was still running when its drain began.
-This shows that two steps can be outstanding. It does not show that pipelining
-saves time.
+still unavailable after the successor had been enqueued. No request had more
+than one such submission: 662 of the 768 requests had exactly one and the other
+106 had none. The probe records a count per request, not which submission it
+was, or whether a discarded step was still running when its drain began. This
+shows that two steps can be outstanding, once in a request at most here. It does
+not show that overlap is sustained through a decode, or that pipelining saves
+time.
 
 Consequences for WP3, within these limits:
 

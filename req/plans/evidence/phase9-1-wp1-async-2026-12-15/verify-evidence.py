@@ -22,6 +22,25 @@ SCHEMA_17 = 'jmlx-phase91-async-probes-17'
 SCHEMA_18 = 'jmlx-phase91-async-probes-18'
 SCHEMA_19 = 'jmlx-phase91-async-probes-19'
 SCHEMA_20 = 'jmlx-phase91-async-probes-20'
+SCHEMA_21 = 'jmlx-phase91-async-probes-21'
+RELOAD_CASES = ('compile-reload', 'compile-reload-eager',
+                'compile-reload-worker', 'compile-reload-eager-worker')
+# Fixed, pre-touched heap: later RSS growth cannot be first use of Java heap pages.
+RELOAD_JVM_FLAGS = ('-Xms512m', '-Xmx512m', '-XX:+AlwaysPreTouch')
+RELOAD_MODEL_BYTES = 361_728
+# The wrapper's separately loaded 128x64 float32 embedding is live alongside the model.
+RELOAD_CAPTURED_BYTES = 128 * 64 * 4
+RELOAD_IDENTITY_FILES = {
+    'jmlx-models/src/phase91/java/se/alipsa/jmlx/core/Phase91ModelReloadProbe.java',
+    'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileMemoryProbe.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXMemory.java',
+    'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXIO.java',
+    'tools/hf-reference/goldens/mistral-window.json',
+    'tools/hf-reference/goldens/checkpoints/mistral/config.json',
+    'tools/hf-reference/goldens/checkpoints/mistral/generation_config.json',
+    'tools/hf-reference/goldens/checkpoints/mistral/model.safetensors',
+    'native/scratch/mlx-release-audit/mlx/backend/metal/allocator.cpp',
+}
 MEMORY_CASES_V19 = ('compile-memory-reuse', 'compile-memory-signatures', 'compile-memory-worker')
 MEMORY_CASES = MEMORY_CASES_V19 + ('compile-memory-eager-reuse',
                                    'compile-memory-eager-signatures', 'compile-memory-eager-worker')
@@ -43,7 +62,8 @@ SPECIALIZATION_COUNTS = {
 COMPILE_CASES = ('compile-unary', 'compile-binary', 'compile-throw', 'compile-invalid')
 SCHEMA_8_PLUS = {'jmlx-phase91-async-probes-8', 'jmlx-phase91-async-probes-9',
                  'jmlx-phase91-async-probes-10', SCHEMA_11, SCHEMA_12,
-                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20}
+                 SCHEMA_13, SCHEMA_14, SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20,
+                 SCHEMA_21}
 SCHEMA_7_PLUS = {'jmlx-phase91-async-probes-7'} | SCHEMA_8_PLUS
 SCHEMA_6_PLUS = {'jmlx-phase91-async-probes-6'} | SCHEMA_7_PLUS
 SCHEMA_5_PLUS = {'jmlx-phase91-async-probes-5'} | SCHEMA_6_PLUS
@@ -211,6 +231,66 @@ def memory_observations(stdout, repetitions, case, schema=SCHEMA_20):
             heap_committed_net_growth_bytes=(closed[-1]['heap_committed_bytes']
                                             - closed[0]['heap_committed_bytes']))
     return result
+
+
+def reload_observations(stdout, repetitions, case):
+    """Model reload witnesses: weights active while loaded, released after close."""
+    check(case in RELOAD_CASES, 'unknown reload case')
+    lines = [line for line in stdout.splitlines() if line.startswith('PHASE91_RELOAD_')]
+    check(len(lines) == 1 + repetitions * 3, 'missing or duplicated reload observations')
+    keys = ('active_bytes', 'cached_bytes', 'peak_bytes', 'rss_bytes', 'heap_used_bytes',
+            'heap_committed_bytes', 'gc_collections', 'allocated_bytes')
+    match = re.fullmatch(r'PHASE91_RELOAD_ANCHOR ' + r'(\d+) ' * 7 + r'(\d+)', lines[0])
+    check(match is not None, 'invalid reload anchor')
+    anchor = dict(zip(keys, map(int, match.groups())))
+    observations = []
+    owners = set()
+    previous = anchor
+    for row, line in enumerate(lines[1:]):
+        match = re.fullmatch(r'PHASE91_RELOAD_OBS ' + r'(\d+) ' * 12 + r'(\d+)', line)
+        check(match is not None, 'invalid reload observation marker')
+        iteration, step, owner, callback, calls, *values = map(int, match.groups())
+        sample = dict(zip(keys, values))
+        check((iteration, step) == divmod(row, 3), 'reload observation order')
+        check(owner > 0 and owner == callback, 'reload callback left owner thread')
+        check(calls == (2 if '-eager' in case else 1), 'unexpected reload trace count')
+        check(sample['peak_bytes'] >= sample['active_bytes']
+              and sample['peak_bytes'] >= previous['peak_bytes'] and sample['rss_bytes'] > 0
+              and sample['gc_collections'] >= previous['gc_collections']
+              and sample['allocated_bytes'] >= previous['allocated_bytes'],
+              'invalid reload counters')
+        check(0 <= sample['heap_used_bytes'] <= sample['heap_committed_bytes']
+              == anchor['heap_committed_bytes'], 'reload heap was not fixed')
+        previous = sample
+        if step == 0:
+            if case.endswith('-worker'):
+                check(owner not in owners, 'reload worker thread reused')
+            else:
+                check(not owners or owner in owners, 'reload owner thread changed')
+            owners.add(owner)
+            baseline = sample['active_bytes']
+        else:
+            check(owner == observations[-1]['owner_thread'], 'reload cycle owner changed')
+            check(calls == observations[-1]['callbacks'], 'reload cycle trace count changed')
+        if step == 1:
+            check(sample['active_bytes'] >= baseline + RELOAD_MODEL_BYTES + RELOAD_CAPTURED_BYTES,
+                  'model weight retention witness missing')
+        if step == 2:
+            check(sample['active_bytes'] <= baseline + 16_384,
+                  'model weights not released after close')
+            check(sample['active_bytes'] <= anchor['active_bytes'] + 16_384
+                  and sample['cached_bytes'] <= anchor['cached_bytes'] + 32 * 1024 * 1024
+                  and sample['rss_bytes'] <= anchor['rss_bytes'] + 128 * 1024 * 1024,
+                  'reload finite envelope exceeded')
+        observations.append(dict(iteration=iteration, step=step, owner_thread=owner,
+                                 callback_thread=callback, callbacks=calls, **sample))
+    closed = [o for o in observations if o['step'] == 2]
+    deltas = [b['rss_bytes'] - a['rss_bytes'] for a, b in zip(closed, closed[1:])]
+    trend = dict(transitions=len(deltas), positive_rss_transitions=sum(d > 0 for d in deltas),
+                 rss_increased_every_cycle=bool(deltas) and all(d > 0 for d in deltas))
+    for name in ('rss_bytes', 'heap_used_bytes', 'gc_collections', 'allocated_bytes'):
+        trend[name + '_net_growth'] = closed[-1][name] - closed[0][name]
+    return dict(anchor=anchor, observations=observations, after_close_trend=trend)
 
 
 def cleanup_observations(stdout, repetitions, case):
@@ -483,7 +563,8 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         required_files = required_files | {
             'native/scratch/mlx-release-audit/mlx/backend/metal/fence.cpp',
             'native/scratch/mlx-release-audit/mlx/utils.h'}
-    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20}:
+    if report['schema'] in {SCHEMA_15, SCHEMA_16, SCHEMA_17, SCHEMA_18, SCHEMA_19, SCHEMA_20,
+                            SCHEMA_21}:
         required_files = required_files | {
             'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91CompileProbe.java',
             'native/scratch/mlx-c/mlx/c/compile.cpp',
@@ -499,6 +580,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         }
     if report['schema'] in {SCHEMA_19, SCHEMA_20}:
         required_files = required_files | MEMORY_IDENTITY_FILES
+    if report['schema'] == SCHEMA_21:
+        # The reload suite applies the same compile facade and native sources.
+        required_files = required_files | RELOAD_IDENTITY_FILES
     if report['schema'] == SCHEMA_16:
         required_files = required_files | {'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXShape.java'}
     if report['schema'] == SCHEMA_18:
@@ -511,6 +595,12 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
     for name, value in report['file_sha256'].items():
         check(sha256(value), f'missing or invalid source/native digest: {name}')
         if has_git and name in {
+                'jmlx-models/src/phase91/java/se/alipsa/jmlx/core/Phase91ModelReloadProbe.java',
+                'jmlx-core/src/main/java/se/alipsa/jmlx/core/MLXIO.java',
+                'tools/hf-reference/goldens/mistral-window.json',
+                'tools/hf-reference/goldens/checkpoints/mistral/config.json',
+                'tools/hf-reference/goldens/checkpoints/mistral/generation_config.json',
+                'tools/hf-reference/goldens/checkpoints/mistral/model.safetensors',
                 'jmlx-ffi/src/main/java/se/alipsa/jmlx/ffi/NativeLoader.java',
                 'tools/decode-performance/async_probe.py',
                 'jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java',
@@ -641,6 +731,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['schema'] in {SCHEMA_19, SCHEMA_20}:
             suites = {'compile-memory'}
             check(report['repetitions'] == 64, 'memory suite requires 64 repetitions')
+        if report['schema'] == SCHEMA_21:
+            suites = {'compile-reload'}
+            check(report['repetitions'] == 64, 'reload suite requires 64 repetitions')
         if report['schema'] == SCHEMA_18:
             suites = {'compile-modes'}
             check(report['repetitions'] == 64, 'mode suite requires 64 repetitions')
@@ -651,6 +744,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         if report['probe_suite'] == 'compile-memory':
             check(report['workload'] == 'MATMUL_128', 'memory suite requires MATMUL_128')
             cases = MEMORY_CASES_V19 if report['schema'] == SCHEMA_19 else MEMORY_CASES
+        if report['probe_suite'] == 'compile-reload':
+            check(report['workload'] == 'MATMUL_128', 'reload suite requires MATMUL_128')
+            cases = RELOAD_CASES
         if report['probe_suite'] == 'compile-modes':
             check(report['workload'] == 'MATMUL_128', 'mode suite requires MATMUL_128')
             cases = MODE_CASES
@@ -700,6 +796,9 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
             check(command[command.index('-cp') + 1].split(':')
                   == [entry['path'] for entry in compiled['entries']],
                   'classpath differs from compiled identity')
+        if report['schema'] == SCHEMA_21:
+            check(all(command.count(flag) == 1 for flag in RELOAD_JVM_FLAGS),
+                  'reload heap flags missing from executed command')
         workload_args = [arg for arg in command if arg.startswith('-Djmlx.phase91.workload=')]
         check(not workload_args or 'workload' in report, 'workload identity missing from report')
         if 'workload' in report:
@@ -858,6 +957,14 @@ def verify(root=None, producer='51a519a5c8cc6729ccbef2b8d87f9d8b07a7c8e9',
         else:
             check('memory_observations' not in row and 'PHASE91_MEMORY_' not in stdout,
                   'unexpected memory observations outside memory suite')
+        if report['schema'] == SCHEMA_21:
+            expected_reload = reload_observations(stdout, report['repetitions'], row['case'])
+            check(json.dumps(row.get('reload_observations'), sort_keys=True)
+                  == json.dumps(expected_reload, sort_keys=True),
+                  'reload observations missing or differ from stdout')
+        else:
+            check('reload_observations' not in row and 'PHASE91_RELOAD_' not in stdout,
+                  'unexpected reload observations outside reload suite')
         if report['schema'] == SCHEMA_18:
             expected_modes = mode_observations(stdout, report['repetitions'], row['case'])
             check(json.dumps(row.get('mode_observations'), sort_keys=True)

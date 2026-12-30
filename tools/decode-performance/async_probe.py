@@ -22,7 +22,7 @@ from worker import digest
 # Keep the evidence verifier standalone; reuse its compile protocol for new runs.
 COMPILE_VERIFIER = ROOT / 'req/plans/evidence/phase9-1-wp1-async-2026-12-15/verify-evidence.py'
 # The launcher source identity also binds the imported parser's exact bytes.
-COMPILE_VERIFIER_SHA256 = 'd7f6b47946bac8308b14ec1a300bf7042fc8389ba19c5636ff3d3d40de233831'
+COMPILE_VERIFIER_SHA256 = '21e56bb4dffabf24a6153473f7f5e64f8f71c6de42f6cea99c71c87aa9295de3'
 CASES = ('vector', 'inputs', 'output', 'parent')
 TIMEOUT = 30
 MAXIMUM = 300
@@ -34,7 +34,8 @@ SUITE_CASES = {'ownership': CASES, 'cleaner': ('cleaner',),
                'streams': ('stream-owner', 'stream-workers', 'stream-foreign', 'stream-virtual'),
                'failures': ('failure-input', 'failure-async'),
                'failures-metal': ('failure-metal', 'failure-cache')}
-SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory')
+SUITES = tuple(SUITE_CASES) + ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory', 'compile-reload')
+COMPILE_SUITES = tuple(s for s in SUITES if s.startswith('compile-'))
 CLEANER_WITNESS_BYTES = 4_000_000
 CLEANER_SLACK_BYTES = 16_384
 # Plausibility limits: 20 s polling deadline plus 1 s GC/scheduling slack.
@@ -109,10 +110,11 @@ def compile_protocol():
 
 
 def suite_cases(suite):
-    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory'):
+    if suite in COMPILE_SUITES:
         return compile_protocol()[
             {'compile-lifecycle': 'COMPILE_CASES', 'compile-specialization': 'SPECIALIZATION_CASES',
-             'compile-cleanup': 'CLEANUP_CASES', 'compile-modes': 'MODE_CASES', 'compile-memory': 'MEMORY_CASES'}[suite]]
+             'compile-cleanup': 'CLEANUP_CASES', 'compile-modes': 'MODE_CASES', 'compile-memory': 'MEMORY_CASES',
+             'compile-reload': 'RELOAD_CASES'}[suite]]
     return SUITE_CASES[suite]
 
 
@@ -126,6 +128,10 @@ def specialization_observations(stdout, repetitions, case):
 
 def memory_observations(stdout, repetitions, case):
     return compile_protocol()['memory_observations'](stdout, repetitions, case)
+
+
+def reload_observations(stdout, repetitions, case):
+    return compile_protocol()['reload_observations'](stdout, repetitions, case)
 
 
 def mode_observations(stdout, repetitions, case):
@@ -378,10 +384,12 @@ def evidence_identity(suite='ownership'):
         paths.extend(map(Path, FAILURE_IDENTITY_FILES))
     if suite == 'failures-metal':
         paths.extend(map(Path, METAL_FAILURE_IDENTITY_FILES))
-    if suite in ('compile-lifecycle', 'compile-specialization', 'compile-cleanup', 'compile-modes', 'compile-memory'):
+    if suite in COMPILE_SUITES:
         paths.extend(map(Path, COMPILE_IDENTITY_FILES))
     if suite == 'compile-memory':
         paths.extend(map(Path, compile_protocol()['MEMORY_IDENTITY_FILES']))
+    if suite == 'compile-reload':
+        paths.extend(map(Path, sorted(compile_protocol()['RELOAD_IDENTITY_FILES'])))
     if suite == 'compile-modes':
         paths.append(Path('native/scratch/mlx-c/mlx/c/compile.h'))
     if suite == 'compile-specialization':
@@ -395,11 +403,13 @@ def evidence_identity(suite='ownership'):
     return {str(p): digest(ROOT / p) for p in paths}
 
 
-def compiled_identity(classpath_text):
+def compiled_identity(classpath_text, suite='ownership'):
     """Pin executable bytes, including directory contents rather than only path names."""
     entries = []
     probe = 'se/alipsa/jmlx/core/Phase91AsyncProbe.class'
     probe_hash = None
+    reload_probe = 'se/alipsa/jmlx/core/Phase91ModelReloadProbe.class'
+    reload_found = False
     for name in classpath_text.split(os.pathsep):
         path = Path(name)
         check(path.is_absolute(), f'classpath entry is relative: {name}')
@@ -414,6 +424,7 @@ def compiled_identity(classpath_text):
             record.update(kind='directory', file_count=len(files),
                           files_sha256=hashlib.sha256(json.dumps(
                               files, sort_keys=True, separators=(',', ':')).encode()).hexdigest())
+            reload_found = reload_found or reload_probe in files
             if probe in files and probe_hash is None:
                 probe_hash = files[probe]
         else:
@@ -421,6 +432,8 @@ def compiled_identity(classpath_text):
             record.update(kind='jar', sha256=digest(path))
         entries.append(record)
     check(probe_hash is not None, 'compiled Phase91AsyncProbe.class missing from classpath directories')
+    check(suite != 'compile-reload' or reload_found,
+          'compiled Phase91ModelReloadProbe.class missing; use the reload classpath')
     return {'probe_class_sha256': probe_hash, 'entries': entries}
 
 
@@ -483,6 +496,12 @@ def run_worker(command, directory, environment, deadline, safety):
     return code
 
 
+def reload_arguments(suite):
+    if suite != 'compile-reload':
+        return []
+    return [*compile_protocol()['RELOAD_JVM_FLAGS'], '-Djmlx.phase91.repository=' + str(ROOT)]
+
+
 def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     check(suite in SUITES, 'unknown async probe suite')
     cases = suite_cases(suite)
@@ -503,10 +522,10 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
     head = checkout_identity()
     classpath_text = classpath.read_text().strip()
     report = {'schema': 'jmlx-phase91-async-probes-'
-               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '20'}.get(suite, '8')),
+               + ({'streams': '9', 'failures': '10', 'failures-metal': '14', 'compile-lifecycle': '15', 'compile-specialization': '16', 'compile-cleanup': '17', 'compile-modes': '18', 'compile-memory': '20', 'compile-reload': '21'}.get(suite, '8')),
               'head': head,
               'classpath_sha256': digest(classpath), 'cases': [],
-              'compiled_identity': compiled_identity(classpath_text),
+              'compiled_identity': compiled_identity(classpath_text, suite),
               'file_sha256': evidence_identity(suite), 'host': list(os.uname()),
               'qualification': 'partial-wp1-evidence', 'default_enablement': False,
               'compile_environment': {'present': False, 'value': None},
@@ -540,6 +559,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                                    '-Djmlx.phase91.workload=' + workload,
                                    '-Djmlx.library.path=' + str(ROOT / 'native/install/lib'),
                                    '-XX:ErrorFile=' + str(directory / 'hs_err_pid%p.log'),
+                                   *reload_arguments(suite),
                                    '-cp', classpath_text,
                                    'se.alipsa.jmlx.core.Phase91AsyncProbe', case, str(REPETITIONS)]
                         environment = dict(os.environ, MLX_ENABLE_TF32=precision)
@@ -548,7 +568,7 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                         report['cases'].append(record)
                         atomic_json(output / 'report.json', report)
                         try:
-                            check(compiled_identity(classpath_text) == report['compiled_identity'],
+                            check(compiled_identity(classpath_text, suite) == report['compiled_identity'],
                                   'compiled classpath bytes changed during probe run')
                             check(evidence_identity(suite) == report['file_sha256'],
                                   'source/native bytes changed during probe run')
@@ -628,6 +648,12 @@ def run(java, classpath, output, workload='MATMUL_128', suite='ownership'):
                             else:
                                 check('PHASE91_MEMORY_' not in stdout,
                                       'unexpected memory observations outside memory suite')
+                            if suite == 'compile-reload':
+                                record['reload_observations'] = reload_observations(
+                                    stdout, REPETITIONS, case)
+                            else:
+                                check('PHASE91_RELOAD_' not in stdout,
+                                      'unexpected reload observations outside reload suite')
                             if suite == 'compile-modes':
                                 record['mode_observations'] = mode_observations(
                                     stdout, REPETITIONS, case)

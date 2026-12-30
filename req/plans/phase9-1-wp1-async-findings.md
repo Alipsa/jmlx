@@ -1227,7 +1227,7 @@ phase9-1-wp1-async-cleaner-parent-delta-control-2026-12-17/index.json SHA-256: `
 
 phase9-1-wp1-async-cleaner-parent-delta-2026-12-17/index.json SHA-256: `8b39b8210063df5606407ad8ce6f42174115f8ae29ae84a2fb5dcb2c8cf383b1`
 
-Shared WP1 verifier SHA-256: `d7f6b47946bac8308b14ec1a300bf7042fc8389ba19c5636ff3d3d40de233831`
+Shared WP1 verifier SHA-256: `21e56bb4dffabf24a6153473f7f5e64f8f71c6de42f6cea99c71c87aa9295de3`
 
 This digest pins the shared verifier's bytes separately from bundle indexes.
 The verifier and an independent CI regression test require exactly one shared
@@ -1365,3 +1365,16 @@ phase9-1-wp1-async-compile-memory-2026-12-30/index.json SHA-256: `7f7d8579d6456b
 WP1 launcher phase9-1-wp1-async-compile-memory-review-2026-12-30/verify-evidence.py SHA-256: `8ff73f8887820e14512de6a02272129b28e1efec1c88dc3f5e175f9ffa1b6162`
 
 phase9-1-wp1-async-compile-memory-review-2026-12-30/index.json SHA-256: `5636bf905851124bfff2faf4a11ad4f2beaefdfa2f78cd78626bc1f019d81c19`
+
+## Model reload evidence anchor — 2026-12-30
+
+The [model-reload results](phase9-1-wp1-compile-memory-findings.md#model-reload-execution--2026-12-30)
+are recorded with the compile-memory findings.
+
+phase9-1-wp1-async-compile-reload-2026-12-30/index.json SHA-256: `29156e482db7db1d533b1b77f16917d6b99cd48e55ea6af8cf0212621268d64e`
+
+WP1 launcher phase9-1-wp1-async-compile-reload-2026-12-30/verify-evidence.py SHA-256: `dd77a653d6a60382ca284d95569e78083eceeaf02798d7c627a4e1db20ab2395`
+
+phase9-1-wp1-async-compile-reload-review-2026-12-30/index.json SHA-256: `3fe54960a2f6bce640f72a71c82c8e869dc0f411c2a0334b5ba48ce3dc816de5`
+
+WP1 launcher phase9-1-wp1-async-compile-reload-review-2026-12-30/verify-evidence.py SHA-256: `e0c5b5a5a8c1aa56c5e3babaf28a3a1b5c54754c1e0bb87b362bcec7c2584d80`

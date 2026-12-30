@@ -353,3 +353,144 @@ Source/compiled identities and the original schema-19 bundle remain distinct.
 
 Core/root checks and 167 offline tests passed in both Python modes. All 38
 historical/current WP1 bundles verify in normal and optimized Python.
+
+## Model reload procedure
+
+`async_probe.py --suite compile-reload` (schema 21) runs eight fresh GPU JVMs:
+a compiled and an eager case, on the main thread and on a fresh platform worker
+per cycle, in both TF32 modes, 64 cycles each. Build its classpath with
+`./gradlew :jmlx-models:writePhase91ReloadClasspath` and pass
+`build/phase91-probes/reload-classpath.txt` to the launcher. The reservation,
+timeout, environment gate, identities and memory floors are those above.
+
+Each cycle loads the pinned synthetic Mistral checkpoint
+(`tools/hf-reference/goldens/checkpoints/mistral`, 361,728 bytes of float32
+tensors) through `TextGenerationModels.load`, loads its embedding matrix a
+second time through `MLXIO` for the wrapper to capture, and builds the wrapper.
+The wrapper is applied, the model generates sixteen greedy tokens that must
+equal the reference's `long_decode`, and the wrapper is applied again. Both
+applications must equal the eager `matmul` and add. The compiled case traces
+once per cycle and the eager control twice. The wrapper, capture scope and model
+scope then close. One cycle of the same case, on a worker for the worker cases,
+warms the JVM before the anchor. The first execution below predates this and
+warmed every case on the main thread.
+
+The decoder itself compiles nothing: production has no compiled path yet. The
+experiment therefore shows whether reload releases weights with a compiled
+wrapper present, not how a compiled decoder would behave.
+
+Each cycle samples before loading, with model and wrapper live (active bytes
+must exceed the first sample by at least 394,496: the model's 361,728 plus the
+captured embedding's 32,768), and after closing (active
+bytes within 16,384 of the first sample and of the anchor, allocator cache
+within 32 MiB and RSS within 128 MiB of the anchor). Workers run one at a time
+and are joined before the last sample.
+
+This suite fixes the heap with `-Xms512m -Xmx512m -XX:+AlwaysPreTouch`, so
+later RSS growth is not first use of Java heap pages. Rows add collection counts
+and `getTotalThreadAllocatedBytes()`. Committed heap must not change.
+
+## Model reload execution — 2026-12-30
+
+The [eight-JVM bundle](evidence/phase9-1-wp1-async-compile-reload-2026-12-30/README.md)
+passed from clean producer `f5b592721622e7d1d23ea441a20df230f57e10a7`: 512 cycles and 1,536 samples.
+Every cycle produced the reference tokens and exact wrapper output. Live
+active bytes were 394,500 compiled and 394,496 eager. Every after-close
+active-byte sample was zero, and allocator-cached bytes returned exactly to the
+anchor (644,889 or 644,885 bytes with TF32 1; 565,017 or 565,013 with TF32 0).
+
+All values compare after-close RSS samples, in MiB. The first two columns start
+at the anchor, the sample after warmup; the last three name the cycles compared.
+The two half columns omit the step from cycle 31 to 32, so they do not add up to
+the cycle 0 to 63 column.
+
+| Case | TF32 | Anchor to cycle 0 | Anchor to cycle 63 | Cycle 0 to 63 | Cycle 0 to 31 | Cycle 32 to 63 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| compiled | 1 | 6.98 | 16.14 | 9.16 | 7.12 | 1.97 |
+| eager | 1 | 5.16 | 22.69 | 17.53 | 15.28 | 2.30 |
+| compiled worker | 1 | 19.41 | 31.33 | 11.92 | 9.20 | 2.69 |
+| eager worker | 1 | 6.12 | 30.64 | 24.52 | 21.31 | 3.17 |
+| compiled | 0 | 12.47 | 21.47 | 9.00 | 7.11 | 1.89 |
+| eager | 0 | 5.11 | 24.58 | 19.47 | 16.77 | 2.70 |
+| compiled worker | 0 | 14.23 | 28.77 | 14.53 | 11.42 | 3.09 |
+| eager worker | 0 | 5.00 | 32.05 | 27.05 | 23.72 | 3.28 |
+
+RSS rose in 46 to 54 of the 63 transitions per JVM and fell in at most one.
+Committed heap stayed at 536,870,912 bytes and no collection ran during the
+measured cycles (each JVM had one before the anchor). Used heap and allocated
+bytes each grew by roughly 1 MiB per cycle inside the pre-touched heap, so the
+RSS growth is not first use of Java heap pages. It may include JIT code,
+class metadata, thread stacks, driver state and native allocator storage; this
+run does not separate them.
+
+Growth was slower in the second half of every JVM, but it did not stop, so no
+plateau is claimed. From cycle 0, every eager case grew more than its compiled
+pair. From the anchor this holds in three of four pairs: the compiled worker
+case with TF32 1 grew 31.33 MiB against 30.64 MiB. The eager callback runs on
+every application and the compiled callback once, so the difference is not a
+cache measurement. Worker cases include the never-freed per-thread stream.
+
+The checkpoint is tiny and the decoder compiles nothing. This shows that
+explicit close releases the weights across reload with a capturing wrapper
+present. It does not qualify real-size models, a compiled decoder, unrestricted
+live signatures or abandoned wrappers, and retained host-memory qualification
+remains open.
+
+Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-reload-2026-12-30`.
+Report SHA-256:
+`e7db1c87b747321daaa9bdd875680b0f4262b8341d970091d995974b8cff39d4`.
+Prelaunch free memory was 61%; post-worker readings were 60–61%. Reservation
+`cf8721f974ec4833861144cc017a891a` finalized at
+24.760847290999664 seconds in `shared_other`, with
+0 open reservations at inspection. Ledger SHA-256:
+`af312fa42053d8276fb6e51c3e480dae7e98e651a3e127981eabc32aba5cf69c`.
+
+## Model reload review execution — 2026-12-30
+
+The
+[review bundle](evidence/phase9-1-wp1-async-compile-reload-review-2026-12-30/README.md)
+passed from clean producer `aaaf3f25739126372efc871ec7d1a2788ae9e01c` after two
+changes: worker cases warm up on a worker, and the retention check counts the
+captured embedding. The first bundle's observations also satisfy the stricter
+check. Eight JVMs completed 512 cycles and 1,536 samples, with the reference
+tokens and exact wrapper output in every cycle. Live active bytes were 394,500
+compiled and 394,496 eager, every after-close active sample was zero, and
+allocator-cached bytes returned to the anchor. No collection ran during the
+measured cycles.
+
+All values compare after-close RSS samples, in MiB. The first two columns start
+at the anchor, the sample after warmup; the last three name the cycles compared.
+The two half columns omit the step from cycle 31 to 32, so they do not add up to
+the cycle 0 to 63 column.
+
+| Case | TF32 | Anchor to cycle 0 | Anchor to cycle 63 | Cycle 0 to 63 | Cycle 0 to 31 | Cycle 32 to 63 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| compiled | 1 | 10.17 | 19.22 | 9.05 | 7.22 | 1.83 |
+| eager | 1 | 8.00 | 22.77 | 14.77 | 12.78 | 1.98 |
+| compiled worker | 1 | 5.16 | 23.39 | 18.23 | 14.16 | 3.95 |
+| eager worker | 1 | 5.20 | 36.94 | 31.73 | 28.02 | 3.59 |
+| compiled | 0 | 8.20 | 17.58 | 9.38 | 7.02 | 2.36 |
+| eager | 0 | 5.19 | 24.25 | 19.06 | 16.45 | 2.61 |
+| compiled worker | 0 | 13.61 | 27.16 | 13.55 | 10.55 | 2.94 |
+| eager worker | 0 | 8.80 | 36.20 | 27.41 | 22.98 | 4.31 |
+
+RSS rose in 44 to 60 of the 63 transitions per JVM and fell in at most three.
+Every eager case grew more than its compiled pair, both from the anchor and
+from cycle 0. The first run had one exception from the anchor, so this ordering
+is an observation about these runs, not a cache measurement.
+
+The compiled worker step from the anchor to cycle 0 was 5.16 MiB with TF32 1
+(19.41 in the first run) but 13.61 MiB with TF32 0 (14.23). Warming on a worker
+therefore does not account for that step. Its size varies between runs and this
+experiment does not explain it. The limits of the first execution still apply.
+
+Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-reload-pr167-review-2026-12-30`.
+Report SHA-256:
+`3ae4d355984049eba62fde4c1930cb7d2c459a4dde6e10ec1018617a87a6af07`.
+Prelaunch free memory was 60%; post-worker readings were 59–61%. Reservation
+`a9ab1b916a2a4a5d8099a96ba8a2d394` finalized at
+25.9796478749995 seconds in `shared_other`, with
+0 open reservations at inspection. Ledger SHA-256:
+`e42a75adf51986c3cdb23af74382118da57023689fc765d6a60462035ad20b88`.

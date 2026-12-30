@@ -1385,7 +1385,7 @@ subprojects {
         java {
             target 'src/main/java/**/*.java', 'src/test/java/**/*.java',
                     'src/testFixtures/java/**/*.java', 'src/tierB/java/**/*.java',
-                    'src/exactBits/java/**/*.java'
+                    'src/exactBits/java/**/*.java', 'src/phase91/java/**/*.java'
             importOrder()
             removeUnusedImports()
             googleJavaFormat(googleJavaFormatVersion).reflowLongStrings()
@@ -1447,7 +1447,8 @@ subprojects {
 
     if (project.name == 'jmlx-models') {
         tasks.named('check') {
-            dependsOn 'checkstyleTierB', 'checkstyleExactBits', tasks.named('spotlessCheck')
+            dependsOn 'checkstyleTierB', 'checkstyleExactBits', 'checkstylePhase91',
+                    tasks.named('spotlessCheck')
         }
     }
 }

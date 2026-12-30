@@ -422,6 +422,10 @@ final class Phase91CompileProbe {
       }
     }
 
+    MLXArray weights() {
+      return weights;
+    }
+
     int calls() {
       return calls;
     }

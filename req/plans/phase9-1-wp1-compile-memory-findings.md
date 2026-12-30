@@ -2,15 +2,16 @@
 
 ## Procedure
 
-`async_probe.py --suite compile-memory` now runs twelve fresh GPU JVMs:
-three compiled cases and three paired eager controls in both TF32 modes,
-64 cycles each. This is schema 20; the original schema-19 six-JVM bundle
-below remains unchanged and is historical device-buffer evidence. The existing launcher retains its soft
-300-second `shared_other` reservation, 30-second worker timeout, process-group
-cleanup, absent-only `MLX_DISABLE_COMPILE` gate, source/compiled-byte identities
-and host memory floors (50% before launch, 40% after each worker). No quiet-host
-or performance claim is made. `MATMUL_128` names the launcher envelope; the
-actual workload below uses a 512 by 512 matrix. No production API is added.
+`async_probe.py --suite compile-memory` now runs twelve fresh GPU JVMs: three
+compiled cases and three paired eager controls in both TF32 modes, 64 cycles
+each. This is schema 20; the original schema-19 six-JVM bundle below remains
+unchanged and is historical device-buffer evidence. The existing launcher
+retains its soft 300-second `shared_other` reservation, 30-second worker
+timeout, process-group cleanup, absent-only `MLX_DISABLE_COMPILE` gate,
+source/compiled-byte identities and host memory floors (50% before launch, 40%
+after each worker). No quiet-host or performance claim is made. `MATMUL_128`
+names the launcher envelope; the actual workload below uses a 512 by 512
+matrix. No production API is added.
 
 Each cycle creates and evaluates a float32 weight matrix occupying 1 MiB,
 with every weight equal to `cycle + 1`. A shaped capturing wrapper computes
@@ -31,13 +32,13 @@ warmup-wrapper reuse.
 | `compile-memory-eager-worker` | Same batch-1 calls on a fresh platform worker without compilation | 18 eager callbacks | Resources closed, then worker joined |
 
 Each compiled cycle additionally calls batch 1 with a different value. Its
-lack of an additional trace checks that the oldest of the finite signature
-set remains cached. All wrappers, outputs and weight scopes close explicitly. The worker
-case runs sequentially: only scalar observations cross threads, and each
-worker closes its native resources before exiting. It does not test worker
-exit as a substitute for closing a live wrapper. `Thread.join()` witnesses
-Java thread termination; these samples do not independently witness completion
-of OS-thread native thread-local destructors.
+lack of an additional trace checks that the oldest of the finite signature set
+remains cached. All wrappers, outputs and weight scopes close explicitly. The
+worker case runs sequentially: only scalar observations cross threads, and
+each worker closes its native resources before exiting. It does not test
+worker exit as a substitute for closing a live wrapper. `Thread.join()`
+witnesses Java thread termination; these samples do not independently witness
+completion of OS-thread native thread-local destructors.
 
 The eager controls directly apply the source closure and never invoke
 `mlx_compile`. They use the same eighteen input shapes/values, matrix weights,
@@ -125,10 +126,11 @@ originating cache. Hypothetical use on another thread can leave entries and
 captured weights in that other thread's cache until native thread exit. This
 probe creates/applies/closes every wrapper on one owner thread and does not
 authorize cross-thread handles. Source-level native thread exit releases the
-thread-local cache owner; a joining-thread sample after Java thread termination
-does not establish when that native destruction completed. Pending outputs can retain their own graph
-resources independently, so this experiment evaluates and closes all outputs
-before measuring release. No `mlx_detail_compile*` API is used.
+thread-local cache owner; a joining-thread sample after Java thread
+termination does not establish when that native destruction completed. Pending
+outputs can retain their own graph resources independently, so this experiment
+evaluates and closes all outputs before measuring release. No
+`mlx_detail_compile*` API is used.
 
 A live shaped wrapper with unrestricted distinct shapes has no source-level
 cache bound. Passing a small finite memory experiment cannot qualify that
@@ -230,10 +232,11 @@ are bytes, reported as TF32 1 / 0.
 Growth slowed but did not stop. The original run did not record Java heap
 usage, so heap expansion, graph/driver storage and other causes cannot be
 separated retrospectively. The worker excess is compatible with the known
-stream cost and thread setup, but this report does not verify that attribution.
-The 128 MiB cap passed despite steady accumulation; retained host-memory
-qualification remains open. These results establish release of the captured device-buffer
-witness under explicit cleanup, not a bound for unrestricted live signatures.
+stream cost and thread setup, but this report does not verify that
+attribution. The 128 MiB cap passed despite steady accumulation; retained
+host-memory qualification remains open. These results establish release of the
+captured device-buffer witness under explicit cleanup, not a bound for
+unrestricted live signatures.
 
 Both native source checkouts were clean at their recorded pins: MLX
 `36969c094354086e15d2a327a9c50feb20b9cf11` and mlx-c
@@ -300,15 +303,35 @@ anchor or totals of positive fluctuations; raw bytes remain in the report.
 | worker | 1 | 22.98 | 26.56 | 65.71 | 81.78 |
 | worker | 0 | 23.11 | 27.55 | 81.72 | 65.75 |
 
-Committed heap remained 2,164,260,864 bytes in every sample in all twelve JVMs.
-Used heap rose in compiled and eager cases, with equal 16 MiB / 32 MiB net
-changes for the reuse / signature pairs. Worker heap readings differ between
-JVMs; they are not a measure of stream storage, native cache bytes or resident
-heap pages. No forced GC or matched post-GC live-set measurement was performed.
-These observations support shared Java allocation/heap residency as a possible
-contributor. They do not prove which allocation remains live or attribute the
-full RSS change. In particular, compilation is not required for the observed
-RSS growth, and subtracting the eager run is not an isolated cache measurement.
+Committed heap was 2,164,260,864 bytes (129 regions of 16 MiB) in every sample
+in all twelve JVMs. The used-heap readings are too coarse to compare the
+cases. Every increase was exactly one 16,777,216-byte (16 MiB) step. In the
+eight reuse and signature JVMs, compiled and eager alike, used heap changed
+only once (reuse) or twice (signatures) across the 193 samples, anchor
+included, and never decreased, so there is no sign of a collection in those
+runs. Each of the four worker JVMs had one drop of about 78 MiB, consistent
+with one collection. The reuse and signature heap columns above are therefore
+counts of one or two regions, not matched allocation, and the worker columns
+are net values across a collection.
+
+The launcher sets no heap-size or pre-touch flags. A later `-Xlog:gc+init`
+check of Java 25.0.5+11 on the same host, without flags, reported G1 with 16
+MiB regions, a 2 GiB initial and 30,688 MiB maximum heap, and pre-touch
+disabled. The workers did not record their own GC settings. First-time
+touching of fresh eden pages is therefore expected to raise RSS while
+allocation continues, with or without compilation, and is a plausible source
+of the steady growth. The heap data can neither confirm nor exclude that, or
+show how much of the RSS growth lies outside the Java heap. No forced GC or
+matched post-GC live-set measurement was performed. Compilation is not
+required for the observed RSS growth, and subtracting the eager run is not an
+isolated cache measurement.
+
+A future attribution run could record collection counts
+(`GarbageCollectorMXBean`) and allocated bytes
+(`com.sun.management.ThreadMXBean`), including those of exited workers. It
+could instead make heap pages resident before the anchor (equal `-Xms` and
+`-Xmx` with `-XX:+AlwaysPreTouch`), so that later RSS growth excludes
+first-touch of the Java heap. Neither was done here.
 
 This review resolves the missing instrumentation and control comparison, not
 retained host-memory qualification. Steady RSS growth and the known never-freed

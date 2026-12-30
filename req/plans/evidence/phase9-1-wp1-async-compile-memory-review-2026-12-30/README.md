@@ -15,13 +15,17 @@ All final active-byte readings were zero, including after worker join.
 
 After-close RSS increased at every one of the 63 transitions in every JVM,
 including all eager controls. The report derives and verifies these growth
-flags alongside net RSS and heap changes. Used heap also rose in all cases;
-committed heap stayed constant at 2,164,260,864 bytes. These observations show
-that compilation is not required for this RSS growth. They do not isolate its
-cause, establish a post-GC live set or qualify retained host memory. The 128 MiB
-cap is a coarse run limit and passed despite steady accumulation. Worker RSS
-includes the known never-freed MLX stream cost (roughly 60 KB per new thread).
-A joiner sample does not witness completion of native thread-local destructors.
+flags alongside net RSS and heap changes. Committed heap stayed constant at
+2,164,260,864 bytes. Used-heap readings moved up only in 16 MiB steps: once or
+twice in each reuse and signature JVM, with no decrease, and with one drop of
+about 78 MiB in each worker JVM. They are too coarse to compare compiled with
+eager allocation or to attribute RSS growth. These observations show that
+compilation is not required for this RSS growth. They do not isolate its
+cause, establish a post-GC live set or qualify retained host memory. The 128
+MiB cap is a coarse run limit and passed despite steady accumulation. Worker
+RSS includes the known never-freed MLX stream cost (roughly 60 KB per new
+thread). A joiner sample does not witness completion of native thread-local
+destructors.
 
 See the [procedure, comparison and limits](../../phase9-1-wp1-compile-memory-findings.md#schema-20-review-execution--2026-12-30).
 Eager and compiled paths have matching inputs/readbacks/result-array sizes but

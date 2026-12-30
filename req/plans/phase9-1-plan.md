@@ -696,8 +696,9 @@ stream's error).
   [schema-20 review comparison](phase9-1-wp1-compile-memory-findings.md#schema-20-review-execution--2026-12-30)
   from clean producer `ae3558fd` adds three paired eager controls and used/committed
   heap counters: twelve JVMs passed 768 cycles and 2,304 observations. All twelve
-  had strictly increasing after-close RSS, including controls that never compiled;
-  used heap also grew while committed heap stayed constant. This does not isolate
+  had strictly increasing after-close RSS, including controls that never
+  compiled. Committed heap stayed constant; used heap moved in region-sized
+  steps too coarse to compare the cases or attribute RSS. This does not isolate
   the full RSS cause or establish a plateau. Known per-thread stream retention
   remains a worker cost, and `join()` samples do not witness native TLS teardown.
   Retained host-memory qualification therefore remains open.

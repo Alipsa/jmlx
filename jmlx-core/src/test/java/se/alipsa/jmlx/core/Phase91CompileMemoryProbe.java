@@ -106,6 +106,10 @@ final class Phase91CompileMemoryProbe {
         }
         // No subsequent callback may dereference the now-closed Java weight handle.
         captured.close();
+        exact(trace, 1, 29, weight);
+        if (trace.calls != traces) {
+          throw new IllegalStateException("Closed-capture cache hit retraced");
+        }
         samples[1] = sample(Long.MAX_VALUE);
         if (samples[1].active() < samples[0].active() + (long) WIDTH * WIDTH * Float.BYTES) {
           throw new IllegalStateException("Captured weight retention witness missing");

@@ -35,7 +35,9 @@ and records a post-warmup anchor. Each measured cycle records three boundaries:
 
 1. Before allocating weights.
 2. After evaluating outputs and closing all input/output and Java weight
-   scopes, while the compiled wrapper remains live. Active native bytes must
+   scopes, while the compiled wrapper remains live. A further batch-1 call
+   must still evaluate exactly without retracing after the Java weight scope
+   closes. Active native bytes must
    exceed the cycle baseline by at least 1,048,576 bytes.
 3. After compiled-wrapper release, and after joining the worker in the worker
    case. Active bytes must return within 16,384 bytes of the cycle baseline.
@@ -124,3 +126,22 @@ Report SHA-256:
 Reservation `8e4f9861d0b44e1bb1bc4fee2fae6216` finalized at
 0.27942841700041754 seconds in `shared_other`. The corrected run must use a
 new output directory and clean producer; the failed attempt is not overwritten.
+
+
+## Preliminary passing run — 2026-12-30
+
+Clean producer `97282fdaaeece33d7439facb039810c1c230c62e` passed all six
+JVMs, 384 cycles and 1,152 observations. Every closed active-byte sample was
+zero; retained samples were 1,048,580 bytes for one signature and 1,048,640
+bytes for sixteen. This run predates the additional exact cached-result check
+after the Java weight scope closes. The final evidence will use the revised
+producer; this preliminary run is retained separately and is not rebound.
+
+Raw archive:
+`~/jmlx-evidence-archive/phase9-1/wp1-compile-memory-rerun1-2026-12-30`.
+Report SHA-256:
+`fbdc91073a2943bb2644ad93ac1423dac372104df2c40915b1fefcd3c72c0b79`.
+Reservation `d7f6f24a8ea44666b60fb05717dcc37b` finalized at
+15.779607457999191 seconds in `shared_other`. All host memory readings were
+59%. Ledger SHA-256 at inspection, with zero open reservations:
+`48ab37968e9516992195594aa1cb0348732d33cc8c52f8cce9e873e11195af56`.

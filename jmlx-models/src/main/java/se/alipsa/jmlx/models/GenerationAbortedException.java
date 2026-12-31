@@ -3,7 +3,13 @@ package se.alipsa.jmlx.models;
 import java.util.List;
 import java.util.Objects;
 
-/** Generation aborted after it started because output decoding or a token listener failed. */
+/**
+ * Generation aborted after it started because output decoding, a token listener or a speculative
+ * pipeline step failed. Stages are {@code "listener"}, {@code "output decoder"}, {@code "output
+ * decoder finish"} and {@code "speculative step"} (the last carrying a native {@link
+ * se.alipsa.jmlx.core.MLXException} cause for a lost kept token or a failed drain after EOS, stop
+ * or cancellation).
+ */
 public final class GenerationAbortedException extends IllegalStateException {
   private final List<Integer> promptTokenIds;
   private final List<Integer> generatedTokenIds;
@@ -46,7 +52,11 @@ public final class GenerationAbortedException extends IllegalStateException {
     return promptTokenIds;
   }
 
-  /** Generated token IDs, including the selected token whose listener callback may have failed. */
+  /**
+   * Generated token IDs emitted before the abort: for listener failures this includes the selected
+   * token whose listener callback may have failed; for {@code "speculative step"} failures it is
+   * the prefix already emitted (no lost kept token or uncommitted speculative token is assumed).
+   */
   public List<Integer> generatedTokenIds() {
     return generatedTokenIds;
   }
@@ -56,7 +66,7 @@ public final class GenerationAbortedException extends IllegalStateException {
     return stage;
   }
 
-  /** Token whose decoding failed, or null for listener failures. */
+  /** Token whose decoding failed, or null for listener and speculative-step failures. */
   public Integer failingTokenId() {
     return failingTokenId;
   }

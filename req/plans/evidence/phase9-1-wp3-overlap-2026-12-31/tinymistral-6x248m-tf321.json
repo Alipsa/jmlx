@@ -1,0 +1,40 @@
+{
+  "case" : "tinymistral-6x248m",
+  "repository" : "M4-ai/TinyMistral-6x248M",
+  "revision" : "2b4c0793c2e1dc58df51b9a6ce6852ba28e1a72c",
+  "git_sha" : "1f13fe22f4b8d1494bb5ca131c74864cb9e36a70",
+  "mlx_enable_tf32" : "1",
+  "mlx_metal_fast_synch" : null,
+  "mlx_disable_compile_present" : false,
+  "max_new_tokens" : 64,
+  "warmups" : 1,
+  "repetitions" : 4,
+  "cells" : [ {
+    "prompt_length" : 32,
+    "tokens_exact_match" : true,
+    "effective_async_all_requests" : true,
+    "sync_request_wall_ms" : [ 315, 302, 296, 296 ],
+    "async_request_wall_ms" : [ 309, 296, 294, 290 ],
+    "overlap_steps_per_request" : [ [ ], [ ], [ ], [ ] ],
+    "successors_submitted_per_request" : [ 63, 63, 63, 63 ],
+    "overlap_histogram_by_loop_step" : { }
+  }, {
+    "prompt_length" : 512,
+    "tokens_exact_match" : true,
+    "effective_async_all_requests" : true,
+    "sync_request_wall_ms" : [ 325, 321, 321, 322 ],
+    "async_request_wall_ms" : [ 322, 322, 321, 321 ],
+    "overlap_steps_per_request" : [ [ ], [ ], [ ], [ ] ],
+    "successors_submitted_per_request" : [ 63, 63, 63, 63 ],
+    "overlap_histogram_by_loop_step" : { }
+  }, {
+    "prompt_length" : 2048,
+    "tokens_exact_match" : true,
+    "effective_async_all_requests" : true,
+    "sync_request_wall_ms" : [ 502, 505, 502, 497 ],
+    "async_request_wall_ms" : [ 498, 504, 498, 500 ],
+    "overlap_steps_per_request" : [ [ ], [ ], [ ], [ ] ],
+    "successors_submitted_per_request" : [ 63, 63, 63, 63 ],
+    "overlap_histogram_by_loop_step" : { }
+  } ]
+}

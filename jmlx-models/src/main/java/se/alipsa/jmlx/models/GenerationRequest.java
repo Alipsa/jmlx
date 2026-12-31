@@ -33,6 +33,7 @@ public final class GenerationRequest {
   private final String promptText;
   private final List<Map<String, Object>> chatMessages;
   private final ChatTemplateOptions chatOptions;
+  private final DecodeExecutionOptions executionOptions;
 
   /** Creates a request from already-rendered prompt token IDs. */
   public GenerationRequest(
@@ -47,7 +48,8 @@ public final class GenerationRequest {
         List.of(),
         null,
         null,
-        null);
+        null,
+        DecodeExecutionOptions.defaults());
   }
 
   private GenerationRequest(
@@ -60,7 +62,8 @@ public final class GenerationRequest {
       List<RgbImage> images,
       String promptText,
       List<Map<String, Object>> chatMessages,
-      ChatTemplateOptions chatOptions) {
+      ChatTemplateOptions chatOptions,
+      DecodeExecutionOptions executionOptions) {
     this.promptTokenIds =
         Arrays.copyOf(
             Objects.requireNonNull(promptTokenIds, "promptTokenIds"), promptTokenIds.length);
@@ -79,6 +82,7 @@ public final class GenerationRequest {
     this.promptText = promptText;
     this.chatMessages = chatMessages;
     this.chatOptions = chatOptions;
+    this.executionOptions = Objects.requireNonNull(executionOptions, "executionOptions");
   }
 
   /**
@@ -205,7 +209,8 @@ public final class GenerationRequest {
         List.of(),
         null,
         null,
-        null);
+        null,
+        DecodeExecutionOptions.defaults());
   }
 
   private static GenerationRequest tokenizerBacked(
@@ -227,13 +232,14 @@ public final class GenerationRequest {
         List.of(),
         promptText,
         chatMessages,
-        chatOptions);
+        chatOptions,
+        DecodeExecutionOptions.defaults());
   }
 
   /**
    * Returns a copy of this request that carries the given images, in order of appearance. Every
-   * other field — prompt, prompt text, config, cancellation, prompt special tokens, tokenizer and
-   * cache policy — is retained.
+   * other field — prompt, prompt text, config, cancellation, prompt special tokens, tokenizer,
+   * cache policy and execution options — is retained.
    *
    * <p>The list is copied and {@link RgbImage} is itself an immutable value (its constructor copies
    * the pixel buffer), so later mutation of the caller's list does not affect the returned request.
@@ -254,7 +260,8 @@ public final class GenerationRequest {
         images,
         promptText,
         chatMessages,
-        chatOptions);
+        chatOptions,
+        executionOptions);
   }
 
   /** Returns a copy of this request with an explicit cache policy. */
@@ -269,7 +276,36 @@ public final class GenerationRequest {
         images,
         promptText,
         chatMessages,
-        chatOptions);
+        chatOptions,
+        executionOptions);
+  }
+
+  /**
+   * Returns a copy of this request with the given execution options. Options express a request, not
+   * a guarantee of optimized execution; on a {@link DecoderModel} an unqualified {@code
+   * asyncDecode} request runs synchronously and logs its fallback reason at {@code System.Logger}
+   * {@code DEBUG} level (logger {@code se.alipsa.jmlx.models.DecoderModel}), while non-{@code
+   * DecoderModel} models and scheduler cohorts ignore the options and run synchronously. Every
+   * other field is retained.
+   */
+  public GenerationRequest withExecutionOptions(DecodeExecutionOptions options) {
+    return new GenerationRequest(
+        promptTokenIds,
+        config,
+        cancellationToken,
+        promptSpecialTokens,
+        tokenizer,
+        cachePolicy,
+        images,
+        promptText,
+        chatMessages,
+        chatOptions,
+        Objects.requireNonNull(options, "options"));
+  }
+
+  /** Returns this request's execution options (never {@code null}, defaults to both flags off). */
+  public DecodeExecutionOptions executionOptions() {
+    return executionOptions;
   }
 
   /** Returns this request's cache retention policy. */

@@ -1,0 +1,40 @@
+{
+  "case" : "qwen3-8b-4bit",
+  "repository" : "mlx-community/Qwen3-8B-4bit",
+  "revision" : "545dc4251c05440727734bcd94334791f6ab0192",
+  "git_sha" : "1f13fe22f4b8d1494bb5ca131c74864cb9e36a70",
+  "mlx_enable_tf32" : "0",
+  "mlx_metal_fast_synch" : null,
+  "mlx_disable_compile_present" : false,
+  "max_new_tokens" : 64,
+  "warmups" : 1,
+  "repetitions" : 4,
+  "cells" : [ {
+    "prompt_length" : 32,
+    "tokens_exact_match" : true,
+    "effective_async_all_requests" : true,
+    "sync_request_wall_ms" : [ 729, 721, 715, 717 ],
+    "async_request_wall_ms" : [ 723, 717, 722, 718 ],
+    "overlap_steps_per_request" : [ [ ], [ ], [ ], [ ] ],
+    "successors_submitted_per_request" : [ 63, 63, 63, 63 ],
+    "overlap_histogram_by_loop_step" : { }
+  }, {
+    "prompt_length" : 512,
+    "tokens_exact_match" : true,
+    "effective_async_all_requests" : true,
+    "sync_request_wall_ms" : [ 979, 979, 981, 965 ],
+    "async_request_wall_ms" : [ 976, 977, 969, 963 ],
+    "overlap_steps_per_request" : [ [ ], [ ], [ ], [ ] ],
+    "successors_submitted_per_request" : [ 63, 63, 63, 63 ],
+    "overlap_histogram_by_loop_step" : { }
+  }, {
+    "prompt_length" : 2048,
+    "tokens_exact_match" : true,
+    "effective_async_all_requests" : true,
+    "sync_request_wall_ms" : [ 6350, 8228, 2191, 2219 ],
+    "async_request_wall_ms" : [ 10785, 4074, 2131, 2217 ],
+    "overlap_steps_per_request" : [ [ ], [ ], [ ], [ ] ],
+    "successors_submitted_per_request" : [ 63, 63, 63, 63 ],
+    "overlap_histogram_by_loop_step" : { }
+  } ]
+}

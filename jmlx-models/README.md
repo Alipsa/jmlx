@@ -35,6 +35,25 @@ no window. Mixtral evaluates only the
 `num_experts_per_tok` experts selected per token (gathered matmul over expert weights stacked
 at load time).
 
+Execution options are requested per request with `request.withExecutionOptions(...)` and read back
+with `request.executionOptions()`; `withImages` and `withCachePolicy` retain them. Both flags on
+`DecodeExecutionOptions` default to `false`. `asyncDecode` opts a single direct `DecoderModel.generate`
+call into bounded pipelined greedy decode (at most one speculative successor step in flight, device
+token carried into the next forward, fresh per-request cache never reused after a discarded step).
+Its qualified scope is `maxNewTokens() > 1`, `temperature == 0`, neutral penalties, no log
+probabilities and FULL non-evicting retention with capacity at least `prompt length + maxNewTokens - 1`
+(unbounded FULL included); a tighter bounded FULL capacity is rejected up front with
+`IllegalArgumentException`. Every other policy/budget combination on `DecoderModel` — sampling,
+penalties, log probabilities, sliding-window retention, `maxNewTokens <= 1` or a non-default step
+boundary — runs synchronously and logs its fallback reason once per call at `System.Logger`
+`DEBUG` on logger `se.alipsa.jmlx.models.DecoderModel` (JUL level `FINE`). Scheduler cohorts and
+non-`DecoderModel` models (VLMs, T5, Qwen3.5) ignore `executionOptions` and run synchronously
+without computing a reason. In the pipelined scope a speculative native failure fails the request with
+`GenerationAbortedException` (`stage = "speculative step"`, native `MLXException` cause) and no terminal
+event, including after EOS, stop or cancellation; a listener failure already propagating keeps
+priority and gets any drain failure suppressed on it. `compiledActivations` is carried for WP4 but
+has no execution effect yet. Neither default is enabled before the WP5 acceptance gates pass.
+
 | Unsupported input | Load-time result |
 | --- | --- |
 | GGUF, GPTQ/AWQ and other non-MLX quantization | The checkpoint format or `quant_method` is rejected; only float safetensors and MLX affine quantization are loaded |

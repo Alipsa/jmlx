@@ -52,11 +52,12 @@
       "bindings": ["mlx_h.mlx_stream_get_index", "mlx_h.mlx_linalg_inv"],
       "category": "downcall",
       "status": "planned",
-      "facadeOrReason": "Phase 9.1 WP1 probes and the MLXAsyncEvalTest failure fixture only; no production facade",
-      "tests": "Phase91AsyncProbe; MLXAsyncEvalTest",
+      "facadeOrReason": "Phase 9.1 WP1 probes and the MLXAsyncEvalTest and PipelinedDecodeTest failure fixtures only; no production facade",
+      "tests": "Phase91AsyncProbe; MLXAsyncEvalTest; PipelinedDecodeTest",
       "probe": "req/plans/phase9-1-wp1-async-findings.md",
       "sources": ["jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java",
-        "jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java"]
+        "jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java",
+        "jmlx-models/src/test/java/se/alipsa/jmlx/core/PipelineFailureFixture.java"]
     },
     {
       "binding": "mlx_h._mlx_array_is_available",

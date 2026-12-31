@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import se.alipsa.jmlx.core.DType;
 import se.alipsa.jmlx.core.MLX;
 import se.alipsa.jmlx.core.MLXArray;
@@ -39,7 +40,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   private final boolean tiedOutput;
   private StepBoundaryEvaluator stepBoundaryEvaluator = StepBoundaryEvaluator.NATIVE;
   private DecodeExecutionObserver decodeExecutionObserver;
-  private java.util.function.UnaryOperator<MLXArray> speculativeTokenTransformForTest;
+  private UnaryOperator<MLXArray> speculativeTokenTransformForTest;
 
   /** Replaces the evaluation boundary for package tests without affecting other model instances. */
   final void setStepBoundaryEvaluatorForTest(StepBoundaryEvaluator evaluator) {
@@ -52,8 +53,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   }
 
   /** Package test fault injection on speculative successor tokens; null restores identity. */
-  final void setSpeculativeTokenTransformForTest(
-      java.util.function.UnaryOperator<MLXArray> transform) {
+  final void setSpeculativeTokenTransformForTest(UnaryOperator<MLXArray> transform) {
     speculativeTokenTransformForTest = transform;
   }
 

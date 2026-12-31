@@ -737,6 +737,16 @@ effects, close/confinement, errors and repeated compilation. Keep the unoptimize
 
 ### WP3 — Bounded pipelined decode
 
+Dated slice-1 record (2026-12-31, producer `1f13fe22` before evidence/docs commit): the
+Decision 3 first slice is implemented and tested (`DecodeExecutionOptions`, request plumbing,
+`PipelinedDecode` in `DecoderModel.generate`, `PipelinedDecodeTest` required by CI, defaults both
+`false`). The pinned-checkpoint overlap diagnostic recorded exact token/finish parity in all 18
+cell/mode cells (72 measured requests) but 0 strict availability-overlap submissions (0/4,536 checked,
+including loop step 0) on a non-quiet host; descriptive timings are confounded by fixed pair order
+and `omlx-server` load and support no benefit claim. Details and limits are in
+[the WP3 findings](phase9-1-wp3-findings.md) and [evidence](evidence/phase9-1-wp3-overlap-2026-12-31/README.md).
+Scheduler membership/drain qualification, non-FULL caches and WP5 comparison arms remain open.
+
 Start with greedy text decode without penalties or log probabilities. Carry the selected
 token as a device array into the next forward; materialize only at the host event boundary.
 Keep at most one future step in flight and retain its outputs, caches and activation scope

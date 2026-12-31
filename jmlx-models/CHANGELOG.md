@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- Add `DecodeExecutionOptions` and `GenerationRequest.withExecutionOptions`/`executionOptions`
+  (both flags default `false`). `asyncDecode` opts a qualified single-request `DecoderModel.generate`
+  call (greedy, neutral penalties, no log probabilities, FULL non-evicting cache retention with
+  sufficient capacity, `maxNewTokens > 1`) into bounded pipelined decode carrying a device token
+  array with at most one speculative successor in flight and fresh per-request caches. Other paths
+  and policies fall back synchronously with a recorded reason. Speculative native failures abort
+  with `GenerationAbortedException` stage `speculative step` and no terminal event; listener failures
+  keep priority with drain failures suppressed on them.
+
 ## [0.1.0] - 2026-11-23
 
 Date denotes the version cut, not publication to Maven Central.

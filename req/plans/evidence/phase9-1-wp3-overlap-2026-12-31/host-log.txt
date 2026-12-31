@@ -1,0 +1,25 @@
+openjdk version "25.0.5" 2026-10-20 LTS
+OpenJDK Runtime Environment (build 25.0.5+11-LTS)
+OpenJDK 64-Bit Server VM (build 25.0.5+11-LTS, mixed mode, sharing)
+2026-12-31T18:33:26Z tf32=1 case=qwen3-0.6b pre-launch free=56%
+  765 42795648  65.1 omlx-server
+done qwen3-0.6b tf32=1
+2026-12-31T18:33:51Z tf32=1 case=qwen3-8b-4bit pre-launch free=55%
+  765 42976256  56.9 omlx-server
+done qwen3-8b-4bit tf32=1
+2026-12-31T18:39:01Z tf32=1 case=tinymistral-6x248m pre-launch free=44%
+  765 34044016   0.4 omlx-server
+Refusing launch: free memory 44% < 50%
+2026-12-31T18:39:29Z tf32=1 case=tinymistral-6x248m pre-launch free=58%
+  765 34044016   0.4 omlx-server
+done tinymistral-6x248m tf32=1
+2026-12-31T18:39:42Z waiting for free>=50% before tf32=0 qwen3-0.6b (now 47%)
+2026-12-31T18:40:12Z tf32=0 case=qwen3-0.6b pre-launch free=58%
+  765 34044016   0.3 omlx-server
+done qwen3-0.6b tf32=0
+2026-12-31T18:40:24Z tf32=0 case=qwen3-8b-4bit pre-launch free=58%
+  765 34044016   0.6 omlx-server
+done qwen3-8b-4bit tf32=0
+2026-12-31T18:42:20Z tf32=0 case=tinymistral-6x248m pre-launch free=55%
+  765 29584656   2.0 omlx-server
+done tinymistral-6x248m tf32=0

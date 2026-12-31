@@ -148,6 +148,7 @@ final class PipelinedDecode {
                         sampler,
                         tokenTransformForTest);
               } catch (MLXException failure) {
+                unsafeToEvaluate = true;
                 throw new GenerationAbortedException(
                     toList(prompt), generated, SPECULATIVE_STAGE, null, failure);
               }

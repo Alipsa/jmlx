@@ -100,8 +100,10 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
 
   /**
    * Releases this model's lazily created compiled activation function, if any. Idempotent and never
-   * throws for thread or timing misuse. Checkpoint weights stay owned by the caller's {@link
-   * MLXScope}; after closing, a later compiled generation lazily creates a fresh function.
+   * throws: a native free failure is logged at {@link System.Logger.Level#WARNING} instead, so a
+   * deferred release cannot mask a generation's result or failure. Checkpoint weights stay owned by
+   * the caller's {@link MLXScope}; after closing, a later compiled generation lazily creates a
+   * fresh function.
    *
    * <ul>
    *   <li>On the model's thread outside a generation, the native closures and cache entries are
@@ -126,7 +128,14 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
     CompiledSwiGLU current = compiledSwiglu;
     compiledSwiglu = null;
     if (current != null) {
-      current.close();
+      try {
+        current.close();
+      } catch (RuntimeException closeFailure) {
+        LOGGER.log(
+            System.Logger.Level.WARNING,
+            "compiled activation release failed; reference dropped",
+            closeFailure);
+      }
     }
   }
 
@@ -136,12 +145,14 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   }
 
   private CompiledSwiGLU compiledSwiglu() {
-    if (compiledSwiglu == null) {
+    CompiledSwiGLU current = compiledSwiglu;
+    if (current == null) {
       // Verifies the caller owns the model scope's thread before confining a new Fn to it.
       scope().checkAccess();
-      compiledSwiglu = new CompiledSwiGLU();
+      current = new CompiledSwiGLU();
+      compiledSwiglu = current;
     }
-    return compiledSwiglu;
+    return current;
   }
 
   private String compiledFallbackReason() {
@@ -863,11 +874,15 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
    * pipelining and runs the shapeless compiled SiLU gate-and-up elementwise step on this model's
    * SiLU/dense-MLP path (both synchronous and pipelined); non-SiLU activations and MoE MLPs run
    * uncompiled with a fallback reason logged once per call at {@link System.Logger.Level#DEBUG} on
-   * logger {@code se.alipsa.jmlx.models.DecoderModel}.
+   * logger {@code se.alipsa.jmlx.models.DecoderModel}. Must be called on the model's owner thread;
+   * another thread is rejected with {@link IllegalStateException} before model state is touched.
    */
   @Override
   public final GenerationResult generate(
       GenerationRequest request, Consumer<GenerationEvent> listener) {
+    if (Thread.currentThread() != modelThread) {
+      throw new IllegalStateException("DecoderModel.generate must run on " + modelThread);
+    }
     activeGenerations++;
     try {
       return generateTracked(request, listener);

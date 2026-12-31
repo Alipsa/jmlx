@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -463,6 +464,41 @@ class CompiledActivationsTest {
       assertFalse(captured[0].isReleased(), "in-flight function was not freed under active steps");
       captured[0].close();
       assertTrue(captured[0].isReleased());
+    }
+  }
+
+  @Test
+  void offThreadGenerateIsRejectedBeforeTouchingCloseLifecycle() throws Exception {
+    try (MLXScope scope = new MLXScope()) {
+      DecoderModel model = MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"));
+      try {
+        DecodeExecutionOptions compiledOnly =
+            DecodeExecutionOptions.defaults().withCompiledActivations(true);
+        model.generate(request(greedyConfig(), compiledOnly), ignored -> {});
+        CompiledSwiGLU swiglu = model.compiledSwigluForTest();
+        assertNotNull(swiglu);
+
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Thread other =
+            new Thread(
+                () -> {
+                  try {
+                    model.generate(request(greedyConfig(), compiledOnly), ignored -> {});
+                  } catch (Throwable t) {
+                    failure.set(t);
+                  }
+                });
+        other.start();
+        other.join();
+        assertTrue(failure.get() instanceof IllegalStateException, String.valueOf(failure.get()));
+        assertSame(swiglu, model.compiledSwigluForTest());
+
+        // activeGenerations was never touched: owner close releases immediately, not deferred.
+        model.close();
+        assertTrue(swiglu.isReleased(), "close after off-thread generate must run immediately");
+      } finally {
+        model.close();
+      }
     }
   }
 

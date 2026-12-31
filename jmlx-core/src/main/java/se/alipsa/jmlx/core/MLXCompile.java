@@ -90,7 +90,6 @@ public final class MLXCompile {
         if (closed) {
           return;
         }
-        closed = true;
         try {
           NativeOps.checked("compile.close", () -> mlx_h.mlx_closure_free(compiled));
         } finally {
@@ -100,6 +99,8 @@ public final class MLXCompile {
             arena.close();
           }
         }
+        // Marked only after every free completed, so isClosed() never reports a partial free.
+        closed = true;
       }
 
       /** Synchronized with closeAll(), so a true return means every free has completed. */

@@ -14,7 +14,8 @@ suites = {
                   'BatchAttentionMaskTest', 'BatchRopeProbeTest', 'StridedViewSafetyTest',
                   'Phase71OracleTest', 'Phase71DefaultModeTest', 'Phase71ContractsTest', 'EncoderAttentionTest',
                   'MLXScopeTest', 'MLXMemoryLeakTest', 'MLXIOSelectionScopeTest', 'CategoricalTempScopeTest',
-                  'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'SingleRowDecodeEquivalenceTest'],
+                  'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'SingleRowDecodeEquivalenceTest',
+                  'MLXAsyncEvalTest', 'MLXCompileTest'],
     'jmlx-models': ['DecoderRefactorGoldenTest', 'MistralModelTest', 'GemmaModelTest',
                     'Phi3ModelTest', 'MixtralModelTest', 'Llama31ModelTest', 'Qwen3ModelTest',
                     'QuantizedCheckpointProbeTest', 'QuantizedDecoderTest', 'DecoderCacheLifecycleTest',
@@ -58,7 +59,7 @@ model_results['VisualFeatureInjectionTest'] = ['test', 'float32GoldenTest']
 model_results['WorkerStreamProbeTest'] = ['threadProbeTest']
 core_results = {name: ['test', 'float32GoldenTest'] for name in
                 ['DecoderAttentionTest', 'MultiHeadAttentionTest', 'MoeMlpTest', 'SwitchGluTest',
-                 'MultiAxisRopeTest', 'DecoderRotationSeamTest']}
+                 'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'MLXCompileTest']}
 core_results['Phase71OracleTest'] = ['float32GoldenTest']
 core_results['EncoderAttentionTest'] = ['float32GoldenTest']
 core_results['GatedDeltaRuleTest'] = ['float32GoldenTest']

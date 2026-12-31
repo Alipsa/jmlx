@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Add `MLX.asyncEval` and `MLX.synchronize`. Submitted work has succeeded only once its outputs are
+  evaluated and `synchronize` has returned.
+- Add `MLXCompile`, a closeable, thread-confined wrapper for `mlx_compile`.
+
 ## [0.5.0] - 2026-11-23
 
 Date denotes the version cut, not publication to Maven Central.

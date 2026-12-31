@@ -78,3 +78,16 @@ with BOOL masks and optional additive score bias. Rectangular projections do not
 thread/lifetime guards. Validate batch/head/source/headDim before decoder use; it never appends.
 Existing MultiHeadAttention/DecoderAttention constructors retain default scale; their additive
 explicit-scale overloads remain independent of T5's no-RoPE attention implementation.
+
+## Asynchronous evaluation and compilation
+
+`MLX.asyncEval(arrays)` enqueues evaluation and returns at once. Success is known only after the
+outputs are evaluated and `MLX.synchronize(scope)` has returned; `MLX.eval` alone can return
+normally after a failure. After `asyncEval` throws, do not evaluate or read its outputs. Run no
+CPU-stream operation, such as `MLXIO`, between an enqueue and its `synchronize`.
+
+`MLXCompile.compile(body, shapeless)` returns a function to apply and close on one thread. A shaped
+function retains a graph for every new input shape until it is closed. Use `shapeless=true` only for
+shape-independent bodies such as elementwise functions.
+
+No decoder path uses either yet.

@@ -11,9 +11,9 @@ import se.alipsa.jmlx.memory.MLXScope;
 
 /**
  * Static facade over the mlx-c ops used by this slice. Every op here only builds the lazy
- * computation graph; nothing runs on the GPU/CPU until {@link #eval} (or the implicit eval inside
- * {@link MLXArray#toFloatArray()}) triggers it. See req/plans/initial-plan.md §7,
- * req/plans/phase3-plan.md and req/plans/phase4-plan.md §1.
+ * computation graph; nothing runs on the GPU/CPU until {@link #eval}, {@link #asyncEval} (or the
+ * implicit eval inside {@link MLXArray#toFloatArray()}) triggers it. See req/plans/initial-plan.md
+ * §7, req/plans/phase3-plan.md and req/plans/phase4-plan.md §1.
  *
  * <p>req/plans/phase4-plan.md M0a split this class: it keeps array creation ({@code array}; {@code
  * zeros}/{@code ones}/ {@code full}/{@code arange} added in M0d), {@code eval}, {@code astype}
@@ -379,12 +379,93 @@ public final class MLX {
   }
 
   /**
+   * Enqueues evaluation of {@code arrays} and returns without waiting for it. It promises neither
+   * host-visible values nor successful completion. Empty input is a no-op. The inputs, outputs and
+   * their scopes may be closed while the work is pending.
+   *
+   * <p>Success is known only after the outputs have been evaluated (for example by {@link #eval})
+   * <em>and</em> {@link #synchronize} has returned; {@code eval} alone can return normally after a
+   * failure. The contract for a caller:
+   *
+   * <ul>
+   *   <li>A pending failure may be raised by any later evaluation on this thread, including the
+   *       read of an earlier, unrelated array.
+   *   <li>After this method throws, never evaluate or read {@code arrays}, or anything built from
+   *       them: doing so can block indefinitely. A later clean {@code synchronize} does not show
+   *       that they were written.
+   *   <li>Run no CPU-stream operation (such as {@link MLXIO}) on this thread between an enqueue and
+   *       its {@code synchronize}: it can clear the pending cause, and the failure can then go
+   *       unreported.
+   * </ul>
+   *
+   * @throws IllegalArgumentException if {@code arrays} or an element is null; nothing is submitted
+   * @throws IllegalStateException if an array is closed or belongs to another thread; nothing is
+   *     submitted
+   * @throws MLXException if submission fails, or an earlier pending failure surfaces
+   */
+  public static void asyncEval(MLXArray... arrays) {
+    if (arrays == null) {
+      throw new IllegalArgumentException("asyncEval: arrays must not be null");
+    }
+    MemorySegment[] handles = new MemorySegment[arrays.length];
+    for (int i = 0; i < arrays.length; i++) {
+      if (arrays[i] == null) {
+        throw new IllegalArgumentException("asyncEval: arrays[" + i + "] is null");
+      }
+      handles[i] = arrays[i].handle();
+    }
+    if (handles.length == 0) {
+      return;
+    }
+    try (Arena tmp = Arena.ofConfined()) {
+      MemorySegment vec = newVectorArray(handles, tmp);
+      try {
+        NativeOps.checked("asyncEval", () -> mlx_h.mlx_async_eval(vec));
+      } finally {
+        mlx_h.mlx_vector_array_free(vec);
+      }
+    }
+  }
+
+  /**
+   * Waits for the work submitted on {@code scope}'s stream, then on the default CPU stream, and
+   * raises any failure of it. Both streams are drained even if the first drain fails; the first
+   * failure is thrown, and a later one is attached to it as suppressed. See {@link #asyncEval} for
+   * the completion contract.
+   *
+   * @throws IllegalArgumentException if {@code scope} is null
+   * @throws IllegalStateException if {@code scope} is closed or belongs to another thread
+   * @throws MLXException if submitted work failed
+   */
+  public static void synchronize(MLXScope scope) {
+    if (scope == null) {
+      throw new IllegalArgumentException("synchronize: scope must not be null");
+    }
+    MemorySegment stream = scope.stream();
+    MLXException failure = null;
+    // The scope's stream first: its drain must observe a failed command buffer before the CPU drain
+    // clears the cause that buffer refers to.
+    for (MemorySegment s : new MemorySegment[] {stream, NativeOps.DEFAULT_CPU_STREAM}) {
+      try {
+        NativeOps.checked("synchronize", () -> mlx_h.mlx_synchronize(s));
+      } catch (MLXException e) {
+        if (failure == null) {
+          failure = e;
+        } else {
+          failure.addSuppressed(e);
+        }
+      }
+    }
+    if (failure != null) {
+      throw failure;
+    }
+  }
+
+  /**
    * Builds an {@code mlx_vector_array} over {@code handles}, backed by a raw struct-array copy
-   * allocated from {@code allocator}. Factored out of {@link #eval} because {@code mlx_async_eval}
-   * (upstream {@code transforms.h:31}) takes the same {@code mlx_vector_array} and would reuse this
-   * verbatim; package-private (not {@code private}) since {@link MLXGrad#valueAndGrad} builds the
-   * same shape of input vector for {@code mlx_closure_value_and_grad_apply}
-   * (req/plans/phase4-plan.md §6).
+   * allocated from {@code allocator}. Shared by {@link #eval} and {@link #asyncEval};
+   * package-private (not {@code private}) since {@link MLXGrad} and {@link MLXCompile} build the
+   * same shape of input vector for their closure applications (req/plans/phase4-plan.md §6).
    *
    * <p>{@code allocator} MUST be a confined {@link Arena} (never an {@link MLXScope}): the vector's
    * backing struct array is not an {@code mlx_array} this method's caller will ever hand to {@code

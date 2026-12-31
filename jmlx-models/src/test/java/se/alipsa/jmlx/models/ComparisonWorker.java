@@ -60,7 +60,10 @@ import tools.jackson.databind.ObjectMapper;
  *       ({@code instrumented = false}).
  *   <li>Every request's {@link DecodeExecutionObserver} decisions are verified: requested flags
  *       must match the arm, async must actually be effective exactly when requested (all three
- *       pinned text cases qualify for greedy FULL pipelining), and compiled must be effective
+ *       pinned text cases — dense Qwen3, MoE Mixtral and 4-bit Qwen3 — qualify for greedy FULL
+ *       pipelining because {@code PipelinedDecode.fallbackReason} has no MoE or quantization branch
+ *       and this job uses temperature 0, neutral penalties, no log probabilities, unbounded FULL
+ *       cache, maxNewTokens=128 and the native step boundary), and compiled must be effective
  *       exactly on non-MoE models when requested (MoE stays uncompiled with its reason recorded).
  *       Silent fallback on a benchmarked request fails the worker instead of publishing a
  *       mislabeled arm.
@@ -80,7 +83,7 @@ public final class ComparisonWorker {
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
   private static final int PRIME_CHUNK = 1 << 20;
-  private static final long WATCHDOG_GRACE_MS = 30_000L;
+  private static final long WATCHDOG_GRACE_MS = 10_000L;
 
   /**
    * Canonical paths the job is anchored to; code-source derived in production, injected in tests.
@@ -189,6 +192,7 @@ public final class ComparisonWorker {
 
   /** Runs one fresh-process comparison worker job and exits with its status code. */
   public static void main(String[] args) {
+    long startedNanos = System.nanoTime();
     if (args.length != 1) {
       System.err.println("usage: ComparisonWorker <job.json>");
       System.exit(EXIT_FAILED);
@@ -206,18 +210,27 @@ public final class ComparisonWorker {
       System.exit(EXIT_FAILED);
     }
     Run run = new Run(outDir, Runtime.getRuntime()::exit);
-    int code = runWithAnchors(run, Path.of(args[0]), canonicalAnchors(), true);
+    int code = runWithAnchors(run, Path.of(args[0]), canonicalAnchors(), true, startedNanos);
     System.exit(code);
   }
 
   /** In-process entry for unit tests; never calls {@code System.exit} itself. */
   static int run(Path jobPath, Anchors anchors) throws IOException {
+    long startedNanos = System.nanoTime();
     JsonNode job = MAPPER.readTree(Files.readString(jobPath, StandardCharsets.UTF_8));
-    Run run = new Run(Path.of(job.path("out_dir").asText("")), code -> {});
-    return runWithAnchors(run, jobPath, anchors, false);
+    String rawOutDir = job.path("out_dir").asText("");
+    if (rawOutDir.isBlank()) {
+      return EXIT_FAILED;
+    }
+    Run run = new Run(Path.of(rawOutDir), code -> {});
+    return runWithAnchors(run, jobPath, anchors, false, startedNanos);
   }
 
-  private static int runWithAnchors(Run run, Path jobPath, Anchors anchors, boolean enforceGit) {
+  private static int runWithAnchors(
+      Run run, Path jobPath, Anchors anchors, boolean enforceGit, long startedNanos) {
+    if (run.outDir.toString().isBlank()) {
+      return EXIT_FAILED;
+    }
     try {
       claim(run.outDir);
     } catch (Exception e) {
@@ -248,31 +261,43 @@ public final class ComparisonWorker {
               ADAPTER,
               "case",
               v.caseName()));
-      long deadlineNanos = System.nanoTime() + v.timeoutS() * 1_000_000_000L;
+      // Anchor the inner deadline at worker entry (before validateJob's checkpoint digest
+      // hashing) so inner work + watchdog grace finish strictly inside the launcher's outer
+      // timeout_s + WORKER_GRACE_SECONDS process-group kill.
+      long deadlineNanos = startedNanos + v.timeoutS() * 1_000_000_000L;
       watchdog = new Thread(() -> watchdog(run, deadlineNanos), "comparison-worker-watchdog");
       watchdog.setDaemon(true);
       watchdog.start();
+      checkDeadline(run, deadlineNanos, "after job validation and startup");
 
-      run.caseName = v.caseName();
-      run.promptLength = v.promptLength();
-      run.arm = v.arm();
-      run.optionsBlock =
-          Map.of(
-              "async_decode",
-              v.options().asyncDecode(),
-              "compiled_activations",
-              v.options().compiledActivations());
-      run.identity = identity(v, anchors, json.path("git_sha").asText(""), enforceGit);
+      Map<String, Object> identity =
+          identity(v, anchors, json.path("git_sha").asText(""), enforceGit);
+      synchronized (run.reportLock) {
+        run.caseName = v.caseName();
+        run.promptLength = v.promptLength();
+        run.arm = v.arm();
+        run.optionsBlock =
+            Map.of(
+                "async_decode",
+                v.options().asyncDecode(),
+                "compiled_activations",
+                v.options().compiledActivations());
+        run.identity = identity;
+      }
 
       ExecutionCapture capture = new ExecutionCapture();
       try (MLXScope scope = new MLXScope()) {
         long loadStart = System.nanoTime();
         TextGenerationModel loaded = TextGenerationModels.load(scope, v.artifactDir());
-        run.loadS = (System.nanoTime() - loadStart) / 1_000_000_000d;
-        run.loadState = "materialized";
+        double loadS = (System.nanoTime() - loadStart) / 1_000_000_000d;
         require(loaded instanceof DecoderModel, "text case must load a DecoderModel");
+        Map<String, Object> loadMemory = memorySnapshot(MLXMemory.peakBytes());
+        synchronized (run.reportLock) {
+          run.loadS = loadS;
+          run.loadState = "materialized";
+          run.loadMemory = loadMemory;
+        }
         DecoderModel model = (DecoderModel) loaded;
-        run.loadMemory = memorySnapshot(MLXMemory.peakBytes());
 
         model.setDecodeExecutionObserverForTest(capture);
         try {
@@ -290,20 +315,30 @@ public final class ComparisonWorker {
           for (int index = 0; index < kinds.size(); index++) {
             checkDeadline(run, deadlineNanos, "before request " + index);
             double primeS = prime(v.artifactDir());
-            run.requests.add(
-                requestRecord(model, v, prompt, index, kinds.get(index), primeS, capture));
+            Map<String, Object> record =
+                requestRecord(model, v, prompt, index, kinds.get(index), primeS, capture);
+            synchronized (run.reportLock) {
+              run.requests.add(record);
+            }
           }
           checkDeadline(run, deadlineNanos, "after final request");
-          model.close();
         } finally {
-          model.setDecodeExecutionObserverForTest(null);
+          try {
+            model.close();
+          } finally {
+            model.setDecodeExecutionObserverForTest(null);
+          }
         }
       }
-      run.status = "ok";
-      run.failureReason = null;
+      synchronized (run.reportLock) {
+        run.status = "ok";
+        run.failureReason = null;
+      }
     } catch (Exception e) {
-      run.status = run.timedOut.get() ? "timeout" : "failed";
-      run.failureReason = e.getClass().getSimpleName() + ": " + e.getMessage();
+      synchronized (run.reportLock) {
+        run.status = run.timedOut.get() ? "timeout" : "failed";
+        run.failureReason = e.getClass().getSimpleName() + ": " + e.getMessage();
+      }
     } finally {
       run.done.set(true);
     }
@@ -389,16 +424,20 @@ public final class ComparisonWorker {
             + capture.compiledFallback);
 
     int n = v.emittedTokens();
+    double returnS = (returnedNanos - t0) / 1_000_000_000d;
+    boolean increasing = eventS[0] > 0;
+    for (int i = 1; i < n; i++) {
+      increasing &= eventS[i] > eventS[i - 1];
+    }
     require(
         count[0] == n
             && eventTokens.size() == n
             && result.generatedTokenIds().equals(eventTokens)
             && result.finishReason() == FinishReason.MAX_TOKENS
-            && eventS[0] > 0
-            && eventS[n - 1] > eventS[0],
+            && increasing
+            && returnS >= eventS[n - 1],
         "request token/event contract violated (events=" + count[0] + ")");
 
-    double returnS = (returnedNanos - t0) / 1_000_000_000d;
     Map<String, Object> record = new LinkedHashMap<>();
     record.put("index", index);
     record.put("kind", kind);
@@ -436,11 +475,23 @@ public final class ComparisonWorker {
 
   private static Map<String, Object> memorySnapshot(long peakBytes) {
     long rss = currentRssBytes();
-    require(rss > 0, "RSS sample unavailable");
+    long active = MLXMemory.activeBytes();
+    long cached = MLXMemory.cachedBytes();
+    require(
+        rss > 0 && active >= 0 && cached >= 0 && peakBytes >= active,
+        "memory sample contract violated (active="
+            + active
+            + ", cached="
+            + cached
+            + ", peak="
+            + peakBytes
+            + ", rss="
+            + rss
+            + ")");
     Map<String, Object> memory = new LinkedHashMap<>();
-    memory.put("active_bytes", MLXMemory.activeBytes());
+    memory.put("active_bytes", active);
     memory.put("peak_active_bytes", peakBytes);
-    memory.put("cached_bytes", MLXMemory.cachedBytes());
+    memory.put("cached_bytes", cached);
     memory.put("rss_bytes", rss);
     return memory;
   }
@@ -505,10 +556,13 @@ public final class ComparisonWorker {
           return;
         }
         synchronized (run.reportLock) {
+          if (run.done.get()) {
+            return;
+          }
           run.status = "timeout";
           run.failureReason = "worker wall-clock timeout exceeded (watchdog backstop)";
-          writeReport(run);
           run.done.set(true);
+          writeReport(run);
         }
         run.exitHook.accept(EXIT_TIMEOUT);
         return;
@@ -653,7 +707,9 @@ public final class ComparisonWorker {
         sha256Bytes(canonical.toString().getBytes(StandardCharsets.UTF_8)).equals(promptSha),
         "frozen prompt canonical sha256 mismatch");
 
-    Path outDir = Path.of(job.path("out_dir").asText(""));
+    String rawOutDir = job.path("out_dir").asText("");
+    require(!rawOutDir.isBlank(), "out_dir must be a non-blank path");
+    Path outDir = Path.of(rawOutDir);
     require(Files.isDirectory(outDir), "out_dir must exist (created by launcher)");
     require(!Files.exists(outDir.resolve("report.json")), "out_dir already has report.json");
 

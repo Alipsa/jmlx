@@ -79,6 +79,15 @@ class ComparisonWorkerTest {
     assertRejected(fixture, "manifest_sha256", "0".repeat(64));
     assertRejected(fixture, "prompt_sha256", "0".repeat(64));
     assertRejected(fixture, "repo_dir", temp.getParent().toString());
+    assertRejected(fixture, "out_dir", "");
+    assertRejected(fixture, "out_dir", "   ");
+
+    ObjectNode blankOut = fixture.job.deepCopy();
+    blankOut.put("out_dir", "");
+    Path blankPath = temp.resolve("blank-out-job.json");
+    writeJson(blankPath, blankOut);
+    assertEquals(ComparisonWorker.EXIT_FAILED, ComparisonWorker.run(blankPath, fixture.anchors));
+    assertFalse(Files.exists(Path.of("worker-claim")), "blank out_dir must not claim cwd");
 
     ObjectNode wrongRequests = fixture.job.deepCopy();
     ((ObjectNode) wrongRequests.get("requests")).put("measured", 3);
@@ -245,6 +254,123 @@ class ComparisonWorkerTest {
       }
     }
     assertNotNull(firstTokens.get("AC"));
+  }
+
+  @Test
+  void moeArmsRecordCompiledFallbackAndPipelinedAsyncWithMatchingTokens(@TempDir Path temp)
+      throws Exception {
+    Path repoRoot = Path.of(System.getProperty("jmlx.repository.root"));
+    Path mixtral = repoRoot.resolve("tools/hf-reference/goldens/checkpoints/mixtral");
+    assertTrue(Files.isDirectory(mixtral), "committed tiny mixtral checkpoint present");
+
+    Map<String, Object> files = new LinkedHashMap<>();
+    List<String> names = new ArrayList<>();
+    try (var stream = Files.list(mixtral)) {
+      stream
+          .filter(Files::isRegularFile)
+          .sorted()
+          .forEach(f -> names.add(f.getFileName().toString()));
+    }
+    for (String name : names) {
+      files.put(name, Map.of("sha256", sha256(mixtral.resolve(name))));
+    }
+    int promptLength = 12;
+    final int emitted = 12;
+    List<Integer> prompt = new ArrayList<>();
+    for (int i = 0; i < promptLength; i++) {
+      prompt.add((7 * i + 3) % 120 + 1);
+    }
+    String promptSha = sha256Bytes(canonicalIds(prompt).getBytes(StandardCharsets.UTF_8));
+    Map<String, Object> manifest = new LinkedHashMap<>();
+    manifest.put(
+        "text_cases",
+        List.of(
+            Map.of(
+                "name",
+                "tiny-moe",
+                "role",
+                "moe",
+                "files",
+                files,
+                "prompts",
+                Map.of("per_length", Map.of("12", Map.of("ids", prompt, "sha256", promptSha))))));
+    manifest.put("controlled_generation", Map.of("prompt_lengths", List.of(12)));
+    manifest.put(
+        "run_policy",
+        Map.of(
+            "first_requests",
+            1,
+            "warmups",
+            1,
+            "measured_requests",
+            2,
+            "emitted_tokens",
+            emitted,
+            "worker_timeout_s",
+            1800,
+            "cache_regime",
+            "primed-per-request",
+            "io_affected_cells",
+            List.of()));
+    Path repo = temp.resolve("repo");
+    Path manifestPath = repo.resolve("tools/decode-baseline/workloads.json");
+    writeJson(manifestPath, manifest);
+    Path contractPath = repo.resolve("tools/decode-performance/v1/comparison-metrics.json");
+    writeJson(
+        contractPath,
+        Map.of(
+            "schema",
+            "jmlx-decode-performance-comparison-metric-contract-1",
+            "adapter",
+            "production-pipeline"));
+    ComparisonWorker.Anchors anchors =
+        new ComparisonWorker.Anchors(manifestPath, repo, contractPath);
+
+    List<List<List<Integer>>> tokensByArm = new ArrayList<>();
+    for (String arm : List.of("B", "A", "C", "AC")) {
+      Path outDir = Files.createDirectories(temp.resolve("runs").resolve(arm));
+      Map<String, Object> job = baseJob(mixtral, manifestPath, repo, outDir, contractPath);
+      job.put("arm", arm);
+      job.put("case", "tiny-moe");
+      job.put("prompt_length", promptLength);
+      job.put("requests", Map.of("first", 1, "warmups", 1, "measured", 2));
+      job.put("emitted_tokens", emitted);
+      job.put("timeout_s", 1800);
+      job.put("precision_env", System.getenv().getOrDefault("MLX_ENABLE_TF32", "1"));
+      job.put("prompt_sha256", promptSha);
+      job.put("manifest_sha256", sha256(manifestPath));
+      Path jobPath = outDir.resolve("job.json");
+      writeJson(jobPath, job);
+
+      int exit = ComparisonWorker.run(jobPath, anchors);
+      assertEquals(0, exit, arm + " MoE worker exit");
+      JsonNode report = MAPPER.readTree(Files.readString(outDir.resolve("report.json")));
+      JsonNode worker = report.path("worker");
+      assertEquals("ok", worker.path("status").asText(), worker.path("failure_reason").asText());
+      boolean expectedAsync = arm.equals("A") || arm.equals("AC");
+      boolean requestedCompiled = arm.equals("C") || arm.equals("AC");
+      List<List<Integer>> armTokens = new ArrayList<>();
+      for (JsonNode request : worker.path("requests")) {
+        JsonNode execution = request.path("execution");
+        assertEquals(expectedAsync, execution.path("requested_async").asBoolean());
+        assertEquals(expectedAsync, execution.path("effective_async").asBoolean());
+        assertTrue(execution.path("async_fallback").isNull());
+        assertEquals(requestedCompiled, execution.path("requested_compiled").asBoolean());
+        assertFalse(execution.path("effective_compiled").asBoolean(), "MoE never compiles SwiGLU");
+        if (requestedCompiled) {
+          assertFalse(execution.path("compiled_fallback").asText("").isBlank());
+        } else {
+          assertTrue(execution.path("compiled_fallback").isNull());
+        }
+        List<Integer> ids = new ArrayList<>();
+        request.path("tokens").forEach(t -> ids.add(t.asInt()));
+        armTokens.add(ids);
+      }
+      tokensByArm.add(armTokens);
+    }
+    for (int a = 1; a < tokensByArm.size(); a++) {
+      assertEquals(tokensByArm.get(0), tokensByArm.get(a), "MoE greedy tokens match across arms");
+    }
   }
 
   private static void assertRejected(Fixture fixture, String field, Object value) {

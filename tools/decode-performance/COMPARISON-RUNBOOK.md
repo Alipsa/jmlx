@@ -202,13 +202,26 @@ PR review, not a frozen protocol amendment): worker/cell/session/reservation
 deadline exhaustion (including supervisor `TimeoutExpired` and worker timeout
 exit status 3) stops the session with `stop_reason: 'deadline'` (or
 `'deadline-after-worker'` on post-worker deadline crossing) and leaves later
-workers `not-started`; non-deadline worker failures (exit 1, transport/digest
+workers `not-started`; launcher deadline checks raise `DeadlineExhausted`
+directly rather than matching error text. Non-deadline worker failures (exit 1,
+`make_job` validation failure including a changed classpath file digest, transport/digest
 validation failure with deadline remaining) mark that worker `failed` and
-continue to the next scheduled worker while deadlines remain, leaving the
-affected block and cell incomplete. `comparison_summarize.py` labels such cells
-`complete: false` with `null` ratios and summarizes only complete cells into
-ratios, while still verifying all recorded file digests and rejecting unknown
-or missing files. Reviewers must confirm or change this choice before execution.
+continue to the next scheduled worker while deadlines remain — up to
+`MAX_CONSECUTIVE_FAILURES = 5` consecutive failures (counter resets on any
+`transport-complete` worker), after which the session stops with
+`stop_reason: 'consecutive-failures'` and later workers `not-started`, leaving the
+affected block and cell incomplete. Status is persisted `'running'` before the
+worker directory is created, `stdout.txt`/`stderr.txt` are pre-created and opened
+`'ab'`, and `comparison_summarize.py` treats all per-worker files as optional
+for failed workers (allowing only known atomic/report `.tmp` leftovers in failed
+worker directories while keeping an exact 10-file set for complete workers), so
+early failures never make the session unsummarizable. `comparison_summarize.py`
+labels such cells `complete: false` with `null` ratios and summarizes only complete
+cells into ratios, while still verifying all recorded file digests and rejecting
+other unknown files. Java's 3,600 s inner deadline starts at worker entry before
+checkpoint SHA-256 hashing, with a 10 s watchdog grace, strictly inside the outer
+3,600 s + 60 s grace process-group kill. Reviewers must confirm or change this
+choice before execution.
 Preserve interruption/termination evidence and
 outstanding reservations when termination is uncertain. Use the existing
 [reviewed recovery procedure](README.md#reservation-history-and-reviewed-recovery)
@@ -235,4 +248,9 @@ accepted metric thresholds. Do not assign it the 5% floor by default or borrow
 another cell's spread. Its §7 treatment remains undecided and needs owner
 review before any acceptance/default claim for that cell.
 Publish direct within-block Java ratios and separate session results, including
-absolute latency/memory and startup cost. Transport completion is not acceptance.
+absolute latency/memory and startup cost. Threshold files supplied to `evaluate`
+must explicitly list all 9 timing/memory metrics per cell and precision with
+`provenance` and values >= the 5% contract floor (`0.05`); `evaluate` rejects lower
+values and never fills in spreads itself. A zero baseline (B) memory field is
+reported as absolute values only and cannot satisfy its memory ratio gate. Transport
+completion is not acceptance.

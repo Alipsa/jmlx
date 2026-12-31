@@ -149,10 +149,13 @@ def python_request_timing(request, index):
 
 
 def memory_summary(memory):
+    # Section 7 allows zero-valued memory fields (a zero baseline gets absolute-only
+    # reporting downstream); RSS of a live process must still be positive.
     check(type(memory) is dict and
-          all(type(memory.get(field)) is int and memory[field] > 0 for field in
-              ('active_bytes', 'peak_active_bytes', 'cached_bytes', 'rss_bytes')),
-          'positive integer native memory/RSS sample required')
+          all(type(memory.get(field)) is int and memory[field] >= 0 for field in
+              ('active_bytes', 'peak_active_bytes', 'cached_bytes')) and
+          type(memory.get('rss_bytes')) is int and memory['rss_bytes'] > 0,
+          'non-negative integer native memory and positive RSS sample required')
     check(memory['peak_active_bytes'] >= memory['active_bytes'],
           'per-request peak_active_bytes must cover active_bytes')
     values = {
@@ -270,21 +273,45 @@ def worker_metrics(raw, job, moe_cell):
 
 
 def java_only_pairing(blocks, higher_is_better):
-    """Same direct X/B math as metrics.paired_comparison for Java-only memory metrics (no P)."""
+    """Same direct X/B math as metrics.paired_comparison for Java-only memory metrics (no P).
+
+    Section 7 zero-baseline rule: a zero baseline (B) memory field gets absolute reporting
+    only (ratio_available=False on direct) and cannot satisfy the ratio gate. Zero numerators
+    still yield finite ratios (ratio 0). Auxiliary AC/A and AC/C ratios are published only
+    when their own denominators and the interaction denominator are positive.
+    """
     check(type(higher_is_better) is bool, 'metric direction must be boolean')
     check(len(blocks) == 6 and
           all(type(block) is dict and set(block) == {'B', 'A', 'C', 'AC'} for block in blocks),
           'Java-only pairing requires six complete B/A/C/AC blocks')
-    direct = {}
-    for arm in ('A', 'C', 'AC'):
-        ratios = [number(block[arm] / block['B'], 'direct ratio') for block in blocks]
-        ratio = quantile(ratios, .5)
-        improvement = ratio - 1 if higher_is_better else 1 - ratio
-        direct[arm] = {'block_ratios': ratios, 'median_ratio': ratio,
-                       'improvement': improvement, 'regression': -improvement}
-    interaction = number(direct['AC']['median_ratio'] /
-                         number(direct['A']['median_ratio'] * direct['C']['median_ratio'],
-                                'interaction denominator'), 'interaction')
-    return {'direct': direct, 'interaction_factor': interaction,
-            'AC_over_A': quantiles([number(b['AC'] / b['A'], 'AC/A') for b in blocks]),
-            'AC_over_C': quantiles([number(b['AC'] / b['C'], 'AC/C') for b in blocks])}
+    for block in blocks:
+        for value in block.values():
+            number(value, 'memory block value', zero=True)
+    absolute = {arm: quantiles([block[arm] for block in blocks])
+                for arm in ('B', 'A', 'C', 'AC')}
+    direct_available = all(block['B'] > 0 for block in blocks)
+    if not direct_available:
+        direct = {arm: {'block_ratios': None, 'median_ratio': None,
+                        'improvement': None, 'regression': None}
+                  for arm in ('A', 'C', 'AC')}
+    else:
+        direct = {}
+        for arm in ('A', 'C', 'AC'):
+            ratios = [block[arm] / block['B'] for block in blocks]
+            ratio = quantile(ratios, .5)
+            improvement = ratio - 1 if higher_is_better else 1 - ratio
+            direct[arm] = {'block_ratios': ratios, 'median_ratio': ratio,
+                           'improvement': improvement, 'regression': -improvement}
+    ac_over_a = ([number(b['AC'] / b['A'], 'AC/A') for b in blocks]
+                 if all(b['A'] > 0 for b in blocks) else None)
+    ac_over_c = ([number(b['AC'] / b['C'], 'AC/C') for b in blocks]
+                 if all(b['C'] > 0 for b in blocks) else None)
+    interaction = (number(direct['AC']['median_ratio'] /
+                          number(direct['A']['median_ratio'] * direct['C']['median_ratio'],
+                                 'interaction denominator'), 'interaction')
+                   if direct_available and direct['A']['median_ratio'] > 0 and
+                   direct['C']['median_ratio'] > 0 else None)
+    return {'ratio_available': direct_available, 'absolute_only': not direct_available,
+            'absolute': absolute, 'direct': direct, 'interaction_factor': interaction,
+            'AC_over_A': quantiles(ac_over_a) if ac_over_a is not None else None,
+            'AC_over_C': quantiles(ac_over_c) if ac_over_c is not None else None}

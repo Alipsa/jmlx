@@ -13,10 +13,13 @@ Failure semantics (explicitly resolved for comparison tooling, not inherited sil
 - Frozen rule kept: an exhausted worker, cell, session or reservation deadline STOPS the session
   and retains partial evidence; deadlines stop on the first exhausted limit.
 - Non-deadline worker failures (nonzero exit, failed transport validation) mark that worker
-  'failed' and CONTINUE to the next scheduled worker while deadlines remain. The affected block
-  is incomplete; other complete blocks/cells remain verifiable. This containment differs from the
-  B/P baseline launcher's stop-on-first-failure and is never treated as session acceptance: a
-  session report is 'transport-complete' only when every scheduled worker is transport-complete.
+  'failed' and CONTINUE to the next scheduled worker while deadlines remain, up to
+  MAX_CONSECUTIVE_FAILURES consecutive failures; hitting that cap stops the session with
+  stop_reason 'consecutive-failures' so systematic misconfiguration cannot burn every worker.
+  The affected block is incomplete; other complete blocks/cells remain verifiable. This
+  containment differs from the B/P baseline launcher's stop-on-first-failure and is never
+  treated as session acceptance: a session report is 'transport-complete' only when every
+  scheduled worker is transport-complete.
 
 Stop rule: send SIGINT, SIGTERM or SIGHUP to the launcher (never SIGKILL). Operator quiet-host,
 memory-gate (>=50% launch, >=40% in-run per-worker snapshot review at cell boundaries) and off-host
@@ -24,6 +27,7 @@ agent rules are unchanged and are not replaced by this code.
 """
 
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -43,6 +47,7 @@ from launcher import (
 from protocol import HERE, ROOT, check, filtered_environment, load_protocol, read_json, session_plan
 
 WORKER_GRACE_SECONDS = 60
+MAX_CONSECUTIVE_FAILURES = 5
 
 
 class DeadlineExhausted(ValueError):
@@ -57,9 +62,10 @@ def execute(job_path, deadline):
     check('MLX_DISABLE_COMPILE' not in os.environ, 'MLX_DISABLE_COMPILE is present (even empty)')
     environment = dict(os.environ)
     environment.update(job['precision_env'])
-    check(time.monotonic() < deadline, 'deadline exhausted before process start')
-    with (job_path.parent / 'stdout.txt').open('xb') as stdout, \
-            (job_path.parent / 'stderr.txt').open('xb') as stderr:
+    if time.monotonic() >= deadline:
+        raise DeadlineExhausted('deadline exhausted before process start')
+    with (job_path.parent / 'stdout.txt').open('ab') as stdout, \
+            (job_path.parent / 'stderr.txt').open('ab') as stderr:
         process = None
         pending = []
         try:
@@ -168,6 +174,10 @@ def prepare(spec):
 
 
 def make_job(spec, plan, scheduled, directory, index, metric_contract_sha256=CONTRACT_SHA256):
+    classpath_path = Path(spec['java_classpath_file']).expanduser().resolve()
+    classpath_bytes = classpath_path.read_bytes()
+    check(hashlib.sha256(classpath_bytes).hexdigest() ==
+          plan['java_classpath_file_sha256'], 'classpath file changed since preparation')
     case, length = scheduled['identity']['cell'].split('/')
     arm = scheduled['identity']['arm']
     timeout = plan['limits_seconds']['worker']
@@ -205,8 +215,7 @@ def make_job(spec, plan, scheduled, directory, index, metric_contract_sha256=CON
             'metric_contract_sha256': metric_contract_sha256,
             'required_unset_env': plan['required_unset_env'],
             'java_executable': str(Path(spec['java_executable']).expanduser().resolve()),
-            'java_classpath': Path(spec['java_classpath_file']).expanduser().read_text(
-                encoding='utf-8').strip(),
+            'java_classpath': classpath_bytes.decode('utf-8').strip(),
             'inner_job': inner}
 
 
@@ -282,6 +291,7 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                                                       for worker in plan['workers']]}
             cell = None
             cell_deadline = None
+            consecutive_failures = 0
             for index, record in enumerate(report['workers']):
                 now = clock()
                 if record['identity']['cell'] != cell:
@@ -293,19 +303,26 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                     record['failure'] = 'session, cell or reservation deadline exhausted before start'
                     report['stop_reason'] = 'deadline'
                     break
+                record.update(status='running', started_unix=time.time())
+                atomic_json(output / 'session-report.json', report)
                 directory = output / f'worker-{index:03d}'
                 directory.mkdir()
                 (directory / 'raw').mkdir()
-                job = make_job(spec, plan, plan['workers'][index], directory, index)
-                path = directory / 'job.json'
-                atomic_json(path, job)
-                record.update(status='running', started_unix=time.time(), job_sha256=digest(path))
-                atomic_json(output / 'session-report.json', report)
+                # Pre-create streams so a failure before execute() still has them; inventory
+                # also treats both as optional on failed workers for extra safety.
+                (directory / 'stdout.txt').touch()
+                (directory / 'stderr.txt').touch()
                 stop_session = False
                 try:
+                    job = make_job(spec, plan, plan['workers'][index], directory, index)
+                    path = directory / 'job.json'
+                    atomic_json(path, job)
+                    record['job_sha256'] = digest(path)
+                    atomic_json(output / 'session-report.json', report)
                     atomic_json(directory / 'host-before.json', observe(deadline))
                     record['host_before_sha256'] = digest(directory / 'host-before.json')
-                    check(clock() < deadline, 'deadline exhausted during host observation')
+                    if clock() >= deadline:
+                        raise DeadlineExhausted('deadline exhausted during host observation')
                     worker_in_flight = True
                     try:
                         code = starter(path, deadline)
@@ -316,10 +333,13 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                     worker_in_flight = False
                     atomic_json(directory / 'host-after.json', observe(deadline))
                     record['host_after_sha256'] = digest(directory / 'host-after.json')
-                    check(clock() < deadline, 'worker, cell or session deadline exhausted')
+                    if clock() >= deadline:
+                        raise DeadlineExhausted('worker, cell or session deadline exhausted')
                     record['worker_report_sha256'] = validate(path, job, code)
-                    check(clock() < deadline, 'deadline exhausted during report validation')
+                    if clock() >= deadline:
+                        raise DeadlineExhausted('deadline exhausted during report validation')
                     record['status'] = 'transport-complete'
+                    consecutive_failures = 0
                 except subprocess.TimeoutExpired as exc:
                     # execute killed and reaped the group at an exhausted deadline.
                     worker_in_flight = False
@@ -333,8 +353,14 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                 except (ValueError, KeyError, TypeError, OSError,
                         subprocess.SubprocessError) as exc:
                     record.update(status='failed', failure=f'{type(exc).__name__}: {exc}')
-                    if clock() >= deadline or 'deadline exhausted' in str(exc):
+                    consecutive_failures += 1
+                    if clock() >= deadline:
                         report['stop_reason'] = 'deadline'
+                        stop_session = True
+                    elif consecutive_failures >= MAX_CONSECUTIVE_FAILURES:
+                        record['failure'] += (f' (stopping session after {consecutive_failures} '
+                                              'consecutive worker failures)')
+                        report['stop_reason'] = 'consecutive-failures'
                         stop_session = True
                 finally:
                     record['finished_unix'] = time.time()

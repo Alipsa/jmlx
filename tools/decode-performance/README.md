@@ -745,7 +745,10 @@ limit). The frozen Python P worker (`tools/decode-baseline/worker.py`, digest-pi
 `workloads.json`) rejects any `timeout_s` other than the manifest's `run_policy.worker_timeout_s`
 (1800 s), so P's inner job keeps **1800 s**. P's internal self-watchdog is therefore strictly
 tighter than — never looser than — the launcher's outer per-worker process-group deadline of
-**3600 s + 60 s grace** (capped further by cell, session and reservation deadlines). No frozen
+**3600 s + 60 s grace** (capped further by cell, session and reservation deadlines). Java's
+3,600 s inner deadline is anchored at worker entry (`System.nanoTime()` on entry, before
+`validateJob` hashes checkpoint files), so checkpoint digest hashing, model load, requests and
+the 10 s watchdog backstop grace all finish inside the outer process-group kill window. No frozen
 worker source or manifest byte was changed to achieve this.
 
 ### Failure and stop semantics (explicit comparison rule)
@@ -755,21 +758,31 @@ Whether non-deadline worker failures must also stop a comparison session was exp
 by the runbook. This implementation resolves it as follows:
 
 - **Deadline exhaustion always stops the session.** Before each worker, `clock() >= deadline`
-  stops with `stop_reason: 'deadline'` and leaves remaining workers `not-started`. Worker
-  timeouts from the supervisor (`subprocess.TimeoutExpired` after `execute` kills and reaps the
-  group), worker self-timeout exit status 3 (`DeadlineExhausted` raised by `validate_report`),
-  post-worker checks past `deadline`, and session/cell deadline crossings after a worker all stop
-  the loop with `stop_reason` set to `'deadline'` or `'deadline-after-worker'`. A short session
-  report is never `'transport-complete'` when any worker failed or was not started.
-- **Non-deadline worker failures are contained to that worker's block.** A worker exiting 1
-  (validation/model failure), missing its report, or failing digest/transport validation with
-  time remaining is recorded `'failed'` with its exception message; the launcher writes
-  `session-report.json` and continues to the next scheduled worker while deadlines remain.
-  The affected block lacks a member and is therefore incomplete in the summary (and any cell
-  with fewer than 6 complete five-arm blocks closes `complete: false`); other complete cells
-  are still summarized with full ratios and verified digests. This differs deliberately from
-  the B/P baseline launcher's stop-on-first-failure and is documented here and in
-  `COMPARISON-RUNBOOK.md`; it never upgrades an incomplete cell or session to an acceptance claim.
+  stops with `stop_reason: 'deadline'` and leaves remaining workers `not-started`. Launcher
+  deadline checks raise `DeadlineExhausted` directly (`execute` pre-start, post-`host-before`
+  observation, post-`host-after`, and post-report validation) — never message-text matching —
+  alongside supervisor `subprocess.TimeoutExpired` (after `execute` kills and reaps the group),
+  worker self-timeout exit status 3 (`DeadlineExhausted` raised by `validate_report`), and
+  session/cell deadline crossings after a worker. All stop the loop with `stop_reason` set to
+  `'deadline'` or `'deadline-after-worker'`. A short session report is never
+  `'transport-complete'` when any worker failed or was not started.
+- **Non-deadline worker failures are contained, with a consecutive-failure cap.** A worker
+  exiting 1 (validation/model failure), failing `make_job` (including a changed classpath file:
+  `make_job` re-reads the classpath bytes once per worker and verifies their SHA-256 against
+  `plan.java_classpath_file_sha256` before building each job), missing its report, or failing
+  digest/transport validation with time remaining is recorded `'failed'` with its exception
+  message and continues to the next scheduled worker while deadlines remain. Consecutive
+  non-deadline failures are counted (`consecutive_failures` resets to 0 on every
+  `transport-complete` worker); reaching `MAX_CONSECUTIVE_FAILURES = 5` stops the session with
+  `stop_reason: 'consecutive-failures'` and remaining workers `not-started`, so a systematic
+  misconfiguration (missing checkpoint, dirty checkout, persistent classpath edit, MoE/flag
+  mismatch) cannot load and fail all 270 workers one by one. `record.status` is persisted as
+  `'running'` before the worker directory is created, `stdout.txt`/`stderr.txt` are pre-created
+  before host observation and opened `'ab'` by `execute`, and `make_job` runs inside the guarded
+  `try`, so even pre-spawn failures produce summarizable partial evidence. Incomplete blocks/cells
+  close `complete: false` and never upgrade to acceptance claims; this containment (bounded by
+  the consecutive-failure cap) differs deliberately from the B/P baseline launcher's
+  stop-on-first-failure and is documented here and in `COMPARISON-RUNBOOK.md`.
 - Ledger finalization follows `Budget` rules: a cleanly ending loop calls `budget.finish()`
   (charging actual elapsed time). Signal interruption (`SIGINT`, `SIGTERM`, `SIGHUP` to the
   launcher, never `SIGKILL`) runs the existing baseline `terminate`/`begin_interruption` cleanup
@@ -797,17 +810,22 @@ restated and pinned together by tests, like `summarize.py`):
 
 - **Strict JSON and evidence inventory.** Duplicate object keys, nonfinite numbers (`NaN`/
   `Infinity`), non-finite floats, symlinks, special files, unknown files/directories and missing
-  required files all fail verification. Complete workers have an exact fixed file set
+  required files all fail verification. `transport-complete` workers have an exact fixed 10-file set
   (`job.json`, `worker-report.json`, `stdout.txt`, `stderr.txt`, `host-before.json`,
   `host-after.json`, `raw/job.json`, `raw/report.json`, `raw/worker-claim`, `raw/worker-ready`).
-  Started failed workers allow only the bounded subset of those names (base files required,
-  others checked when recorded hashes exist); `not-started` workers must have no directory.
+  Failed (non-`not-started`, non-complete) workers allow any subset of those same 16 names —
+  nothing individually required, so a failure in `make_job`, `observe()` or before `execute()`
+  still summarizes — plus only known atomic-write leftover temp names in their own directory and
+  `raw/`: `*.<32-hex>.tmp` (`budget.atomic_json`), `.report-<pid>.tmp` (Java worker atomic report
+  write) and `report.json.tmp.<pid>` (frozen Python worker). Any other file or directory, and any
+  temp file on a complete worker, is rejected; `not-started` workers must have no directory.
   Every file's SHA-256 is recorded in `summary.evidence` and re-checked after summary
   computation so evidence cannot change mid-summarize.
 - **Plan and identity checks.** Reconstructs the frozen comparison plan plus scope selection
   (`expected_workers`), verifies every plan worker and field, predecessor chain, block orders,
   `full_scope`, `protocol_sha256` (frozen digest), comparison metric contract digest, classpath
-  file digest, git SHA, `qualification_status: pending` and `default_enablement: false`.
+  file digest (and identical `java_classpath` text across all jobs), git SHA,
+  `qualification_status: pending` and `default_enablement: false`.
   Per complete worker it verifies `job.json`, `worker-report.json` and `raw/job.json` consistency,
   the exact expected command vector for the arm, environment (`inherited_environment` plus
   precision override), `MLX_DISABLE_COMPILE` absence, marker files (`worker-claim` /
@@ -827,10 +845,19 @@ restated and pinned together by tests, like `summarize.py`):
   `all_java_tokens_match_b`, `io_affected` (worker flags or manifest `io_affected_cells`) and
   `java_repeatability_spread` on B. Incomplete cells publish `complete: false` and explicit
   `reasons` with `null` ratios — partial-block ratios are never computed.
+  Java-only `memory` pairings also carry `ratio_available`/`absolute_only` and per-arm `absolute`
+  quantiles: per §7, a zero baseline (B) memory field reports absolute values only (`median_ratio`
+  and ratio fields `null`) and cannot satisfy the ratio gate; auxiliary `AC_over_A`/`AC_over_C` and
+  `interaction_factor` are `null` whenever their denominators are zero.
 
 `evaluate` consumes only freshly recomputed session summaries (`purpose: comparison`, 2 roots of
-one precision or 4 roots covering precision 1 and 0, each precision having sessions 1 and 2,
-matching git/classpath/protocol/contract/runtime/device/environment/cell-set identity).
+precision 1 or 4 roots covering precision 1 and 0, each precision having sessions 1 and 2, distinct
+root paths and no duplicate `(precision, session)` pair across all roots). All evaluated summaries —
+including across precision modes — must match in `git_sha`, classpath file digest (`java_classpath`
+text is also verified identical across jobs within each session), protocol/contract digests,
+runtime/device identities, `java_executable`, `artifact_dirs`, non-`MLX_ENABLE_TF32` environment
+entries and cell scope, so a TF32=0 pair from another build or environment cannot be combined with a
+TF32=1 pair.
 Thresholds are an explicit input file — the evaluator never invents or defaults them:
 
 ```json
@@ -844,17 +871,22 @@ Thresholds are an explicit input file — the evaluator never invents or default
 ```
 
 `by_precision` keys must equal the exact set of evaluated precisions, and every evaluated cell
-needs every one of the 9 timing+memory metric keys with a positive finite threshold. This
-enforces the runbook rule that `qwen3-8b-4bit/2048` (which has no qualified baseline spread) and
-memory metrics (which WP0 baseline workers did not record) must never silently inherit the 5%
-floor: the operator's threshold file records the chosen value and its `provenance`. Rule
-arithmetic per cell and arm (`A`, `C`, `AC`):
+needs every one of the 9 timing+memory metric keys with a finite threshold **>= 0.05**
+(`contract.minimum_relative_threshold`, enforcing §7's `threshold = max(0.05, spread)` floor).
+This never fills in a spread for `qwen3-8b-4bit/2048` (which has no qualified baseline spread) or
+memory metrics (which WP0 baseline workers did not record): the operator must still write every
+value explicitly into the file with its `provenance` (values below 5% are rejected outright).
+Rule arithmetic per cell and arm (`A`, `C`, `AC`):
 
 - Warm throughput benefit (`improvement > threshold`, strictly) from the **TF32=1** session pair.
 - Latency (`ttft_s`, `full_generation_s`) and memory regression (`regression > threshold`) in
   both sessions of an evaluated precision blocks that mode.
 - TF32=0 throughput slowdown (`regression` on higher-is-better TPS, i.e. `1 - R`, exceeding
   threshold in both TF32=0 sessions) sets `tf32_0_slowdown_blocks_cross_mode` and blocks the arm.
+- Zero-baseline memory rule: a memory metric with a zero baseline (B) denominator has
+  `ratio_available: false` on its ratio rows and adds a blocking reason (`zero baseline memory …
+  absolute reporting only, memory ratio gate not satisfied`), while absolute values remain
+  published in session summaries.
 - Cell ineligibility reasons: incomplete blocks in any evaluated session, `io_affected` label in
   any evaluated session, or `all_java_tokens_match_b` false (Java greedy tokens differing from B).
 
@@ -869,19 +901,30 @@ off-host runs and their four-arm report.
 
 ### Offline tests and CI
 
-- `scripts/tests/test_decode_performance_comparison.py` (16 tests, pure Python, added to the
+- `scripts/tests/test_decode_performance_comparison.py` (27 tests, pure Python, in the
   Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
   runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
   `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,
-  budget bucket selection and ledger finalization, non-deadline containment and incomplete-cell
-  labeling, timeout exit-3 / `TimeoutExpired` stops, strict inventory/tamper/duplicate-key/
-  symlink/missing-file rejection, execution-flag tamper rejection, envelope environment and
-  contract-pin refusals, and `evaluate` benefit/regression/TF32=0/threshold-provenance gates and
-  `verify`/`verify-evaluate` round-trips.
+  budget bucket selection and ledger finalization, non-deadline containment and consecutive-failure
+  cap/reset behavior, pre-`job.json`/`make_job` and `observe()` failures with missing stream files and
+  leftover temp-file inventory acceptance (while complete workers stay exact), classpath tamper
+  detection, typed `DeadlineExhausted` / timeout exit-3 / `TimeoutExpired` stops, strict
+  inventory/tamper/duplicate-key/symlink/missing-file rejection, execution-flag tamper rejection,
+  envelope environment and contract-pin refusals, zero-baseline/zero-numerator memory rules, 5%
+  threshold floor, duplicate `(precision, session)` and cross-precision build/classpath/git identity
+  rejection, and `evaluate` benefit/regression/TF32=0 gates plus `verify`/`verify-evaluate` round-trips.
+  It also runs **real Java `ComparisonWorker` reports** (committed, SHA-256-pinned fixture
+  `scripts/tests/fixtures/comparison-worker-real-reports.json`: two unmodified 26-request × 128-token
+  reports from real runs — arm AC on tiny Llama and arm C on the tiny Mixtral golden checkpoint) through
+  `comparison_metrics.worker_metrics` and verifies strict event-time monotonicity, `return_s`
+  boundary and memory invariants reject tampered copies.
 - `ComparisonWorkerTest` (`@EnabledIfNativeAvailable`, added to `native_suites.py` for `jmlx-models`
-  `test`) tests arm mapping, job validation and tamper cases, and executes all four Java arms
-  B/A/C/AC end-to-end on a tiny Llama model verifying exact cross-arm greedy token equality,
-  observed effective flags, native memory/RSS blocks, sticky claims and clean exit codes.
+  `test`, 4 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
+  `validateJob` and in-process `run`), executes all four Java arms B/A/C/AC end-to-end on a tiny Llama
+  model verifying exact cross-arm greedy token equality, observed effective flags, native memory/RSS
+  blocks, sticky claims and clean exit codes, and runs arms B/A/C/AC on the committed tiny Mixtral
+  checkpoint verifying `effective_async` on A/AC (MoE pipelining qualification), `effective_compiled:
+  false` with non-null `compiled_fallback` on C/AC, and identical greedy tokens across all four arms.
 
 ## Preparatory logit qualification evidence
 

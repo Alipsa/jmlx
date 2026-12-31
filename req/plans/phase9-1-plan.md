@@ -869,6 +869,29 @@ execution with this agent shut down on the host. `ComparisonWorkerTest` is requi
 `scripts/tests/test_decode_performance_comparison.py` runs in Linux CI, and all baseline Python suites
 and root `check` pass unchanged.
 
+WP5 tooling PR review hardening (2026-12-31, same branch, still tooling only — no session or pilot run):
+review items 1–15 on the tooling slice were addressed without touching any frozen baseline file.
+Early failures are summarizable (`make_job` inside guarded `try`, status `'running'` persisted before
+directory creation, pre-created streams opened `'ab'`, failed-worker inventory optional for the 16
+known names plus bounded atomic/report temp remnants only); per-worker `make_job` verifies classpath
+file SHA-256 against `plan.java_classpath_file_sha256` and the summarizer checks identical
+`java_classpath` text. `evaluate` enforces the `0.05` `minimum_relative_threshold` floor on explicit
+thresholds, rejects duplicate `(precision, session)` pairs across distinct roots and requires build/
+classpath/git/runtime/non-TF32-env identity across precision modes. Memory fields accept zero in
+`memory_summary`; a zero baseline (B) memory field gets absolute reporting only (`ratio_available:
+false`) and blocks its memory ratio gate without aborting `summarize`. Java worker gates now require
+strictly increasing `event_s` at every step and `return_s >= event_s[127]` plus the same memory
+invariants as Python; watchdog-visible `Run` fields mutate only under `reportLock` and `model.close()`
+runs in `finally`. Java's inner 3,600 s deadline starts at worker entry before checkpoint hashing with
+10 s watchdog grace (inside the outer 3,600 + 60 s process-group deadline). Deadline failures use
+`DeadlineExhausted` directly; non-deadline continuation is capped at `MAX_CONSECUTIVE_FAILURES = 5`
+consecutive failures (`stop_reason: 'consecutive-failures'`). In-process `run` and `validateJob` reject
+blank `out_dir`. Coverage now includes real unmodified 26×128 Java worker reports (dense AC and MoE C)
+run through Python `worker_metrics`, Java MoE B/A/C/AC runs on the tiny Mixtral checkpoint confirming
+MoE async pipelining and compiled fallback with matching greedy tokens (verifying the worker Javadoc's
+qualification claim), and 27 offline Python tests (real fixture `scripts/tests/fixtures/
+comparison-worker-real-reports.json`).
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):

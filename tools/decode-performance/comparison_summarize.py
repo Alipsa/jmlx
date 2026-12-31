@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from pathlib import Path, PurePosixPath
+import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -110,11 +111,28 @@ def expected_workers(protocol, workloads, purpose, session, precision, scope):
     return plan, full_scope
 
 
+ATOMIC_TMP_RE = re.compile(r'^[A-Za-z0-9.-]+\.[0-9a-f]{32}\.tmp$')
+JAVA_REPORT_TMP_RE = re.compile(r'^\.report-[0-9]+\.tmp$')
+PY_REPORT_TMP_RE = re.compile(r'^report\.json\.tmp\.[0-9]+$')
+
+
+def failed_temp_file(relative):
+    """Allow only atomic-write leftover temp names inside a failed worker's own directories."""
+    parent, _, name = relative.rpartition('/')
+    if parent.endswith('/raw'):
+        worker_dir = parent[:-4]
+        if JAVA_REPORT_TMP_RE.match(name) or PY_REPORT_TMP_RE.match(name):
+            return worker_dir
+        return worker_dir if ATOMIC_TMP_RE.match(name) else None
+    return parent if ATOMIC_TMP_RE.match(name) else None
+
+
 def inventory(root, report):
-    """Exact file set for started/complete workers plus optional files of failed workers."""
+    """Exact file set for complete workers; bounded optional set (plus temp remnants) for failed."""
     required = {'launch.json', 'plan.json', 'session-report.json'}
     allowed = set(required)
     allowed_dirs = set()
+    failed_workers = set()
     for index, record in enumerate(report['workers']):
         worker = f'worker-{index:03d}'
         if record['status'] == 'not-started':
@@ -124,19 +142,24 @@ def inventory(root, report):
         optional = [f'{worker}/{name}' for name in
                     ('host-before.json', 'host-after.json', 'worker-report.json')]
         optional += [f'{worker}/raw/{name}' for name in raw_names]
-        required.update(base)
         allowed.update(base)
         allowed.update(optional)
         allowed_dirs.update((worker, f'{worker}/raw'))
         if record['status'] == 'transport-complete':
+            required.update(base)
             required.update(optional)
+        else:
+            failed_workers.add(worker)
 
     files = {}
     for path in sorted(root.rglob('*')):
         relative = path.relative_to(root).as_posix()
         check(not path.is_symlink(), f'evidence symlink: {relative}')
         if path.is_file():
-            check(relative in allowed, f'unknown evidence file: {relative}')
+            if relative not in allowed:
+                owner = failed_temp_file(relative)
+                check(owner in failed_workers,
+                      f'unknown evidence file: {relative}')
             files[relative] = digest(path)
         else:
             check(path.is_dir() and relative in allowed_dirs,
@@ -244,6 +267,7 @@ def summarize(root):
     check(limits == protocol['limits_seconds']['comparison'], 'comparison limits from protocol')
 
     java_executable = None
+    java_classpath_text = None
     artifact_dirs = {}
     runtime_identities = {}
     worker_entries = []
@@ -327,6 +351,12 @@ def summarize(root):
         if java_executable is None:
             java_executable = executable
         check(executable == java_executable, 'Java executable changed within session')
+        check(type(job['java_classpath']) is str and job['java_classpath'].strip(),
+              'Java classpath text must be a nonempty string')
+        if java_classpath_text is None:
+            java_classpath_text = job['java_classpath']
+        check(job['java_classpath'] == java_classpath_text,
+              'Java classpath text changed within session')
         artifact = recorded_path(inner['artifact_dir'])
         if case in artifact_dirs:
             check(artifact == artifact_dirs[case], f'checkpoint dir changed: {case}')
@@ -481,7 +511,9 @@ def metric_higher_is_better(key, contract):
     return contract['metrics'][key]['higher_is_better']
 
 
-def validate_thresholds(thresholds, cells, precisions):
+def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
+    check(type(minimum) in (int, float) and math.isfinite(minimum) and minimum > 0,
+          'minimum relative threshold must be positive')
     check(type(thresholds) is dict and thresholds.get('schema') == THRESHOLDS_SCHEMA and
           isinstance(thresholds.get('provenance'), str) and thresholds['provenance'].strip(),
           'thresholds schema/provenance')
@@ -498,8 +530,8 @@ def validate_thresholds(thresholds, cells, precisions):
                   f'missing threshold entries for {cell} at precision {precision}')
             for metric in required_metrics:
                 value = entry[metric]
-                check(type(value) in (int, float) and math.isfinite(value) and value > 0,
-                      f'threshold must be positive finite number: {cell}/{metric}')
+                check(type(value) in (int, float) and math.isfinite(value) and value >= minimum,
+                      f'threshold must be finite and >= {minimum} floor: {cell}/{metric}')
 
 
 def evaluate(roots, thresholds):
@@ -516,6 +548,8 @@ def evaluate(roots, thresholds):
     grouped = {}
     for summary in summaries:
         grouped.setdefault(summary['precision'], {})[summary['session']] = summary
+    check(sum(len(sessions) for sessions in grouped.values()) == len(roots),
+          'evaluate roots must not contain duplicate precision/session pairs')
     for precision, sessions in grouped.items():
         check(set(sessions) == {1, 2}, 'each precision needs sessions 1 and 2')
         first, second = sessions[1], sessions[2]
@@ -529,12 +563,27 @@ def evaluate(roots, thresholds):
               first['scope']['cells'] == second['scope']['cells'] and
               set(first['cells']) == set(second['cells']), 'session pair environment/cell scope')
     check(1 in grouped, 'TF32=1 pair required for default benefit arithmetic')
+    reference = summaries[0]
+
+    def without_tf32(env):
+        return {key: value for key, value in env.items() if key != 'MLX_ENABLE_TF32'}
+
+    for summary in summaries[1:]:
+        for key in ('git_sha', 'java_classpath_file_sha256', 'protocol_sha256',
+                    'comparison_metric_contract_sha256', 'runtime_identities',
+                    'java_executable', 'artifact_dirs'):
+            check(summary[key] == reference[key],
+                  f'evaluated sessions differ across precisions in {key}')
+        check(without_tf32(summary['environment']) == without_tf32(reference['environment']) and
+              summary['scope']['cells'] == reference['scope']['cells'],
+              'evaluated sessions differ in non-TF32 environment or cell selection')
     precisions = sorted(grouped)
 
     cell_order = list(grouped[1][1]['cells'])
     for precision, sessions in grouped.items():
         check(set(sessions[1]['cells']) == set(cell_order), 'cell set differs across sessions')
-    validate_thresholds(thresholds, cell_order, precisions)
+    validate_thresholds(thresholds, cell_order, precisions,
+                        contract['minimum_relative_threshold'])
 
     full_scope_all = all(s['full_scope'] and s['scope']['all_cells_complete'] and
                          s['scope']['cell_count'] == 9 for s in summaries)
@@ -546,24 +595,29 @@ def evaluate(roots, thresholds):
         arms_out = {}
         for arm in ('A', 'C', 'AC'):
             metric_rows = {}
+            reasons = []
             for metric in TIMING_METRICS + MEMORY_METRICS:
                 higher = (metric_higher_is_better(metric, contract) if metric in TIMING_METRICS
                           else MEMORY_DEFINITIONS[metric][1])
                 rows_by_precision = {}
+                zero_baseline_memory = False
                 for precision in precisions:
                     sessions = grouped[precision]
                     threshold = thresholds['by_precision'][str(precision)][cell][metric]
                     ratios, improvements, regressions = [], [], []
-                    complete_here, io_here = True, False
+                    complete_here = True
                     for session_no in (1, 2):
                         summary = sessions[session_no]
                         cell_data = summary['cells'][cell]
                         complete_here = complete_here and cell_data['complete']
-                        io_here = io_here or cell_data['io_affected']
                         if cell_data['complete'] and (metric in cell_data['metrics'] or
                                       metric in cell_data['memory']):
                             pairing = (cell_data['metrics'][metric] if metric in cell_data['metrics']
                                        else cell_data['memory'][metric])
+                            if metric in MEMORY_METRICS and not pairing['ratio_available']:
+                                zero_baseline_memory = True
+                                complete_here = False
+                                continue
                             row = pairing['direct'][arm]
                             ratios.append(row['median_ratio'])
                             improvements.append(row['improvement'])
@@ -573,20 +627,25 @@ def evaluate(roots, thresholds):
                     if len(ratios) != 2:
                         rows_by_precision[str(precision)] = {
                             'complete': False, 'threshold': threshold,
+                            'ratio_available': not zero_baseline_memory,
                             'ratios': None, 'improvements': None, 'regressions': None,
                             'benefit_exceeds_threshold_both': False,
                             'regression_exceeds_threshold_both': False}
                     else:
                         rows_by_precision[str(precision)] = {
-                            'complete': True, 'threshold': threshold, 'ratios': ratios,
+                            'complete': True, 'threshold': threshold, 'ratio_available': True,
+                            'ratios': ratios,
                             'improvements': improvements, 'regressions': regressions,
                             'benefit_exceeds_threshold_both': all(i > threshold for i in improvements),
                             'regression_exceeds_threshold_both': all(
                                 r > threshold for r in regressions)}
                 metric_rows[metric] = {'higher_is_better': higher,
                                        'by_precision': rows_by_precision}
+                if zero_baseline_memory:
+                    reasons.append(
+                        f'{metric} has a zero baseline memory field: absolute reporting only, '
+                        'memory ratio gate not satisfied')
 
-            reasons = []
             # Cell eligibility from all evaluated sessions.
             for precision in precisions:
                 for session_no in (1, 2):
@@ -603,7 +662,7 @@ def evaluate(roots, thresholds):
                 reasons.append('TF32=1 warm decode throughput benefit does not exceed threshold in both sessions')
 
             for precision in precisions:
-                for metric in ('ttft_s', 'full_generation_s') + MEMORY_METRICS:
+                for metric in GATED_REGRESSION_METRICS:
                     if metric_rows[metric]['by_precision'][str(precision)]['regression_exceeds_threshold_both']:
                         reasons.append(
                             f'{metric} regression exceeds threshold in both sessions (precision {precision})')

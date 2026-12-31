@@ -4,7 +4,9 @@ import copy
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import time
 import sys
 import tempfile
 import unittest
@@ -45,6 +47,8 @@ class FakeWorkers:
         self.bump_tokens_calls = set()   # zero-based indices emitting different tokens
         self.moe_names = moe_case_names()
         self.invocations = []
+        self.zero_cached_arms = set()
+        self.zero_load_cached = False
 
     def starter(self, path, deadline):
         job = protocol.read_json(path)
@@ -101,7 +105,8 @@ class FakeWorkers:
                     finish_reason='max-tokens',
                     memory={'active_bytes': int(1000 * self.mem_scales[arm]),
                             'peak_active_bytes': int(1200 * self.mem_scales[arm]),
-                            'cached_bytes': int(200 * self.mem_scales[arm]),
+                            'cached_bytes': (0 if arm in self.zero_cached_arms else
+                                             int(200 * self.mem_scales[arm])),
                             'rss_bytes': int(50000 * self.mem_scales[arm])},
                     execution={
                         'requested_async': cm.ARM_OPTIONS[arm]['async_decode'],
@@ -140,7 +145,8 @@ class FakeWorkers:
                 'status': status, 'failure_reason': ('wall-clock timeout' if status == 'timeout' else None),
                 'load_s': 0.4, 'load_state': 'materialized',
                 'load_memory': {'active_bytes': 500, 'peak_active_bytes': 600,
-                                'cached_bytes': 100, 'rss_bytes': 40000},
+                                'cached_bytes': 0 if self.zero_load_cached else 100,
+                                'rss_bytes': 40000},
                 'identity': common_identity, 'requests': requests}}
         (raw_dir / 'report.json').write_text(json.dumps(report))
         return subprocess.CompletedProcess(argv, 3 if status == 'timeout' else 0)
@@ -593,6 +599,263 @@ class EnvelopeGuardTest(ComparisonTestBase):
             with self.assertRaises(ValueError):
                 cw.run(job_path)
             fake_run.assert_not_called()
+
+
+REAL_FIXTURE = ROOT / 'scripts/tests/fixtures/comparison-worker-real-reports.json'
+REAL_FIXTURE_SHA256 = 'b971646d162bfa651a8a7b49eefb94175f08146cb42c2f65a0343759c2305d2b'
+
+
+class LauncherRobustnessTest(ComparisonTestBase):
+    def test_make_job_failure_before_job_file_still_summarizes_session(self):
+        real_make_job = launcher.make_job
+        calls = []
+
+        def flaky_make_job(*args, **kwargs):
+            calls.append(1)
+            if len(calls) == 1:
+                raise ValueError('synthetic make_job failure before job.json')
+            return real_make_job(*args, **kwargs)
+
+        spec = self.spec('comparison', 'mkfail', cells=['qwen3-0.6b/32'])
+        with patch.object(launcher, 'make_job', side_effect=flaky_make_job):
+            report = self.launch(spec)
+        self.assertEqual(report['status'], 'incomplete')
+        self.assertIsNone(report['stop_reason'])
+        self.assertEqual(report['workers'][0]['status'], 'failed')
+        self.assertFalse((self.root / 'mkfail/worker-000/job.json').exists())
+        self.assertTrue(all(w['status'] == 'transport-complete' for w in report['workers'][1:]))
+        summary = cs.summarize(self.root / 'mkfail')
+        self.assertFalse(summary['cells']['qwen3-0.6b/32']['complete'])
+
+    def test_observe_failure_missing_streams_and_orphan_temp_files_summarize(self):
+        calls = []
+
+        def flaky_observe(deadline):
+            calls.append(1)
+            if len(calls) == 1:
+                raise OSError('host-before observation failed')
+            return [{'fixture': True}]
+
+        spec = self.spec('comparison', 'obsfail', cells=['qwen3-0.6b/32'])
+        with patch.object(launcher, 'observe', side_effect=flaky_observe):
+            report = self.launch(spec)
+        self.assertEqual(report['workers'][0]['status'], 'failed')
+        self.assertEqual(report['workers'][1]['status'], 'transport-complete')
+
+        w0 = self.root / 'obsfail/worker-000'
+        (w0 / 'stdout.txt').unlink()
+        (w0 / 'stderr.txt').unlink()
+        (w0 / 'job.json.0123456789abcdef0123456789abcdef.tmp').write_text('{}')
+        (w0 / 'raw/.report-99999.tmp').write_text('partial')
+        (w0 / 'raw/report.json.tmp.99999').write_text('partial')
+        summary = cs.summarize(self.root / 'obsfail')
+        self.assertFalse(summary['cells']['qwen3-0.6b/32']['complete'])
+
+        # Leftover temp files on a transport-complete worker are still unknown evidence.
+        (self.root / 'obsfail/worker-001/raw/.report-99999.tmp').write_text('partial')
+        with self.assertRaises(ValueError):
+            cs.summarize(self.root / 'obsfail')
+
+    def test_classpath_change_detected_and_consecutive_failures_capped(self):
+        orig_starter = self.fake.starter
+
+        def swapping_starter(path, deadline):
+            code = orig_starter(path, deadline)
+            (self.root / 'classpath.txt').write_text('tampered-classpath', encoding='utf-8')
+            return code
+
+        spec = self.spec('comparison', 'cpswap', cells=['qwen3-0.6b/32'])
+        report = launcher.launch(spec, starter=swapping_starter)
+        self.assertEqual(report['stop_reason'], 'consecutive-failures')
+        self.assertEqual(report['status'], 'incomplete')
+        self.assertEqual(report['workers'][0]['status'], 'transport-complete')
+        failed = [w for w in report['workers'] if w['status'] == 'failed']
+        self.assertEqual(len(failed), launcher.MAX_CONSECUTIVE_FAILURES)
+        self.assertIn('classpath file changed since preparation', failed[0]['failure'])
+        cap = launcher.MAX_CONSECUTIVE_FAILURES
+        self.assertTrue(all(w['status'] == 'not-started' for w in report['workers'][1 + cap:]))
+        ledger = protocol.read_json(self.root / 'budget.json')
+        self.assertEqual(ledger['entries'][-1]['state'], 'finished')
+        summary = cs.summarize(self.root / 'cpswap')
+        self.assertFalse(summary['cells']['qwen3-0.6b/32']['complete'])
+
+    def test_consecutive_failure_counter_resets_on_success(self):
+        self.fake.fail_calls = {0, 1, 2, 3, 6, 7, 8, 9}
+        spec = self.spec('comparison', 'resetcap', cells=['qwen3-0.6b/32'])
+        report = self.launch(spec)
+        self.assertIsNone(report['stop_reason'])
+        self.assertEqual(len(self.fake.invocations), 30)
+        self.assertEqual(sum(1 for w in report['workers'] if w['status'] == 'failed'), 8)
+        cs.summarize(self.root / 'resetcap')
+
+    def test_deadline_exhaustion_uses_typed_exception_not_message_matching(self):
+        dummy_job = self.root / 'dummy-job.json'
+        dummy_job.write_text('{"precision_env": {}}')
+        with self.assertRaises(launcher.DeadlineExhausted):
+            launcher.execute(dummy_job, time.monotonic() - 1)
+        self.assertFalse((self.root / 'stdout.txt').exists())
+
+        base = time.monotonic()
+        calls = []
+
+        def fake_clock():
+            calls.append(1)
+            return base if len(calls) <= 2 else base + 5000
+
+        spec = self.spec('comparison', 'clockdead', cells=['qwen3-0.6b/32'])
+        report = launcher.launch(spec, starter=self.fake.starter, clock=fake_clock)
+        self.assertEqual(report['stop_reason'], 'deadline')
+        self.assertTrue(report['workers'][0]['failure'].startswith('DeadlineExhausted:'))
+        self.assertTrue(all(w['status'] == 'not-started' for w in report['workers'][1:]))
+        cs.summarize(self.root / 'clockdead')
+
+
+class MemoryAndThresholdTest(ComparisonTestBase):
+    def test_zero_baseline_memory_is_absolute_only_and_cannot_satisfy_ratio_gate(self):
+        self.fake.zero_cached_arms = {'B'}
+        self.fake.zero_load_cached = True
+        cell = 'qwen3-0.6b/32'
+        for name, sess in (('z1', 1), ('z2', 2)):
+            r = self.launch(self.spec('comparison', name, session=sess, precision=1, cells=[cell]))
+            self.assertEqual(r['status'], 'transport-complete')
+        summary = cs.summarize(self.root / 'z1')
+        entry = summary['cells'][cell]
+        self.assertTrue(entry['complete'])
+        cached = entry['memory']['cached_bytes']
+        self.assertFalse(cached['ratio_available'])
+        self.assertTrue(cached['absolute_only'])
+        self.assertIsNone(cached['direct']['A']['median_ratio'])
+        self.assertEqual(cached['absolute']['B']['median'], 0.0)
+        self.assertTrue(entry['memory']['active_bytes']['ratio_available'])
+
+        ev = cs.evaluate([str(self.root / 'z1'), str(self.root / 'z2')],
+                         self.thresholds([cell], (1,), 0.05))
+        for arm in ('A', 'C', 'AC'):
+            row = ev['cells'][cell][arm]
+            self.assertFalse(row['default_rules_pass'])
+            self.assertTrue(any('zero baseline memory' in r for r in row['blocking_reasons']))
+
+    def test_zero_numerator_memory_still_computes_ratio_and_load_memory_allows_zero(self):
+        self.fake.zero_cached_arms = {'A'}
+        self.fake.zero_load_cached = True
+        cell = 'qwen3-0.6b/32'
+        self.launch(self.spec('comparison', 'zn', session=1, precision=1, cells=[cell]))
+        summary = cs.summarize(self.root / 'zn')
+        cached = summary['cells'][cell]['memory']['cached_bytes']
+        self.assertTrue(cached['ratio_available'])
+        self.assertAlmostEqual(0.0, cached['direct']['A']['median_ratio'])
+        self.assertAlmostEqual(1.0, cached['direct']['A']['improvement'])
+        self.assertIsNone(cached['AC_over_A'])
+        self.assertIsNone(cached['interaction_factor'])
+
+        self.assertEqual(cm.memory_summary(
+            {'active_bytes': 0, 'peak_active_bytes': 0, 'cached_bytes': 0, 'rss_bytes': 99}),
+            {'active_bytes': 0, 'cached_bytes': 0, 'peak_active_bytes': 0, 'sampled_rss_max_bytes': 99})
+        with self.assertRaises(ValueError):
+            cm.memory_summary(
+                {'active_bytes': -1, 'peak_active_bytes': 0, 'cached_bytes': 0, 'rss_bytes': 99})
+        with self.assertRaises(ValueError):
+            cm.memory_summary(
+                {'active_bytes': 10, 'peak_active_bytes': 5, 'cached_bytes': 0, 'rss_bytes': 99})
+
+    def test_thresholds_enforce_contract_minimum_floor(self):
+        cell = 'qwen3-0.6b/32'
+        for bad_value in (0.0, -0.05, 0.001, 0.049999):
+            with self.subTest(value=bad_value), self.assertRaises(ValueError):
+                cs.validate_thresholds(self.thresholds([cell], (1,), bad_value), [cell], [1])
+        s1, s2, _ = self.run_two(cell)
+        with self.assertRaises(ValueError):
+            cs.evaluate([s1, s2], self.thresholds([cell], (1,), 0.001))
+        ev = cs.evaluate([s1, s2], self.thresholds([cell], (1,), 0.05))
+        self.assertIn('cells', ev)
+
+    def run_two(self, cell):
+        for name, sess in (('t1', 1), ('t2', 2)):
+            self.launch(self.spec('comparison', name, session=sess, precision=1, cells=[cell]))
+        return str(self.root / 't1'), str(self.root / 't2'), cell
+
+
+class EvaluateIdentityTest(ComparisonTestBase):
+    def test_duplicate_precision_session_pairs_across_distinct_roots_rejected(self):
+        cell = 'qwen3-0.6b/32'
+        for name, sess in (('s1', 1), ('s2', 2)):
+            self.launch(self.spec('comparison', name, session=sess, precision=1, cells=[cell]))
+        shutil.copytree(self.root / 's1', self.root / 's1-copy')
+        shutil.copytree(self.root / 's1', self.root / 's1-copy2')
+        roots = [str(self.root / name) for name in ('s1', 's2', 's1-copy', 's1-copy2')]
+        with self.assertRaises(ValueError):
+            cs.evaluate(roots, self.thresholds([cell], (1,), 0.05))
+
+    def test_cross_precision_build_and_classpath_mismatch_rejected(self):
+        cell = 'qwen3-0.6b/32'
+        for name, sess, prec in (('p1a', 1, 1), ('p1b', 2, 1)):
+            self.launch(self.spec('comparison', name, session=sess, precision=prec, cells=[cell]))
+        other_cp = self.root / 'classpath-other.txt'
+        other_cp.write_text('other-classpath', encoding='utf-8')
+        for name, sess in (('p0a', 1), ('p0b', 2)):
+            self.launch(self.spec('comparison', name, session=sess, precision=0, cells=[cell],
+                                  java_classpath_file=str(other_cp)))
+        roots = [str(self.root / n) for n in ('p1a', 'p1b', 'p0a', 'p0b')]
+        # Each session verifies cleanly on its own.
+        for r in roots:
+            self.assertTrue(cs.summarize(r)['cells'][cell]['complete'])
+        with self.assertRaises(ValueError):
+            cs.evaluate(roots, self.thresholds([cell], (1, 0), 0.05))
+
+        # Cross-precision git_sha mismatch is also rejected (fresh distinct sessions).
+        for name, sess, prec in (('g1a', 1, 1), ('g1b', 2, 1)):
+            self.launch(self.spec('comparison', name, session=sess, precision=prec, cells=[cell]))
+        with patch.object(launcher, 'checkout_identity', return_value='other-git-head'):
+            for name, sess in (('g0a', 1), ('g0b', 2)):
+                self.launch(self.spec('comparison', name, session=sess, precision=0, cells=[cell]))
+        roots_g = [str(self.root / n) for n in ('g1a', 'g1b', 'g0a', 'g0b')]
+        with self.assertRaises(ValueError):
+            cs.evaluate(roots_g, self.thresholds([cell], (1, 0), 0.05))
+
+
+class RealJavaReportFixtureTest(ComparisonTestBase):
+    def test_real_java_reports_pass_python_worker_metrics_and_gates(self):
+        self.assertEqual(digest(REAL_FIXTURE), REAL_FIXTURE_SHA256)
+        fixture = cs.read(REAL_FIXTURE)
+        self.assertEqual(set(fixture), {'dense_ac', 'moe_c'})
+        for name, entry in fixture.items():
+            with self.subTest(case=name):
+                m = cm.worker_metrics(entry['raw'], entry['job'], entry['moe_cell'])
+                self.assertEqual(len(m['tokens']), 26)
+                self.assertTrue(all(len(t) == 128 for t in m['tokens']))
+                self.assertEqual(set(m['m']), set(cm.TIMING_METRICS) | set(cm.MEMORY_METRICS))
+                reqs = entry['raw']['worker']['requests']
+                expected_tps = cm.quantile([r['streaming_decode_tps'] for r in reqs[6:]], .5)
+                self.assertAlmostEqual(m['m']['streaming_decode_tps'], expected_tps, places=6)
+                expected_cached = cm.quantile([r['memory']['cached_bytes'] for r in reqs[6:]], .5)
+                self.assertAlmostEqual(m['m']['cached_bytes'], expected_cached, places=6)
+                exec0 = reqs[0]['execution']
+                if name == 'dense_ac':
+                    self.assertFalse(entry['moe_cell'])
+                    self.assertTrue(exec0['effective_async'] and exec0['effective_compiled'])
+                else:
+                    self.assertTrue(entry['moe_cell'])
+                    self.assertFalse(exec0['effective_compiled'])
+                    self.assertTrue(exec0['compiled_fallback'])
+
+        raw = fixture['dense_ac']['raw']
+        job = fixture['dense_ac']['job']
+        mutations = []
+        bad_monotonic = copy.deepcopy(raw)
+        ev = bad_monotonic['worker']['requests'][0]['event_s']
+        ev[10] = ev[9]  # strict per-step increase fails while first/last throughput unchanged
+        mutations.append(bad_monotonic)
+        bad_return = copy.deepcopy(raw)
+        r0 = bad_return['worker']['requests'][0]
+        r0['return_s'] = r0['event_s'][-1] - 0.001
+        mutations.append(bad_return)
+        bad_mem = copy.deepcopy(raw)
+        bad_mem['worker']['requests'][0]['memory']['cached_bytes'] = -1
+        mutations.append(bad_mem)
+        for bad in mutations:
+            with self.assertRaises(ValueError):
+                cm.worker_metrics(bad, job, False)
+
 
 
 if __name__ == '__main__':

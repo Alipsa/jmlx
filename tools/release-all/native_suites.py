@@ -15,7 +15,7 @@ suites = {
                   'Phase71OracleTest', 'Phase71DefaultModeTest', 'Phase71ContractsTest', 'EncoderAttentionTest',
                   'MLXScopeTest', 'MLXMemoryLeakTest', 'MLXIOSelectionScopeTest', 'CategoricalTempScopeTest',
                   'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'SingleRowDecodeEquivalenceTest',
-                  'MLXAsyncEvalTest', 'MLXCompileTest'],
+                  'MLXAsyncEvalTest', 'MLXCompileTest', 'CompiledSwiGLUTest'],
     'jmlx-models': ['DecoderRefactorGoldenTest', 'MistralModelTest', 'GemmaModelTest',
                     'Phi3ModelTest', 'MixtralModelTest', 'Llama31ModelTest', 'Qwen3ModelTest',
                     'QuantizedCheckpointProbeTest', 'QuantizedDecoderTest', 'DecoderCacheLifecycleTest',
@@ -41,7 +41,7 @@ suites = {
                      'Phi3VRopeReferenceTest', 'Phi3VGenerationTest', 'Phi3VMemoryTest',
                       'BaselineAdaptersTest', 'BaselineWorkerProtocolTest',
                       'BaselineWorkerProcessTest', 'LogitCaptureWorkerProtocolTest',
-                      'PipelinedDecodeTest'],
+                      'PipelinedDecodeTest', 'CompiledActivationsTest'],
 }
 # Golden references run in their own full-float32 JVM. Batch equivalence must
 # execute in both precision modes. Probe (b) remains evidence only.
@@ -57,10 +57,12 @@ model_results['BatchStepEquivalenceTest'] = ['test', 'float32GoldenTest']
 model_results['Qwen3VlCacheEquivalenceTest'] = ['test', 'float32GoldenTest']
 model_results['DecoderSeamTest'] = ['test', 'float32GoldenTest']
 model_results['VisualFeatureInjectionTest'] = ['test', 'float32GoldenTest']
+model_results['CompiledActivationsTest'] = ['test', 'float32GoldenTest']
 model_results['WorkerStreamProbeTest'] = ['threadProbeTest']
 core_results = {name: ['test', 'float32GoldenTest'] for name in
                 ['DecoderAttentionTest', 'MultiHeadAttentionTest', 'MoeMlpTest', 'SwitchGluTest',
-                 'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'MLXCompileTest']}
+                 'MultiAxisRopeTest', 'DecoderRotationSeamTest', 'MLXCompileTest',
+                 'CompiledSwiGLUTest']}
 core_results['Phase71OracleTest'] = ['float32GoldenTest']
 core_results['EncoderAttentionTest'] = ['float32GoldenTest']
 core_results['GatedDeltaRuleTest'] = ['float32GoldenTest']

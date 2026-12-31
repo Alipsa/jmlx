@@ -28,8 +28,20 @@ import java.util.Objects;
  * reused in a cache after it is discarded: each pipelined request owns a fresh cache set that
  * closes with the request.
  *
- * <p>{@code compiledActivations} is carried and copied on requests for Phase 9.1 WP4 but has no
- * effect on execution yet. Instances are immutable.
+ * <p>{@code compiledActivations} requests Phase 9.1 WP4's shapeless compiled SiLU gate-and-up
+ * elementwise function on a direct {@link DecoderModel#generate} call. Its qualified scope is a
+ * dense (non-MoE) model whose MLP activation is {@code Activation.SILU} (Llama, Qwen2, dense Qwen3,
+ * Mistral, Phi-3); it applies on both the synchronous and the pipelined path (so {@code
+ * asyncDecode} and {@code compiledActivations} can be combined independently). A non-SiLU
+ * activation (such as Gemma's GELU) or an MoE model (Mixtral, preserving MoE routing) runs
+ * uncompiled and logs one fallback message per call at {@link System.Logger.Level#DEBUG} on logger
+ * {@code se.alipsa.jmlx.models.DecoderModel}. Each compiled model owns one shapeless {@link
+ * se.alipsa.jmlx.nn.CompiledSwiGLU} created on its scope's thread with a bounded signature set and
+ * released by {@link DecoderModel#close()} (or its Cleaner backstop). A {@code maxNewTokens() == 0}
+ * request has no activation step, so it runs without creating or applying the function. Scheduler
+ * cohorts, non-{@code DecoderModel} implementations, public {@code forward} calls and internal
+ * {@code runStepLoop} callers ignore {@code compiledActivations} and stay uncompiled. Instances are
+ * immutable.
  */
 public final class DecodeExecutionOptions {
   private static final DecodeExecutionOptions DEFAULTS = new DecodeExecutionOptions(false, false);

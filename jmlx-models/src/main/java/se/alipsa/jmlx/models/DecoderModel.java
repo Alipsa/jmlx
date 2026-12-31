@@ -14,7 +14,9 @@ import se.alipsa.jmlx.core.MLXArray;
 import se.alipsa.jmlx.core.MLXOps;
 import se.alipsa.jmlx.core.MLXShape;
 import se.alipsa.jmlx.memory.MLXScope;
+import se.alipsa.jmlx.nn.Activation;
 import se.alipsa.jmlx.nn.AttentionMask;
+import se.alipsa.jmlx.nn.CompiledSwiGLU;
 import se.alipsa.jmlx.nn.DecoderBlock;
 import se.alipsa.jmlx.nn.EmbeddingLayer;
 import se.alipsa.jmlx.nn.KVCache;
@@ -43,6 +45,10 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   private StepBoundaryEvaluator stepBoundaryEvaluator = StepBoundaryEvaluator.NATIVE;
   private DecodeExecutionObserver decodeExecutionObserver;
   private UnaryOperator<MLXArray> speculativeTokenTransformForTest;
+  private final Thread modelThread = Thread.currentThread();
+  private volatile CompiledSwiGLU compiledSwiglu;
+  private int activeGenerations;
+  private boolean closeDeferred;
 
   /** Replaces the evaluation boundary for package tests without affecting other model instances. */
   final void setStepBoundaryEvaluatorForTest(StepBoundaryEvaluator evaluator) {
@@ -90,6 +96,73 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   /** Number of decoder layers, the single source for cache count and loop sizing. */
   int layerCount() {
     return layers.size();
+  }
+
+  /**
+   * Releases this model's lazily created compiled activation function, if any. Idempotent and never
+   * throws: a native free failure is logged at {@link System.Logger.Level#WARNING} instead, so a
+   * deferred release cannot mask a generation's result or failure. Checkpoint weights stay owned by
+   * the caller's {@link MLXScope}; after closing, a later compiled generation lazily creates a
+   * fresh function.
+   *
+   * <ul>
+   *   <li>On the model's thread outside a generation, the native closures and cache entries are
+   *       freed immediately.
+   *   <li>On the model's thread inside a generation (for example from a listener), release is
+   *       deferred until that generation returns so remaining steps are unaffected.
+   *   <li>From another thread, this model drops its reference and leaves native release to the
+   *       underlying {@link se.alipsa.jmlx.core.MLXCompile.Fn}'s Cleaner backstop; an in-flight
+   *       generation finishes undisturbed.
+   * </ul>
+   */
+  @Override
+  public void close() {
+    if (Thread.currentThread() != modelThread) {
+      compiledSwiglu = null;
+      return;
+    }
+    if (activeGenerations > 0) {
+      closeDeferred = true;
+      return;
+    }
+    CompiledSwiGLU current = compiledSwiglu;
+    compiledSwiglu = null;
+    if (current != null) {
+      try {
+        current.close();
+      } catch (RuntimeException closeFailure) {
+        LOGGER.log(
+            System.Logger.Level.WARNING,
+            "compiled activation release failed; reference dropped",
+            closeFailure);
+      }
+    }
+  }
+
+  /** The owned compiled activation function, or null if none has been created (or since close). */
+  CompiledSwiGLU compiledSwigluForTest() {
+    return compiledSwiglu;
+  }
+
+  private CompiledSwiGLU compiledSwiglu() {
+    CompiledSwiGLU current = compiledSwiglu;
+    if (current == null) {
+      // Verifies the caller owns the model scope's thread before confining a new Fn to it.
+      scope().checkAccess();
+      current = new CompiledSwiGLU();
+      compiledSwiglu = current;
+    }
+    return current;
+  }
+
+  private String compiledFallbackReason() {
+    if (descriptor.moe() != null) {
+      return "MoE MLP routing is not compiled";
+    }
+    if (descriptor.mlp().activation() != Activation.SILU) {
+      return "MLP activation " + descriptor.mlp().activation() + " is not SiLU";
+    }
+    return null;
   }
 
   @Override
@@ -244,6 +317,17 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
       EmbeddingHook hook,
       MultiAxisRotation rotation,
       PostBlockHook postBlockHook) {
+    return stepLogits(tokenIds, caches, validLengths, hook, rotation, postBlockHook, null);
+  }
+
+  final MLXArray stepLogits(
+      MLXArray tokenIds,
+      List<KVCache> caches,
+      int[] validLengths,
+      EmbeddingHook hook,
+      MultiAxisRotation rotation,
+      PostBlockHook postBlockHook,
+      CompiledSwiGLU swiglu) {
     int[][] before = preflightBatch(tokenIds, caches, validLengths);
     if (rotation != null) {
       // Reject a mismatched rotation before the embedding lookup builds any graph node.
@@ -253,7 +337,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
     try {
       MLXArray normalized =
           normalizedHiddenStatesBatch(
-              tokenIds, caches, validLengths, hook, rotation, postBlockHook);
+              tokenIds, caches, validLengths, hook, rotation, postBlockHook, swiglu);
       requirePostflightBatch(caches, validLengths.length);
       int[] shape = normalized.shape();
       MLXArray last =
@@ -484,6 +568,18 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
       int sequenceWidth,
       MultiAxisRotation rotation,
       PostBlockHook postBlockHook) {
+    return decoderStack(
+        embeddings, caches, validLengths, sequenceWidth, rotation, postBlockHook, null);
+  }
+
+  final MLXArray decoderStack(
+      MLXArray embeddings,
+      List<KVCache> caches,
+      int[] validLengths,
+      int sequenceWidth,
+      MultiAxisRotation rotation,
+      PostBlockHook postBlockHook,
+      CompiledSwiGLU swiglu) {
     int[] shape = embeddings.shape();
     if (shape.length != 3
         || shape[0] != validLengths.length
@@ -544,8 +640,8 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
     for (int i = 0; i < layers.size(); i++) {
       x =
           rotation == null
-              ? layers.get(i).forward(x, caches.get(i), mask, frequencies, validLengths)
-              : layers.get(i).forward(x, caches.get(i), mask, validLengths, rotation);
+              ? layers.get(i).forward(x, caches.get(i), mask, frequencies, validLengths, swiglu)
+              : layers.get(i).forward(x, caches.get(i), mask, validLengths, rotation, swiglu);
       if (postBlockHook != null) {
         // MLXArray.shape() returns a fresh array on every call, so the hook cannot alias it.
         int[] expected = x.shape();
@@ -559,7 +655,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
 
   private MLXArray normalizedHiddenStatesBatch(
       MLXArray tokenIds, List<KVCache> caches, int[] validLengths, EmbeddingHook hook) {
-    return normalizedHiddenStatesBatch(tokenIds, caches, validLengths, hook, null, null);
+    return normalizedHiddenStatesBatch(tokenIds, caches, validLengths, hook, null, null, null);
   }
 
   private MLXArray normalizedHiddenStatesBatch(
@@ -568,9 +664,11 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
       int[] validLengths,
       EmbeddingHook hook,
       MultiAxisRotation rotation,
-      PostBlockHook postBlockHook) {
+      PostBlockHook postBlockHook,
+      CompiledSwiGLU swiglu) {
     MLXArray x = decoderEmbeddings(tokenIds, hook);
-    return decoderStack(x, caches, validLengths, tokenIds.shape()[1], rotation, postBlockHook);
+    return decoderStack(
+        x, caches, validLengths, tokenIds.shape()[1], rotation, postBlockHook, swiglu);
   }
 
   int[] preflight(MLXArray tokenIds, List<KVCache> caches) {
@@ -690,6 +788,15 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
       List<KVCache> caches,
       MultiAxisRotation rotation,
       PostBlockHook postBlockHook) {
+    return normalizedHiddenStates(tokenIds, caches, rotation, postBlockHook, null);
+  }
+
+  private MLXArray normalizedHiddenStates(
+      MLXArray tokenIds,
+      List<KVCache> caches,
+      MultiAxisRotation rotation,
+      PostBlockHook postBlockHook,
+      CompiledSwiGLU swiglu) {
     for (int i = 0; i < caches.size(); i++) {
       Objects.requireNonNull(caches.get(i), "cache " + i);
     }
@@ -715,14 +822,14 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
                   descriptor.rotaryDims(),
                   caches.get(0).nextPosition() + tokenIds.shape()[1]);
       for (int i = 0; i < layers.size(); i++) {
-        x = layers.get(i).forward(x, caches.get(i), mask, stepFrequencies);
+        x = layers.get(i).forward(x, caches.get(i), mask, stepFrequencies, swiglu);
       }
       return norm.forward(x);
     }
     int sequence = tokenIds.shape()[1];
     int[] validLengths = new int[tokenIds.shape()[0]];
     Arrays.fill(validLengths, sequence);
-    return decoderStack(x, caches, validLengths, sequence, rotation, postBlockHook);
+    return decoderStack(x, caches, validLengths, sequence, rotation, postBlockHook, swiglu);
   }
 
   /**
@@ -763,10 +870,31 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
    * successor before submission finishes normally if the kept token is EOS, a stop token or
    * followed by cancellation; otherwise it rethrows the original failure after emitting the kept
    * token (or throws the kept-token read failure instead). The request's fresh cache set is then
-   * discarded, never reused.
+   * discarded, never reused. {@link DecodeExecutionOptions#compiledActivations()} is independent of
+   * pipelining and runs the shapeless compiled SiLU gate-and-up elementwise step on this model's
+   * SiLU/dense-MLP path (both synchronous and pipelined); non-SiLU activations and MoE MLPs run
+   * uncompiled with a fallback reason logged once per call at {@link System.Logger.Level#DEBUG} on
+   * logger {@code se.alipsa.jmlx.models.DecoderModel}. Must be called on the model's owner thread;
+   * another thread is rejected with {@link IllegalStateException} before model state is touched.
    */
   @Override
   public final GenerationResult generate(
+      GenerationRequest request, Consumer<GenerationEvent> listener) {
+    if (Thread.currentThread() != modelThread) {
+      throw new IllegalStateException("DecoderModel.generate must run on " + modelThread);
+    }
+    activeGenerations++;
+    try {
+      return generateTracked(request, listener);
+    } finally {
+      if (--activeGenerations == 0 && closeDeferred) {
+        closeDeferred = false;
+        close();
+      }
+    }
+  }
+
+  private GenerationResult generateTracked(
       GenerationRequest request, Consumer<GenerationEvent> listener) {
     Objects.requireNonNull(request, "request");
     Objects.requireNonNull(listener, "listener");
@@ -803,6 +931,19 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
       decodeExecutionObserver.onDecision(
           request.executionOptions().asyncDecode(), pipelined, fallback);
     }
+    boolean requestedCompiled = request.executionOptions().compiledActivations();
+    String compiledFallback = requestedCompiled ? compiledFallbackReason() : null;
+    boolean compiled = requestedCompiled && compiledFallback == null;
+    if (compiledFallback != null) {
+      LOGGER.log(
+          System.Logger.Level.DEBUG,
+          "compiledActivations requested but running uncompiled: " + compiledFallback);
+    }
+    CompiledSwiGLU swiglu = compiled && policy.maxNewTokens() > 0 ? compiledSwiglu() : null;
+    if (decodeExecutionObserver != null) {
+      decodeExecutionObserver.onCompiledDecision(
+          requestedCompiled, swiglu != null, compiledFallback);
+    }
     if (pipelined) {
       return PipelinedDecode.run(
           scope(),
@@ -813,7 +954,8 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
           cachePolicy,
           listener,
           decodeExecutionObserver,
-          speculativeTokenTransformForTest);
+          speculativeTokenTransformForTest,
+          swiglu);
     }
     return runStepLoop(
         request,
@@ -826,10 +968,12 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
         (activation, stepCaches) -> {
           MLXArray ids = MLX.array(activation, prompt, new int[] {1, prompt.length});
           int[][] before = preflightBatch(ids, stepCaches, new int[] {prompt.length});
-          MLXArray logits = stepLogits(ids, stepCaches, new int[] {prompt.length}, null);
+          MLXArray logits =
+              stepLogits(ids, stepCaches, new int[] {prompt.length}, null, null, null, swiglu);
           return new FirstStepResult(
               logits, cs -> poisonBatchIfMutated(cs, before, before[0].length));
-        });
+        },
+        (ids, stepCaches, token) -> decode(ids, stepCaches, null, null, swiglu));
   }
 
   /**
@@ -999,6 +1143,15 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
    */
   final MLXArray decode(
       MLXArray ids, List<KVCache> caches, MultiAxisRotation rotation, PostBlockHook postBlockHook) {
+    return decode(ids, caches, rotation, postBlockHook, null);
+  }
+
+  final MLXArray decode(
+      MLXArray ids,
+      List<KVCache> caches,
+      MultiAxisRotation rotation,
+      PostBlockHook postBlockHook,
+      CompiledSwiGLU swiglu) {
     if (ids.shape()[1] != 1 || caches.get(0).nextPosition() == 0) {
       throw new IllegalArgumentException("decode requires one token and a populated cache");
     }
@@ -1007,7 +1160,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
       rotation.validateAgainst(
           ids.shape()[0], ids.shape()[1], descriptor.headDim(), descriptor.rotaryDims());
     }
-    MLXArray normalized = normalizedHiddenStates(ids, caches, rotation, postBlockHook);
+    MLXArray normalized = normalizedHiddenStates(ids, caches, rotation, postBlockHook, swiglu);
     requirePostflight(caches);
     return tiedOutput ? embedding.project(normalized) : lmHead.forward(normalized);
   }

@@ -25,14 +25,19 @@ public interface TextGenerationModel extends AutoCloseable {
    * pipelined scope a speculative native failure fails the request with {@link
    * GenerationAbortedException} (stage {@code "speculative step"}) and no terminal event, including
    * after EOS, stop or cancellation. Implementations outside that scope ignore the request flags
-   * and run synchronously.
+   * and run synchronously. {@link DecodeExecutionOptions#compiledActivations()} is qualified only
+   * for direct {@link DecoderModel#generate} calls on dense SiLU models and runs uncompiled on
+   * non-SiLU or MoE models (logged at DEBUG); other implementations ignore it.
    */
   GenerationResult generate(GenerationRequest request, Consumer<GenerationEvent> listener);
 
   /**
-   * Closes resources owned directly by this model. Every current implementation is loaded into a
-   * caller-owned scope and owns no independent resources, so this is currently a no-op; a future
-   * owning loader may provide an implementation that closes its own scope.
+   * Closes resources owned directly by this model. Checkpoint weights stay owned by the
+   * caller-owned scope. Implementations without owned native closures have a no-op {@code close()};
+   * {@link DecoderModel} also releases any lazily created compiled activation function: immediately
+   * on the model's thread, deferred until generation returns if called from a listener inside
+   * generation, or via the Cleaner backstop (by dropping its reference) when called from another
+   * thread. {@code DecoderModel.close()} does not throw.
    */
   @Override
   default void close() {}

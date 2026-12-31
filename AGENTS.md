@@ -426,8 +426,8 @@ jmlx-core        se.alipsa.jmlx.nn                 Module, Linear, QuantizedLine
                                                     MultiHeadAttention, GroupedQueryAttention,
                                                     DecoderAttention, DecoderBlock, AttentionMask,
                                                     RopeSpec, KVCache, KVCachePolicy, GatedMlp,
-                                                    SwiGLU, MoeMlp, SwitchGlu, ModuleGrad,
-                                                    MultiAxisRope, MultiAxisRotation
+                                                    CompiledSwiGLU, SwiGLU, MoeMlp, SwitchGlu,
+                                                    ModuleGrad, MultiAxisRope, MultiAxisRotation
                  se.alipsa.jmlx.core                MLX, MLXOps, MLXShape, MLXFast, MLXQuant,
                                                     MLXRandom, MLXGrad, MLXCompile, MLXIO, MLXMemory,
                                                     MLXArray, DType, MLXException

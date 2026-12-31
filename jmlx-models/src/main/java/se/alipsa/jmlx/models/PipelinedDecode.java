@@ -22,10 +22,13 @@ import se.alipsa.jmlx.tokenizer.TokenizerException;
  * speculative successor forward in flight ahead of the token being read on the host, carrying the
  * device token array into the next forward. Every request builds a fresh cache set in its own
  * generation scope: a discarded speculative append is never reused. No CPU-stream operation runs
- * between an enqueue and its stream drain. A native speculative failure aborts with a {@link
- * GenerationAbortedException} and the emitted prefix; a non-native failure while building a
- * successor first materializes and emits the kept token when it is still readable, then rethrows
- * the original failure so listeners keep the prefix the synchronous loop would have emitted.
+ * between an enqueue and its stream drain. Only a rejected {@code asyncEval} (or a failed read of
+ * the kept token after it) loses the kept token and aborts with {@code "speculative step"}. A
+ * failure building a successor before {@code asyncEval} — native or non-native — means no successor
+ * was submitted: the kept token is materialized first (a read failure there is primary), emitted,
+ * and if it stops the loop (EOS, stop or cancellation) the request finishes normally as the
+ * synchronous loop would without ever building that successor; otherwise the original build failure
+ * is rethrown unchanged.
  */
 final class PipelinedDecode {
   static final String FALLBACK_SAMPLING = "sampling temperature > 0";
@@ -75,6 +78,18 @@ final class PipelinedDecode {
       return FALLBACK_STEP_BOUNDARY;
     }
     return null;
+  }
+
+  /**
+   * Marks an {@code asyncEval} rejection inside {@code submit}, distinct from graph-build failures.
+   */
+  private static final class EnqueueRejectedException extends RuntimeException {
+    private final MLXException nativeFailure;
+
+    EnqueueRejectedException(MLXException nativeFailure) {
+      super(nativeFailure);
+      this.nativeFailure = nativeFailure;
+    }
   }
 
   private static final class Flight {
@@ -133,7 +148,11 @@ final class PipelinedDecode {
           for (int i = 0; i < model.layerCount(); i++) {
             caches.add(new KVCache(generation, cachePolicy));
           }
-          current = submit(model, generation, caches, null, prompt, sampler, null);
+          try {
+            current = submit(model, generation, caches, null, prompt, sampler, null);
+          } catch (EnqueueRejectedException rejected) {
+            throw rejected.nativeFailure;
+          }
           for (int step = 0; step < policy.maxNewTokens(); step++) {
             if (request.cancellationToken().isCancelled()) {
               reason = FinishReason.CANCELLED;
@@ -150,25 +169,38 @@ final class PipelinedDecode {
                         prompt,
                         sampler,
                         tokenTransformForTest);
-              } catch (MLXException failure) {
+              } catch (EnqueueRejectedException rejected) {
                 unsafeToEvaluate = true;
                 throw new GenerationAbortedException(
-                    toList(prompt), generated, SPECULATIVE_STAGE, null, failure);
+                    toList(prompt), generated, SPECULATIVE_STAGE, null, rejected.nativeFailure);
               } catch (RuntimeException failure) {
-                // A non-native graph-build failure did not submit this successor: the kept token
-                // was already enqueued cleanly. Materialize and emit it first, as the synchronous
-                // loop would have before reaching this forward, then rethrow the build failure.
+                // Graph build failed before asyncEval, so no successor is in flight. Handle the
+                // kept token exactly as the synchronous loop would at step k before step k+1.
+                int kept;
                 try {
-                  int kept = materializeCurrent(current, step);
-                  emitToken(policy, kept, generated, generatedText, decoder, listener, prompt);
-                } catch (GenerationAbortedException listenerFailure) {
-                  listenerFailure.addSuppressed(failure);
-                  throw listenerFailure;
+                  kept = materializeCurrent(current, step);
                 } catch (RuntimeException readFailure) {
                   if (readFailure instanceof MLXException) {
                     unsafeToEvaluate = true;
                   }
-                  failure.addSuppressed(readFailure);
+                  readFailure.addSuppressed(failure);
+                  throw readFailure;
+                }
+                FinishReason stop;
+                try {
+                  stop =
+                      emitToken(policy, kept, generated, generatedText, decoder, listener, prompt);
+                } catch (RuntimeException emitFailure) {
+                  emitFailure.addSuppressed(failure);
+                  throw emitFailure;
+                }
+                if (stop != null) {
+                  reason = stop;
+                  break;
+                }
+                if (request.cancellationToken().isCancelled()) {
+                  reason = FinishReason.CANCELLED;
+                  break;
                 }
                 throw failure;
               }
@@ -339,7 +371,7 @@ final class PipelinedDecode {
         if (drainFailure != null) {
           failure.addSuppressed(drainFailure);
         }
-        throw failure;
+        throw new EnqueueRejectedException(failure);
       }
       enqueued = true;
       return new Flight(activation, token, built.finite());

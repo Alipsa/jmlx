@@ -759,9 +759,11 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
    * System.Logger.Level#DEBUG} on logger {@code se.alipsa.jmlx.models.DecoderModel}. A speculative
    * native failure in pipelined decode raises {@link GenerationAbortedException} with stage {@code
    * "speculative step"} and the native {@link se.alipsa.jmlx.core.MLXException} as cause
-   * (suppressed on an already propagating listener or output-decoder failure); a non-native failure
-   * building a successor rethrows the original exception after materializing and emitting the kept
-   * token if it is still readable. The request's fresh cache set is then discarded, never reused.
+   * (suppressed on an already propagating listener or output-decoder failure). A failure building a
+   * successor before submission finishes normally if the kept token is EOS, a stop token or
+   * followed by cancellation; otherwise it rethrows the original failure after emitting the kept
+   * token (or throws the kept-token read failure instead). The request's fresh cache set is then
+   * discarded, never reused.
    */
   @Override
   public final GenerationResult generate(

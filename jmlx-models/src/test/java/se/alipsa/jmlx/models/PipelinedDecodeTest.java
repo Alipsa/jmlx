@@ -19,6 +19,7 @@ import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -436,39 +437,31 @@ class PipelinedDecodeTest {
       assertTrue(cleanEvents.stream().noneMatch(e -> e.finishReason() != null));
       assertCleanFollowUp(model, expected);
 
-      boolean observedSuppressedDrain = false;
-      for (int attempt = 0; attempt < 32 && !observedSuppressedDrain; attempt++) {
-        model.setSpeculativeTokenTransformForTest(PipelineFailureFixture::poison);
-        try {
-          GenerationAbortedException abort =
-              assertThrows(
-                  GenerationAbortedException.class,
-                  () ->
-                      model.generate(
-                          request,
-                          event -> {
-                            if (expected.get(0).equals(event.tokenId())) {
-                              throw new IllegalStateException("listener boom");
-                            }
-                          }));
-          if (abort.stage().equals("listener")) {
-            assertEquals(List.of(expected.get(0)), abort.generatedTokenIds());
-            assertTrue(
-                abort.getSuppressed().length > 0,
-                "drain failure must be suppressed on listener failure");
-            assertSingularChainInSuppressed(abort);
-            observedSuppressedDrain = true;
-          } else {
-            assertSpeculativeAbortCommon(abort, expected);
-          }
-        } finally {
-          model.setSpeculativeTokenTransformForTest(null);
-        }
-        assertCleanFollowUp(model, expected);
+      // Enqueue a pure CPU-stream failure only after token 0 has materialized (inside the
+      // listener),
+      // so drain joins it deterministically after the listener failure is already primary.
+      try (MLXScope poisonScope = scope.newChild()) {
+        GenerationAbortedException abort =
+            assertThrows(
+                GenerationAbortedException.class,
+                () ->
+                    model.generate(
+                        request,
+                        event -> {
+                          if (expected.get(0).equals(event.tokenId())) {
+                            PipelineFailureFixture.enqueueCpuFailure(poisonScope);
+                            throw new IllegalStateException("listener boom");
+                          }
+                        }));
+        assertEquals("listener", abort.stage());
+        assertNull(abort.failingTokenId());
+        assertEquals(List.of(expected.get(0)), abort.generatedTokenIds());
+        assertTrue(
+            abort.getSuppressed().length > 0,
+            "drain failure must be suppressed on listener failure");
+        assertSingularChainInSuppressed(abort);
       }
-      assertTrue(
-          observedSuppressedDrain,
-          "never observed listener primary with suppressed drain failure in 32 attempts");
+      assertCleanFollowUp(model, expected);
     }
   }
 
@@ -511,6 +504,96 @@ class PipelinedDecodeTest {
         assertTrue(events.stream().noneMatch(e -> e.finishReason() != null));
         assertCleanFollowUp(model, expected);
       }
+    }
+  }
+
+  @Test
+  void nonNativeSuccessorFailureOnTerminalKeptTokenMatchesSync() throws Exception {
+    List<Integer> expected = referenceLongDecode(goldensRoot());
+    try (MLXScope scope = new MLXScope();
+        DecoderModel model =
+            MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"))) {
+      for (int k : new int[] {0, 1}) {
+        GenerationConfig eosPolicy = GenerationConfig.greedyDefaults(16, Set.of(expected.get(k)));
+        GenerationRequest eosBase =
+            new GenerationRequest(PROMPT, eosPolicy, CancellationToken.NONE);
+        List<GenerationEvent> eosSyncEvents = new ArrayList<>();
+        List<GenerationEvent> eosAsyncEvents = new ArrayList<>();
+        GenerationResult eosSync = model.generate(eosBase, eosSyncEvents::add);
+        GenerationResult eosAsync =
+            runPipelinedFailingAtSuccessor(
+                model, eosBase.withExecutionOptions(asyncOptions()), k, eosAsyncEvents::add);
+        assertSameFields(eosSync, eosAsync);
+        assertEquals(eosSyncEvents, eosAsyncEvents);
+        assertEquals(FinishReason.EOS, eosAsync.finishReason());
+        assertCleanFollowUp(model, expected);
+
+        GenerationConfig stopPolicy =
+            GenerationConfig.greedyDefaults(16, Set.of(), Set.of(expected.get(k)));
+        GenerationRequest stopBase =
+            new GenerationRequest(PROMPT, stopPolicy, CancellationToken.NONE);
+        List<GenerationEvent> stopSyncEvents = new ArrayList<>();
+        List<GenerationEvent> stopAsyncEvents = new ArrayList<>();
+        GenerationResult stopSync = model.generate(stopBase, stopSyncEvents::add);
+        GenerationResult stopAsync =
+            runPipelinedFailingAtSuccessor(
+                model, stopBase.withExecutionOptions(asyncOptions()), k, stopAsyncEvents::add);
+        assertSameFields(stopSync, stopAsync);
+        assertEquals(stopSyncEvents, stopAsyncEvents);
+        assertEquals(FinishReason.STOP_TOKEN, stopAsync.finishReason());
+        assertCleanFollowUp(model, expected);
+
+        AtomicBoolean syncCancel = new AtomicBoolean();
+        AtomicBoolean asyncCancel = new AtomicBoolean();
+        GenerationConfig cancelPolicy = GenerationConfig.greedyDefaults(16, Set.of());
+        List<GenerationEvent> cancelSyncEvents = new ArrayList<>();
+        List<GenerationEvent> cancelAsyncEvents = new ArrayList<>();
+        GenerationResult cancelSync =
+            model.generate(
+                new GenerationRequest(PROMPT, cancelPolicy, syncCancel::get),
+                e -> {
+                  cancelSyncEvents.add(e);
+                  if (expected.get(k).equals(e.tokenId())) {
+                    syncCancel.set(true);
+                  }
+                });
+        GenerationResult cancelAsync =
+            runPipelinedFailingAtSuccessor(
+                model,
+                new GenerationRequest(PROMPT, cancelPolicy, asyncCancel::get)
+                    .withExecutionOptions(asyncOptions()),
+                k,
+                e -> {
+                  cancelAsyncEvents.add(e);
+                  if (expected.get(k).equals(e.tokenId())) {
+                    asyncCancel.set(true);
+                  }
+                });
+        assertSameFields(cancelSync, cancelAsync);
+        assertEquals(cancelSyncEvents, cancelAsyncEvents);
+        assertEquals(FinishReason.CANCELLED, cancelAsync.finishReason());
+        assertCleanFollowUp(model, expected);
+      }
+    }
+  }
+
+  private static GenerationResult runPipelinedFailingAtSuccessor(
+      DecoderModel model,
+      GenerationRequest request,
+      int failOnCall,
+      Consumer<GenerationEvent> listener) {
+    AtomicInteger calls = new AtomicInteger();
+    model.setSpeculativeTokenTransformForTest(
+        token -> {
+          if (calls.getAndIncrement() == failOnCall) {
+            throw new IllegalArgumentException("build boom at call " + failOnCall);
+          }
+          return token;
+        });
+    try {
+      return model.generate(request, listener);
+    } finally {
+      model.setSpeculativeTokenTransformForTest(null);
     }
   }
 

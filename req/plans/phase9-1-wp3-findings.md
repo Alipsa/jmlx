@@ -58,12 +58,19 @@ docs/evidence; the clean-run loop that the probe exercised is unchanged.
   primary failure such as a listener's `GenerationAbortedException` is already
   propagating, drain still runs and drain failures are attached to that primary
   failure as suppressed. Outputs of a rejected `asyncEval` are never evaluated;
-  no CPU-stream op runs between an enqueue and its drain. A **non-native** failure
-  (such as `IllegalArgumentException` from `preflight`/`decode`) while building a
-  successor instead first materializes and emits the current kept token if it is
-  still readable, then rethrows the original exception unchanged — matching the
-  synchronous prefix (`GenerationLoop` emits token `step` before building token
-  `step + 1`). Cache count and `runStepLoop` both size from `layerCount()`.
+  no CPU-stream op runs between an enqueue and its drain. Only a rejected
+  `asyncEval` (marked internally by `EnqueueRejectedException`) or a failed kept-token
+  read loses the kept token. A failure while building a successor **before**
+  `asyncEval` — native (`MLXException`) or non-native (`IllegalArgumentException`/
+  `IllegalStateException`) — means no successor is in flight and follows the
+  synchronous order at step `k`: materialize the kept token first (a read failure
+  becomes primary with the build failure suppressed and `unsafeToEvaluate` set on
+  native read errors), emit it, then finish normally with EOS, `STOP_TOKEN` or
+  `CANCELLED` if the kept token is EOS/stop or cancellation was signaled (those
+  successors never run in the synchronous loop, so their build failure is not
+  raised); otherwise rethrow the original build failure unchanged (a listener or
+  decoder emit failure during recovery is primary with the build failure
+  suppressed). Cache count and `runStepLoop` both size from `layerCount()`.
 - **Cache lifecycle:** every request allocates a fresh `KVCache` set in its own
   generation scope, which is closed before returning or throwing. A discarded
   speculative append's cache is never reused. `GenerationAbortedException` Javadocs
@@ -89,7 +96,10 @@ pins option immutability, defaults and `GenerationRequest` copy propagation.
   with identical output and events to synchronous execution. Non-native
   successor-build `IllegalArgumentException` at successor calls 0 and 1 emits
   the matching kept-token prefix (`expected[0]` or `expected[0..1]`) with no
-  terminal event and rethrows the identical exception instance.
+  terminal event and rethrows the identical exception instance; with kept token
+  `expected[k]` set as EOS, as stop token, or listener-cancelling (`k` in {0,1}),
+  the terminal non-native failure result and events match a clean synchronous
+  run exactly.
 - Exact successor loop-step recording (`0..10` for 12 tokens; 12 forwards total).
 - Injected native SINGULAR inverse failures (`PipelineFailureFixture` adding zero
   from a CPU-stream `mlx_linalg_inv` to successor token selection): failed drain
@@ -98,8 +108,10 @@ pins option immutability, defaults and `GenerationRequest` copy propagation.
   stage `speculative step`, `MLXException` cause carrying the SINGULAR cause,
   emitted-prefix-only tokens, no terminal event and exact clean follow-up
   requests. Listener primary failure is tested with clean drain (exact sync
-  listener abort contract) and with poisoned successor drain failure suppressed on
-  the listener abort. Repeated clean and failed pipelined requests assert active
+  listener abort contract) and deterministically with a pure CPU-stream failing
+  `linalg_inv` enqueued inside the token-0 listener (after token 0 materialized)
+  so the drain failure is always suppressed on the listener abort. Repeated clean
+  and failed pipelined requests assert active
   memory growth `< 1 MiB` over 25 clean + 25 poisoned requests after warmup.
 
 Local evidence: 15 consecutive fresh-JVM `PipelinedDecodeTest` runs passed, plus

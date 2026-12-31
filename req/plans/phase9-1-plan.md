@@ -892,6 +892,21 @@ MoE async pipelining and compiled fallback with matching greedy tokens (verifyin
 qualification claim), and 27 offline Python tests (real fixture `scripts/tests/fixtures/
 comparison-worker-real-reports.json`).
 
+WP5 tooling review round 2 (2026-12-31, same branch, tooling only — no session or pilot run):
+addresses the open single-arm-failure issue and two suggestions on PR #173. (1) Per-arm consecutive
+failure tracking `arm_failures[arm]` (reset only when that arm completes) caps consecutive failures of
+one arm at `MAX_ARM_CONSECUTIVE_FAILURES = 3` (`stop_reason: 'consecutive-arm-failures'`), so an arm
+failing on every attempt while others interleave and succeed (e.g. broken P `.venv`) stops within the
+first three attempts of that arm (<20 workers) instead of running the whole schedule; global
+`MAX_CONSECUTIVE_FAILURES = 5` still covers mixed-arm runs. (2) Classpath file digest drift raises
+`IntegrityError` (subclass of `ValueError`, caught by type before generic worker failures) and stops
+immediately with `stop_reason: 'integrity-failure'`, attempting zero further workers. (3) Fresh-report
+drift guard: new `ComparisonWorkerTest.freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics`
+generates fresh 26×128 reports (dense AC, MoE C) on every native test run, checks key sets against the
+committed fixture and runs them through Python `worker_metrics` via `python3`; README documents full
+fixture regeneration steps, and local `/Users/...` strings in the fixture were normalized to `/repo`.
+`ComparisonWorkerTest` now has 5 tests (0 skips) and `test_decode_performance_comparison.py` has 29 tests.
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):

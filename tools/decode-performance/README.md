@@ -766,23 +766,35 @@ by the runbook. This implementation resolves it as follows:
   session/cell deadline crossings after a worker. All stop the loop with `stop_reason` set to
   `'deadline'` or `'deadline-after-worker'`. A short session report is never
   `'transport-complete'` when any worker failed or was not started.
-- **Non-deadline worker failures are contained, with a consecutive-failure cap.** A worker
-  exiting 1 (validation/model failure), failing `make_job` (including a changed classpath file:
-  `make_job` re-reads the classpath bytes once per worker and verifies their SHA-256 against
-  `plan.java_classpath_file_sha256` before building each job), missing its report, or failing
+- **Non-deadline worker failures are contained, bounded by global and per-arm failure caps.**
+  A worker exiting 1 (validation/model failure), missing its report, or failing
   digest/transport validation with time remaining is recorded `'failed'` with its exception
-  message and continues to the next scheduled worker while deadlines remain. Consecutive
-  non-deadline failures are counted (`consecutive_failures` resets to 0 on every
-  `transport-complete` worker); reaching `MAX_CONSECUTIVE_FAILURES = 5` stops the session with
-  `stop_reason: 'consecutive-failures'` and remaining workers `not-started`, so a systematic
-  misconfiguration (missing checkpoint, dirty checkout, persistent classpath edit, MoE/flag
-  mismatch) cannot load and fail all 270 workers one by one. `record.status` is persisted as
+  message and continues to the next scheduled worker while deadlines remain. Two consecutive
+  failure counters guard continuation:
+  - `consecutive_failures` counts failures across all arms and resets to 0 on any
+    `transport-complete` worker. Reaching `MAX_CONSECUTIVE_FAILURES = 5` stops with
+    `stop_reason: 'consecutive-failures'`.
+  - `arm_failures[arm]` counts consecutive failures of one specific arm and resets only when
+    **that same arm** is `transport-complete`. Reaching `MAX_ARM_CONSECUTIVE_FAILURES = 3`
+    stops with `stop_reason: 'consecutive-arm-failures'`. This catches one systematically
+    broken arm (e.g. a missing/broken Python `.venv` failing every P while Java arms
+    interleave and succeed, which never trips the global consecutive counter) within the
+    first three attempts of that arm (well under 20 workers) rather than burning all 270.
+
+  Either stop leaves remaining workers `not-started`. `record.status` is persisted as
   `'running'` before the worker directory is created, `stdout.txt`/`stderr.txt` are pre-created
   before host observation and opened `'ab'` by `execute`, and `make_job` runs inside the guarded
-  `try`, so even pre-spawn failures produce summarizable partial evidence. Incomplete blocks/cells
-  close `complete: false` and never upgrade to acceptance claims; this containment (bounded by
-  the consecutive-failure cap) differs deliberately from the B/P baseline launcher's
-  stop-on-first-failure and is documented here and in `COMPARISON-RUNBOOK.md`.
+  `try`, so even pre-spawn failures produce summarizable partial evidence. Incomplete
+  blocks/cells close `complete: false` and never upgrade to acceptance claims; this containment
+  differs deliberately from the B/P baseline launcher's stop-on-first-failure and is documented
+  here and in `COMPARISON-RUNBOOK.md`.
+- **Integrity drift stops immediately, not as a worker failure.** `make_job` re-reads the
+  classpath file bytes once per worker and verifies their SHA-256 against
+  `plan.java_classpath_file_sha256`. A mismatch raises `IntegrityError` (a `ValueError`
+  subclass, distinguished by type before the generic worker-failure handler), marks that
+  worker `'failed'`, and stops the session at once with `stop_reason: 'integrity-failure'`
+  and remaining workers `not-started` — matching baseline fail-fast behavior for integrity
+  violations and never attempting further workers after evidence drift is detected.
 - Ledger finalization follows `Budget` rules: a cleanly ending loop calls `budget.finish()`
   (charging actual elapsed time). Signal interruption (`SIGINT`, `SIGTERM`, `SIGHUP` to the
   launcher, never `SIGKILL`) runs the existing baseline `terminate`/`begin_interruption` cleanup
@@ -901,30 +913,70 @@ off-host runs and their four-arm report.
 
 ### Offline tests and CI
 
-- `scripts/tests/test_decode_performance_comparison.py` (27 tests, pure Python, in the
+- `scripts/tests/test_decode_performance_comparison.py` (29 tests, pure Python, in the
   Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
   runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
   `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,
-  budget bucket selection and ledger finalization, non-deadline containment and consecutive-failure
-  cap/reset behavior, pre-`job.json`/`make_job` and `observe()` failures with missing stream files and
-  leftover temp-file inventory acceptance (while complete workers stay exact), classpath tamper
-  detection, typed `DeadlineExhausted` / timeout exit-3 / `TimeoutExpired` stops, strict
+  budget bucket selection and ledger finalization, non-deadline containment with global
+  (`MAX_CONSECUTIVE_FAILURES = 5`) and per-arm (`MAX_ARM_CONSECUTIVE_FAILURES = 3`) failure caps
+  and reset behavior — including the reproduced single-arm-always-fails case (`P` or `A` failing
+  on every attempt over 60 workers while other arms succeed, which now stops early instead of
+  running all 60) — immediate classpath `IntegrityError` stop (`stop_reason: 'integrity-failure'`,
+  zero further workers attempted), pre-`job.json`/`make_job` and `observe()` failures with missing
+  stream files and leftover temp-file inventory acceptance (while complete workers stay exact),
+  typed `DeadlineExhausted` / timeout exit-3 / `TimeoutExpired` stops, strict
   inventory/tamper/duplicate-key/symlink/missing-file rejection, execution-flag tamper rejection,
   envelope environment and contract-pin refusals, zero-baseline/zero-numerator memory rules, 5%
   threshold floor, duplicate `(precision, session)` and cross-precision build/classpath/git identity
   rejection, and `evaluate` benefit/regression/TF32=0 gates plus `verify`/`verify-evaluate` round-trips.
   It also runs **real Java `ComparisonWorker` reports** (committed, SHA-256-pinned fixture
   `scripts/tests/fixtures/comparison-worker-real-reports.json`: two unmodified 26-request × 128-token
-  reports from real runs — arm AC on tiny Llama and arm C on the tiny Mixtral golden checkpoint) through
-  `comparison_metrics.worker_metrics` and verifies strict event-time monotonicity, `return_s`
-  boundary and memory invariants reject tampered copies.
+  reports from real runs — arm AC on tiny Llama and arm C on the tiny Mixtral golden checkpoint, with
+  local absolute path strings normalized to `/repo`/`/work`) through `comparison_metrics.worker_metrics`
+  and verifies strict event-time monotonicity, `return_s` boundary and memory invariants reject tampered
+  copies.
 - `ComparisonWorkerTest` (`@EnabledIfNativeAvailable`, added to `native_suites.py` for `jmlx-models`
-  `test`, 4 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
+  `test`, 5 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
   `validateJob` and in-process `run`), executes all four Java arms B/A/C/AC end-to-end on a tiny Llama
   model verifying exact cross-arm greedy token equality, observed effective flags, native memory/RSS
-  blocks, sticky claims and clean exit codes, and runs arms B/A/C/AC on the committed tiny Mixtral
+  blocks, sticky claims and clean exit codes, runs arms B/A/C/AC on the committed tiny Mixtral
   checkpoint verifying `effective_async` on A/AC (MoE pipelining qualification), `effective_compiled:
-  false` with non-null `compiled_fallback` on C/AC, and identical greedy tokens across all four arms.
+  false` with non-null `compiled_fallback` on C/AC, and identical greedy tokens across all four arms, and
+  guards against fixture staleness (`freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics`):
+  on every native test run it produces **fresh** 26-request × 128-token Java reports (dense AC and MoE C),
+  asserts top-level/`worker`/`requests[0]`/`memory` key sets equal the committed fixture's key sets, and
+  invokes `python3` on `comparison_metrics.worker_metrics` against the fresh reports to prove they pass.
+
+#### Regenerating `comparison-worker-real-reports.json`
+
+Only needed when `ComparisonWorker`'s report format or expected fields change intentionally (the
+Java freshness test above fails first if fresh reports drift from the committed fixture). Generate
+two real in-process runs in a JUnit/package-local helper under `se.alipsa.jmlx.models` (or reuse the
+fresh-report loop in `freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics`):
+
+1. Use a throwaway clean git repository (outside the checkout, e.g. `git init` + one empty commit)
+   as `Anchors.canonicalRepo()` so `identity.code.dirty` is `false`; use its `HEAD` SHA for `git_sha`
+   in both inner job and outer `job['git_sha']`. Keep the fixture manifest JSON **outside** that clean
+   repo so its untracked bytes never make `git status --porcelain` non-empty.
+2. Build two manifests with `first_requests=1`, `warmups=5`, `measured_requests=20`,
+   `emitted_tokens=128`, `worker_timeout_s=1800`, `cache_regime='primed-per-request'`,
+   `io_affected_cells=[]` and `controlled_generation.prompt_lengths` containing the case's prompt
+   length. For `dense_ac` use `TinyCheckpoints.randomLlama(dir, 17L, 2, false, false)` with case name
+   `tiny-dense`, role `dense-unquantized`, prompt length `12`, IDs `[(i % 8) + 1]`; for `moe_c` use
+   `tools/hf-reference/goldens/checkpoints/mixtral` (hash every regular file in `files`, keep its exact
+   `model.safetensors` set) with case name `tiny-moe`, role `moe`, prompt length `1`, ID `[1]`. Compute
+   `prompt_sha256` over compact canonical JSON IDs (`[1,2,...]` without spaces). Set `metric_contract_sha256`
+   to the real `v1/comparison-metrics.json` digest, `timeout_s` to `3600`, and `precision_env` to the
+   JVM's `MLX_ENABLE_TF32` (`'1'` when set to `'1'`).
+3. Invoke `ComparisonWorker.run(jobPath, anchors)` in a JVM with `MLX_ENABLE_TF32` exported to the same
+   value and `-Djmlx.library.path=<repo>/native/install/lib`. Confirm exit code `0` and `status: 'ok'`.
+4. Assemble `{"dense_ac": {"moe_cell": false, "job": {"identity": {"arm": "AC"}, "git_sha": ..., "inner_job": ...}, "raw": ...}, "moe_c": {"moe_cell": true, ...}}`,
+   serialize compact sorted JSON with one trailing newline, replace local checkout prefixes (such as
+   `/Users/<name>/...`) with `/repo` so no local usernames enter the tree, write to
+   `scripts/tests/fixtures/comparison-worker-real-reports.json`, and update `REAL_FIXTURE_SHA256` in
+   `scripts/tests/test_decode_performance_comparison.py` to the new file's SHA-256. `worker_metrics`
+   ignores the stored path strings, so path normalization does not change its result; re-run both
+   `python3 scripts/tests/test_decode_performance_comparison.py` and `ComparisonWorkerTest`.
 
 ## Preparatory logit qualification evidence
 

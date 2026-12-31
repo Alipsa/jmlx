@@ -13,13 +13,20 @@ Failure semantics (explicitly resolved for comparison tooling, not inherited sil
 - Frozen rule kept: an exhausted worker, cell, session or reservation deadline STOPS the session
   and retains partial evidence; deadlines stop on the first exhausted limit.
 - Non-deadline worker failures (nonzero exit, failed transport validation) mark that worker
-  'failed' and CONTINUE to the next scheduled worker while deadlines remain, up to
-  MAX_CONSECUTIVE_FAILURES consecutive failures; hitting that cap stops the session with
-  stop_reason 'consecutive-failures' so systematic misconfiguration cannot burn every worker.
-  The affected block is incomplete; other complete blocks/cells remain verifiable. This
+  'failed' and CONTINUE to the next scheduled worker while deadlines remain, subject to two
+  caps: MAX_CONSECUTIVE_FAILURES consecutive failures across all arms (stop_reason
+  'consecutive-failures') and MAX_ARM_CONSECUTIVE_FAILURES consecutive failures of the same
+  arm (stop_reason 'consecutive-arm-failures', each arm's counter reset only when that arm
+  completes). Either cap stops the session so systematic misconfiguration (such as a broken
+  Python .venv failing every P while Java arms interleave) cannot burn every worker. The
+  affected block is incomplete; other complete blocks/cells remain verifiable. This
   containment differs from the B/P baseline launcher's stop-on-first-failure and is never
   treated as session acceptance: a session report is 'transport-complete' only when every
   scheduled worker is transport-complete.
+- Evidence integrity failures (currently a classpath file whose SHA-256 differs from
+  plan.java_classpath_file_sha256 at worker preparation) raise IntegrityError and STOP the
+  session immediately with stop_reason 'integrity-failure' (matching the baseline
+  launcher's fail-fast behavior for integrity violations, never treated as a worker failure).
 
 Stop rule: send SIGINT, SIGTERM or SIGHUP to the launcher (never SIGKILL). Operator quiet-host,
 memory-gate (>=50% launch, >=40% in-run per-worker snapshot review at cell boundaries) and off-host
@@ -48,10 +55,16 @@ from protocol import HERE, ROOT, check, filtered_environment, load_protocol, rea
 
 WORKER_GRACE_SECONDS = 60
 MAX_CONSECUTIVE_FAILURES = 5
+MAX_ARM_CONSECUTIVE_FAILURES = 3
 
 
 class DeadlineExhausted(ValueError):
     """Worker or supervisor hit an applicable deadline; session must stop."""
+
+
+class IntegrityError(ValueError):
+    """Supervisor-side evidence integrity failure (e.g. classpath drift); stop immediately."""
+
 LAUNCH_SCHEMA = 'jmlx-decode-performance-comparison-launch-1'
 PLAN_PURPOSES = ('comparison', 'pilot')
 
@@ -176,8 +189,8 @@ def prepare(spec):
 def make_job(spec, plan, scheduled, directory, index, metric_contract_sha256=CONTRACT_SHA256):
     classpath_path = Path(spec['java_classpath_file']).expanduser().resolve()
     classpath_bytes = classpath_path.read_bytes()
-    check(hashlib.sha256(classpath_bytes).hexdigest() ==
-          plan['java_classpath_file_sha256'], 'classpath file changed since preparation')
+    if hashlib.sha256(classpath_bytes).hexdigest() != plan['java_classpath_file_sha256']:
+        raise IntegrityError('classpath file changed since preparation')
     case, length = scheduled['identity']['cell'].split('/')
     arm = scheduled['identity']['arm']
     timeout = plan['limits_seconds']['worker']
@@ -292,6 +305,7 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
             cell = None
             cell_deadline = None
             consecutive_failures = 0
+            arm_failures = {arm: 0 for arm in ('B', 'A', 'C', 'AC', 'P')}
             for index, record in enumerate(report['workers']):
                 now = clock()
                 if record['identity']['cell'] != cell:
@@ -340,6 +354,7 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                         raise DeadlineExhausted('deadline exhausted during report validation')
                     record['status'] = 'transport-complete'
                     consecutive_failures = 0
+                    arm_failures[record['identity']['arm']] = 0
                 except subprocess.TimeoutExpired as exc:
                     # execute killed and reaped the group at an exhausted deadline.
                     worker_in_flight = False
@@ -350,10 +365,16 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                     record.update(status='failed', failure=f'DeadlineExhausted: {exc}')
                     report['stop_reason'] = 'deadline'
                     stop_session = True
+                except IntegrityError as exc:
+                    record.update(status='failed', failure=f'IntegrityError: {exc}')
+                    report['stop_reason'] = 'integrity-failure'
+                    stop_session = True
                 except (ValueError, KeyError, TypeError, OSError,
                         subprocess.SubprocessError) as exc:
                     record.update(status='failed', failure=f'{type(exc).__name__}: {exc}')
+                    arm = record['identity']['arm']
                     consecutive_failures += 1
+                    arm_failures[arm] += 1
                     if clock() >= deadline:
                         report['stop_reason'] = 'deadline'
                         stop_session = True
@@ -361,6 +382,11 @@ def launch(spec, starter=execute, clock=time.monotonic, validate=validate_report
                         record['failure'] += (f' (stopping session after {consecutive_failures} '
                                               'consecutive worker failures)')
                         report['stop_reason'] = 'consecutive-failures'
+                        stop_session = True
+                    elif arm_failures[arm] >= MAX_ARM_CONSECUTIVE_FAILURES:
+                        record['failure'] += (f' (stopping session after {arm_failures[arm]} '
+                                              f'consecutive failures of arm {arm})')
+                        report['stop_reason'] = 'consecutive-arm-failures'
                         stop_session = True
                 finally:
                     record['finished_unix'] = time.time()

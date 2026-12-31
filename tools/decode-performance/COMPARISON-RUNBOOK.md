@@ -203,14 +203,23 @@ deadline exhaustion (including supervisor `TimeoutExpired` and worker timeout
 exit status 3) stops the session with `stop_reason: 'deadline'` (or
 `'deadline-after-worker'` on post-worker deadline crossing) and leaves later
 workers `not-started`; launcher deadline checks raise `DeadlineExhausted`
-directly rather than matching error text. Non-deadline worker failures (exit 1,
-`make_job` validation failure including a changed classpath file digest, transport/digest
-validation failure with deadline remaining) mark that worker `failed` and
-continue to the next scheduled worker while deadlines remain — up to
-`MAX_CONSECUTIVE_FAILURES = 5` consecutive failures (counter resets on any
-`transport-complete` worker), after which the session stops with
-`stop_reason: 'consecutive-failures'` and later workers `not-started`, leaving the
-affected block and cell incomplete. Status is persisted `'running'` before the
+directly rather than matching error text. Non-deadline worker failures (exit 1, transport/digest validation failure,
+or `make_job` failure) mark that worker `failed` and continue to the next
+scheduled worker while deadlines remain, subject to two caps: up to
+`MAX_CONSECUTIVE_FAILURES = 5` consecutive failures across all arms (counter
+resets on any `transport-complete` worker; `stop_reason: 'consecutive-failures'`)
+or `MAX_ARM_CONSECUTIVE_FAILURES = 3` consecutive failures of the same arm (that
+arm's counter resets only when that arm completes; `stop_reason` set to
+`'consecutive-arm-failures'`), after either of which the session stops and
+leaves later workers `not-started`, leaving the affected block and cell
+incomplete. The per-arm cap catches a single broken arm (such as a missing
+Python `.venv` failing every P while Java arms interleave and succeed). A changed
+classpath file digest raises `IntegrityError` (evidence integrity failure, not
+a worker failure): it stops the session immediately at that worker with
+`stop_reason` set to `'integrity-failure'` and attempts no further workers.
+
+
+Status is persisted `'running'` before the
 worker directory is created, `stdout.txt`/`stderr.txt` are pre-created and opened
 `'ab'`, and `comparison_summarize.py` treats all per-worker files as optional
 for failed workers (allowing only known atomic/report `.tmp` leftovers in failed

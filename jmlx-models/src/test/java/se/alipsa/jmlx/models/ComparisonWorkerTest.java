@@ -16,6 +16,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import se.alipsa.jmlx.ffi.EnabledIfNativeAvailable;
@@ -371,6 +372,199 @@ class ComparisonWorkerTest {
     for (int a = 1; a < tokensByArm.size(); a++) {
       assertEquals(tokensByArm.get(0), tokensByArm.get(a), "MoE greedy tokens match across arms");
     }
+  }
+
+  /**
+   * Guards against fixture drift: runs fresh 26x128 Java worker reports through Python {@code
+   * worker_metrics} and requires report/worker/request/execution/memory key sets to match the
+   * committed real-report fixture.
+   */
+  @Test
+  void freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics(@TempDir Path temp)
+      throws Exception {
+    final Path repoRoot = Path.of(System.getProperty("jmlx.repository.root"));
+    Path work = temp.resolve("fresh");
+    Path cleanRepo = Files.createDirectories(work.resolve("clean-repo"));
+    git(cleanRepo, "init", "-q");
+    git(
+        cleanRepo,
+        "-c",
+        "user.email=test@test",
+        "-c",
+        "user.name=test",
+        "commit",
+        "--allow-empty",
+        "-qm",
+        "init");
+    String gitSha = git(cleanRepo, "rev-parse", "HEAD").trim();
+
+    Path llama = work.resolve("llama-checkpoint");
+    TinyCheckpoints.randomLlama(llama, 17L, 2, false, false);
+    Path mixtral = repoRoot.resolve("tools/hf-reference/goldens/checkpoints/mixtral");
+    Path contract = repoRoot.resolve("tools/decode-performance/v1/comparison-metrics.json");
+
+    Path fixturePath =
+        repoRoot.resolve("scripts/tests/fixtures/comparison-worker-real-reports.json");
+    assertTrue(Files.isRegularFile(fixturePath), "committed real-report fixture present");
+    JsonNode fixture = MAPPER.readTree(Files.readString(fixturePath, StandardCharsets.UTF_8));
+
+    String[] arms = {"AC", "C"};
+    String[] keys = {"dense_ac", "moe_c"};
+    boolean[] moeFlags = {false, true};
+    String[] roles = {"dense-unquantized", "moe"};
+    int[] lengths = {12, 1};
+    Path[] artifacts = {llama, mixtral};
+    String[] caseNames = {"tiny-dense", "tiny-moe"};
+
+    for (int c = 0; c < keys.length; c++) {
+      Path artifact = artifacts[c];
+      int promptLength = lengths[c];
+      final String caseName = caseNames[c];
+      Map<String, Object> files = new LinkedHashMap<>();
+      List<String> names = new ArrayList<>();
+      try (var stream = Files.list(artifact)) {
+        stream
+            .filter(Files::isRegularFile)
+            .sorted()
+            .forEach(f -> names.add(f.getFileName().toString()));
+      }
+      for (String name : names) {
+        files.put(name, Map.of("sha256", sha256(artifact.resolve(name))));
+      }
+      List<Integer> ids = new ArrayList<>();
+      for (int i = 0; i < promptLength; i++) {
+        ids.add((i % 8) + 1);
+      }
+      String promptSha = sha256Bytes(canonicalIds(ids).getBytes(StandardCharsets.UTF_8));
+      Map<String, Object> manifest = new LinkedHashMap<>();
+      manifest.put(
+          "text_cases",
+          List.of(
+              Map.of(
+                  "name",
+                  caseName,
+                  "role",
+                  roles[c],
+                  "files",
+                  files,
+                  "prompts",
+                  Map.of(
+                      "per_length",
+                      Map.of(
+                          String.valueOf(promptLength),
+                          Map.of("ids", ids, "sha256", promptSha))))));
+      manifest.put("controlled_generation", Map.of("prompt_lengths", List.of(promptLength)));
+      manifest.put(
+          "run_policy",
+          Map.of(
+              "first_requests",
+              1,
+              "warmups",
+              5,
+              "measured_requests",
+              20,
+              "emitted_tokens",
+              128,
+              "worker_timeout_s",
+              1800,
+              "cache_regime",
+              "primed-per-request",
+              "io_affected_cells",
+              List.of()));
+      Path manifestPath = work.resolve("manifest-" + keys[c] + ".json");
+      writeJson(manifestPath, manifest);
+
+      Path outDir = Files.createDirectories(work.resolve("runs").resolve(keys[c]));
+      Map<String, Object> job = baseJob(artifact, manifestPath, cleanRepo, outDir, contract);
+      job.put("arm", arms[c]);
+      job.put("case", caseName);
+      job.put("prompt_length", promptLength);
+      job.put("requests", Map.of("first", 1, "warmups", 5, "measured", 20));
+      job.put("emitted_tokens", 128);
+      job.put("timeout_s", 3600);
+      String tf32 = System.getenv("MLX_ENABLE_TF32");
+      job.put("precision_env", tf32 == null ? "1" : tf32);
+      job.put("prompt_sha256", promptSha);
+      job.put("manifest_sha256", sha256(manifestPath));
+      job.put("git_sha", gitSha);
+      Path jobPath = outDir.resolve("job.json");
+      writeJson(jobPath, job);
+
+      ComparisonWorker.Anchors anchors =
+          new ComparisonWorker.Anchors(manifestPath, cleanRepo, contract);
+      int exit = ComparisonWorker.run(jobPath, anchors);
+      assertEquals(0, exit, keys[c] + " fresh worker run must exit 0");
+
+      Path rawPath = outDir.resolve("report.json");
+      JsonNode raw = MAPPER.readTree(Files.readString(rawPath, StandardCharsets.UTF_8));
+      JsonNode fixtureRaw = fixture.path(keys[c]).path("raw");
+      assertEquals(fixtureRaw.propertyNames(), raw.propertyNames(), "report top-level keys");
+      assertEquals(
+          fixtureRaw.path("worker").propertyNames(),
+          raw.path("worker").propertyNames(),
+          "report worker keys");
+      assertEquals(
+          fixtureRaw.path("worker").path("requests").get(0).propertyNames(),
+          raw.path("worker").path("requests").get(0).propertyNames(),
+          "request keys");
+      assertEquals(
+          fixtureRaw.path("worker").path("requests").get(0).path("memory").propertyNames(),
+          raw.path("worker").path("requests").get(0).path("memory").propertyNames(),
+          "memory keys");
+
+      Map<String, Object> outer = new LinkedHashMap<>();
+      outer.put("identity", Map.of("arm", arms[c]));
+      outer.put("git_sha", gitSha);
+      outer.put("inner_job", job);
+      outer.put("moe_cell", moeFlags[c]);
+      Path outerPath = outDir.resolve("python-check-outer.json");
+      writeJson(outerPath, outer);
+
+      String script =
+          """
+          import json, sys
+          sys.path.insert(0, sys.argv[1])
+          from comparison_metrics import worker_metrics
+          with open(sys.argv[2]) as f:
+              raw = json.load(f)
+          with open(sys.argv[3]) as f:
+              outer = json.load(f)
+          m = worker_metrics(raw, outer, outer['moe_cell'])
+          assert len(m['tokens']) == 26 and all(len(t) == 128 for t in m['tokens'])
+          assert set(m['m']) == {
+              'streaming_decode_tps', 'ttft_s', 'full_generation_s', 'inter_token_p50_s',
+              'inter_token_p90_s', 'active_bytes', 'cached_bytes', 'peak_active_bytes',
+              'sampled_rss_max_bytes'}
+          print('worker_metrics OK')
+          """;
+      Process process =
+          new ProcessBuilder(
+                  "python3",
+                  "-c",
+                  script,
+                  repoRoot.resolve("tools/decode-performance").toString(),
+                  rawPath.toString(),
+                  outerPath.toString())
+              .redirectErrorStream(true)
+              .start();
+      String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+      assertTrue(process.waitFor(120, TimeUnit.SECONDS), "python worker_metrics check timed out");
+      assertEquals(
+          0, process.exitValue(), "python worker_metrics rejected fresh report: " + output);
+      assertTrue(output.contains("worker_metrics OK"));
+    }
+  }
+
+  private static String git(Path dir, String... args) throws Exception {
+    List<String> command = new ArrayList<>(List.of("git", "-C", dir.toString()));
+    for (String arg : args) {
+      command.add(arg);
+    }
+    Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+    String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+    assertTrue(process.waitFor(30, TimeUnit.SECONDS), "git timed out");
+    assertEquals(0, process.exitValue(), "git failed: " + out);
+    return out;
   }
 
   private static void assertRejected(Fixture fixture, String field, Object value) {

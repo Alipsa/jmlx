@@ -602,7 +602,7 @@ class EnvelopeGuardTest(ComparisonTestBase):
 
 
 REAL_FIXTURE = ROOT / 'scripts/tests/fixtures/comparison-worker-real-reports.json'
-REAL_FIXTURE_SHA256 = 'b971646d162bfa651a8a7b49eefb94175f08146cb42c2f65a0343759c2305d2b'
+REAL_FIXTURE_SHA256 = '6bd4c90693798bfca7ad51935c14695aca00c8863566834a7ff8b56ff3fc0830'
 
 
 class LauncherRobustnessTest(ComparisonTestBase):
@@ -656,28 +656,66 @@ class LauncherRobustnessTest(ComparisonTestBase):
         with self.assertRaises(ValueError):
             cs.summarize(self.root / 'obsfail')
 
-    def test_classpath_change_detected_and_consecutive_failures_capped(self):
+    def test_classpath_change_is_integrity_failure_stopping_immediately(self):
         orig_starter = self.fake.starter
+        calls = []
 
         def swapping_starter(path, deadline):
+            calls.append(1)
             code = orig_starter(path, deadline)
             (self.root / 'classpath.txt').write_text('tampered-classpath', encoding='utf-8')
             return code
 
         spec = self.spec('comparison', 'cpswap', cells=['qwen3-0.6b/32'])
         report = launcher.launch(spec, starter=swapping_starter)
-        self.assertEqual(report['stop_reason'], 'consecutive-failures')
+        self.assertEqual(report['stop_reason'], 'integrity-failure')
         self.assertEqual(report['status'], 'incomplete')
         self.assertEqual(report['workers'][0]['status'], 'transport-complete')
-        failed = [w for w in report['workers'] if w['status'] == 'failed']
-        self.assertEqual(len(failed), launcher.MAX_CONSECUTIVE_FAILURES)
-        self.assertIn('classpath file changed since preparation', failed[0]['failure'])
-        cap = launcher.MAX_CONSECUTIVE_FAILURES
-        self.assertTrue(all(w['status'] == 'not-started' for w in report['workers'][1 + cap:]))
+        self.assertEqual(report['workers'][1]['status'], 'failed')
+        self.assertIn('IntegrityError: classpath file changed since preparation',
+                      report['workers'][1]['failure'])
+        self.assertTrue(all(w['status'] == 'not-started' for w in report['workers'][2:]))
+        self.assertEqual(len(calls), 1)  # no further workers even attempted
         ledger = protocol.read_json(self.root / 'budget.json')
         self.assertEqual(ledger['entries'][-1]['state'], 'finished')
         summary = cs.summarize(self.root / 'cpswap')
         self.assertFalse(summary['cells']['qwen3-0.6b/32']['complete'])
+
+    def test_single_failing_arm_triggers_per_arm_cap_despite_interleaved_successes(self):
+        for target_arm in ('P', 'A'):
+            with self.subTest(arm=target_arm):
+                def arm_failing_starter(path, deadline, _arm=target_arm):
+                    if protocol.read_json(path)['identity']['arm'] == _arm:
+                        return 1
+                    return self.fake.starter(path, deadline)
+
+                self.fake.invocations.clear()
+                name = 'armfail-' + target_arm
+                spec = self.spec('comparison', name,
+                                 cells=['qwen3-0.6b/32', 'qwen3-0.6b/512'])
+                report = launcher.launch(spec, starter=arm_failing_starter)
+                self.assertEqual(report['stop_reason'], 'consecutive-arm-failures')
+                self.assertEqual(report['status'], 'incomplete')
+                failed_target = [w for w in report['workers']
+                                 if w['status'] == 'failed' and w['identity']['arm'] == target_arm]
+                self.assertEqual(len(failed_target), launcher.MAX_ARM_CONSECUTIVE_FAILURES)
+                run_records = [w for w in report['workers'] if w['status'] != 'not-started']
+                self.assertLess(len(run_records), 20)  # not all 60 scheduled workers burned
+                self.assertTrue(all(w['status'] == 'not-started' for w in report['workers']
+                                    [len(run_records):]))
+                summary = cs.summarize(self.root / name)
+                self.assertEqual(summary['scope']['complete_cell_count'], 0)
+
+    def test_mixed_arm_consecutive_failures_hit_global_cap(self):
+        self.fake.fail_calls = {0, 1, 2, 3, 4}  # one of each arm, all within block 1
+        spec = self.spec('comparison', 'globalcap', cells=['qwen3-0.6b/32'])
+        report = self.launch(spec)
+        self.assertEqual(report['stop_reason'], 'consecutive-failures')
+        self.assertEqual(report['workers'][5]['status'], 'not-started')
+        self.assertEqual(len(report['workers']) - sum(
+            1 for w in report['workers'] if w['status'] != 'not-started'),
+            len(report['workers']) - 5)
+        cs.summarize(self.root / 'globalcap')
 
     def test_consecutive_failure_counter_resets_on_success(self):
         self.fake.fail_calls = {0, 1, 2, 3, 6, 7, 8, 9}

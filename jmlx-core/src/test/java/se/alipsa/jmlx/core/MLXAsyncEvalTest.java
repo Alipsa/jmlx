@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.foreign.MemorySegment;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,22 @@ class MLXAsyncEvalTest {
   }
 
   @Test
+  void outputsAndTheirScopesCanBeClosedBeforeSynchronize() {
+    try (MLXScope parent = new MLXScope()) {
+      MLXScope child = parent.newChild();
+      MLXArray ones = MLX.ones(child, new int[] {256, 256}, DType.FLOAT32);
+      MLXArray inChild = MLXOps.matmul(ones, ones);
+      MLXArray hoisted = MLX.hoist(MLXOps.matmul(ones, ones), parent);
+      MLX.asyncEval(inChild, hoisted);
+      inChild.close();
+      child.close();
+      hoisted.close();
+      MLX.synchronize(parent);
+      assertBothStreamsRun(parent);
+    }
+  }
+
+  @Test
   void emptyInputIsANoOp() {
     assertDoesNotThrow(() -> MLX.asyncEval());
   }
@@ -62,6 +79,7 @@ class MLXAsyncEvalTest {
       try (MLXScope child = scope.newChild()) {
         closed = MLX.ones(child, new int[] {2}, DType.FLOAT32);
       }
+      assertThrows(IllegalArgumentException.class, () -> MLX.asyncEval((MLXArray[]) null));
       assertThrows(IllegalArgumentException.class, () -> MLX.asyncEval(open, null));
       assertThrows(IllegalStateException.class, () -> MLX.asyncEval(open, closed));
       assertThrows(IllegalArgumentException.class, () -> MLX.synchronize(null));
@@ -111,39 +129,45 @@ class MLXAsyncEvalTest {
   }
 
   /**
-   * The GPU drain observes the poisoned command buffer and the CPU drain its own copy of the cause:
-   * the first is thrown and the second suppressed. The CPU task can fail before the enqueue
-   * finishes, in which case the enqueue itself throws; such attempts are retried.
+   * The scope-stream drain observes the poisoned command buffer and the CPU drain its own copy of
+   * the cause: the first is thrown and the second suppressed. A large CPU-stream matmul ahead of
+   * {@code linalg_inv} keeps the CPU worker busy until after {@code asyncEval} has enqueued
+   * everything, so the enqueue cannot observe the pending CPU failure and throw early.
    */
   @Test
-  void synchronizeThrowsTheGpuFailureAndSuppressesTheCpuOne() {
+  void synchronizeThrowsTheScopeStreamFailureAndSuppressesTheCpuOne() {
     try (MLXScope scope = new MLXScope()) {
-      MLXException failure = null;
-      for (int attempt = 0; attempt < 8 && failure == null; attempt++) {
-        try (MLXScope failed = scope.newChild()) {
-          MLXArray onGpu = MLXOps.add(singularInverse(failed), square(failed, 128, 128));
-          // Keeps the calling thread busy in the enqueue, so it usually wins the race.
-          MLXArray heavy = MLXOps.matmul(square(failed, 128, 2048), square(failed, 2048, 128));
-          try {
-            MLX.asyncEval(MLXOps.add(onGpu, heavy));
-          } catch (MLXException raced) {
-            try {
-              MLX.synchronize(failed);
-            } catch (MLXException drained) {
-              // Cleared; try again.
-            }
-            continue;
-          }
-          failure = assertThrows(MLXException.class, () -> MLX.synchronize(failed));
-        }
+      MLXException failure;
+      try (MLXScope failed = scope.newChild()) {
+        int n = 2048;
+        MLXArray a = MLX.array(failed, new float[n * n], new int[] {n, n});
+        MLXArray b = MLX.array(failed, new float[n * n], new int[] {n, n});
+        MLXArray big = cpuBinary(failed, mlx_h::mlx_matmul, a, b);
+        MLXArray zero = MLX.array(failed, new float[] {0f}, new int[] {1});
+        MLXArray scaled = cpuBinary(failed, mlx_h::mlx_multiply, big, zero);
+        MLXArray delayed = cpuBinary(failed, mlx_h::mlx_add, a, scaled);
+        MLXArray inv = inverse(failed, delayed);
+        MLXArray onScopeStream = MLXOps.add(inv, square(failed, n, n));
+        MLX.asyncEval(onScopeStream);
+        failure = assertThrows(MLXException.class, () -> MLX.synchronize(failed));
       }
-      assertTrue(failure != null, "every attempt lost the enqueue race");
       assertTrue(failure.getMessage().contains(SINGULAR), failure.getMessage());
       assertTrue(
           Arrays.stream(failure.getSuppressed()).anyMatch(s -> s.getMessage().contains(SINGULAR)),
           Arrays.toString(failure.getSuppressed()));
       assertBothStreamsRun(scope);
     }
+  }
+
+  private interface StreamBinaryOp {
+    int apply(MemorySegment res, MemorySegment a, MemorySegment b, MemorySegment stream);
+  }
+
+  private static MLXArray cpuBinary(MLXScope scope, StreamBinaryOp op, MLXArray a, MLXArray b) {
+    var res = mlx_h.mlx_array_new(scope);
+    NativeOps.checked(
+        "cpuBinary", () -> op.apply(res, a.handle(), b.handle(), NativeOps.DEFAULT_CPU_STREAM));
+    return new MLXArray(scope, res);
   }
 
   private static MLXArray square(MLXScope scope, int rows, int columns) {

@@ -398,13 +398,15 @@ public final class MLX {
    *       unreported.
    * </ul>
    *
-   * @throws IllegalArgumentException if an array is null; nothing is submitted
+   * @throws IllegalArgumentException if {@code arrays} or an element is null; nothing is submitted
    * @throws IllegalStateException if an array is closed or belongs to another thread; nothing is
    *     submitted
    * @throws MLXException if submission fails, or an earlier pending failure surfaces
    */
   public static void asyncEval(MLXArray... arrays) {
-    java.util.Objects.requireNonNull(arrays, "asyncEval: arrays must not be null");
+    if (arrays == null) {
+      throw new IllegalArgumentException("asyncEval: arrays must not be null");
+    }
     MemorySegment[] handles = new MemorySegment[arrays.length];
     for (int i = 0; i < arrays.length; i++) {
       if (arrays[i] == null) {
@@ -426,7 +428,7 @@ public final class MLX {
   }
 
   /**
-   * Waits for the work submitted on {@code scope}'s GPU stream, then on the default CPU stream, and
+   * Waits for the work submitted on {@code scope}'s stream, then on the default CPU stream, and
    * raises any failure of it. Both streams are drained even if the first drain fails; the first
    * failure is thrown, and a later one is attached to it as suppressed. See {@link #asyncEval} for
    * the completion contract.
@@ -441,7 +443,7 @@ public final class MLX {
     }
     MemorySegment stream = scope.stream();
     MLXException failure = null;
-    // The GPU stream first: its drain must observe a failed command buffer before the CPU drain
+    // The scope's stream first: its drain must observe a failed command buffer before the CPU drain
     // clears the cause that buffer refers to.
     for (MemorySegment s : new MemorySegment[] {stream, NativeOps.DEFAULT_CPU_STREAM}) {
       try {

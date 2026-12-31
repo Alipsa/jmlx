@@ -4,7 +4,6 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Cleaner;
 import java.lang.ref.Reference;
-import java.util.Objects;
 import java.util.function.Function;
 import se.alipsa.jmlx.ffi.NativeLoader;
 import se.alipsa.jmlx.ffi.mlx_closure_;
@@ -43,9 +42,20 @@ public final class MLXCompile {
    *
    * <p>{@code body} must not strongly reference the returned {@link Fn}, directly or through an
    * enclosing object, or neither can ever be collected.
+   *
+   * @throws IllegalArgumentException if {@code body} is null
+   * @throws IllegalStateException if called on a virtual thread (which cannot own an {@link
+   *     MLXScope} or its stream; use a platform thread)
    */
   public static Fn compile(Function<MLXArray[], MLXArray[]> body, boolean shapeless) {
-    Objects.requireNonNull(body, "compile: body must not be null");
+    if (body == null) {
+      throw new IllegalArgumentException("compile: body must not be null");
+    }
+    if (Thread.currentThread().isVirtual()) {
+      throw new IllegalStateException(
+          "compile: the current thread is a virtual thread, which cannot own an MLXScope or its "
+              + "stream; use a platform thread (see the se.alipsa.jmlx.core package Javadoc)");
+    }
     return new Fn(body, shapeless);
   }
 
@@ -197,7 +207,7 @@ public final class MLXCompile {
      * <p>An exception thrown by the body during a trace is rethrown here unchanged, with the native
      * failure attached as suppressed; the function stays usable.
      *
-     * @throws IllegalArgumentException if {@code target} or an input is null
+     * @throws IllegalArgumentException if {@code target}, {@code inputs} or an input is null
      * @throws IllegalStateException if this function, {@code target} or an input is closed or
      *     belongs to another thread, or if called from within the function's own body
      * @throws MLXException if tracing or applying fails natively
@@ -208,7 +218,9 @@ public final class MLXCompile {
         throw new IllegalArgumentException("compile.apply: target must not be null");
       }
       target.checkAccess();
-      Objects.requireNonNull(inputs, "compile.apply: inputs must not be null");
+      if (inputs == null) {
+        throw new IllegalArgumentException("compile.apply: inputs must not be null");
+      }
       MemorySegment[] handles = new MemorySegment[inputs.length];
       for (int i = 0; i < inputs.length; i++) {
         if (inputs[i] == null) {
@@ -282,7 +294,6 @@ public final class MLXCompile {
         throw new IllegalStateException("MLXCompile.Fn cannot be closed from within its own body");
       }
       closed = true;
-      holder.closeAll();
       cleanable.clean();
     }
 

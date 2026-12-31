@@ -22,7 +22,10 @@ import se.alipsa.jmlx.tokenizer.TokenizerException;
  * speculative successor forward in flight ahead of the token being read on the host, carrying the
  * device token array into the next forward. Every request builds a fresh cache set in its own
  * generation scope: a discarded speculative append is never reused. No CPU-stream operation runs
- * between an enqueue and its stream drain.
+ * between an enqueue and its stream drain. A native speculative failure aborts with a {@link
+ * GenerationAbortedException} and the emitted prefix; a non-native failure while building a
+ * successor first materializes and emits the kept token when it is still readable, then rethrows
+ * the original failure so listeners keep the prefix the synchronous loop would have emitted.
  */
 final class PipelinedDecode {
   static final String FALLBACK_SAMPLING = "sampling temperature > 0";
@@ -127,7 +130,7 @@ final class PipelinedDecode {
           reason = FinishReason.CANCELLED;
         } else {
           List<KVCache> caches = new ArrayList<>();
-          for (int i = 0; i < model.config().numHiddenLayers(); i++) {
+          for (int i = 0; i < model.layerCount(); i++) {
             caches.add(new KVCache(generation, cachePolicy));
           }
           current = submit(model, generation, caches, null, prompt, sampler, null);
@@ -151,6 +154,23 @@ final class PipelinedDecode {
                 unsafeToEvaluate = true;
                 throw new GenerationAbortedException(
                     toList(prompt), generated, SPECULATIVE_STAGE, null, failure);
+              } catch (RuntimeException failure) {
+                // A non-native graph-build failure did not submit this successor: the kept token
+                // was already enqueued cleanly. Materialize and emit it first, as the synchronous
+                // loop would have before reaching this forward, then rethrow the build failure.
+                try {
+                  int kept = materializeCurrent(current, step);
+                  emitToken(policy, kept, generated, generatedText, decoder, listener, prompt);
+                } catch (GenerationAbortedException listenerFailure) {
+                  listenerFailure.addSuppressed(failure);
+                  throw listenerFailure;
+                } catch (RuntimeException readFailure) {
+                  if (readFailure instanceof MLXException) {
+                    unsafeToEvaluate = true;
+                  }
+                  failure.addSuppressed(readFailure);
+                }
+                throw failure;
               }
               if (observer != null) {
                 observer.onSuccessorEnqueued(step, current.token);
@@ -158,41 +178,17 @@ final class PipelinedDecode {
             }
             int nextToken;
             try {
-              MLX.eval(current.token, current.finite);
-              current.materialized = true;
-              if (current.finite.toIntArray()[0] == 0) {
-                throw SamplingPipeline.nonFiniteLogits(step);
-              }
-              nextToken = current.token.toIntArray()[0];
+              nextToken = materializeCurrent(current, step);
             } catch (MLXException failure) {
               // A failed read may have been caused by the successor in flight. Never read again.
               unsafeToEvaluate = true;
               throw new GenerationAbortedException(
                   toList(prompt), generated, SPECULATIVE_STAGE, null, failure);
             }
-            boolean eos = policy.eosTokenIds().contains(nextToken);
-            if (!eos && policy.stopTokenIds().contains(nextToken)) {
-              reason = FinishReason.STOP_TOKEN;
-              break;
-            }
-            generated.add(nextToken);
-            String textDelta = null;
-            if (decoder != null) {
-              try {
-                textDelta = decoder.append(nextToken);
-                generatedText.append(textDelta);
-              } catch (TokenizerException e) {
-                throw new GenerationAbortedException(
-                    toList(prompt), generated, "output decoder", nextToken, e);
-              }
-            }
-            try {
-              listener.accept(GenerationLoop.tokenEvent(nextToken, textDelta, null));
-            } catch (RuntimeException e) {
-              throw new GenerationAbortedException(toList(prompt), generated, e);
-            }
-            if (eos) {
-              reason = FinishReason.EOS;
+            FinishReason tokenStop =
+                emitToken(policy, nextToken, generated, generatedText, decoder, listener, prompt);
+            if (tokenStop != null) {
+              reason = tokenStop;
               break;
             }
             if (next != null) {
@@ -256,6 +252,47 @@ final class PipelinedDecode {
       LOGGER.log(System.Logger.Level.WARNING, "generation terminal listener failed", e);
     }
     return result;
+  }
+
+  private static int materializeCurrent(Flight current, int step) {
+    MLX.eval(current.token, current.finite);
+    current.materialized = true;
+    if (current.finite.toIntArray()[0] == 0) {
+      throw SamplingPipeline.nonFiniteLogits(step);
+    }
+    return current.token.toIntArray()[0];
+  }
+
+  /** Emits one materialized token (or stops on a stop token); non-null means stop the loop. */
+  private static FinishReason emitToken(
+      GenerationConfig policy,
+      int nextToken,
+      List<Integer> generated,
+      StringBuilder generatedText,
+      IncrementalTokenDecoder decoder,
+      Consumer<GenerationEvent> listener,
+      int[] prompt) {
+    boolean eos = policy.eosTokenIds().contains(nextToken);
+    if (!eos && policy.stopTokenIds().contains(nextToken)) {
+      return FinishReason.STOP_TOKEN;
+    }
+    generated.add(nextToken);
+    String textDelta = null;
+    if (decoder != null) {
+      try {
+        textDelta = decoder.append(nextToken);
+        generatedText.append(textDelta);
+      } catch (TokenizerException e) {
+        throw new GenerationAbortedException(
+            toList(prompt), generated, "output decoder", nextToken, e);
+      }
+    }
+    try {
+      listener.accept(GenerationLoop.tokenEvent(nextToken, textDelta, null));
+    } catch (RuntimeException e) {
+      throw new GenerationAbortedException(toList(prompt), generated, e);
+    }
+    return eos ? FinishReason.EOS : null;
   }
 
   private static Flight submit(

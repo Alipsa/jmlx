@@ -16,12 +16,17 @@ import java.util.Objects;
  * capacity is rejected up front with {@link IllegalArgumentException}, just as for synchronous
  * decode.
  *
- * <p>Everything else stays on its synchronous path with a recorded fallback reason: sampled
- * generation, non-neutral penalties, log probabilities, sliding-window retention, {@code
- * maxNewTokens() <= 1}, non-default step boundaries, scheduler cohorts (which always run
- * synchronously here and therefore have one effective option set per cohort), vision-language
- * models, T5 and Qwen3.5. An explicitly requested pipelined step is never reused in a cache after
- * it is discarded: each pipelined request owns a fresh cache set that closes with the request.
+ * <p>On a direct {@link DecoderModel#generate} call with {@code asyncDecode} requested, every other
+ * policy or budget combination stays on its synchronous path and logs one fallback message per call
+ * at {@link System.Logger.Level#DEBUG} on logger {@code se.alipsa.jmlx.models.DecoderModel} (under
+ * {@link java.util.logging} that is level {@code FINE}): sampled generation, non-neutral penalties,
+ * log probabilities, sliding-window retention, {@code maxNewTokens() <= 1} and non-default step
+ * boundaries. Scheduler cohorts (which always run synchronously here and therefore have one
+ * effective option set per cohort) and the non-{@link DecoderModel} implementations
+ * (vision-language models, T5 and Qwen3.5) ignore these options entirely: they run synchronously
+ * without computing or logging a fallback reason. An explicitly requested pipelined step is never
+ * reused in a cache after it is discarded: each pipelined request owns a fresh cache set that
+ * closes with the request.
  *
  * <p>{@code compiledActivations} is carried and copied on requests for Phase 9.1 WP4 but has no
  * effect on execution yet. Instances are immutable.

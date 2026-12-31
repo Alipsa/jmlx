@@ -30,6 +30,8 @@ import se.alipsa.jmlx.tokenizer.HfTokenizer;
  * Mixtral checkpoints.
  */
 public abstract class DecoderModel extends Module implements TextGenerationModel {
+  private static final System.Logger LOGGER = System.getLogger(DecoderModel.class.getName());
+
   private final DecoderConfig config;
   private final ArchitectureDescriptor descriptor;
   private final ModelMetadata metadata;
@@ -83,6 +85,11 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
    */
   public final DecoderConfig config() {
     return config;
+  }
+
+  /** Number of decoder layers, the single source for cache count and loop sizing. */
+  int layerCount() {
+    return layers.size();
   }
 
   @Override
@@ -747,11 +754,14 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
    * Runs the requested greedy or explicitly seeded sampling policy and emits token plus terminal
    * events synchronously on the calling thread, unless {@link DecodeExecutionOptions#asyncDecode()}
    * is requested and the combination is qualified for the bounded pipelined slice (see {@link
-   * DecodeExecutionOptions} for the exact scope and fallbacks). A speculative native failure in
-   * pipelined decode raises {@link GenerationAbortedException} with stage {@code "speculative
-   * step"} and the native {@link se.alipsa.jmlx.core.MLXException} as cause (suppressed on an
-   * already propagating listener or output-decoder failure); the request's fresh cache set is then
-   * discarded, never reused.
+   * DecodeExecutionOptions} for the exact scope and fallbacks). An unqualified {@code asyncDecode}
+   * request on this method runs synchronously and logs the fallback reason once per call at {@link
+   * System.Logger.Level#DEBUG} on logger {@code se.alipsa.jmlx.models.DecoderModel}. A speculative
+   * native failure in pipelined decode raises {@link GenerationAbortedException} with stage {@code
+   * "speculative step"} and the native {@link se.alipsa.jmlx.core.MLXException} as cause
+   * (suppressed on an already propagating listener or output-decoder failure); a non-native failure
+   * building a successor rethrows the original exception after materializing and emitting the kept
+   * token if it is still readable. The request's fresh cache set is then discarded, never reused.
    */
   @Override
   public final GenerationResult generate(
@@ -782,6 +792,11 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
     String fallback =
         PipelinedDecode.fallbackReason(request, policy, cachePolicy, stepBoundaryEvaluator);
     boolean pipelined = request.executionOptions().asyncDecode() && fallback == null;
+    if (fallback != null) {
+      LOGGER.log(
+          System.Logger.Level.DEBUG,
+          "asyncDecode requested but running synchronously: " + fallback);
+    }
     if (decodeExecutionObserver != null) {
       decodeExecutionObserver.onDecision(
           request.executionOptions().asyncDecode(), pipelined, fallback);
@@ -922,7 +937,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
         listener,
         generation -> {
           List<KVCache> caches = new ArrayList<>();
-          for (int i = 0; i < layers.size(); i++) {
+          for (int i = 0; i < layerCount(); i++) {
             caches.add(new KVCache(generation, cachePolicy));
           }
           return new GenerationLoop.State() {

@@ -24,13 +24,16 @@ docs/evidence; the clean-run loop that the probe exercised is unchanged.
   `maxNewTokens > 1`, and the default native step boundary. A tighter bounded FULL
   capacity is rejected up front with `IllegalArgumentException` by the shared
   `KVCachePolicy.requireCapacity` check before the branch.
-- **Everything else stays synchronous with a recorded reason:** scheduler cohorts
-  (which always run synchronously here, so every cohort row has the same effective
-  options), VLMs (`runStepLoop` with custom hooks is never routed through the
-  pipelined branch), Qwen3.5 (`Qwen35Model` own session), T5, and the request-level
-  policy/budget/boundary fallbacks listed in `PipelinedDecode.fallbackReason`.
-  Tests observe requested/effective options and fallback reason through the
-  package-private `DecodeExecutionObserver` seam for benchmark-report recording.
+- **Everything else stays synchronous:** on `DecoderModel.generate`, the
+  request-level policy/budget/boundary fallbacks in `PipelinedDecode.fallbackReason`
+  run synchronously and log one message per call at `System.Logger` `DEBUG` on
+  logger `se.alipsa.jmlx.models.DecoderModel` (JUL level `FINE`), e.g.
+  `asyncDecode requested but running synchronously: non-neutral penalties`.
+  Scheduler cohorts (which always run synchronously here, so every cohort row has
+  the same effective options), VLMs, Qwen3.5 (`Qwen35Model` own session) and T5
+  ignore `executionOptions` and run synchronously without computing or logging a
+  reason. Tests also observe requested/effective options and the reason string
+  through the package-private `DecodeExecutionObserver` seam.
 - **Loop mechanics:** prefill and each decode forward build lazy `[1,1,V]` logits
   (`stepLogits` / `decode`) without evaluating before return. The selected device
   token (`SamplingPipeline.build` argmax, INT32 `[1,1]`, hoisted to the request
@@ -55,7 +58,12 @@ docs/evidence; the clean-run loop that the probe exercised is unchanged.
   primary failure such as a listener's `GenerationAbortedException` is already
   propagating, drain still runs and drain failures are attached to that primary
   failure as suppressed. Outputs of a rejected `asyncEval` are never evaluated;
-  no CPU-stream op runs between an enqueue and its drain.
+  no CPU-stream op runs between an enqueue and its drain. A **non-native** failure
+  (such as `IllegalArgumentException` from `preflight`/`decode`) while building a
+  successor instead first materializes and emits the current kept token if it is
+  still readable, then rethrows the original exception unchanged — matching the
+  synchronous prefix (`GenerationLoop` emits token `step` before building token
+  `step + 1`). Cache count and `runStepLoop` both size from `layerCount()`.
 - **Cache lifecycle:** every request allocates a fresh `KVCache` set in its own
   generation scope, which is closed before returning or throwing. A discarded
   speculative append's cache is never reused. `GenerationAbortedException` Javadocs
@@ -78,7 +86,10 @@ pins option immutability, defaults and `GenerationRequest` copy propagation.
   events. Tighter capacity 20 rejected with zero loop submissions.
 - Every fallback reason (sampling, penalties, log probabilities, sliding cache,
   `maxNewTokens` 0 and 1, non-default step boundary, and synchronous-by-choice)
-  with identical output and events to synchronous execution.
+  with identical output and events to synchronous execution. Non-native
+  successor-build `IllegalArgumentException` at successor calls 0 and 1 emits
+  the matching kept-token prefix (`expected[0]` or `expected[0..1]`) with no
+  terminal event and rethrows the identical exception instance.
 - Exact successor loop-step recording (`0..10` for 12 tokens; 12 forwards total).
 - Injected native SINGULAR inverse failures (`PipelineFailureFixture` adding zero
   from a CPU-stream `mlx_linalg_inv` to successor token selection): failed drain
@@ -122,12 +133,15 @@ backfilled.
 
 Reproduction (per checkpoint `CASE` and `TF32` in `{1,0}`; writes outside the tree):
 
+Requires a JDK 25 in `JAVA_HOME` (recorded runtime: BellSoft Liberica OpenJDK
+`25.0.5+11-LTS`; on macOS `export JAVA_HOME=$(/usr/libexec/java_home -v 25)`).
+
 ```sh
 ./gradlew :jmlx-models:writePhase91ReloadClasspath
 CP=$(cat build/phase91-probes/reload-classpath.txt)
 SHA=$(git rev-parse HEAD)
 env -u MLX_DISABLE_COMPILE -u MLX_METAL_FAST_SYNCH MLX_ENABLE_TF32=$TF32 \
-  /Users/per/.sdkman/candidates/java/25.0.5.0+11-librca/bin/java \
+  "$JAVA_HOME/bin/java" \
   -Djmlx.library.path=$PWD/native/install/lib -cp "$CP" \
   se.alipsa.jmlx.core.Phase91Wp3OverlapProbe \
   "$PWD" "$CASE" "32,512,2048" 64 1 4 "$SHA" /tmp/overlap-${CASE}-tf32${TF32}.json
@@ -210,4 +224,4 @@ measured requests. Median wall times below are medians of 4 whole-request times
 
 Evidence directory: `req/plans/evidence/phase9-1-wp3-overlap-2026-12-31/`
 (`SHA256SUMS`-pinned raw JSONs, host log and workload manifest digest), also copied
-to operator-local `~/jmlx-evidence-archive/phase9-1/wp3-overlap-2026-12-31/`.
+to an operator-local archive outside the repository (not required to reproduce).

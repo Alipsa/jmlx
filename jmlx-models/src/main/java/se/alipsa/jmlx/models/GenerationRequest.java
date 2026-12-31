@@ -282,8 +282,11 @@ public final class GenerationRequest {
 
   /**
    * Returns a copy of this request with the given execution options. Options express a request, not
-   * a guarantee of optimized execution; unsupported combinations run synchronously with a fallback
-   * reason. Every other field is retained.
+   * a guarantee of optimized execution; on a {@link DecoderModel} an unqualified {@code
+   * asyncDecode} request runs synchronously and logs its fallback reason at {@code System.Logger}
+   * {@code DEBUG} level (logger {@code se.alipsa.jmlx.models.DecoderModel}), while non-{@code
+   * DecoderModel} models and scheduler cohorts ignore the options and run synchronously. Every
+   * other field is retained.
    */
   public GenerationRequest withExecutionOptions(DecodeExecutionOptions options) {
     return new GenerationRequest(

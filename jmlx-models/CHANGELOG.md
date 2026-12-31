@@ -6,8 +6,10 @@
   (both flags default `false`). `asyncDecode` opts a qualified single-request `DecoderModel.generate`
   call (greedy, neutral penalties, no log probabilities, FULL non-evicting cache retention with
   sufficient capacity, `maxNewTokens > 1`) into bounded pipelined decode carrying a device token
-  array with at most one speculative successor in flight and fresh per-request caches. Other paths
-  and policies fall back synchronously with a recorded reason. Speculative native failures abort
+  array with at most one speculative successor in flight and fresh per-request caches. On a
+  `DecoderModel`, other policies and budgets run synchronously and log the fallback reason once
+  per call at `System.Logger` `DEBUG` (logger `se.alipsa.jmlx.models.DecoderModel`); non-`DecoderModel`
+  models and scheduler cohorts ignore the options and run synchronously. Speculative native failures abort
   with `GenerationAbortedException` stage `speculative step` and no terminal event; listener failures
   keep priority with drain failures suppressed on them.
 

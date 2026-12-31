@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -424,7 +425,7 @@ class PipelinedDecodeTest {
                       request,
                       event -> {
                         cleanEvents.add(event);
-                        if (event.tokenId() != null && event.tokenId() == expected.get(0)) {
+                        if (expected.get(0).equals(event.tokenId())) {
                           throw new IllegalStateException("listener boom");
                         }
                       }));
@@ -436,7 +437,7 @@ class PipelinedDecodeTest {
       assertCleanFollowUp(model, expected);
 
       boolean observedSuppressedDrain = false;
-      for (int attempt = 0; attempt < 8 && !observedSuppressedDrain; attempt++) {
+      for (int attempt = 0; attempt < 32 && !observedSuppressedDrain; attempt++) {
         model.setSpeculativeTokenTransformForTest(PipelineFailureFixture::poison);
         try {
           GenerationAbortedException abort =
@@ -446,7 +447,7 @@ class PipelinedDecodeTest {
                       model.generate(
                           request,
                           event -> {
-                            if (event.tokenId() != null && event.tokenId() == expected.get(0)) {
+                            if (expected.get(0).equals(event.tokenId())) {
                               throw new IllegalStateException("listener boom");
                             }
                           }));
@@ -466,7 +467,50 @@ class PipelinedDecodeTest {
         assertCleanFollowUp(model, expected);
       }
       assertTrue(
-          observedSuppressedDrain, "never observed listener primary with suppressed drain failure");
+          observedSuppressedDrain,
+          "never observed listener primary with suppressed drain failure in 32 attempts");
+    }
+  }
+
+  @Test
+  void nonNativeSuccessorFailureEmitsKeptTokensBeforeRethrowing() throws Exception {
+    List<Integer> expected = referenceLongDecode(goldensRoot());
+    try (MLXScope scope = new MLXScope();
+        DecoderModel model =
+            MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"))) {
+      for (int failOnCall : new int[] {0, 1}) {
+        AtomicInteger calls = new AtomicInteger();
+        IllegalArgumentException injected =
+            new IllegalArgumentException("build boom at call " + failOnCall);
+        model.setSpeculativeTokenTransformForTest(
+            token -> {
+              if (calls.getAndIncrement() == failOnCall) {
+                throw injected;
+              }
+              return token;
+            });
+        List<GenerationEvent> events = new ArrayList<>();
+        GenerationRequest request =
+            new GenerationRequest(
+                    PROMPT, GenerationConfig.greedyDefaults(16, Set.of()), CancellationToken.NONE)
+                .withExecutionOptions(asyncOptions());
+        try {
+          IllegalArgumentException thrown =
+              assertThrows(
+                  IllegalArgumentException.class, () -> model.generate(request, events::add));
+          assertSame(injected, thrown);
+        } finally {
+          model.setSpeculativeTokenTransformForTest(null);
+        }
+        assertEquals(
+            expected.subList(0, failOnCall + 1),
+            events.stream()
+                .filter(e -> e.tokenId() != null)
+                .map(GenerationEvent::tokenId)
+                .toList());
+        assertTrue(events.stream().noneMatch(e -> e.finishReason() != null));
+        assertCleanFollowUp(model, expected);
+      }
     }
   }
 

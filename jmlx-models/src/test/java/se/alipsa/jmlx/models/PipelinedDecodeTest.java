@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -437,8 +438,7 @@ class PipelinedDecodeTest {
       assertTrue(cleanEvents.stream().noneMatch(e -> e.finishReason() != null));
       assertCleanFollowUp(model, expected);
 
-      // Enqueue a pure CPU-stream failure only after token 0 has materialized (inside the
-      // listener),
+      // Enqueue a pure CPU-stream failure inside the token-0 listener (after token 0 materialized),
       // so drain joins it deterministically after the listener failure is already primary.
       try (MLXScope poisonScope = scope.newChild()) {
         GenerationAbortedException abort =
@@ -466,15 +466,24 @@ class PipelinedDecodeTest {
   }
 
   @Test
-  void nonNativeSuccessorFailureEmitsKeptTokensBeforeRethrowing() throws Exception {
+  void nonNativeBuildFailureFollowsSynchronousPrefixAndTermination() throws Exception {
+    assertBuildFailurePrefixAndTerminal("build boom at call ", IllegalArgumentException::new);
+  }
+
+  @Test
+  void nativeBuildFailureFollowsSynchronousPrefixAndTermination() throws Exception {
+    assertBuildFailurePrefixAndTerminal("native build boom at call ", MLXException::new);
+  }
+
+  private void assertBuildFailurePrefixAndTerminal(
+      String messagePrefix, Function<String, RuntimeException> failureFactory) throws Exception {
     List<Integer> expected = referenceLongDecode(goldensRoot());
     try (MLXScope scope = new MLXScope();
         DecoderModel model =
             MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"))) {
       for (int failOnCall : new int[] {0, 1}) {
+        RuntimeException injected = failureFactory.apply(messagePrefix + failOnCall);
         AtomicInteger calls = new AtomicInteger();
-        IllegalArgumentException injected =
-            new IllegalArgumentException("build boom at call " + failOnCall);
         model.setSpeculativeTokenTransformForTest(
             token -> {
               if (calls.getAndIncrement() == failOnCall) {
@@ -488,13 +497,13 @@ class PipelinedDecodeTest {
                     PROMPT, GenerationConfig.greedyDefaults(16, Set.of()), CancellationToken.NONE)
                 .withExecutionOptions(asyncOptions());
         try {
-          IllegalArgumentException thrown =
-              assertThrows(
-                  IllegalArgumentException.class, () -> model.generate(request, events::add));
+          RuntimeException thrown =
+              assertThrows(RuntimeException.class, () -> model.generate(request, events::add));
           assertSame(injected, thrown);
         } finally {
           model.setSpeculativeTokenTransformForTest(null);
         }
+        assertEquals(failOnCall + 1, calls.get(), "injection call count");
         assertEquals(
             expected.subList(0, failOnCall + 1),
             events.stream()
@@ -504,15 +513,7 @@ class PipelinedDecodeTest {
         assertTrue(events.stream().noneMatch(e -> e.finishReason() != null));
         assertCleanFollowUp(model, expected);
       }
-    }
-  }
 
-  @Test
-  void nonNativeSuccessorFailureOnTerminalKeptTokenMatchesSync() throws Exception {
-    List<Integer> expected = referenceLongDecode(goldensRoot());
-    try (MLXScope scope = new MLXScope();
-        DecoderModel model =
-            MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"))) {
       for (int k : new int[] {0, 1}) {
         GenerationConfig eosPolicy = GenerationConfig.greedyDefaults(16, Set.of(expected.get(k)));
         GenerationRequest eosBase =
@@ -522,7 +523,11 @@ class PipelinedDecodeTest {
         GenerationResult eosSync = model.generate(eosBase, eosSyncEvents::add);
         GenerationResult eosAsync =
             runPipelinedFailingAtSuccessor(
-                model, eosBase.withExecutionOptions(asyncOptions()), k, eosAsyncEvents::add);
+                model,
+                eosBase.withExecutionOptions(asyncOptions()),
+                k,
+                failureFactory.apply(messagePrefix + k),
+                eosAsyncEvents::add);
         assertSameFields(eosSync, eosAsync);
         assertEquals(eosSyncEvents, eosAsyncEvents);
         assertEquals(FinishReason.EOS, eosAsync.finishReason());
@@ -537,7 +542,11 @@ class PipelinedDecodeTest {
         GenerationResult stopSync = model.generate(stopBase, stopSyncEvents::add);
         GenerationResult stopAsync =
             runPipelinedFailingAtSuccessor(
-                model, stopBase.withExecutionOptions(asyncOptions()), k, stopAsyncEvents::add);
+                model,
+                stopBase.withExecutionOptions(asyncOptions()),
+                k,
+                failureFactory.apply(messagePrefix + k),
+                stopAsyncEvents::add);
         assertSameFields(stopSync, stopAsync);
         assertEquals(stopSyncEvents, stopAsyncEvents);
         assertEquals(FinishReason.STOP_TOKEN, stopAsync.finishReason());
@@ -563,6 +572,7 @@ class PipelinedDecodeTest {
                 new GenerationRequest(PROMPT, cancelPolicy, asyncCancel::get)
                     .withExecutionOptions(asyncOptions()),
                 k,
+                failureFactory.apply(messagePrefix + k),
                 e -> {
                   cancelAsyncEvents.add(e);
                   if (expected.get(k).equals(e.tokenId())) {
@@ -581,17 +591,20 @@ class PipelinedDecodeTest {
       DecoderModel model,
       GenerationRequest request,
       int failOnCall,
+      RuntimeException injected,
       Consumer<GenerationEvent> listener) {
     AtomicInteger calls = new AtomicInteger();
     model.setSpeculativeTokenTransformForTest(
         token -> {
           if (calls.getAndIncrement() == failOnCall) {
-            throw new IllegalArgumentException("build boom at call " + failOnCall);
+            throw injected;
           }
           return token;
         });
     try {
-      return model.generate(request, listener);
+      GenerationResult result = model.generate(request, listener);
+      assertEquals(failOnCall + 1, calls.get(), "injection call count");
+      return result;
     } finally {
       model.setSpeculativeTokenTransformForTest(null);
     }

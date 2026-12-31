@@ -93,13 +93,26 @@ pins option immutability, defaults and `GenerationRequest` copy propagation.
   events. Tighter capacity 20 rejected with zero loop submissions.
 - Every fallback reason (sampling, penalties, log probabilities, sliding cache,
   `maxNewTokens` 0 and 1, non-default step boundary, and synchronous-by-choice)
-  with identical output and events to synchronous execution. Non-native
-  successor-build `IllegalArgumentException` at successor calls 0 and 1 emits
-  the matching kept-token prefix (`expected[0]` or `expected[0..1]`) with no
-  terminal event and rethrows the identical exception instance; with kept token
-  `expected[k]` set as EOS, as stop token, or listener-cancelling (`k` in {0,1}),
-  the terminal non-native failure result and events match a clean synchronous
-  run exactly.
+  with identical output and events to synchronous execution. Both non-native
+  successor-build `IllegalArgumentException` and build-time native `MLXException`
+  (thrown synchronously from the transform hook via public `MLXException(String)`)
+  at successor calls 0 and 1 emit the matching kept-token prefix (`expected[0]`
+  or `expected[0..1]`) with no terminal event and rethrow the identical exception
+  instance; with kept token `expected[k]` set as EOS, as stop token, or
+  listener-cancelling (`k` in {0,1}), the terminal build failure result and
+  events match a clean synchronous run exactly. Every failure-injection case
+  asserts `calls.get() == failOnCall + 1` so injection cannot pass vacuously.
+
+  Known test-injection gaps (stated explicitly): the `EnqueueRejectedException`
+  branch (`asyncEval` itself rejecting natively with `MLXException`) has **no**
+  automated injection — native `asyncEval` rejection has no public test-only
+  trigger and no production hook was added for it — so its `unsafeToEvaluate`
+  path is verified by code inspection only. Likewise, the listener-primary test
+  attaches a deterministic listener-enqueued CPU failure in drain; a **real
+  poisoned successor's** failure arriving suppressed on a listener failure is
+  stream-timing-dependent to arrange reliably (the poisoned cross-stream node
+  can fail the kept-token read before the listener runs) and is not asserted as
+  a separate deterministic case beyond the shared `drain`/`addSuppressed` path.
 - Exact successor loop-step recording (`0..10` for 12 tokens; 12 forwards total).
 - Injected native SINGULAR inverse failures (`PipelineFailureFixture` adding zero
   from a CPU-stream `mlx_linalg_inv` to successor token selection): failed drain

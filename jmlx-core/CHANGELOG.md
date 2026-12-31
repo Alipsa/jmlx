@@ -5,6 +5,10 @@
 - Add `MLX.asyncEval` and `MLX.synchronize`. Submitted work has succeeded only once its outputs are
   evaluated and `synchronize` has returned.
 - Add `MLXCompile`, a closeable, thread-confined wrapper for `mlx_compile`.
+- Add `CompiledSwiGLU`, a thread-confined, bounded-signature shapeless owner for the compiled
+  `up * silu(gate)` elementwise function, plus opt-in `GatedMlp` and `DecoderBlock` forward
+  overloads that apply it only to `Activation.SILU` `GatedMlp` layers. Existing `forward` methods
+  stay uncompiled.
 
 ## [0.5.0] - 2026-11-23
 

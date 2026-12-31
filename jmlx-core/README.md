@@ -90,4 +90,12 @@ CPU-stream operation, such as `MLXIO`, between an enqueue and its `synchronize`.
 function retains a graph for every new input shape until it is closed. Use `shapeless=true` only for
 shape-independent bodies such as elementwise functions.
 
-No decoder path uses either yet.
+Decoder consumers are opt-in and disabled by default. `DecodeExecutionOptions.asyncDecode` uses
+`asyncEval`/`synchronize` on qualified pipelined `DecoderModel.generate` calls.
+`DecodeExecutionOptions.compiledActivations` uses `nn.CompiledSwiGLU`, which wraps one shapeless
+`MLXCompile.Fn` for `up * silu(gate)` owned per decoder model and applied and closed on the
+model's scope thread. Its native cache keys on
+`(stream, input count, rank, dtype)`, and `CompiledSwiGLU` also caps traced `(rank, dtype)`
+signatures at `MAX_SIGNATURES` (16), running further signatures uncompiled. `GatedMlp` uses it only
+for `Activation.SILU` dense MLPs; projections (dense or quantized), MoE routing and all non-SiLU
+activations stay on their existing uncompiled path.

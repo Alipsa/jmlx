@@ -18,4 +18,12 @@ interface DecodeExecutionObserver {
    * {@code previousToken}; the successor produces token index {@code loopStep + 1}.
    */
   default void onSuccessorEnqueued(int loopStep, MLXArray previousToken) {}
+
+  /**
+   * Reports the requested and effective {@code compiledActivations} flags once per generation call.
+   * {@code fallbackReason} is null when compiled activations were not requested or when they ran
+   * effectively; paths that ignore request execution options altogether do not call this.
+   */
+  default void onCompiledDecision(
+      boolean requestedCompiled, boolean effectiveCompiled, String fallbackReason) {}
 }

@@ -770,6 +770,31 @@ coverage must continue to pass through the fallback. No performance claim covers
 
 ### WP4 — Compiled hot functions
 
+Dated implementation record (2026-12-31, on branch `phase9-1-wp4-compiled-activations`): the
+Decision 2 SiLU/SwiGLU compiled path is implemented as `se.alipsa.jmlx.nn.CompiledSwiGLU` (one
+shapeless `MLXCompile.Fn` for `multiply(multiply(gate, sigmoid(gate)), up)`, capturing no weights,
+applied on the owner thread into `gate.scope()`, capped at `MAX_SIGNATURES = 16` distinct traced
+`(rank, dtype)` signatures with further signatures and rank/dtype-mismatched inputs running
+uncompiled, and explicit idempotent thread-checked `close()` with the underlying `Fn` Cleaner
+backstop). `GatedMlp` and `DecoderBlock` add overloads that use it only for `Activation.SILU`
+`GatedMlp` layers; projections (`Linear`/`QuantizedLinear`) and `down` are untouched, and MoE
+(`MoeMlp`/`SwitchGlu`) and non-SiLU `GatedMlp` paths are unchanged. `DecoderModel` owns at most one
+lazily created `CompiledSwiGLU` per model, created after `scope().checkAccess()` verifies the model
+scope's owner thread and released by the overridden `DecoderModel.close()` on that thread (weights
+stay caller-scope-owned). `compiledActivations` is qualified on direct `DecoderModel.generate`
+calls for dense SiLU models on both synchronous and pipelined paths; non-SiLU and MoE models run
+uncompiled with a `DEBUG` log on logger `se.alipsa.jmlx.models.DecoderModel` and a
+`DecodeExecutionObserver.onCompiledDecision` report, and scheduler cohorts, non-`DecoderModel`
+models, public `forward` and internal `runStepLoop` callers ignore it. `CompiledSwiGLUTest` (core)
+and `CompiledActivationsTest` (models) are required by CI in both `test` and `float32GoldenTest`,
+with bit-exact differential checks over FLOAT32,
+FLOAT16 and BFLOAT16 across ranks 2/3/4 (contiguous and strided views) for `Linear` and FLOAT32
+`QuantizedLinear` projections, strict HF `mistral.json` logit comparison at unchanged `1e-4f`,
+quantized-model parity, combined `asyncDecode`+`compiledActivations` parity, fallback log/reason
+checks, signature-cap/thread/close checks and native active-memory plateaus. Both defaults remain
+`false`; five-worker `C`/`AC` runner support in `tools/decode-performance` and the quiet-host
+off-host-operator comparison remain WP5 work.
+
 Implement the verified SiLU/SwiGLU elementwise function first, preserving dtype/promotion,
 shape/broadcast and lazy semantics. Preserve dense/quantized projections and MoE routing;
 do not silently substitute dense weights or compile data-dependent routing with new semantics.

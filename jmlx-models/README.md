@@ -51,8 +51,16 @@ non-`DecoderModel` models (VLMs, T5, Qwen3.5) ignore `executionOptions` and run 
 without computing a reason. In the pipelined scope a speculative native failure fails the request with
 `GenerationAbortedException` (`stage = "speculative step"`, native `MLXException` cause) and no terminal
 event, including after EOS, stop or cancellation; a listener failure already propagating keeps
-priority and gets any drain failure suppressed on it. `compiledActivations` is carried for WP4 but
-has no execution effect yet. Neither default is enabled before the WP5 acceptance gates pass.
+priority and gets any drain failure suppressed on it. `compiledActivations` opts a direct
+`DecoderModel.generate` call on a dense SiLU model (Llama, Qwen2, dense Qwen3, Mistral, Phi-3) into
+one shapeless compiled `up * silu(gate)` elementwise function per model, independently on the
+synchronous or pipelined path (`asyncDecode` and `compiledActivations` compose). Non-SiLU models
+(Gemma GELU) and MoE models (Mixtral, preserving routing) run uncompiled and log the fallback reason
+once per call at `DEBUG` on logger `se.alipsa.jmlx.models.DecoderModel`. Scheduler cohorts,
+non-`DecoderModel` models, public `forward` calls and internal `runStepLoop` callers ignore it and
+stay uncompiled. `DecoderModel.close()` releases that lazily created function on the model's thread
+(weights remain caller-scope-owned); call it on the model thread when enabling compilation. Neither
+default is enabled before the WP5 acceptance gates pass.
 
 | Unsupported input | Load-time result |
 | --- | --- |

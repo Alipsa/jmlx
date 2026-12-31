@@ -11,6 +11,7 @@ import se.alipsa.jmlx.core.MLXArray;
 import se.alipsa.jmlx.core.MLXException;
 import se.alipsa.jmlx.core.MLXShape;
 import se.alipsa.jmlx.memory.MLXScope;
+import se.alipsa.jmlx.nn.CompiledSwiGLU;
 import se.alipsa.jmlx.nn.KVCache;
 import se.alipsa.jmlx.nn.KVCachePolicy;
 import se.alipsa.jmlx.tokenizer.HfTokenizer;
@@ -124,7 +125,8 @@ final class PipelinedDecode {
       KVCachePolicy cachePolicy,
       Consumer<GenerationEvent> listener,
       DecodeExecutionObserver observer,
-      UnaryOperator<MLXArray> tokenTransformForTest) {
+      UnaryOperator<MLXArray> tokenTransformForTest,
+      CompiledSwiGLU swiglu) {
     HfTokenizer tokenizer = request.tokenizer();
     List<Integer> generated = new ArrayList<>();
     StringBuilder generatedText = tokenizer == null ? null : new StringBuilder();
@@ -149,7 +151,7 @@ final class PipelinedDecode {
             caches.add(new KVCache(generation, cachePolicy));
           }
           try {
-            current = submit(model, generation, caches, null, prompt, sampler, null);
+            current = submit(model, generation, caches, null, prompt, sampler, null, swiglu);
           } catch (EnqueueRejectedException rejected) {
             throw rejected.nativeFailure;
           }
@@ -168,7 +170,8 @@ final class PipelinedDecode {
                         current.token,
                         prompt,
                         sampler,
-                        tokenTransformForTest);
+                        tokenTransformForTest,
+                        swiglu);
               } catch (EnqueueRejectedException rejected) {
                 unsafeToEvaluate = true;
                 throw new GenerationAbortedException(
@@ -334,7 +337,8 @@ final class PipelinedDecode {
       MLXArray previousToken,
       int[] prompt,
       SamplingPipeline sampler,
-      UnaryOperator<MLXArray> tokenTransformForTest) {
+      UnaryOperator<MLXArray> tokenTransformForTest,
+      CompiledSwiGLU swiglu) {
     MLXScope activation = generation.newChild();
     MLXArray token = null;
     boolean enqueued = false;
@@ -342,11 +346,18 @@ final class PipelinedDecode {
       MLXArray logits;
       if (previousToken == null) {
         MLXArray ids = MLX.array(activation, prompt, new int[] {1, prompt.length});
-        logits = model.stepLogits(ids, caches, new int[] {prompt.length}, null);
+        logits =
+            swiglu == null
+                ? model.stepLogits(ids, caches, new int[] {prompt.length}, null)
+                : model.stepLogits(
+                    ids, caches, new int[] {prompt.length}, null, null, null, swiglu);
       } else {
         MLXArray ids = MLXShape.transpose(previousToken, activation);
         model.preflight(ids, caches);
-        logits = model.decode(ids, caches);
+        logits =
+            swiglu == null
+                ? model.decode(ids, caches)
+                : model.decode(ids, caches, null, null, swiglu);
       }
       SamplingPipeline.Built built = sampler.build(logits, NO_PENALTIES);
       MLXArray selected = built.selected();

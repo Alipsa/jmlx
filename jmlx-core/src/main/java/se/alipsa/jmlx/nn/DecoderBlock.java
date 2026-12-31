@@ -116,4 +116,76 @@ public final class DecoderBlock extends Module {
                 inputNorm.forward(x), cache, attentionMask, validLengths, rotation));
     return MLXOps.add(afterAttention, mlp.forward(postAttentionNorm.forward(afterAttention)));
   }
+
+  /**
+   * Like {@link #forward(MLXArray, KVCache, MLXArray, MLXArray)} with an optional compiled SwiGLU
+   * owner for a {@link GatedMlp} SiLU MLP; a null {@code swiglu} or non-SiLU/non-gated MLP is
+   * uncompiled.
+   */
+  public MLXArray forward(
+      MLXArray x,
+      KVCache cache,
+      MLXArray attentionMask,
+      MLXArray stepFrequencies,
+      CompiledSwiGLU swiglu) {
+    Objects.requireNonNull(x, "DecoderBlock.forward: x must not be null");
+    MLXArray afterAttention =
+        MLXOps.add(
+            x, attention.forward(inputNorm.forward(x), cache, attentionMask, stepFrequencies));
+    return MLXOps.add(afterAttention, mlp(afterAttention, swiglu));
+  }
+
+  /**
+   * Like {@link #forward(MLXArray, KVCache, MLXArray, MLXArray, int[])} with an optional compiled
+   * SwiGLU owner for a {@link GatedMlp} SiLU MLP; a null {@code swiglu} or non-SiLU/non-gated MLP
+   * is uncompiled.
+   */
+  public MLXArray forward(
+      MLXArray x,
+      KVCache cache,
+      MLXArray attentionMask,
+      MLXArray stepFrequencies,
+      int[] validLengths,
+      CompiledSwiGLU swiglu) {
+    Objects.requireNonNull(x, "DecoderBlock.forward: x must not be null");
+    MLXArray afterAttention =
+        MLXOps.add(
+            x,
+            attention.forward(
+                inputNorm.forward(x), cache, attentionMask, stepFrequencies, validLengths));
+    return MLXOps.add(afterAttention, mlp(afterAttention, swiglu));
+  }
+
+  /**
+   * Like {@link #forward(MLXArray, KVCache, MLXArray, int[], MultiAxisRotation)} with an optional
+   * compiled SwiGLU owner for a {@link GatedMlp} SiLU MLP; a null {@code swiglu} or
+   * non-SiLU/non-gated MLP is uncompiled.
+   */
+  public MLXArray forward(
+      MLXArray x,
+      KVCache cache,
+      MLXArray attentionMask,
+      int[] validLengths,
+      MultiAxisRotation rotation,
+      CompiledSwiGLU swiglu) {
+    Objects.requireNonNull(x, "DecoderBlock.forward: x must not be null");
+    if (rotation == null) {
+      throw new IllegalArgumentException("DecoderBlock.forward: rotation must not be null");
+    }
+    if (!(attention instanceof DecoderAttention decoderAttention)) {
+      throw new IllegalArgumentException(
+          "DecoderBlock.forward with a MultiAxisRotation requires a DecoderAttention child");
+    }
+    MLXArray afterAttention =
+        MLXOps.add(
+            x,
+            decoderAttention.forward(
+                inputNorm.forward(x), cache, attentionMask, validLengths, rotation));
+    return MLXOps.add(afterAttention, mlp(afterAttention, swiglu));
+  }
+
+  private MLXArray mlp(MLXArray afterAttention, CompiledSwiGLU swiglu) {
+    MLXArray hidden = postAttentionNorm.forward(afterAttention);
+    return mlp instanceof GatedMlp gated ? gated.forward(hidden, swiglu) : mlp.forward(hidden);
+  }
 }

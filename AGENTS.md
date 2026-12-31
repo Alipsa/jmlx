@@ -547,10 +547,10 @@ module" above.
 
 **Loading order matters.** jextract binds each downcall's method handle lazily, in a private
 per-function holder class, the first time that function is called — and that first call fails unless
-the dylib is already loaded by then. `MLX`, `MLXScope`, `NativeOps`, `MLXGrad`, `MLXCompile`, `MLXIO`, and
-`MLXMemory` each have a static initializer that calls `NativeLoader.ensureLoaded()` for exactly this
-reason; any of the seven can be the first one touched, so each guards independently rather than
-relying on load order. `NativeOps`'s
+the dylib is already loaded by then. `MLX`, `MLXScope`, `NativeOps`, `MLXGrad`, `MLXCompile`,
+`MLXIO`, and `MLXMemory` each have a static initializer that calls `NativeLoader.ensureLoaded()`
+for exactly this reason; any of the seven can be the first one touched, so each guards independently
+rather than relying on load order. `NativeOps`'s
 guard covers `MLXOps`/`MLXShape`/`MLXFast`/`MLXQuant`/`MLXRandom` transitively, since every op in those
 classes reaches native only through `NativeOps`'s own `checked`/`binaryOp`/`unaryOp`/`shapeOp`-family
 helpers — none of those classes needs (or has) its own guard. `MLXGrad`, `MLXCompile` and `MLXIO` all

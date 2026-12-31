@@ -3,11 +3,15 @@ package se.alipsa.jmlx.core;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.foreign.Arena;
+import java.lang.ref.Reference;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -281,45 +285,40 @@ class MLXCompileTest {
     }
   }
 
+  private record AbandonedFn(WeakReference<MLXCompile.Fn> fn, Arena arena) {}
+
   @Test
   @Timeout(value = 30, unit = TimeUnit.SECONDS)
-  void cleanerBackstopReleasesCapturedConstantsOfAnAbandonedFunction() throws InterruptedException {
-    int n = 512;
-    long weightBytes = 4L * n * n;
-    try (MLXScope warmup = new MLXScope()) {
-      MLX.eval(MLX.array(warmup, new float[] {0f}, new int[] {1}));
-    }
-    long baseline = MLXMemory.activeBytes();
-    WeakReference<MLXCompile.Fn> abandoned = abandonWithWeight(n);
-    long retained = MLXMemory.activeBytes() - baseline;
-    assertTrue(
-        retained >= weightBytes,
-        "captured weight should outlive its closed scope via the trace, retained=" + retained);
-
+  void cleanerBackstopClosesAnAbandonedFunction() throws Exception {
+    AbandonedFn abandoned = abandonWithWeight(512);
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
-    while (abandoned.get() != null && System.nanoTime() < deadline) {
+    while ((abandoned.fn().get() != null || !isArenaClosed(abandoned.arena()))
+        && System.nanoTime() < deadline) {
       System.gc();
       Thread.sleep(50);
     }
-    assertEquals(null, abandoned.get(), "abandoned function was not collected");
-
-    // The referent clearing and the Cleaner thread running closeAll are not synchronized.
-    long after = MLXMemory.activeBytes();
-    while (after - baseline > weightBytes / 4 && System.nanoTime() < deadline) {
-      System.gc();
-      Thread.sleep(50);
-      after = MLXMemory.activeBytes();
-    }
+    assertEquals(null, abandoned.fn().get(), "abandoned function was not collected");
     assertTrue(
-        after - baseline <= weightBytes / 4,
-        "Cleaner backstop did not release the captured weight: active grew by "
-            + (after - baseline)
-            + " bytes (weight is "
-            + weightBytes
-            + ")");
+        isArenaClosed(abandoned.arena()),
+        "Holder.closeAll() did not run: the Cleaner left the function's arena open");
   }
 
-  private static WeakReference<MLXCompile.Fn> abandonWithWeight(int n) {
+  private static boolean isArenaClosed(Arena arena) {
+    try {
+      arena.allocate(1);
+      return false;
+    } catch (IllegalStateException closed) {
+      return true;
+    }
+  }
+
+  /**
+   * Holding {@code arena} strongly in the test does not retain {@code fn} or {@code Holder} (both
+   * point to it, never back), and only {@code Holder.closeAll()} closes it. Unlike a process-wide
+   * {@code activeBytes} reading, whether this arena is closed cannot be changed by another test
+   * class's Cleaners.
+   */
+  private static AbandonedFn abandonWithWeight(int n) throws Exception {
     try (MLXScope scope = new MLXScope()) {
       float[] host = new float[n * n];
       for (int i = 0; i < host.length; i++) {
@@ -329,9 +328,16 @@ class MLXCompileTest {
       MLXCompile.Fn fn =
           MLXCompile.compile(in -> new MLXArray[] {MLXOps.add(in[0], weight)}, false);
       MLXArray input = MLX.ones(scope, new int[] {n, n}, DType.FLOAT32);
-      MLXArray out = fn.apply(scope, input)[0];
-      MLX.eval(out);
-      return new WeakReference<>(fn);
+      MLX.eval(fn.apply(scope, input)[0]);
+      Field holderField = MLXCompile.Fn.class.getDeclaredField("holder");
+      holderField.setAccessible(true);
+      Object holder = holderField.get(fn);
+      Field arenaField = holder.getClass().getDeclaredField("arena");
+      arenaField.setAccessible(true);
+      Arena arena = (Arena) arenaField.get(holder);
+      assertFalse(isArenaClosed(arena), "arena closed while the function was still live");
+      Reference.reachabilityFence(fn);
+      return new AbandonedFn(new WeakReference<>(fn), arena);
     }
   }
 

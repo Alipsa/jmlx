@@ -131,26 +131,39 @@ class MLXAsyncEvalTest {
   /**
    * The scope-stream drain observes the poisoned command buffer and the CPU drain its own copy of
    * the cause: the first is thrown and the second suppressed. A large CPU-stream matmul ahead of
-   * {@code linalg_inv} keeps the CPU worker busy until after {@code asyncEval} has enqueued
-   * everything, so the enqueue cannot observe the pending CPU failure and throw early.
+   * {@code linalg_inv} makes it very unlikely that the CPU failure lands before {@code asyncEval}
+   * finishes enqueuing (a timing margin, not an ordering guarantee); a stalled runner that still
+   * hits an early failure during the enqueue drains and retries.
    */
   @Test
   void synchronizeThrowsTheScopeStreamFailureAndSuppressesTheCpuOne() {
     try (MLXScope scope = new MLXScope()) {
-      MLXException failure;
-      try (MLXScope failed = scope.newChild()) {
-        int n = 2048;
-        MLXArray a = MLX.array(failed, new float[n * n], new int[] {n, n});
-        MLXArray b = MLX.array(failed, new float[n * n], new int[] {n, n});
-        MLXArray big = cpuBinary(failed, mlx_h::mlx_matmul, a, b);
-        MLXArray zero = MLX.array(failed, new float[] {0f}, new int[] {1});
-        MLXArray scaled = cpuBinary(failed, mlx_h::mlx_multiply, big, zero);
-        MLXArray delayed = cpuBinary(failed, mlx_h::mlx_add, a, scaled);
-        MLXArray inv = inverse(failed, delayed);
-        MLXArray onScopeStream = MLXOps.add(inv, square(failed, n, n));
-        MLX.asyncEval(onScopeStream);
-        failure = assertThrows(MLXException.class, () -> MLX.synchronize(failed));
+      MLXException failure = null;
+      for (int attempt = 0; attempt < 4 && failure == null; attempt++) {
+        try (MLXScope failed = scope.newChild()) {
+          int n = 2048;
+          MLXArray a = MLX.array(failed, new float[n * n], new int[] {n, n});
+          MLXArray b = MLX.array(failed, new float[n * n], new int[] {n, n});
+          MLXArray big = cpuBinary(failed, mlx_h::mlx_matmul, a, b);
+          MLXArray zero = MLX.array(failed, new float[] {0f}, new int[] {1});
+          MLXArray scaled = cpuBinary(failed, mlx_h::mlx_multiply, big, zero);
+          MLXArray delayed = cpuBinary(failed, mlx_h::mlx_add, a, scaled);
+          MLXArray inv = inverse(failed, delayed);
+          MLXArray onScopeStream = MLXOps.add(inv, square(failed, n, n));
+          try {
+            MLX.asyncEval(onScopeStream);
+          } catch (MLXException raced) {
+            try {
+              MLX.synchronize(failed);
+            } catch (MLXException drained) {
+              // Cleared; try again.
+            }
+            continue;
+          }
+          failure = assertThrows(MLXException.class, () -> MLX.synchronize(failed));
+        }
       }
+      assertTrue(failure != null, "asyncEval threw early on every attempt");
       assertTrue(failure.getMessage().contains(SINGULAR), failure.getMessage());
       assertTrue(
           Arrays.stream(failure.getSuppressed()).anyMatch(s -> s.getMessage().contains(SINGULAR)),

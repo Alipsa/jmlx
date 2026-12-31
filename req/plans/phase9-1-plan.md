@@ -818,6 +818,57 @@ defaults according to §7, and document opt-outs and unsupported combinations. A
 inventory notes and a completion record linking reviewed PRs and evidence. Update the roadmap
 only when the gate is met. Preserve negative results and deferred hypotheses.
 
+Dated tooling record (2026-12-31, on branch `phase9-1-wp5-comparison-tooling`; tooling slice only —
+no measurements, pilot or comparison session was run, and §7 completion checkboxes are unchanged):
+five-worker comparison tooling is implemented in separate modules so no frozen artifact or WP0
+baseline verifier source changes (`protocol.json` sha256 pin and `metrics.json` digest untouched;
+WP0 `summarize.py`/`metrics.py` source digests unchanged, so archived baseline `verify` still matches).
+New pieces: Java `ComparisonWorker` in `jmlx-models` test sources (adapter `production-pipeline`,
+public `DecoderModel.generate` with greedy 128 tokens, empty stop set and FULL retention on prompt-ID
+requests without tokenizer detokenization; arms B off/off, A on/off, C off/on, AC on/on; per-request
+primed safetensors, `event_s` host listener times, `ttft_s = event_s[0]`, `full_generation_s =
+event_s[127]`, join-inclusive `return_s`, native active/peak/cached bytes and post-timer `ps` RSS samples
+outside timed spans, `instrumented: false`, and `DecodeExecutionObserver` verification on every request
+so A/AC must actually run pipelined and C/AC compiled on non-MoE cases while MoE compiled fallback is
+explicitly verified with its reason); `v1/comparison-metrics.json` (separate metric contract pinned by
+SHA-256 in `comparison_metrics.CONTRACT_SHA256`; five timing metrics omitting `prefill_s` because
+pipelined prefill is not separately observable without instrumenting timers, plus four Java-only memory
+metrics with explicit median/max worker statistics and never fabricated P memory); `comparison_worker.py`
+envelope (arm P runs frozen Python `worker.py` with `adapter: controlled`); `comparison_launcher.py`
+(purposes `comparison` charging `comparison` up to 86,400 s and `pilot` with `pilot_cell` charging
+`shared_other` up to 28,800 s; clean-checkout/classpath/contract digests, canonical ledger outside
+checkout, predecessor chains and optional whole-cell `cells` on `comparison` marked `full_scope: false`);
+and `comparison_summarize.py` (`session`/`verify` with strict duplicate-key/nonfinite/JSON-symlink checks,
+exact per-status evidence inventory and pre/post digest snapshots; complete-cell X/B ratios via
+`metrics.paired_comparison`, Java-only memory pairing, interaction and AC/A/AC-C ratios, cross-runtime
+`X/P` only on matched tokens labeled cross-adapter descriptive context sharing one `P` per block; and
+`evaluate`/`verify-evaluate` descriptive §7 arithmetic taking an explicit `thresholds` JSON with provenance
+— never silently assigning 5% to `qwen3-8b-4bit/2048` or memory — gating TF32=1 throughput benefit, latency/
+memory regressions and TF32=0 slowdown guard, keeping `qualification_status: pending` and
+`default_enablement: false` constants).
+
+Two explicit design resolutions are recorded for review, not as frozen-protocol amendments:
+(1) **Timeout split:** frozen Python `worker.py` rejects `timeout_s` other than manifest
+`run_policy.worker_timeout_s` (1,800 s), so P's inner self-watchdog stays 1,800 s while the launcher's
+outer process-group per-worker deadline enforces the comparison limit (3,600 s + 60 s grace, capped by
+cell/session/reservation deadlines); Java inner jobs use 3,600 s. P's internal limit is strictly tighter,
+never looser, and no frozen file changed. (2) **Non-deadline failure containment:** per the runbook's open
+question, exhausted worker/cell/session/reservation deadlines (including supervisor `TimeoutExpired` and
+worker timeout exit 3) stop the session (`stop_reason: deadline` / `deadline-after-worker`), whereas
+non-deadline worker failures mark that worker `failed` and continue to the next scheduled worker while
+deadlines remain; the affected block/cell is labeled `complete: false` with `null` ratios and can never
+pass §7, while complete sibling cells remain verifiable. This differs from the B/P baseline launcher's
+stop-on-first-failure and is flagged in `COMPARISON-RUNBOOK.md` for reviewer confirmation before execution.
+
+Still open before WP5 evaluation can run or close: owner re-confirmation of nine-cell scope under the
+corrected session-2 cold-timeout consequence (or a revised scope/ordering decision recorded in both
+repository and operator-local files), owner disposition of quiet-host proposals, owner disposition of
+the comparison-envelope pilot vs baseline-coverage proposal and `shared_other` budget allocation, owner
+§7 threshold/memory-spread disposition for `qwen3-8b-4bit/2048` and memory metrics, and off-host operator
+execution with this agent shut down on the host. `ComparisonWorkerTest` is required in macOS CI (`test`),
+`scripts/tests/test_decode_performance_comparison.py` runs in Linux CI, and all baseline Python suites
+and root `check` pass unchanged.
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):

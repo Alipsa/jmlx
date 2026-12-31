@@ -257,9 +257,12 @@ The offline summary tool recomputes B/P metrics and baseline repeatability, whil
 comparison arithmetic has analytic regression tests. Preparatory logit-capture/policy schemas,
 the offline comparison verifier and the two native capture workers are available below.
 Baseline collection and owner qualification are complete within the eight-cell scope
-recorded below. Comparison-worker integration, memory/compilation measurements and the full
-default-decision verifier remain outstanding for comparisons and default enablement.
-These preparatory statistics cannot qualify a model or enable an optimization.
+recorded below. The five-worker comparison launcher, workers, metric contract, summary/verifier
+and descriptive section-7 rule evaluator are now implemented separately below (they never
+modify the baseline modules). Comparison memory measurements exist only from comparison runs
+(Java native allocator/RSS samples); default enablement remains an owner decision after
+comparison sessions and review. These preparatory statistics cannot qualify a model or enable
+an optimization.
 The [comparison runbook](COMPARISON-RUNBOOK.md) is a draft pending execution readiness
 and owner disposition of its proposals. It includes the approved post-session snapshot
 audit; client-locality documentation, handoff steps, OpenCode inactivity and a pre-launch
@@ -314,8 +317,9 @@ boundaries.
 `launcher.py` is an explicit Python 3.9+ tool for POSIX hosts. Actual native execution
 requires Apple Silicon macOS and the staged runtime; Linux CI runs synthetic orchestration
 tests only. It supports the controlled B/P arms, retaining the original single-prefill,
-synchronous decode and primed-per-request timing boundaries. It does not implement the
-future production-pipeline comparison, A/C/AC arms or qualification/summary verification.
+synchronous decode and primed-per-request timing boundaries. It does not implement the five-worker production-pipeline comparison or A/C/AC arms (those live
+in `comparison_launcher.py` and the WP5 section below); baseline summary/repeatability remain
+handled by `summarize.py`.
 It accepts only `purpose: "preparatory"`; even a complete run remains unqualified and
 cannot supply the frozen acceptance baseline. No native measurements accompanied this change.
 
@@ -569,6 +573,315 @@ recheck, recorded as the 2026-12-12 record (the §3 pairing procedure plus the
 runtime/environment identity refresh), which replaces the 2026-12-11 pairing recheck
 (a pre-freeze recheck candidate).
 
+
+## Five-worker comparison tooling (Phase 9.1 WP5, tooling slice)
+
+Implemented on branch `phase9-1-wp5-comparison-tooling`. **No comparison session, pilot or
+measurement was run to produce or verify this tooling.** CI and local Python tests exercise the
+full stack offline with fake inner workers through the real `comparison_worker.py` envelope;
+the Java worker itself is tested on a tiny Llama model in `ComparisonWorkerTest`. Execution on
+the real host is still governed by the [comparison runbook](COMPARISON-RUNBOOK.md) and its
+pending owner dispositions (scope re-confirmation under the corrected session-2 cold-timeout
+consequence, quiet-host proposals, comparison-envelope pilot or baseline-coverage disposition,
+and the `qwen3-8b-4bit/2048` §7 threshold question). The 2026-12-14 quiet-host decision — owner
+operates launches and monitoring from an off-host client with the operating agent shut down —
+applies unchanged.
+
+### Modules and boundaries
+
+| File | Role |
+| --- | --- |
+| `comparison_launcher.py` | POSIX five-worker B/A/C/AC/P launcher; purposes `comparison` and `pilot`; budgets, deadlines, signals, host snapshots |
+| `comparison_worker.py` | Fresh-process envelope; Java arms run `ComparisonWorker`, arm P runs frozen `tools/decode-baseline/worker.py` |
+| `comparison_metrics.py` | Metric contract loader/pin, strict per-request and per-worker reductions, Java-only memory pairing |
+| `comparison_summarize.py` | Strict evidence/digest verifier, session summary, `verify`, descriptive `evaluate` / `verify-evaluate` |
+| `v1/comparison-metrics.json` | Separate comparison metric contract (`jmlx-decode-performance-comparison-metric-contract-1`), sha256-pinned by `comparison_metrics.CONTRACT_SHA256` and by every job/launch plan |
+| `jmlx-models/src/test/java/.../ComparisonWorker.java` | Java `production-pipeline` adapter worker (schema `jmlx-decode-comparison-job-1` / report `jmlx-decode-comparison-1`) |
+
+Nothing frozen changed: `v1/protocol.json`, `v1/metrics.json`, `protocol.py`, `launcher.py`,
+`worker.py`, `summarize.py`, `metrics.py`, `BaselineWorker.java`, `BaselineAdapters.java` and
+`tools/decode-baseline/worker.py` are byte-identical. Because baseline `summarize.verify` hashes
+its own source files into `summary_sources`, adding comparison logic in separate modules also
+keeps re-verification of archived WP0 baseline summaries byte-exact.
+
+### Java `production-pipeline` adapter and arm gates
+
+Java arms B, A, C and AC all call `DecoderModel.generate` with `GenerationRequest` built from
+prompt IDs (no tokenizer attached, so no incremental detokenization on any Java arm — Python P's
+controlled loop likewise produces argmax token IDs without detokenization), greedy policy with
+`maxNewTokens = 128` and an **empty stop set** (`FinishReason.MAX_TOKENS`, so all 128 tokens are
+emitted and measured on every arm), and FULL cache retention (`GenerationCachePolicy.full()`).
+Only the two execution flags vary, per plan §6:
+
+| Arm | `asyncDecode` | `compiledActivations` | Inner runner |
+| --- | --- | --- | --- |
+| B | off | off | Java `ComparisonWorker` |
+| A | on | off | Java `ComparisonWorker` |
+| C | off | on | Java `ComparisonWorker` |
+| AC | on | on | Java `ComparisonWorker` |
+| P | controlled reference (uninstrumented, `memory: null`) | n/a | Frozen Python `tools/decode-baseline/worker.py` (`adapter: controlled`) |
+
+Arm P is never relabeled pipelined: the Python reference stays the frozen controlled adapter.
+Cross-runtime `X/P` ratios compare a Java production-pipeline adapter against a Python controlled
+adapter — the summary labels them descriptive context only (and each block's four Java ratios
+share that block's single `P` sample). Optimization comparisons use direct within-block Java
+`X/B` ratios.
+
+Every Java request installs the same package-private `DecodeExecutionObserver` and verifies its
+decisions after `generate` returns (the callbacks fire once per flag at `generate` entry, before
+the loop, on all four arms uniformly):
+
+- Requested flags equal the arm's flags; `effective_async` equals `requested_async` and
+  `async_fallback` is null. All three pinned text cases are qualified for greedy FULL
+  pipelining, so A/AC must actually run pipelined.
+- `effective_compiled` equals `requested_compiled` on non-MoE cases and is `false` with a
+  non-null `compiled_fallback` reason on MoE cases (MoE routing is uncompiled per WP4 scope).
+  Silent or unlogged fallback fails the worker instead of producing a mislabeled benchmark arm.
+
+Timing and memory boundaries:
+
+- Per-request priming reads every safetensors file sequentially before timing (`prime_s`,
+  `prime_excluded: true`), matching the manifest's `primed-per-request` regime on all Java arms.
+- `MLXMemory.resetPeak()` runs right before `t0`. `t0` is `System.nanoTime()` immediately before
+  `generate`; `event_s[i]` are listener token-event times relative to `t0`. `ttft_s = event_s[0]`,
+  `full_generation_s = event_s[127]` (the frozen metric formula; the token event is emitted only
+  after that token materialized, so enqueue time is never end-of-request time), and `return_s`
+  also records wall time until `generate` returns after join/drain. All reported `event_s` times
+  must be strictly increasing and reported throughput must equal `127 / (event_s[127] - event_s[0])`
+  (verified by the summarizer, which recomputes throughput).
+- Native `active_bytes`, per-request `peak_active_bytes`, `cached_bytes` and RSS (`ps -o rss=`)
+  are sampled **after** `return_s` is taken — outside every measured span, including the `ps`
+  fork. There is no tracer, binding agent or profiler (`instrumented: false`). `load_memory`
+  snapshots native bytes after model load, before priming/resetPeak.
+- `prefill_s` is not in the comparison metric set: pipelined prefill is overlapped with the
+  first decode steps and is not separately observable without instrumenting timers. `TTFT`
+  measures first-token latency on every arm. Python P's raw `prefill_s` remains in its raw
+  report but is not used in comparison ratios.
+- Startup/cold cost is reported explicitly via worker `load_s`, `load_memory`, and each arm's
+  `first` request metrics (cold first-call compile/load cost, including first lazy trace for
+  compiled arms). Warm metrics exclude first request and warmups (20 measured requests, type-7
+  median per worker).
+
+### Comparison metric contract and memory metrics
+
+`v1/comparison-metrics.json` has five timing metrics (`streaming_decode_tps` higher-is-better;
+`ttft_s`, `full_generation_s`, `inter_token_p50_s`, `inter_token_p90_s` lower-is-better) and four
+Java-only memory metrics, each with an explicit worker statistic (plan §7: peak fields are peaks,
+never mislabeled per-request medians):
+
+| Memory metric | Worker statistic `m` over the 20 measured requests |
+| --- | --- |
+| `active_bytes` | type-7 median of post-request `active_bytes` |
+| `cached_bytes` | type-7 median of post-request `cached_bytes` |
+| `peak_active_bytes` | max of per-request reset peaks (`peak_active_bytes`) — the worker's measured peak |
+| `sampled_rss_max_bytes` | max of post-request `rss_bytes` samples (sampled lower bound on peak RSS, not lifetime `ru_maxrss`) |
+
+Memory comparisons pair Java arms directly (`java_only_pairing` implements the same X/B ratios,
+signed improvement/regression, interaction and AC/A, AC/C medians as `metrics.paired_comparison`
+without requiring a `P` value). Python P memory is never fabricated and Java/P memory ratios are
+never computed. Direct timing `X/B` pairings, interaction `R[AC]/(R[A]*R[C])` and within-block
+`AC/A`, `AC/C` use the already-reviewed `metrics.paired_comparison` unchanged.
+
+### Launch spec, purposes, budgets and timeouts
+
+Build the Java classpath file (same task/classpath as the baseline Java worker; it includes test
+runtime classes, where `ComparisonWorker` lives — never published):
+
+```sh
+./gradlew :jmlx-models:writeDecodePerformanceClasspath
+```
+
+The launch spec is schema `jmlx-decode-performance-comparison-launch-1`:
+
+```json
+{
+  "schema": "jmlx-decode-performance-comparison-launch-1",
+  "purpose": "comparison",
+  "session": 1,
+  "precision": 1,
+  "output": "/absolute/archive/comparison-p1-s1",
+  "budget_ledger": "/absolute/archive/phase9-1/reservation-budget.json",
+  "java_executable": "/absolute/path/to/java25",
+  "java_classpath_file": "/absolute/checkout/build/decode-performance/models-test-classpath.txt",
+  "artifact_dirs": {
+    "qwen3-0.6b": "/absolute/checkpoints/qwen3-0.6b",
+    "tinymistral-6x248m": "/absolute/checkpoints/tinymistral-6x248m",
+    "qwen3-8b-4bit": "/absolute/checkpoints/qwen3-8b-4bit"
+  }
+}
+```
+
+(Paths above are placeholders for illustration; the operator supplies real absolute paths.)
+
+Rules enforced by `prepare` before any budget reservation:
+
+- `purpose` is `"comparison"` or `"pilot"` only (no `preparatory`/`acceptance` reuse of baseline
+  allowances). `session` is 1 or 2 and `precision` is 1 or 0, with the frozen comparison
+  schedules (`comparison_orders` in session 1; reversed cells and reversed block orders in
+  session 2) and `predecessor` chain recomputed over the selected workers.
+- `budget_ledger` must resolve to the protocol's canonical ledger (`~` resolved via `pwd`
+  account home, matching `launcher.canonical_ledger`), outside the checkout; `output` must not
+  exist and must be outside the checkout and disjoint from the ledger.
+- `pilot` requires `pilot_cell` naming one complete 30-worker cell of the frozen session plan;
+  `comparison` selects all nine frozen cells by default (270 workers), or a nonempty unique
+  subset via optional `cells` (whole cells only; `pilot_cell` and `cells` are mutually
+  exclusive). `full_scope` is true only for a full nine-cell `comparison` session.
+- Checkout must be clean at a real `git rev-parse HEAD` (`checkout_identity`), Java binary and
+  classpath file must exist, classpath digest is pinned into the plan and re-verified per job,
+  `artifact_dirs` must name all three manifest text cases and existing directories. `MLX_DISABLE_COMPILE`
+  must be absent from launcher, envelope and workers (checked before native initialization and
+  recorded as `{'present': False, 'value': None}`).
+- Budget reservation: `purpose: comparison` charges bucket `comparison` with maximum
+  `limits.comparison.session` = 86,400 s (reserving full session cap; actual session deadline is
+  capped by `reservation['reserved_seconds']`); `purpose: pilot` charges bucket `shared_other`
+  with maximum `limits.comparison.cell` = 28,800 s (the runbook's single-cell pilot reservation
+  figure). Minimum reservation is `3600 + 60` s (worker limit + grace). Both purposes write
+  `qualification_status: 'pending'` and `default_enablement: false`. A pilot still requires
+  prior owner authorization and a `shared_other` balance/allocation review — the code does not
+  authorize it.
+
+Timeout split (explicit and tested): Java inner jobs carry `timeout_s = 3600` (comparison worker
+limit). The frozen Python P worker (`tools/decode-baseline/worker.py`, digest-pinned in
+`workloads.json`) rejects any `timeout_s` other than the manifest's `run_policy.worker_timeout_s`
+(1800 s), so P's inner job keeps **1800 s**. P's internal self-watchdog is therefore strictly
+tighter than — never looser than — the launcher's outer per-worker process-group deadline of
+**3600 s + 60 s grace** (capped further by cell, session and reservation deadlines). No frozen
+worker source or manifest byte was changed to achieve this.
+
+### Failure and stop semantics (explicit comparison rule)
+
+Plan §6 freezes "Stop on the first exhausted applicable limit and retain all partial evidence".
+Whether non-deadline worker failures must also stop a comparison session was explicitly left open
+by the runbook. This implementation resolves it as follows:
+
+- **Deadline exhaustion always stops the session.** Before each worker, `clock() >= deadline`
+  stops with `stop_reason: 'deadline'` and leaves remaining workers `not-started`. Worker
+  timeouts from the supervisor (`subprocess.TimeoutExpired` after `execute` kills and reaps the
+  group), worker self-timeout exit status 3 (`DeadlineExhausted` raised by `validate_report`),
+  post-worker checks past `deadline`, and session/cell deadline crossings after a worker all stop
+  the loop with `stop_reason` set to `'deadline'` or `'deadline-after-worker'`. A short session
+  report is never `'transport-complete'` when any worker failed or was not started.
+- **Non-deadline worker failures are contained to that worker's block.** A worker exiting 1
+  (validation/model failure), missing its report, or failing digest/transport validation with
+  time remaining is recorded `'failed'` with its exception message; the launcher writes
+  `session-report.json` and continues to the next scheduled worker while deadlines remain.
+  The affected block lacks a member and is therefore incomplete in the summary (and any cell
+  with fewer than 6 complete five-arm blocks closes `complete: false`); other complete cells
+  are still summarized with full ratios and verified digests. This differs deliberately from
+  the B/P baseline launcher's stop-on-first-failure and is documented here and in
+  `COMPARISON-RUNBOOK.md`; it never upgrades an incomplete cell or session to an acceptance claim.
+- Ledger finalization follows `Budget` rules: a cleanly ending loop calls `budget.finish()`
+  (charging actual elapsed time). Signal interruption (`SIGINT`, `SIGTERM`, `SIGHUP` to the
+  launcher, never `SIGKILL`) runs the existing baseline `terminate`/`begin_interruption` cleanup
+  paths: process group killed and reaped within 5 s, reservation finished with elapsed charge;
+  if worker termination cannot be confirmed within 5 s, `worker termination unconfirmed; full
+  reservation retained` is raised and the reservation stays open, requiring the reviewed
+  [recovery procedure](#reservation-history-and-reviewed-recovery) before any further launch.
+
+### Summary, verification and section-7 evaluation
+
+Run from the repository root (pure Python 3.9+, no MLX import, never launches workers; outputs
+must be outside evidence roots and use exclusive-create `'x'` so existing summaries are never
+overwritten):
+
+```sh
+python3 tools/decode-performance/comparison_summarize.py session /path/to/session-root --output /path/to/summary.json
+python3 tools/decode-performance/comparison_summarize.py verify /path/to/session-root /path/to/summary.json
+python3 tools/decode-performance/comparison_summarize.py evaluate /path/to/s1-p1 /path/to/s2-p1 --thresholds /path/to/thresholds-p1.json --output /path/to/eval-p1.json
+python3 tools/decode-performance/comparison_summarize.py evaluate /path/to/s1-p1 /path/to/s2-p1 /path/to/s1-p0 /path/to/s2-p0 --thresholds /path/to/thresholds-both.json --output /path/to/eval-both.json
+python3 tools/decode-performance/comparison_summarize.py verify-evaluate /path/to/s1-p1 /path/to/s2-p1 /path/to/s1-p0 /path/to/s2-p0 --thresholds /path/to/thresholds-both.json --summary /path/to/eval-both.json
+```
+
+`comparison_summarize.py` is independent of the launcher (selection rules and schema strings are
+restated and pinned together by tests, like `summarize.py`):
+
+- **Strict JSON and evidence inventory.** Duplicate object keys, nonfinite numbers (`NaN`/
+  `Infinity`), non-finite floats, symlinks, special files, unknown files/directories and missing
+  required files all fail verification. Complete workers have an exact fixed file set
+  (`job.json`, `worker-report.json`, `stdout.txt`, `stderr.txt`, `host-before.json`,
+  `host-after.json`, `raw/job.json`, `raw/report.json`, `raw/worker-claim`, `raw/worker-ready`).
+  Started failed workers allow only the bounded subset of those names (base files required,
+  others checked when recorded hashes exist); `not-started` workers must have no directory.
+  Every file's SHA-256 is recorded in `summary.evidence` and re-checked after summary
+  computation so evidence cannot change mid-summarize.
+- **Plan and identity checks.** Reconstructs the frozen comparison plan plus scope selection
+  (`expected_workers`), verifies every plan worker and field, predecessor chain, block orders,
+  `full_scope`, `protocol_sha256` (frozen digest), comparison metric contract digest, classpath
+  file digest, git SHA, `qualification_status: pending` and `default_enablement: false`.
+  Per complete worker it verifies `job.json`, `worker-report.json` and `raw/job.json` consistency,
+  the exact expected command vector for the arm, environment (`inherited_environment` plus
+  precision override), `MLX_DISABLE_COMPILE` absence, marker files (`worker-claim` /
+  `worker-ready` `pid` and identity), raw code SHA/dirty=false/manifest/precision/`instrumented:
+  false`, and per-runtime versions/device identity constant within each runtime across the
+  session. Timings and memory fields are re-validated and throughput recomputed from `event_s`.
+  Execution decisions are checked against expected per-arm effective flags and MoE compiled
+  fallback reason presence (`comparison_metrics.worker_metrics`).
+- **Cell and block outputs.** Grouped by `(cell, block)` with uniqueness checks on
+  `(cell, block, arm)`; blocks must contain all five arms (`B`, `A`, `C`, `AC`, `P`), and a
+  `complete` cell requires all six blocks with `transport-complete` status and no extra blocks.
+  Complete cells publish `blocks` (`tokens_match_b`, `tokens_match_p`, matched cross-runtime
+  `X/P` ratios), `metrics` (direct X/B pairing, interaction, AC/A and AC/C for the five timing
+  metrics), `memory` (Java-only pairing for the four memory metrics), `java_over_python`
+  (aggregated quantiles per Java arm only when all six blocks' token sequences match that P
+  worker; `null` otherwise), `java_absolute` (warm medians, memory, `load_s`, `first` quantiles),
+  `all_java_tokens_match_b`, `io_affected` (worker flags or manifest `io_affected_cells`) and
+  `java_repeatability_spread` on B. Incomplete cells publish `complete: false` and explicit
+  `reasons` with `null` ratios — partial-block ratios are never computed.
+
+`evaluate` consumes only freshly recomputed session summaries (`purpose: comparison`, 2 roots of
+one precision or 4 roots covering precision 1 and 0, each precision having sessions 1 and 2,
+matching git/classpath/protocol/contract/runtime/device/environment/cell-set identity).
+Thresholds are an explicit input file — the evaluator never invents or defaults them:
+
+```json
+{
+  "schema": "jmlx-decode-performance-comparison-thresholds-1",
+  "provenance": "owner-reviewed threshold record reference (path, digest or dated decision id)",
+  "by_precision": {
+    "1": { "<cell-name>": { "streaming_decode_tps": 0.05, "...": 0.05 } }
+  }
+}
+```
+
+`by_precision` keys must equal the exact set of evaluated precisions, and every evaluated cell
+needs every one of the 9 timing+memory metric keys with a positive finite threshold. This
+enforces the runbook rule that `qwen3-8b-4bit/2048` (which has no qualified baseline spread) and
+memory metrics (which WP0 baseline workers did not record) must never silently inherit the 5%
+floor: the operator's threshold file records the chosen value and its `provenance`. Rule
+arithmetic per cell and arm (`A`, `C`, `AC`):
+
+- Warm throughput benefit (`improvement > threshold`, strictly) from the **TF32=1** session pair.
+- Latency (`ttft_s`, `full_generation_s`) and memory regression (`regression > threshold`) in
+  both sessions of an evaluated precision blocks that mode.
+- TF32=0 throughput slowdown (`regression` on higher-is-better TPS, i.e. `1 - R`, exceeding
+  threshold in both TF32=0 sessions) sets `tf32_0_slowdown_blocks_cross_mode` and blocks the arm.
+- Cell ineligibility reasons: incomplete blocks in any evaluated session, `io_affected` label in
+  any evaluated session, or `all_java_tokens_match_b` false (Java greedy tokens differing from B).
+
+Evaluation output (`jmlx-decode-performance-comparison-evaluation-1`) reports `default_rules_pass`
+and `blocking_reasons` per arm/cell alongside all ratios/improvements/thresholds, `full_five_arm_nine_cell_scope`
+(true only when every session is a complete nine-cell full-scope session) and
+`tf32_0_cross_mode_guard_evaluated`. **Every summary and evaluation JSON hardcodes
+`qualification_status: 'pending'` and `default_enablement: false`** (the same tool-constant
+convention as the WP0 baseline summaries and repeatability reports): only the owner's dated
+decision under §7 can enable a default, and WP5's report/roadmap gates still require the real
+off-host runs and their four-arm report.
+
+### Offline tests and CI
+
+- `scripts/tests/test_decode_performance_comparison.py` (16 tests, pure Python, added to the
+  Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
+  runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
+  `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,
+  budget bucket selection and ledger finalization, non-deadline containment and incomplete-cell
+  labeling, timeout exit-3 / `TimeoutExpired` stops, strict inventory/tamper/duplicate-key/
+  symlink/missing-file rejection, execution-flag tamper rejection, envelope environment and
+  contract-pin refusals, and `evaluate` benefit/regression/TF32=0/threshold-provenance gates and
+  `verify`/`verify-evaluate` round-trips.
+- `ComparisonWorkerTest` (`@EnabledIfNativeAvailable`, added to `native_suites.py` for `jmlx-models`
+  `test`) tests arm mapping, job validation and tamper cases, and executes all four Java arms
+  B/A/C/AC end-to-end on a tiny Llama model verifying exact cross-arm greedy token equality,
+  observed effective flags, native memory/RSS blocks, sticky claims and clean exit codes.
 
 ## Preparatory logit qualification evidence
 

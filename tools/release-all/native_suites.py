@@ -41,7 +41,7 @@ suites = {
                      'Phi3VRopeReferenceTest', 'Phi3VGenerationTest', 'Phi3VMemoryTest',
                       'BaselineAdaptersTest', 'BaselineWorkerProtocolTest',
                       'BaselineWorkerProcessTest', 'LogitCaptureWorkerProtocolTest',
-                      'PipelinedDecodeTest', 'CompiledActivationsTest'],
+                      'PipelinedDecodeTest', 'CompiledActivationsTest', 'ComparisonWorkerTest'],
 }
 # Golden references run in their own full-float32 JVM. Batch equivalence must
 # execute in both precision modes. Probe (b) remains evidence only.

@@ -6,9 +6,12 @@ host reservation, server intervention or budget expenditure.
 
 The [plan](../../req/plans/phase9-1-plan.md) §§6–7 and its dated decisions
 govern. The [frozen protocol](v1/protocol.json) supplies schedules and limits.
-The [tooling README](README.md) describes the implemented B/P launcher, which
-accepts only `preparatory` and `acceptance`. Neither purpose launches comparison
-arms. There is no comparison launch command to execute yet.
+The baseline B/P launcher (`launcher.py`) accepts only `preparatory` and
+`acceptance` and is unchanged. The five-worker B/A/C/AC/P comparison launcher
+(`comparison_launcher.py`) and its summary/verifier (`comparison_summarize.py`)
+are now implemented (see the [comparison tooling section](README.md#five-worker-comparison-tooling-phase-91-wp5-tooling-slice)).
+Its command interface is documented below; **it still has nothing authorized to
+execute** until the owner dispositions in the table below are recorded.
 
 ## Decisions and implementation still required
 
@@ -17,9 +20,9 @@ arms. There is no comparison launch command to execute yet.
 | Comparison scope | Owner re-confirmation under the corrected consequence, or an explicit scope/ordering amendment, remains pending. |
 | Quiet-host proposals | Client locality, handoff steps, OpenCode inactivity and the proposed pre-launch runbook gate await owner approval. The steps below describe that proposal, not approved conditions. |
 | Comparison-envelope validation (proposal pending owner disposition) | Review a slowest-cell five-worker comparison pilot and its budget, charged to `shared_other`, or record a dated owner decision that baseline validation also covers comparisons. The baseline B/P pilot alone does not establish this coverage. |
-| Comparison implementation | Integrate B/A/C/AC/P workers, memory/startup metrics and default-decision verification; validate their evidence and failure handling. |
-| Optimization readiness | Complete and review WP1 lifetime/scheduling/compile findings, WP2 tested core foundations, WP3 bounded pipelined decode for A/AC, and WP4 compiled hot functions for C/AC. Link the applicable implementation and correctness evidence before WP5 independent evaluation of the four Java arms against P. |
-| Executable handoff | Replace the launch-command placeholder below with reviewed commands for the implemented comparison launcher and selected scope. |
+| Comparison implementation | Implemented on branch `phase9-1-wp5-comparison-tooling` (`comparison_launcher.py`, `comparison_worker.py`, `comparison_metrics.py`, `comparison_summarize.py`, `v1/comparison-metrics.json`, Java `ComparisonWorker` and offline/native tests). Review this integration and its non-deadline failure semantics before execution; summary/evaluator outputs remain `qualification_status: pending`, `default_enablement: false` and never replace the published four-arm report or owner default decision. |
+| Optimization readiness | WP1 findings, WP2 core foundations (`asyncEval`/`synchronize`/`MLXCompile`), WP3 bounded pipelined decode (`asyncDecode`) and WP4 compiled SiLU/SwiGLU (`compiledActivations`) are implemented and merged (WP4 merged as PR #172, merge commit `722c9aee`). Link the reviewed WP2/WP3 evidence before WP5 independent evaluation of the four Java arms against P. |
+| Executable handoff | Fill the session-sheet placeholders below with reviewed concrete commands and spec path for the selected scope only after the scope, quiet-host and envelope decisions above are recorded. |
 
 The historical 2026-12-14 scope decision kept nine cells. Under the unchanged
 schedule, qwen3-8b-4bit/2048 runs first in session 2. Its expected cold timeout
@@ -46,8 +49,10 @@ and cold-timeout problem above, integrate and review the comparison launcher,
 and complete the applicable WP2–WP4 implementations and correctness reviews
 for the actual A, C and AC arms. The pilot must exercise those optimized arms
 in five-worker B/A/C/AC/P blocks; baseline-only plans or stand-in arms cannot
-validate optimization-arm memory and duration. Today's launcher builds baseline
-B/P plans even with `pilot_cell` and cannot run this comparison pilot.
+validate optimization-arm memory and duration. The implemented `comparison_launcher.py`
+now runs five-worker B/A/C/AC/P pilot blocks with `purpose: "pilot"` and a required
+`pilot_cell` (one 30-worker cell), charged to `shared_other`; `launcher.py` remains
+unchanged and still builds baseline B/P plans only.
 Then obtain pilot authorization and reserve its time in the shared 57,600 s
 pilot/probe allowance (`shared_other`), within the total ceiling.
 Review observed memory, elapsed time and remaining budget
@@ -59,8 +64,11 @@ Before pilot authorization, show the owner the current `shared_other` balance,
 open reservations, proposed maximum pilot reservation and resulting balance
 available for WP1 probes, controlled-adapter checks, diagnostics and VLM
 regressions. A single-cell comparison pilot using the frozen comparison cell
-limit would reserve up to 28,800 s; the future comparison launcher's reservation
-behavior must be reviewed, rather than inferred from today's baseline launcher.
+limit would reserve up to 28,800 s. The implemented `comparison_launcher.py` reserves
+up to 28,800 s for `purpose: "pilot"` on `shared_other` (minimum 3,660 s) and up to
+86,400 s for `purpose: "comparison"` on `comparison` (actual session deadline also
+capped by the reservation granted); reviewers must still review that reservation
+behavior and ledger availability before any launch authorization.
 As a dated illustration, the operator-local ledger inspected on 2026-12-15
 has shared charges of 44.41 s, 1,833.20 s and 828.94 s (rounded), leaving
 54,893.46 s and no open reservations. A 28,800 s reservation would hold about
@@ -139,9 +147,23 @@ already satisfied:
 - New durable evidence directory and canonical budget ledger:
   `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Record current
   balances and open reservations; never copy/reset the ledger for more budget.
-- **Launch command: unavailable until comparison integration is reviewed.**
-  Include exact monitoring and signal-delivery commands for that launcher in
-  the completed handoff. Do not substitute the existing acceptance B/P command.
+- **Launch command (interface implemented; execution not yet authorized):**
+  `python3 tools/decode-performance/comparison_launcher.py /absolute/path/to/launch-spec.json`
+  run from a clean checkout at the reviewed commit with `java_classpath_file` produced by
+  `./gradlew :jmlx-models:writeDecodePerformanceClasspath` (`build/decode-performance/models-test-classpath.txt`)
+  and `purpose: "comparison"` for comparison sessions (or `purpose: "pilot"` with
+  `pilot_cell` only if the owner authorizes a pilot). Fill in the concrete spec path, spec
+  SHA-256, `purpose`, session, precision, exact cells and checkout SHA here after owner
+  authorization. Do not substitute the baseline B/P `launcher.py` command.
+- **Monitoring and stop commands:** monitor read-only via `session-report.json` (worker
+  `status` fields and cell boundaries), per-worker `host-before.json` / `host-after.json`
+  snapshots for the ≥40% floor review, and `ps` for the launcher PID; never write into an
+  evidence root while a session runs (summary verification rejects changed/unknown files).
+  On a <40% floor reading or other stop decision, send `kill -INT <launcher-pid>` (SIGINT, or
+  SIGTERM/SIGHUP) to the **launcher** process only — never SIGKILL, never signal a worker
+  directly. Record signal time and confirm the launcher exits and the reservation reaches
+  `finished` (or is explicitly retained if termination was unconfirmed, then use the reviewed
+  recovery procedure).
 
 ## Measurement and stop requirements from the plan
 
@@ -174,8 +196,20 @@ On a breach, preserve the records listed in the session sheet, mark
 
 Stop on the first exhausted applicable limit and retain partial evidence.
 Stopping on every other worker failure is current B/P launcher behavior, not
-an established comparison rule; comparison implementation review must resolve
-and document that behavior. Preserve interruption/termination evidence and
+an established comparison rule. The implemented `comparison_launcher.py`
+resolves that open choice as follows (an implementation choice submitted for
+PR review, not a frozen protocol amendment): worker/cell/session/reservation
+deadline exhaustion (including supervisor `TimeoutExpired` and worker timeout
+exit status 3) stops the session with `stop_reason: 'deadline'` (or
+`'deadline-after-worker'` on post-worker deadline crossing) and leaves later
+workers `not-started`; non-deadline worker failures (exit 1, transport/digest
+validation failure with deadline remaining) mark that worker `failed` and
+continue to the next scheduled worker while deadlines remain, leaving the
+affected block and cell incomplete. `comparison_summarize.py` labels such cells
+`complete: false` with `null` ratios and summarizes only complete cells into
+ratios, while still verifying all recorded file digests and rejecting unknown
+or missing files. Reviewers must confirm or change this choice before execution.
+Preserve interruption/termination evidence and
 outstanding reservations when termination is uncertain. Use the existing
 [reviewed recovery procedure](README.md#reservation-history-and-reviewed-recovery)
 rather than assuming an interrupted reservation was refunded.

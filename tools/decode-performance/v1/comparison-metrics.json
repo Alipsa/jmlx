@@ -1,0 +1,106 @@
+{
+  "schema": "jmlx-decode-performance-comparison-metric-contract-1",
+  "status": "preparatory-unfrozen",
+  "adapter": "production-pipeline",
+  "java_report_schema": "jmlx-decode-comparison-1",
+  "python_reference": {
+    "worker": "tools/decode-baseline/worker.py",
+    "adapter": "controlled",
+    "mode": "headline",
+    "report_schema": "jmlx-decode-baseline-1"
+  },
+  "quantile": "type-7",
+  "metrics": {
+    "streaming_decode_tps": {
+      "unit": "tokens/second",
+      "higher_is_better": true,
+      "request_statistic": "127 / (event_s[127] - event_s[0])"
+    },
+    "ttft_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "event_s[0]"
+    },
+    "full_generation_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "event_s[127]"
+    },
+    "inter_token_p50_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "type7P50(event_s[i] - event_s[i-1], i=1..127)"
+    },
+    "inter_token_p90_s": {
+      "unit": "seconds",
+      "higher_is_better": false,
+      "request_statistic": "type7P90(event_s[i] - event_s[i-1], i=1..127)"
+    }
+  },
+  "memory_metrics": {
+    "active_bytes": {
+      "unit": "bytes",
+      "higher_is_better": false,
+      "reducer": "median",
+      "worker_statistic": "type7P50 of post-request active_bytes over the 20 measured requests"
+    },
+    "cached_bytes": {
+      "unit": "bytes",
+      "higher_is_better": false,
+      "reducer": "median",
+      "worker_statistic": "type7P50 of post-request cached_bytes over the 20 measured requests"
+    },
+    "peak_active_bytes": {
+      "unit": "bytes",
+      "higher_is_better": false,
+      "reducer": "max",
+      "worker_statistic": "max of the 20 measured per-request peak_active_bytes (worker measured peak)"
+    },
+    "sampled_rss_max_bytes": {
+      "unit": "bytes",
+      "higher_is_better": false,
+      "reducer": "max",
+      "worker_statistic": "max of the 20 measured post-request rss_bytes samples (sampled lower bound, not lifetime peak RSS)"
+    }
+  },
+  "memory_worker_statistic": "see each memory_metrics entry's worker_statistic; peak fields are explicitly peaks, never per-request medians",
+  "java_arm_options": {
+    "B": {
+      "async_decode": false,
+      "compiled_activations": false
+    },
+    "A": {
+      "async_decode": true,
+      "compiled_activations": false
+    },
+    "C": {
+      "async_decode": false,
+      "compiled_activations": true
+    },
+    "AC": {
+      "async_decode": true,
+      "compiled_activations": true
+    }
+  },
+  "load_statistic": "worker load_s reported separately from first request and warm metrics",
+  "first_request_statistic": "first request metrics reported separately as cold load/compile/first-call cost; excluded from warm medians",
+  "unavailable_or_unreported": [
+    "prefill_s is not separately observable on pipelined generate without instrumenting timers; TTFT measures first-token latency on all arms",
+    "Python P is the frozen uninstrumented worker (memory=null), so native/RSS memory metrics are Java-only and Java/P memory ratios are never computed"
+  ],
+  "worker_statistic": "type7P50 of the 20 measured request statistics for timing metrics",
+  "first_and_warmups_included": false,
+  "pool_sessions": false,
+  "blocks": 6,
+  "sessions_per_precision": 2,
+  "arms": [
+    "B",
+    "A",
+    "C",
+    "AC",
+    "P"
+  ],
+  "minimum_relative_threshold": 0.05,
+  "qualification_status": "pending",
+  "default_enablement": false
+}

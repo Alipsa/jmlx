@@ -6,6 +6,7 @@ import se.alipsa.jmlx.core.DType;
 import se.alipsa.jmlx.core.MLXArray;
 import se.alipsa.jmlx.core.MLXCompile;
 import se.alipsa.jmlx.core.MLXOps;
+import se.alipsa.jmlx.memory.MLXScope;
 
 /**
  * Thread-confined owner of one shapeless {@code up * silu(gate)} compiled elementwise function
@@ -13,7 +14,8 @@ import se.alipsa.jmlx.core.MLXOps;
  *
  * <p>The compiled body is {@code multiply(multiply(gate, sigmoid(gate)), up)}, the same graph
  * expression {@link GatedMlp} builds for {@code Activation#SILU} uncompiled. It captures no weights
- * or constants and only builds lazy arrays, allocating outputs into {@code gate.scope()}.
+ * or constants and only builds lazy arrays, allocating outputs into the innermost of {@code
+ * gate.scope()} and {@code up.scope()} on both the compiled and uncompiled paths.
  *
  * <p>Shapeless compilation traces once per {@code (rank, dtype)} signature on this thread's stream
  * and reuses that trace across input shapes. The number of traced signatures per instance is capped
@@ -55,8 +57,10 @@ public final class CompiledSwiGLU implements AutoCloseable {
    *
    * @param gate gate projection output
    * @param up up projection output
-   * @return the lazy gated product allocated in {@code gate.scope()}
-   * @throws IllegalArgumentException if {@code gate} or {@code up} is null
+   * @return the lazy gated product allocated in the innermost of {@code gate.scope()} and {@code
+   *     up.scope()} (both paths)
+   * @throws IllegalArgumentException if {@code gate} or {@code up} is null, or their scopes are
+   *     unrelated (neither is an ancestor of the other)
    * @throws IllegalStateException if this owner is closed or called from another thread
    * @throws se.alipsa.jmlx.core.MLXException if tracing or applying fails natively
    */
@@ -68,22 +72,17 @@ public final class CompiledSwiGLU implements AutoCloseable {
     if (gate == null || up == null) {
       throw new IllegalArgumentException("CompiledSwiGLU.apply: gate and up must not be null");
     }
+    MLXScope target = MLXScope.innermost(gate.scope(), up.scope());
     Signature signature = new Signature(gate.ndim(), gate.dtype());
     boolean sameSignatureInputs = gate.ndim() == up.ndim() && gate.dtype() == up.dtype();
-    if (!sameSignatureInputs) {
+    if (!sameSignatureInputs
+        || (!signatures.contains(signature) && signatures.size() >= MAX_SIGNATURES)) {
       fallbackCount++;
       return uncompiled(gate, up);
     }
-    if (!signatures.contains(signature)) {
-      if (signatures.size() >= MAX_SIGNATURES) {
-        fallbackCount++;
-        return uncompiled(gate, up);
-      }
-      MLXArray result = fn.apply(gate.scope(), gate, up)[0];
-      signatures.add(signature);
-      return result;
-    }
-    return fn.apply(gate.scope(), gate, up)[0];
+    MLXArray result = fn.apply(target, gate, up)[0];
+    signatures.add(signature);
+    return result;
   }
 
   /** Returns how many distinct {@code (rank, dtype)} signatures this owner has traced. */
@@ -94,6 +93,15 @@ public final class CompiledSwiGLU implements AutoCloseable {
   /** Returns how many calls ran uncompiled because of a signature mismatch or the signature cap. */
   public int fallbackCount() {
     return fallbackCount;
+  }
+
+  /**
+   * Returns whether the native compiled closures and cache entries have been released, either by
+   * {@link #close()} or by the underlying function's Cleaner. Safe to read from any thread; a
+   * {@code true} result means the native frees have completed.
+   */
+  public boolean isReleased() {
+    return fn.isReleased();
   }
 
   /**

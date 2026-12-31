@@ -773,15 +773,22 @@ coverage must continue to pass through the fallback. No performance claim covers
 Dated implementation record (2026-12-31, on branch `phase9-1-wp4-compiled-activations`): the
 Decision 2 SiLU/SwiGLU compiled path is implemented as `se.alipsa.jmlx.nn.CompiledSwiGLU` (one
 shapeless `MLXCompile.Fn` for `multiply(multiply(gate, sigmoid(gate)), up)`, capturing no weights,
-applied on the owner thread into `gate.scope()`, capped at `MAX_SIGNATURES = 16` distinct traced
+applied on the owner thread into the innermost of `gate.scope()` and `up.scope()` (matching the
+uncompiled path and rejecting unrelated scopes identically on both), capped at `MAX_SIGNATURES = 16` distinct traced
 `(rank, dtype)` signatures with further signatures and rank/dtype-mismatched inputs running
 uncompiled, and explicit idempotent thread-checked `close()` with the underlying `Fn` Cleaner
 backstop). `GatedMlp` and `DecoderBlock` add overloads that use it only for `Activation.SILU`
 `GatedMlp` layers; projections (`Linear`/`QuantizedLinear`) and `down` are untouched, and MoE
 (`MoeMlp`/`SwitchGlu`) and non-SiLU `GatedMlp` paths are unchanged. `DecoderModel` owns at most one
 lazily created `CompiledSwiGLU` per model, created after `scope().checkAccess()` verifies the model
-scope's owner thread and released by the overridden `DecoderModel.close()` on that thread (weights
-stay caller-scope-owned). `compiledActivations` is qualified on direct `DecoderModel.generate`
+scope's owner thread and released by the overridden `DecoderModel.close()` (immediate on the model
+thread outside generation; deferred to generation return from a listener; off-thread close drops
+the reference for the `Fn` Cleaner so `AutoCloseable.close()` never throws — weights stay
+caller-scope-owned). Review round 1 follow-ups: `GatedMlp.forward(x, swiglu)` is `final` (does not
+bypass subclass `forward(x)` overrides by contract), `Fn.isReleased()` /
+`CompiledSwiGLU.isReleased()` expose actual native closure release for lifecycle assertions instead
+of relying on process-wide `activeBytes()`, and `maxNewTokens == 0` reports `effectiveCompiled=false`
+with a null reason to `onCompiledDecision`. `compiledActivations` is qualified on direct `DecoderModel.generate`
 calls for dense SiLU models on both synchronous and pipelined paths; non-SiLU and MoE models run
 uncompiled with a `DEBUG` log on logger `se.alipsa.jmlx.models.DecoderModel` and a
 `DecodeExecutionObserver.onCompiledDecision` report, and scheduler cohorts, non-`DecoderModel`

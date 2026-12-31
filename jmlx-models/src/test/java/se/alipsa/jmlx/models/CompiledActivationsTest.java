@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -97,28 +96,32 @@ class CompiledActivationsTest {
               request(greedyConfig(), DecodeExecutionOptions.defaults()), syncEvents::add);
       RecordingObserver observer = new RecordingObserver();
       model.setDecodeExecutionObserverForTest(observer);
+      try {
+        List<GenerationEvent> compiledEvents = new ArrayList<>();
+        GenerationResult compiled =
+            model.generate(
+                request(
+                    greedyConfig(),
+                    DecodeExecutionOptions.defaults().withCompiledActivations(true)),
+                compiledEvents::add);
 
-      List<GenerationEvent> compiledEvents = new ArrayList<>();
-      GenerationResult compiled =
-          model.generate(
-              request(
-                  greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
-              compiledEvents::add);
+        assertEquals(expected, compiled.generatedTokenIds());
+        assertEquals(expected, sync.generatedTokenIds());
+        assertEquals(sync, compiled);
+        assertEquals(syncEvents, compiledEvents);
+        assertEquals(1, observer.compiledDecisions);
+        assertTrue(observer.requestedCompiled);
+        assertTrue(observer.effectiveCompiled);
+        assertNull(observer.compiledFallback);
 
-      assertEquals(expected, compiled.generatedTokenIds());
-      assertEquals(expected, sync.generatedTokenIds());
-      assertEquals(sync, compiled);
-      assertEquals(syncEvents, compiledEvents);
-      assertEquals(1, observer.compiledDecisions);
-      assertTrue(observer.requestedCompiled);
-      assertTrue(observer.effectiveCompiled);
-      assertNull(observer.compiledFallback);
-
-      CompiledSwiGLU swiglu = model.compiledSwigluForTest();
-      assertNotNull(swiglu);
-      assertEquals(1, swiglu.signatureCount(), "rank-3 FLOAT32 prefill and decode share one trace");
-      assertEquals(0, swiglu.fallbackCount());
-      model.setDecodeExecutionObserverForTest(null);
+        CompiledSwiGLU swiglu = model.compiledSwigluForTest();
+        assertNotNull(swiglu);
+        assertEquals(
+            1, swiglu.signatureCount(), "rank-3 FLOAT32 prefill and decode share one trace");
+        assertEquals(0, swiglu.fallbackCount());
+      } finally {
+        model.setDecodeExecutionObserverForTest(null);
+      }
     }
   }
 
@@ -134,22 +137,25 @@ class CompiledActivationsTest {
               request(greedyConfig(), DecodeExecutionOptions.defaults()), syncEvents::add);
       RecordingObserver observer = new RecordingObserver();
       model.setDecodeExecutionObserverForTest(observer);
-      DecodeExecutionOptions both =
-          DecodeExecutionOptions.defaults().withAsyncDecode(true).withCompiledActivations(true);
+      try {
+        DecodeExecutionOptions both =
+            DecodeExecutionOptions.defaults().withAsyncDecode(true).withCompiledActivations(true);
 
-      List<GenerationEvent> events = new ArrayList<>();
-      GenerationResult result = model.generate(request(greedyConfig(), both), events::add);
+        List<GenerationEvent> events = new ArrayList<>();
+        GenerationResult result = model.generate(request(greedyConfig(), both), events::add);
 
-      assertEquals(expected, result.generatedTokenIds());
-      assertEquals(sync, result);
-      assertEquals(syncEvents, events);
-      assertTrue(
-          observer.requestedAsync && observer.effectiveAsync && observer.asyncFallback == null);
-      assertTrue(observer.requestedCompiled && observer.effectiveCompiled);
-      assertNull(observer.compiledFallback);
-      assertNotNull(model.compiledSwigluForTest());
-      assertEquals(1, model.compiledSwigluForTest().signatureCount());
-      model.setDecodeExecutionObserverForTest(null);
+        assertEquals(expected, result.generatedTokenIds());
+        assertEquals(sync, result);
+        assertEquals(syncEvents, events);
+        assertTrue(
+            observer.requestedAsync && observer.effectiveAsync && observer.asyncFallback == null);
+        assertTrue(observer.requestedCompiled && observer.effectiveCompiled);
+        assertNull(observer.compiledFallback);
+        assertNotNull(model.compiledSwigluForTest());
+        assertEquals(1, model.compiledSwigluForTest().signatureCount());
+      } finally {
+        model.setDecodeExecutionObserverForTest(null);
+      }
     }
   }
 
@@ -176,20 +182,22 @@ class CompiledActivationsTest {
           model.generate(request(policy, DecodeExecutionOptions.defaults()), ignored -> {});
       RecordingObserver observer = new RecordingObserver();
       model.setDecodeExecutionObserverForTest(observer);
+      try {
+        DecodeExecutionOptions both =
+            DecodeExecutionOptions.defaults().withAsyncDecode(true).withCompiledActivations(true);
+        GenerationResult actual = model.generate(request(policy, both), ignored -> {});
 
-      DecodeExecutionOptions both =
-          DecodeExecutionOptions.defaults().withAsyncDecode(true).withCompiledActivations(true);
-      GenerationResult actual = model.generate(request(policy, both), ignored -> {});
-
-      assertEquals(sync, actual);
-      assertFalse(sync.logProbabilities().isEmpty());
-      assertTrue(observer.requestedAsync && !observer.effectiveAsync);
-      assertNotNull(observer.asyncFallback, "sampling/penalties must fall back from pipelining");
-      assertEquals(1, observer.compiledDecisions);
-      assertTrue(observer.requestedCompiled && observer.effectiveCompiled);
-      assertNull(observer.compiledFallback);
-      assertNotNull(model.compiledSwigluForTest());
-      model.setDecodeExecutionObserverForTest(null);
+        assertEquals(sync, actual);
+        assertFalse(sync.logProbabilities().isEmpty());
+        assertTrue(observer.requestedAsync && !observer.effectiveAsync);
+        assertNotNull(observer.asyncFallback, "sampling/penalties must fall back from pipelining");
+        assertEquals(1, observer.compiledDecisions);
+        assertTrue(observer.requestedCompiled && observer.effectiveCompiled);
+        assertNull(observer.compiledFallback);
+        assertNotNull(model.compiledSwigluForTest());
+      } finally {
+        model.setDecodeExecutionObserverForTest(null);
+      }
     }
   }
 
@@ -221,29 +229,32 @@ class CompiledActivationsTest {
         model.generate(request(greedyConfig(), DecodeExecutionOptions.defaults()), ignored -> {});
     RecordingObserver observer = new RecordingObserver();
     model.setDecodeExecutionObserverForTest(observer);
-    final int before = handler.messages.size();
-    GenerationResult requested =
-        model.generate(
-            request(
-                greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
-            ignored -> {});
+    try {
+      final int before = handler.messages.size();
+      GenerationResult requested =
+          model.generate(
+              request(
+                  greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
+              ignored -> {});
 
-    assertEquals(uncompiled, requested);
-    assertNull(model.compiledSwigluForTest(), "fallback model must not allocate a compiled Fn");
-    assertEquals(1, observer.compiledDecisions);
-    assertTrue(observer.requestedCompiled);
-    assertFalse(observer.effectiveCompiled);
-    assertNotNull(observer.compiledFallback);
-    assertTrue(observer.compiledFallback.contains(reasonPart), observer.compiledFallback);
-    assertTrue(
-        handler.messages.stream()
-            .skip(before)
-            .anyMatch(
-                m ->
-                    m.contains("compiledActivations requested but running uncompiled:")
-                        && m.contains(reasonPart)),
-        "expected a DEBUG fallback log containing " + reasonPart + " in " + handler.messages);
-    model.setDecodeExecutionObserverForTest(null);
+      assertEquals(uncompiled, requested);
+      assertNull(model.compiledSwigluForTest(), "fallback model must not allocate a compiled Fn");
+      assertEquals(1, observer.compiledDecisions);
+      assertTrue(observer.requestedCompiled);
+      assertFalse(observer.effectiveCompiled);
+      assertNotNull(observer.compiledFallback);
+      assertTrue(observer.compiledFallback.contains(reasonPart), observer.compiledFallback);
+      assertTrue(
+          handler.messages.stream()
+              .skip(before)
+              .anyMatch(
+                  m ->
+                      m.contains("compiledActivations requested but running uncompiled:")
+                          && m.contains(reasonPart)),
+          "expected a DEBUG fallback log containing " + reasonPart + " in " + handler.messages);
+    } finally {
+      model.setDecodeExecutionObserverForTest(null);
+    }
   }
 
   @Test
@@ -253,19 +264,24 @@ class CompiledActivationsTest {
         DecoderModel model = LlamaModel.load(scope, quantized)) {
       RecordingObserver observer = new RecordingObserver();
       model.setDecodeExecutionObserverForTest(observer);
-      GenerationResult sync =
-          model.generate(request(greedyConfig(), DecodeExecutionOptions.defaults()), ignored -> {});
-      GenerationResult compiled =
-          model.generate(
-              request(
-                  greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
-              ignored -> {});
+      try {
+        GenerationResult sync =
+            model.generate(
+                request(greedyConfig(), DecodeExecutionOptions.defaults()), ignored -> {});
+        GenerationResult compiled =
+            model.generate(
+                request(
+                    greedyConfig(),
+                    DecodeExecutionOptions.defaults().withCompiledActivations(true)),
+                ignored -> {});
 
-      assertEquals(sync, compiled);
-      assertTrue(observer.requestedCompiled && observer.effectiveCompiled);
-      assertNotNull(model.compiledSwigluForTest());
-      assertEquals(1, model.compiledSwigluForTest().signatureCount());
-      model.setDecodeExecutionObserverForTest(null);
+        assertEquals(sync, compiled);
+        assertTrue(observer.requestedCompiled && observer.effectiveCompiled);
+        assertNotNull(model.compiledSwigluForTest());
+        assertEquals(1, model.compiledSwigluForTest().signatureCount());
+      } finally {
+        model.setDecodeExecutionObserverForTest(null);
+      }
     }
   }
 
@@ -329,15 +345,26 @@ class CompiledActivationsTest {
   }
 
   @Test
-  void closeReleasesCompiledFunctionChecksThreadAndRegeneratesCleanly() throws Exception {
+  void closeReleasesCompiledFunctionHandlesCrossThreadAndRegeneratesCleanly() throws Exception {
     try (MLXScope scope = new MLXScope()) {
       DecoderModel model = MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"));
-      model.generate(
-          request(greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
-          ignored -> {});
+      DecodeExecutionOptions compiledOnly =
+          DecodeExecutionOptions.defaults().withCompiledActivations(true);
+      model.generate(request(greedyConfig(), compiledOnly), ignored -> {});
       CompiledSwiGLU swiglu = model.compiledSwigluForTest();
       assertNotNull(swiglu);
+      assertFalse(swiglu.isReleased());
 
+      model.close();
+      assertNull(model.compiledSwigluForTest());
+      assertTrue(swiglu.isReleased(), "owner-thread close must release native closures directly");
+      model.close();
+      assertTrue(swiglu.isReleased(), "second close is idempotent");
+
+      // Off-thread close never throws; it drops the reference and leaves native release to Cleaner.
+      model.generate(request(greedyConfig(), compiledOnly), ignored -> {});
+      CompiledSwiGLU dropped = model.compiledSwigluForTest();
+      assertNotNull(dropped);
       AtomicReference<Throwable> crossCloseFailure = new AtomicReference<>();
       Thread other =
           new Thread(
@@ -350,24 +377,151 @@ class CompiledActivationsTest {
               });
       other.start();
       other.join();
-      assertTrue(crossCloseFailure.get() instanceof IllegalStateException);
-      assertSame(
-          swiglu, model.compiledSwigluForTest(), "failed cross-thread close leaves Fn owned");
-
-      model.close();
-      model.close();
+      assertNull(crossCloseFailure.get(), "off-thread close must not throw");
       assertNull(model.compiledSwigluForTest());
+      assertFalse(dropped.isReleased(), "Cleaner release is deferred while reference is held");
+      dropped.close(); // On the owner thread: clean up the dropped function deterministically.
+      assertTrue(dropped.isReleased());
+
       // Caller-owned weight scope is untouched: model can still run synchronously and compiled.
       GenerationResult sync =
           model.generate(request(greedyConfig(), DecodeExecutionOptions.defaults()), ignored -> {});
       GenerationResult compiled =
-          model.generate(
-              request(
-                  greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
-              ignored -> {});
+          model.generate(request(greedyConfig(), compiledOnly), ignored -> {});
       assertEquals(sync, compiled);
       assertNotNull(model.compiledSwigluForTest());
       model.close();
+    }
+  }
+
+  @Test
+  void closeFromListenerDefersReleaseUntilGenerationReturns() throws Exception {
+    Path mistral = goldensRoot().resolve("checkpoints/mistral");
+    try (MLXScope scope = new MLXScope();
+        DecoderModel model = MistralModel.load(scope, mistral)) {
+      for (boolean async : new boolean[] {false, true}) {
+        List<GenerationEvent> baselineEvents = new ArrayList<>();
+        GenerationResult baseline =
+            model.generate(
+                request(greedyConfig(), DecodeExecutionOptions.defaults()), baselineEvents::add);
+        DecodeExecutionOptions options =
+            DecodeExecutionOptions.defaults().withAsyncDecode(async).withCompiledActivations(true);
+        CompiledSwiGLU[] captured = new CompiledSwiGLU[1];
+        List<GenerationEvent> events = new ArrayList<>();
+        GenerationResult result =
+            model.generate(
+                request(greedyConfig(), options),
+                event -> {
+                  events.add(event);
+                  model.close();
+                  if (captured[0] == null) {
+                    captured[0] = model.compiledSwigluForTest();
+                    assertNotNull(captured[0], "close inside listener must not drop owner ref");
+                    assertFalse(captured[0].isReleased(), "release must be deferred while running");
+                  }
+                });
+
+        assertEquals(baseline, result, "async=" + async);
+        assertEquals(baselineEvents, events, "async=" + async);
+        assertNull(model.compiledSwigluForTest());
+        assertNotNull(captured[0]);
+        assertTrue(captured[0].isReleased(), "deferred close must release once generate returns");
+      }
+    }
+  }
+
+  @Test
+  void offThreadCloseDuringGenerationDropsReferenceWithoutBreakingSteps() throws Exception {
+    Path mistral = goldensRoot().resolve("checkpoints/mistral");
+    try (MLXScope scope = new MLXScope();
+        DecoderModel model = MistralModel.load(scope, mistral)) {
+      GenerationResult baseline =
+          model.generate(request(greedyConfig(), DecodeExecutionOptions.defaults()), ignored -> {});
+      CompiledSwiGLU[] captured = new CompiledSwiGLU[1];
+      DecodeExecutionOptions options =
+          DecodeExecutionOptions.defaults().withCompiledActivations(true);
+      GenerationResult result =
+          model.generate(
+              request(greedyConfig(), options),
+              event -> {
+                if (captured[0] == null && event.tokenId() != null) {
+                  captured[0] = model.compiledSwigluForTest();
+                  Thread other = new Thread(model::close);
+                  other.start();
+                  try {
+                    other.join();
+                  } catch (InterruptedException e) {
+                    throw new IllegalStateException(e);
+                  }
+                  assertNull(model.compiledSwigluForTest(), "off-thread close drops field ref");
+                }
+              });
+
+      assertEquals(baseline, result);
+      assertNull(model.compiledSwigluForTest());
+      assertNotNull(captured[0]);
+      assertFalse(captured[0].isReleased(), "in-flight function was not freed under active steps");
+      captured[0].close();
+      assertTrue(captured[0].isReleased());
+    }
+  }
+
+  @Test
+  void zeroTokenCompiledRequestReportsNotEffectiveAndCreatesNothing() throws Exception {
+    try (MLXScope scope = new MLXScope();
+        DecoderModel model =
+            MistralModel.load(scope, goldensRoot().resolve("checkpoints/mistral"))) {
+      RecordingObserver observer = new RecordingObserver();
+      model.setDecodeExecutionObserverForTest(observer);
+      try {
+        GenerationConfig zero = GenerationConfig.greedyDefaults(0, Set.of());
+        GenerationResult result =
+            model.generate(
+                request(zero, DecodeExecutionOptions.defaults().withCompiledActivations(true)),
+                ignored -> {});
+        assertEquals(0, result.generatedTokenIds().size());
+        assertNull(model.compiledSwigluForTest(), "zero-token run must not create a compiled Fn");
+        assertEquals(1, observer.compiledDecisions);
+        assertTrue(observer.requestedCompiled);
+        assertFalse(observer.effectiveCompiled);
+        assertNull(observer.compiledFallback);
+      } finally {
+        model.setDecodeExecutionObserverForTest(null);
+      }
+    }
+  }
+
+  @Test
+  void qwen2BiasedAndPhi3FusedGateUpUseCompiledSwiGLU() throws Exception {
+    Path checkpoints = goldensRoot().resolve("checkpoints");
+    try (MLXScope scope = new MLXScope()) {
+      for (String family : List.of("qwen2", "phi3")) {
+        Path checkpoint = checkpoints.resolve(family);
+        try (DecoderModel model = (DecoderModel) TextGenerationModels.load(scope, checkpoint)) {
+          JsonNode reference =
+              new ObjectMapper().readTree(goldensRoot().resolve(family + ".json").toFile());
+          JsonNode promptNode = reference.path("prompt_ids");
+          int[] prompt = new int[promptNode.size()];
+          for (int i = 0; i < prompt.length; i++) {
+            prompt[i] = promptNode.get(i).asInt();
+          }
+          GenerationConfig policy = GenerationConfig.greedyDefaults(8, Set.of());
+          GenerationResult sync =
+              model.generate(
+                  new GenerationRequest(prompt, policy, CancellationToken.NONE), ignored -> {});
+          GenerationResult compiled =
+              model.generate(
+                  new GenerationRequest(prompt, policy, CancellationToken.NONE)
+                      .withExecutionOptions(
+                          DecodeExecutionOptions.defaults().withCompiledActivations(true)),
+                  ignored -> {});
+
+          assertEquals(sync, compiled, family);
+          assertNotNull(model.compiledSwigluForTest(), family);
+          assertEquals(1, model.compiledSwigluForTest().signatureCount(), family);
+          assertEquals(0, model.compiledSwigluForTest().fallbackCount(), family);
+        }
+      }
     }
   }
 
@@ -382,14 +536,16 @@ class CompiledActivationsTest {
             request(
                 greedyConfig(), DecodeExecutionOptions.defaults().withCompiledActivations(true)),
             ignored -> {});
+        CompiledSwiGLU swiglu = model.compiledSwigluForTest();
         model.close();
+        assertTrue(swiglu != null && swiglu.isReleased(), "close must free native closures");
       }
       if (i == 3) {
         baseline = MLXMemory.activeBytes();
       }
     }
     long growth = MLXMemory.activeBytes() - baseline;
-    // 12 retained 364 KiB checkpoints (or 12 leaked closures with their caches) would exceed this.
+    // activeBytes covers tensor buffers only; closure release is asserted directly above.
     assertTrue(growth < (2L << 20), "active memory grew by " + growth + " bytes");
   }
 

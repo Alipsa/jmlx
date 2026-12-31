@@ -45,7 +45,10 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   private StepBoundaryEvaluator stepBoundaryEvaluator = StepBoundaryEvaluator.NATIVE;
   private DecodeExecutionObserver decodeExecutionObserver;
   private UnaryOperator<MLXArray> speculativeTokenTransformForTest;
+  private final Thread modelThread = Thread.currentThread();
   private volatile CompiledSwiGLU compiledSwiglu;
+  private int activeGenerations;
+  private boolean closeDeferred;
 
   /** Replaces the evaluation boundary for package tests without affecting other model instances. */
   final void setStepBoundaryEvaluatorForTest(StepBoundaryEvaluator evaluator) {
@@ -96,17 +99,34 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   }
 
   /**
-   * Releases this model's lazily created compiled activation function, if any, on its owner thread.
-   * Idempotent. Checkpoint weights stay owned by the caller's {@link MLXScope}; after closing, a
-   * later compiled generation lazily creates a fresh function. Like the underlying {@link
-   * se.alipsa.jmlx.core.MLXCompile.Fn}, closing from another thread when a compiled function exists
-   * throws {@link IllegalStateException}.
+   * Releases this model's lazily created compiled activation function, if any. Idempotent and never
+   * throws for thread or timing misuse. Checkpoint weights stay owned by the caller's {@link
+   * MLXScope}; after closing, a later compiled generation lazily creates a fresh function.
+   *
+   * <ul>
+   *   <li>On the model's thread outside a generation, the native closures and cache entries are
+   *       freed immediately.
+   *   <li>On the model's thread inside a generation (for example from a listener), release is
+   *       deferred until that generation returns so remaining steps are unaffected.
+   *   <li>From another thread, this model drops its reference and leaves native release to the
+   *       underlying {@link se.alipsa.jmlx.core.MLXCompile.Fn}'s Cleaner backstop; an in-flight
+   *       generation finishes undisturbed.
+   * </ul>
    */
   @Override
   public void close() {
-    if (compiledSwiglu != null) {
-      compiledSwiglu.close();
+    if (Thread.currentThread() != modelThread) {
       compiledSwiglu = null;
+      return;
+    }
+    if (activeGenerations > 0) {
+      closeDeferred = true;
+      return;
+    }
+    CompiledSwiGLU current = compiledSwiglu;
+    compiledSwiglu = null;
+    if (current != null) {
+      current.close();
     }
   }
 
@@ -848,6 +868,19 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   @Override
   public final GenerationResult generate(
       GenerationRequest request, Consumer<GenerationEvent> listener) {
+    activeGenerations++;
+    try {
+      return generateTracked(request, listener);
+    } finally {
+      if (--activeGenerations == 0 && closeDeferred) {
+        closeDeferred = false;
+        close();
+      }
+    }
+  }
+
+  private GenerationResult generateTracked(
+      GenerationRequest request, Consumer<GenerationEvent> listener) {
     Objects.requireNonNull(request, "request");
     Objects.requireNonNull(listener, "listener");
     if (!request.images().isEmpty()) {
@@ -891,10 +924,11 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
           System.Logger.Level.DEBUG,
           "compiledActivations requested but running uncompiled: " + compiledFallback);
     }
-    if (decodeExecutionObserver != null) {
-      decodeExecutionObserver.onCompiledDecision(requestedCompiled, compiled, compiledFallback);
-    }
     CompiledSwiGLU swiglu = compiled && policy.maxNewTokens() > 0 ? compiledSwiglu() : null;
+    if (decodeExecutionObserver != null) {
+      decodeExecutionObserver.onCompiledDecision(
+          requestedCompiled, swiglu != null, compiledFallback);
+    }
     if (pipelined) {
       return PipelinedDecode.run(
           scope(),
@@ -907,23 +941,6 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
           decodeExecutionObserver,
           speculativeTokenTransformForTest,
           swiglu);
-    }
-    if (swiglu == null) {
-      return runStepLoop(
-          request,
-          policy,
-          prompt,
-          prompt,
-          prompt.length,
-          cachePolicy,
-          listener,
-          (activation, stepCaches) -> {
-            MLXArray ids = MLX.array(activation, prompt, new int[] {1, prompt.length});
-            int[][] before = preflightBatch(ids, stepCaches, new int[] {prompt.length});
-            MLXArray logits = stepLogits(ids, stepCaches, new int[] {prompt.length}, null);
-            return new FirstStepResult(
-                logits, cs -> poisonBatchIfMutated(cs, before, before[0].length));
-          });
     }
     return runStepLoop(
         request,

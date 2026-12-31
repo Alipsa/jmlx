@@ -36,9 +36,10 @@ public class GatedMlp extends UnaryLayer {
    * Applies the MLP, running the SiLU gate-and-up elementwise step through {@code swiglu} when this
    * layer's activation is {@link Activation#SILU} and {@code swiglu} is non-null. All projections
    * (dense or quantized) and {@code downProj} are unchanged; non-SiLU layers fall back to {@link
-   * #forward(MLXArray)}.
+   * #forward(MLXArray)}. This overload is final and reads this layer's own projections directly; it
+   * does not delegate to overridden {@link #forward(MLXArray)} implementations on subclasses.
    */
-  public MLXArray forward(MLXArray x, CompiledSwiGLU swiglu) {
+  public final MLXArray forward(MLXArray x, CompiledSwiGLU swiglu) {
     if (swiglu == null || activation != Activation.SILU) {
       return forward(x);
     }

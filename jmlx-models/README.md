@@ -58,9 +58,10 @@ synchronous or pipelined path (`asyncDecode` and `compiledActivations` compose).
 (Gemma GELU) and MoE models (Mixtral, preserving routing) run uncompiled and log the fallback reason
 once per call at `DEBUG` on logger `se.alipsa.jmlx.models.DecoderModel`. Scheduler cohorts,
 non-`DecoderModel` models, public `forward` calls and internal `runStepLoop` callers ignore it and
-stay uncompiled. `DecoderModel.close()` releases that lazily created function on the model's thread
-(weights remain caller-scope-owned); call it on the model thread when enabling compilation. Neither
-default is enabled before the WP5 acceptance gates pass.
+stay uncompiled. `DecoderModel.close()` releases that lazily created function immediately on the
+model thread, defers release until generation returns if called from a listener, or drops the
+reference for Cleaner release when called from another thread (weights remain caller-scope-owned
+in all cases). Neither default is enabled before the WP5 acceptance gates pass.
 
 | Unsupported input | Load-time result |
 | --- | --- |

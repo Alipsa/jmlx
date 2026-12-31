@@ -14,8 +14,10 @@
   keep priority with drain failures suppressed on them. `compiledActivations` now runs the
   shapeless compiled SiLU gate-and-up elementwise step on direct `DecoderModel.generate` calls for
   dense SiLU models (synchronous or pipelined); non-SiLU and MoE models fall back uncompiled with a
-  `DEBUG` log reason, and other paths ignore it. `DecoderModel.close()` now releases any lazily
-  created compiled activation function on the model thread (otherwise a no-op on weights).
+  `DEBUG` log reason, and other paths ignore it. `DecoderModel.close()` releases any lazily created
+  compiled activation function immediately on the model thread, defers release until generation
+  returns when called from a listener, or leaves release to the Cleaner from another thread
+  (otherwise a no-op on weights).
 
 ## [0.1.0] - 2026-11-23
 

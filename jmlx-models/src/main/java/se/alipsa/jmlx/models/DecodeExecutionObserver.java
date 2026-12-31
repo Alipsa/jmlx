@@ -21,8 +21,10 @@ interface DecodeExecutionObserver {
 
   /**
    * Reports the requested and effective {@code compiledActivations} flags once per generation call.
-   * {@code fallbackReason} is null when compiled activations were not requested or when they ran
-   * effectively; paths that ignore request execution options altogether do not call this.
+   * {@code fallbackReason} is null when compiled activations were not requested or when the model
+   * qualifies; {@code effectiveCompiled} is true only when a compiled function is actually used, so
+   * a qualified {@code maxNewTokens() == 0} request reports {@code (true, false, null)}. Paths that
+   * ignore request execution options altogether do not call this.
    */
   default void onCompiledDecision(
       boolean requestedCompiled, boolean effectiveCompiled, String fallbackReason) {}

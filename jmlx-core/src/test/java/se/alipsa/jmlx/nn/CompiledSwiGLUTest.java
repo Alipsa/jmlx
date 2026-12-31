@@ -2,6 +2,8 @@ package se.alipsa.jmlx.nn;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -181,10 +183,58 @@ class CompiledSwiGLUTest {
   void closedOwnerRejectsApplyAndSecondCloseIsIdempotent() {
     try (MLXScope scope = new MLXScope()) {
       CompiledSwiGLU swiglu = new CompiledSwiGLU();
+      assertFalse(swiglu.isReleased());
       swiglu.close();
+      assertTrue(swiglu.isReleased(), "close must release native closures synchronously");
       swiglu.close();
+      assertTrue(swiglu.isReleased());
       MLXArray a = MLX.ones(scope, new int[] {2, 4}, DType.FLOAT32);
       assertThrows(IllegalStateException.class, () -> swiglu.apply(a, a));
+    }
+  }
+
+  @Test
+  void scopeAllocationMatchesUncompiledAndRejectsUnrelatedScopesOnBothPaths() {
+    try (MLXScope scope = new MLXScope();
+        MLXScope child = scope.newChild();
+        MLXScope sibling = scope.newChild();
+        CompiledSwiGLU swiglu = new CompiledSwiGLU()) {
+      float[] vals = {0.5f, -1.2f, 2.0f, 0.25f, -0.7f, 1.4f};
+      MLXArray outerGate = MLX.array(scope, vals, new int[] {2, 3});
+      MLXArray innerUp = MLX.array(child, vals, new int[] {2, 3});
+
+      // Traced rank-2 compiled path with gate in parent and up in child scope.
+      MLXArray compiled = swiglu.apply(outerGate, innerUp);
+      MLXArray expected =
+          MLXOps.multiply(MLXOps.multiply(outerGate, MLXOps.sigmoid(outerGate)), innerUp);
+      assertSame(child, compiled.scope(), "compiled output must use innermost scope");
+      assertSame(compiled.scope(), expected.scope(), "uncompiled output uses same innermost scope");
+      assertArrayEquals(expected.toFloatArray(), compiled.toFloatArray(), 0.0f);
+
+      // Reversed nesting direction (gate deeper than up).
+      MLXArray innerGate = MLX.array(child, vals, new int[] {2, 3});
+      MLXArray outerUp = MLX.array(scope, vals, new int[] {2, 3});
+      MLXArray reversed = swiglu.apply(innerGate, outerUp);
+      assertSame(child, reversed.scope());
+
+      // Fallback path (dtype mismatch forces uncompiled even before the cap) also uses innermost.
+      MLXArray halfUp = MLX.astype(innerUp, DType.FLOAT16);
+      MLXArray fallback = swiglu.apply(outerGate, halfUp);
+      assertSame(child, fallback.scope(), "fallback output must use innermost scope");
+      assertEquals(1, swiglu.fallbackCount());
+
+      // Unrelated scopes are rejected identically whether the signature is traced, new or fallback.
+      assertThrows(
+          IllegalArgumentException.class,
+          () -> swiglu.apply(innerGate, MLX.array(sibling, vals, new int[] {2, 3})));
+      MLXArray rank3Inner = MLX.array(child, new float[12], new int[] {2, 2, 3});
+      MLXArray rank3Sibling = MLX.array(sibling, new float[12], new int[] {2, 2, 3});
+      assertThrows(IllegalArgumentException.class, () -> swiglu.apply(rank3Inner, rank3Sibling));
+      MLXArray halfSiblingUp =
+          MLX.astype(MLX.array(sibling, vals, new int[] {2, 3}), DType.FLOAT16);
+      assertThrows(IllegalArgumentException.class, () -> swiglu.apply(innerGate, halfSiblingUp));
+      assertEquals(
+          1, swiglu.fallbackCount(), "rejected unrelated calls must not count as fallback");
     }
   }
 
@@ -238,18 +288,22 @@ class CompiledSwiGLUTest {
     try (MLXScope model = new MLXScope()) {
       long baseline = 0;
       for (int i = 0; i < 40; i++) {
-        try (MLXScope request = model.newChild();
-            CompiledSwiGLU swiglu = new CompiledSwiGLU()) {
+        CompiledSwiGLU swiglu = new CompiledSwiGLU();
+        try (MLXScope request = model.newChild()) {
           GatedMlp mlp = denseMlp(request);
           MLXArray x = MLX.ones(request, new int[] {1, 4, IN}, DType.FLOAT32);
           MLXArray out = mlp.forward(x, swiglu);
           MLX.eval(out);
         }
+        swiglu.close();
+        assertTrue(swiglu.isReleased(), "iteration " + i + " must release native closures");
         if (i == 9) {
           baseline = MLXMemory.activeBytes();
         }
       }
       long growth = MLXMemory.activeBytes() - baseline;
+      // activeBytes tracks tensor buffers (closures hold no Metal buffers); direct closure
+      // release is asserted by isReleased() above, and this bounds any buffer accumulation.
       assertTrue(growth < (1 << 20), "active memory grew by " + growth);
     }
   }

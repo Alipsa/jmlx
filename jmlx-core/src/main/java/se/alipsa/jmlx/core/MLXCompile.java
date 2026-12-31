@@ -101,6 +101,11 @@ public final class MLXCompile {
           }
         }
       }
+
+      /** Synchronized with closeAll(), so a true return means every free has completed. */
+      synchronized boolean isClosed() {
+        return closed;
+      }
     }
 
     /**
@@ -295,6 +300,15 @@ public final class MLXCompile {
       }
       closed = true;
       cleanable.clean();
+    }
+
+    /**
+     * Returns whether the native closures and compile-cache entries have been released, either by
+     * {@link #close()} or by the Cleaner. Safe to read from any thread; a {@code true} result means
+     * the native frees have completed.
+     */
+    public boolean isReleased() {
+      return holder.isClosed();
     }
 
     private void ensureIdle() {

@@ -93,8 +93,9 @@ shape-independent bodies such as elementwise functions.
 Decoder consumers are opt-in and disabled by default. `DecodeExecutionOptions.asyncDecode` uses
 `asyncEval`/`synchronize` on qualified pipelined `DecoderModel.generate` calls.
 `DecodeExecutionOptions.compiledActivations` uses `nn.CompiledSwiGLU`, which wraps one shapeless
-`MLXCompile.Fn` for `up * silu(gate)` owned per decoder model and applied and closed on the
-model's scope thread. Its native cache keys on
+`MLXCompile.Fn` for `up * silu(gate)` owned per decoder model and applied on the
+model's scope thread, allocating outputs into the innermost input scope on both compiled and
+fallback paths. Its native cache keys on
 `(stream, input count, rank, dtype)`, and `CompiledSwiGLU` also caps traced `(rank, dtype)`
 signatures at `MAX_SIGNATURES` (16), running further signatures uncompiled. `GatedMlp` uses it only
 for `Activation.SILU` dense MLPs; projections (dense or quantized), MoE routing and all non-SiLU

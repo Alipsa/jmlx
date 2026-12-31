@@ -346,18 +346,11 @@ final class PipelinedDecode {
       MLXArray logits;
       if (previousToken == null) {
         MLXArray ids = MLX.array(activation, prompt, new int[] {1, prompt.length});
-        logits =
-            swiglu == null
-                ? model.stepLogits(ids, caches, new int[] {prompt.length}, null)
-                : model.stepLogits(
-                    ids, caches, new int[] {prompt.length}, null, null, null, swiglu);
+        logits = model.stepLogits(ids, caches, new int[] {prompt.length}, null, null, null, swiglu);
       } else {
         MLXArray ids = MLXShape.transpose(previousToken, activation);
         model.preflight(ids, caches);
-        logits =
-            swiglu == null
-                ? model.decode(ids, caches)
-                : model.decode(ids, caches, null, null, swiglu);
+        logits = model.decode(ids, caches, null, null, swiglu);
       }
       SamplingPipeline.Built built = sampler.build(logits, NO_PENALTIES);
       MLXArray selected = built.selected();

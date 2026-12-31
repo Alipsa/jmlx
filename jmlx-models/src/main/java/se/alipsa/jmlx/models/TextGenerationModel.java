@@ -34,8 +34,10 @@ public interface TextGenerationModel extends AutoCloseable {
   /**
    * Closes resources owned directly by this model. Checkpoint weights stay owned by the
    * caller-owned scope. Implementations without owned native closures have a no-op {@code close()};
-   * {@link DecoderModel} also releases any lazily created compiled activation function, which must
-   * be closed on the model's thread.
+   * {@link DecoderModel} also releases any lazily created compiled activation function: immediately
+   * on the model's thread, deferred until generation returns if called from a listener inside
+   * generation, or via the Cleaner backstop (by dropping its reference) when called from another
+   * thread. {@code DecoderModel.close()} does not throw.
    */
   @Override
   default void close() {}

@@ -36,8 +36,9 @@ import java.util.Objects;
  * activation (such as Gemma's GELU) or an MoE model (Mixtral, preserving MoE routing) runs
  * uncompiled and logs one fallback message per call at {@link System.Logger.Level#DEBUG} on logger
  * {@code se.alipsa.jmlx.models.DecoderModel}. Each compiled model owns one shapeless {@link
- * se.alipsa.jmlx.nn.CompiledSwiGLU} created on its scope's thread with a bounded signature set,
- * closed by {@link DecoderModel#close()} on that thread (with a Cleaner backstop). Scheduler
+ * se.alipsa.jmlx.nn.CompiledSwiGLU} created on its scope's thread with a bounded signature set and
+ * released by {@link DecoderModel#close()} (or its Cleaner backstop). A {@code maxNewTokens() == 0}
+ * request has no activation step, so it runs without creating or applying the function. Scheduler
  * cohorts, non-{@code DecoderModel} implementations, public {@code forward} calls and internal
  * {@code runStepLoop} callers ignore {@code compiledActivations} and stay uncompiled. Instances are
  * immutable.

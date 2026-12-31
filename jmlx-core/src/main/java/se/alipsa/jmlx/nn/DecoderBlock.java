@@ -64,11 +64,7 @@ public final class DecoderBlock extends Module {
   /** Applies the block with a mask and dynamic rotary frequencies shared across layers. */
   public MLXArray forward(
       MLXArray x, KVCache cache, MLXArray attentionMask, MLXArray stepFrequencies) {
-    Objects.requireNonNull(x, "DecoderBlock.forward: x must not be null");
-    MLXArray afterAttention =
-        MLXOps.add(
-            x, attention.forward(inputNorm.forward(x), cache, attentionMask, stepFrequencies));
-    return MLXOps.add(afterAttention, mlp.forward(postAttentionNorm.forward(afterAttention)));
+    return forward(x, cache, attentionMask, stepFrequencies, (CompiledSwiGLU) null);
   }
 
   /** Applies this block to a left-padded batch with one valid length per row. */
@@ -78,13 +74,7 @@ public final class DecoderBlock extends Module {
       MLXArray attentionMask,
       MLXArray stepFrequencies,
       int[] validLengths) {
-    Objects.requireNonNull(x, "DecoderBlock.forward: x must not be null");
-    MLXArray afterAttention =
-        MLXOps.add(
-            x,
-            attention.forward(
-                inputNorm.forward(x), cache, attentionMask, stepFrequencies, validLengths));
-    return MLXOps.add(afterAttention, mlp.forward(postAttentionNorm.forward(afterAttention)));
+    return forward(x, cache, attentionMask, stepFrequencies, validLengths, null);
   }
 
   /**
@@ -101,20 +91,7 @@ public final class DecoderBlock extends Module {
       MLXArray attentionMask,
       int[] validLengths,
       MultiAxisRotation rotation) {
-    Objects.requireNonNull(x, "DecoderBlock.forward: x must not be null");
-    if (rotation == null) {
-      throw new IllegalArgumentException("DecoderBlock.forward: rotation must not be null");
-    }
-    if (!(attention instanceof DecoderAttention decoderAttention)) {
-      throw new IllegalArgumentException(
-          "DecoderBlock.forward with a MultiAxisRotation requires a DecoderAttention child");
-    }
-    MLXArray afterAttention =
-        MLXOps.add(
-            x,
-            decoderAttention.forward(
-                inputNorm.forward(x), cache, attentionMask, validLengths, rotation));
-    return MLXOps.add(afterAttention, mlp.forward(postAttentionNorm.forward(afterAttention)));
+    return forward(x, cache, attentionMask, validLengths, rotation, null);
   }
 
   /**

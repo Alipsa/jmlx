@@ -38,10 +38,23 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
   private final UnaryLayer lmHead;
   private final boolean tiedOutput;
   private StepBoundaryEvaluator stepBoundaryEvaluator = StepBoundaryEvaluator.NATIVE;
+  private DecodeExecutionObserver decodeExecutionObserver;
+  private java.util.function.UnaryOperator<MLXArray> speculativeTokenTransformForTest;
 
   /** Replaces the evaluation boundary for package tests without affecting other model instances. */
   final void setStepBoundaryEvaluatorForTest(StepBoundaryEvaluator evaluator) {
     stepBoundaryEvaluator = Objects.requireNonNull(evaluator, "evaluator");
+  }
+
+  /** Package test/diagnostic observation of execution decisions and successor submissions. */
+  final void setDecodeExecutionObserverForTest(DecodeExecutionObserver observer) {
+    decodeExecutionObserver = observer;
+  }
+
+  /** Package test fault injection on speculative successor tokens; null restores identity. */
+  final void setSpeculativeTokenTransformForTest(
+      java.util.function.UnaryOperator<MLXArray> transform) {
+    speculativeTokenTransformForTest = transform;
   }
 
   /** Builds a decoder from checkpoint tensors validated against the architecture's tensor plan. */
@@ -553,7 +566,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
     return decoderStack(x, caches, validLengths, tokenIds.shape()[1], rotation, postBlockHook);
   }
 
-  private int[] preflight(MLXArray tokenIds, List<KVCache> caches) {
+  int[] preflight(MLXArray tokenIds, List<KVCache> caches) {
     Objects.requireNonNull(tokenIds, "tokenIds");
     if (tokenIds.ndim() != 2 || tokenIds.shape()[0] <= 0 || tokenIds.shape()[1] <= 0) {
       throw new IllegalArgumentException("tokenIds must have nonempty shape [batch, sequence]");
@@ -732,7 +745,13 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
 
   /**
    * Runs the requested greedy or explicitly seeded sampling policy and emits token plus terminal
-   * events synchronously on the calling thread.
+   * events synchronously on the calling thread, unless {@link DecodeExecutionOptions#asyncDecode()}
+   * is requested and the combination is qualified for the bounded pipelined slice (see {@link
+   * DecodeExecutionOptions} for the exact scope and fallbacks). A speculative native failure in
+   * pipelined decode raises {@link GenerationAbortedException} with stage {@code "speculative
+   * step"} and the native {@link se.alipsa.jmlx.core.MLXException} as cause (suppressed on an
+   * already propagating listener or output-decoder failure); the request's fresh cache set is then
+   * discarded, never reused.
    */
   @Override
   public final GenerationResult generate(
@@ -759,6 +778,25 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
               + tokenizer.vocabSize()
               + " exceeds checkpoint vocabulary size "
               + config.vocabSize());
+    }
+    String fallback =
+        PipelinedDecode.fallbackReason(request, policy, cachePolicy, stepBoundaryEvaluator);
+    boolean pipelined = request.executionOptions().asyncDecode() && fallback == null;
+    if (decodeExecutionObserver != null) {
+      decodeExecutionObserver.onDecision(
+          request.executionOptions().asyncDecode(), pipelined, fallback);
+    }
+    if (pipelined) {
+      return PipelinedDecode.run(
+          scope(),
+          this,
+          request,
+          policy,
+          prompt,
+          cachePolicy,
+          listener,
+          decodeExecutionObserver,
+          speculativeTokenTransformForTest);
     }
     return runStepLoop(
         request,
@@ -927,7 +965,7 @@ public abstract class DecoderModel extends Module implements TextGenerationModel
         });
   }
 
-  private MLXArray decode(MLXArray ids, List<KVCache> caches) {
+  final MLXArray decode(MLXArray ids, List<KVCache> caches) {
     return decode(ids, caches, null, null);
   }
 

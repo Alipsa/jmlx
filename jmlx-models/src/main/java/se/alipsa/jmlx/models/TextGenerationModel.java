@@ -19,6 +19,13 @@ public interface TextGenerationModel extends AutoCloseable {
    * terminal-listener exception is logged because generation has already completed and its result
    * remains available. Sampling is request-local and requires an explicit seed; when requested,
    * token-event and result log probabilities describe the selected token after every policy filter.
+   *
+   * <p>{@link DecodeExecutionOptions#asyncDecode()} requests bounded pipelined decode only for its
+   * qualified single-request scope; all other callers and combinations run synchronously. In that
+   * pipelined scope a speculative native failure fails the request with {@link
+   * GenerationAbortedException} (stage {@code "speculative step"}) and no terminal event, including
+   * after EOS, stop or cancellation. Implementations outside that scope ignore the request flags
+   * and run synchronously.
    */
   GenerationResult generate(GenerationRequest request, Consumer<GenerationEvent> listener);
 

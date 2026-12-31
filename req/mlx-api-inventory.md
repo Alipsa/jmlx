@@ -467,7 +467,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_linalg_eigh` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_eigvals` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_eigvalsh` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_linalg_inv` | downcall | planned | Phase 9.1 WP1 probes and the MLXAsyncEvalTest failure fixture only; no production facade | Phase91AsyncProbe; MLXAsyncEvalTest | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h.mlx_linalg_inv` | downcall | planned | Phase 9.1 WP1 probes and the MLXAsyncEvalTest and PipelinedDecodeTest failure fixtures only; no production facade | Phase91AsyncProbe; MLXAsyncEvalTest; PipelinedDecodeTest | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java<br>jmlx-models/src/test/java/se/alipsa/jmlx/core/PipelineFailureFixture.java |
 | `mlx_h.mlx_linalg_lu` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_lu_factor` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_linalg_norm` | downcall | unplanned | — | — | — | — |
@@ -660,7 +660,7 @@ row is reporting only: handwritten use requires an explicit mapping record.
 | `mlx_h.mlx_stream_free` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_stream_from_thread_local` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_stream_get_device` | downcall | unplanned | — | — | — | — |
-| `mlx_h.mlx_stream_get_index` | downcall | planned | Phase 9.1 WP1 probes and the MLXAsyncEvalTest failure fixture only; no production facade | Phase91AsyncProbe; MLXAsyncEvalTest | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java |
+| `mlx_h.mlx_stream_get_index` | downcall | planned | Phase 9.1 WP1 probes and the MLXAsyncEvalTest and PipelinedDecodeTest failure fixtures only; no production facade | Phase91AsyncProbe; MLXAsyncEvalTest; PipelinedDecodeTest | req/plans/phase9-1-wp1-async-findings.md | jmlx-core/src/test/java/se/alipsa/jmlx/core/MLXAsyncEvalTest.java<br>jmlx-core/src/test/java/se/alipsa/jmlx/core/Phase91AsyncProbe.java<br>jmlx-models/src/test/java/se/alipsa/jmlx/core/PipelineFailureFixture.java |
 | `mlx_h.mlx_stream_new` | downcall | unplanned | — | — | — | — |
 | `mlx_h.mlx_stream_new_device` | downcall | implemented | MLX and NativeOps implementation support | MLXNumericTest; MLXEvalTest | — | all handwritten source |
 | `mlx_h.mlx_stream_new_thread_unsafe` | downcall | implemented | MLX and NativeOps implementation support | MLXNumericTest; MLXEvalTest | — | all handwritten source |

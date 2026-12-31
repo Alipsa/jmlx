@@ -481,8 +481,9 @@ jmlx-vision      se.alipsa.jmlx.vision             ImageDecoder, RgbImage, Image
 
 jmlx-models      se.alipsa.jmlx.models             TextGenerationModel, TextGenerationModels,
                                                     GenerationConfig/Request/Result/Event,
-                                                    GenerationCachePolicy, CancellationToken,
-                                                    FinishReason, GenerationAbortedException,
+                                                    GenerationCachePolicy, DecodeExecutionOptions,
+                                                    CancellationToken, FinishReason,
+                                                    GenerationAbortedException,
                                                     ModelMetadata, DecoderModel, LlamaModel,
                                                     QwenModel, MistralModel, GemmaModel, Phi3Model,
                                                     MixtralModel, ArchitectureDescriptor/

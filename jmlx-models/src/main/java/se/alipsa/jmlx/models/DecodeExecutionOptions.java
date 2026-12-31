@@ -1,0 +1,90 @@
+package se.alipsa.jmlx.models;
+
+import java.util.Objects;
+
+/**
+ * Per-request execution preferences for optional decode optimizations. Both options default to
+ * {@code false} until their benchmark acceptance gates pass (Phase 9.1 WP5).
+ *
+ * <p>Options express a request, not a promise that an unqualified path executes the optimized mode.
+ * The qualified scope of {@code asyncDecode} in this milestone slice is a direct {@link
+ * DecoderModel#generate} call on a plain decoder model with {@code maxNewTokens() > 1}, greedy
+ * selection ({@code temperature == 0}), neutral penalties ({@code repetitionPenalty == 1}, {@code
+ * frequencyPenalty == 0}, {@code presencePenalty == 0}), no log probabilities, FULL (non-evicting)
+ * cache retention and a cache capacity of at least {@code prompt length + maxNewTokens - 1}
+ * (unbounded FULL is allowed), and the model's default native step boundary. A tighter bounded FULL
+ * capacity is rejected up front with {@link IllegalArgumentException}, just as for synchronous
+ * decode.
+ *
+ * <p>Everything else stays on its synchronous path with a recorded fallback reason: sampled
+ * generation, non-neutral penalties, log probabilities, sliding-window retention, {@code
+ * maxNewTokens() <= 1}, non-default step boundaries, scheduler cohorts (which always run
+ * synchronously here and therefore have one effective option set per cohort), vision-language
+ * models, T5 and Qwen3.5. An explicitly requested pipelined step is never reused in a cache after
+ * it is discarded: each pipelined request owns a fresh cache set that closes with the request.
+ *
+ * <p>{@code compiledActivations} is carried and copied on requests for Phase 9.1 WP4 but has no
+ * effect on execution yet. Instances are immutable.
+ */
+public final class DecodeExecutionOptions {
+  private static final DecodeExecutionOptions DEFAULTS = new DecodeExecutionOptions(false, false);
+
+  private final boolean asyncDecode;
+  private final boolean compiledActivations;
+
+  private DecodeExecutionOptions(boolean asyncDecode, boolean compiledActivations) {
+    this.asyncDecode = asyncDecode;
+    this.compiledActivations = compiledActivations;
+  }
+
+  /** Returns the default options (both flags {@code false} during Phase 9.1 development). */
+  public static DecodeExecutionOptions defaults() {
+    return DEFAULTS;
+  }
+
+  /** Returns options with both optimizations disabled. */
+  public static DecodeExecutionOptions synchronous() {
+    return DEFAULTS;
+  }
+
+  /** Returns whether asynchronous pipelined decode is requested. */
+  public boolean asyncDecode() {
+    return asyncDecode;
+  }
+
+  /** Returns whether compiled activation functions are requested. */
+  public boolean compiledActivations() {
+    return compiledActivations;
+  }
+
+  /** Returns a copy of these options with {@code asyncDecode} set to {@code enabled}. */
+  public DecodeExecutionOptions withAsyncDecode(boolean enabled) {
+    return new DecodeExecutionOptions(enabled, compiledActivations);
+  }
+
+  /** Returns a copy of these options with {@code compiledActivations} set to {@code enabled}. */
+  public DecodeExecutionOptions withCompiledActivations(boolean enabled) {
+    return new DecodeExecutionOptions(asyncDecode, enabled);
+  }
+
+  @Override
+  public boolean equals(Object other) {
+    return other instanceof DecodeExecutionOptions that
+        && asyncDecode == that.asyncDecode
+        && compiledActivations == that.compiledActivations;
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(asyncDecode, compiledActivations);
+  }
+
+  @Override
+  public String toString() {
+    return "DecodeExecutionOptions[asyncDecode="
+        + asyncDecode
+        + ", compiledActivations="
+        + compiledActivations
+        + "]";
+  }
+}

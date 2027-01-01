@@ -945,6 +945,11 @@ Regression coverage is now 38 comparison Python tests, including no-reservation 
 files, mixed-purpose evaluation provenance, digest tamper rejection and the frozen producer checks
 for both purposes. The 7 Java worker tests still include the generated-classpath integration check.
 
+WP5 provenance scope follow-up (2027-01-01, PR #173): WP0 pins covering no evaluated cell are
+rejected before provenance is recorded, so irrelevant preparatory summaries cannot set
+`uses_preparatory_wp0`. Pins that also contain outside cells remain valid when they cover an
+evaluated cell. The 39 comparison Python tests cover both irrelevant purposes and mixed scope.
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):

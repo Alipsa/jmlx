@@ -536,6 +536,7 @@ def wp0_spreads(thresholds, cells, precisions):
         check(type(pin['cells']) is list and pin['cells'] and
               len(set(pin['cells'])) == len(pin['cells']) and
               set(pin['cells']) <= set(summary['cells']), 'WP0 selected cell scope')
+        check(set(pin['cells']) & set(cells), 'WP0 pin covers no evaluated cell')
         verified_pins.append({**pin, 'purpose': summary['purpose'],
                               'session': session, 'precision': precision})
         for cell in pin['cells']:

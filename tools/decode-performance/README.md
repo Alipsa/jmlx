@@ -911,8 +911,9 @@ and `acceptance` are accepted. Either purpose still requires the separate owner 
 re-verify those archived summaries against WP0 roots with the baseline `verify` command before
 selecting them. Each pin's `cells` selects the cells governed by that summary, allowing the accepted
 rerun to replace a contaminated session for particular cells. Duplicate precision/cell/session
-selections, wrong summary schemas/purposes and digest drift are rejected. Selected baseline cells
-outside the evaluated comparison scope are allowed, for evaluating an undecided cell alone.
+selections, wrong summary schemas/purposes and digest drift are rejected. A pin may include cells
+outside the evaluated comparison scope, but it must cover at least one evaluated cell; wholly
+irrelevant pins are rejected before publishing provenance.
 For every metric/cell/precision with both WP0 session spreads, the evaluator requires
 `threshold >= max(0.05, session1_spread, session2_spread)`. An owner override cannot lower a known
 spread. If either spread is missing (notably memory and `qwen3-8b-4bit/2048`), a nonempty dated
@@ -949,7 +950,7 @@ off-host runs and their four-arm report.
 
 ### Offline tests and CI
 
-- `scripts/tests/test_decode_performance_comparison.py` (38 tests, pure Python, in the
+- `scripts/tests/test_decode_performance_comparison.py` (39 tests, pure Python, in the
   Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
   runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
   `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,

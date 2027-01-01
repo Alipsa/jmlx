@@ -968,6 +968,32 @@ class MemoryAndThresholdTest(ComparisonTestBase):
         with self.assertRaisesRegex(ValueError, 'WP0 summary digest mismatch'):
             cs.evaluate([s1, s2], thresholds)
 
+    def test_wp0_pins_must_cover_at_least_one_evaluated_cell(self):
+        cell, outside = 'qwen3-0.6b/32', 'qwen3-0.6b/512'
+        s1, s2, _ = self.run_two(cell)
+        thresholds = self.thresholds([cell])
+        path = self.root / 'outside-wp0.json'
+        summary = copy.deepcopy(cs.read(Path(thresholds['wp0_summaries'][0]['path'])))
+        summary['cells'] = {outside: summary['cells'][cell]}
+        for purpose in ('preparatory', 'acceptance'):
+            with self.subTest(purpose=purpose):
+                summary['purpose'] = purpose
+                path.write_text(json.dumps(summary))
+                pin = {'path': str(path), 'sha256': digest(path), 'cells': [outside]}
+                with self.assertRaisesRegex(ValueError, 'WP0 pin covers no evaluated cell'):
+                    cs.evaluate([s1, s2], {**thresholds,
+                                          'wp0_summaries': thresholds['wp0_summaries'] + [pin]})
+        # A pin may still include outside cells when it supplies an evaluated cell's spread.
+        summary['purpose'] = 'preparatory'
+        summary['cells'][cell] = summary['cells'][outside]
+        path.write_text(json.dumps(summary))
+        relevant = {'path': str(path), 'sha256': digest(path), 'cells': [cell, outside]}
+        thresholds['wp0_summaries'][0] = relevant
+        ev = cs.evaluate([s1, s2], thresholds)
+        self.assertTrue(ev['uses_preparatory_wp0'])
+        self.assertEqual('preparatory', ev['wp0_summaries'][0]['purpose'])
+        self.assertEqual([cell, outside], ev['wp0_summaries'][0]['cells'])
+
     def test_zero_memory_reason_does_not_leak_between_precisions(self):
         cell = 'qwen3-0.6b/32'
         s1, s2, _ = self.run_two(cell)

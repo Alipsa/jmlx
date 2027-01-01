@@ -161,7 +161,10 @@ already satisfied:
   with `--no-daemon`, stops remaining Gradle daemons, verifies the reviewed
   classpath contents and prints the open-reservation count before launch.
   The handoff explains that `--stop` reaches other projects' daemons of the
-  same Gradle version and requires owner coordination. Before detaching, it
+  same Gradle version, lists daemons with `--status` in a separate block for
+  owner coordination, and defers the whole pilot if they cannot be stopped.
+  Command blocks use subshells with `set -e` to stop on foreground failures.
+  Before detaching, it
   checks the local authorization's recorded digest and equality with the
   handoff fetched from merged `origin/main`.
   Its `nohup`/`disown` command saves the launcher PID and appends stdout/stderr

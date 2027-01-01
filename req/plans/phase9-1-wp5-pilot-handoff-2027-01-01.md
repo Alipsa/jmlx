@@ -132,14 +132,23 @@ launch/monitoring must not use this host's inference server. If another client
 is used, record its identity and how it avoids that server. Cover every worker
 snapshot review and the final cell boundary for up to eight hours.
 
+Each command block below runs in a subshell with `set -e`: a failed foreground
+command stops that block before later commands execute. Do not proceed to
+another block after a failure or mismatch. Each block selects the checkout
+directory itself; it does not change the calling Terminal's working directory.
+Background launcher/assertion failures must still be checked using the saved
+PIDs, log and assertion list as described below.
+
 1. Complete repository work and merge this reviewed handoff PR first. Fetch
    the merged handoff and verify the operator-local copy before explicitly
    selecting the fixed source revision:
 
    ```sh
-   cd /Users/per/project/jmlx
-   git fetch origin
-   python3 -I - <<'PY'
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     git fetch origin
+     python3 -I - <<'PY'
    import hashlib, json, subprocess
    from pathlib import Path
    archive = Path.home() / 'jmlx-evidence-archive/phase9-1'
@@ -150,7 +159,8 @@ snapshot review and the final cell boundary for up to eight hours.
    assert local == merged, 'local authorization differs from merged handoff; refresh records before launch'
    print('VERIFIED local authorization digest and merged handoff')
    PY
-   git checkout --detach "$(cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt)"
+     git checkout --detach "$(cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt)"
+   )
    ```
 
    Require clean status and HEAD exactly
@@ -166,19 +176,37 @@ snapshot review and the final cell boundary for up to eight hours.
 
    `./gradlew --stop` below stops **all daemons of this Gradle version on the
    host**, including those started by other projects or an IDE. The owner
-   must coordinate those projects before running it; defer this step if their
-   daemons cannot be stopped. The jmlx rebuild uses `--no-daemon` so its own
+   must coordinate those projects before running it; **defer the entire pilot**
+   if their daemons cannot be stopped. Do not skip `--stop` and continue with
+   measurement. The jmlx rebuild uses `--no-daemon` so its own
    single-use daemon exits when the build completes.
 
+   First inspect the running daemons of this version:
+
    ```sh
-   cd /Users/per/project/jmlx
-   git status --short
-   git rev-parse HEAD
-   cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt
-   shasum -a 256 ~/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json
-   ./gradlew --no-daemon :jmlx-models:writeDecodePerformanceClasspath
-   ./gradlew --stop
-   shasum -a 256 build/decode-performance/models-test-classpath.txt
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     ./gradlew --status
+   )
+   ```
+
+   Review the listed PIDs and coordinate with the owner of other project/IDE
+   sessions before running the next block. `--status` lists daemon PIDs and
+   states, not reliable project ownership; resolve that with the owner.
+
+   ```sh
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     git status --short
+     git rev-parse HEAD
+     cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt
+     shasum -a 256 ~/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json
+     ./gradlew --no-daemon :jmlx-models:writeDecodePerformanceClasspath
+     ./gradlew --stop
+     shasum -a 256 build/decode-performance/models-test-classpath.txt
+   )
    ```
 
    Require clean status, matching checkout, the spec digest above and classpath
@@ -186,7 +214,10 @@ snapshot review and the final cell boundary for up to eight hours.
    Check every classpath entry against the reviewed contents too:
 
    ```sh
-   python3 -I - <<'PY'
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     python3 -I - <<'PY'
    import hashlib, json, sys
    from pathlib import Path
    sys.path.insert(0, str(Path('tools/decode-performance').resolve()))
@@ -199,13 +230,17 @@ snapshot review and the final cell boundary for up to eight hours.
    assert classpath_entries(raw.decode('utf-8')) == json.loads(pins), 'compiled classpath contents changed'
    print('VERIFIED reviewed classpath text and all entry contents')
    PY
+   )
    ```
 
    Inspect the canonical ledger, print the number of open reservations and
    require zero (this replays the journal and checks the reviewed history head):
 
    ```sh
-   python3 -I - <<'PY'
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     python3 -I - <<'PY'
    import json, sys
    from pathlib import Path
    sys.path.insert(0, str(Path('tools/decode-performance').resolve()))
@@ -220,6 +255,7 @@ snapshot review and the final cell boundary for up to eight hours.
    assert not opened, 'unresolved reservation; do not launch'
    assert min(audit['remaining_seconds']['shared_other'], audit['remaining_seconds']['total']) >= 28800, 'review pilot allocation again'
    PY
+   )
    ```
 
    Record
@@ -233,7 +269,10 @@ snapshot review and the final cell boundary for up to eight hours.
    pre-launch notes. This command rejects battery power:
 
    ```sh
-   python3 -I - <<'PY'
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     python3 -I - <<'PY'
    import subprocess
    from datetime import datetime, timezone
    from pathlib import Path
@@ -245,6 +284,7 @@ snapshot review and the final cell boundary for up to eight hours.
    print(power, end='')
    assert power.splitlines()[0] == "Now drawing from 'AC Power'", 'AC power required; do not launch'
    PY
+   )
    ```
 
    Then run `/usr/bin/memory_pressure -Q`. Record the
@@ -252,19 +292,23 @@ snapshot review and the final cell boundary for up to eight hours.
    those notes. Require **at least 50%**; otherwise defer. Then launch once:
 
    ```sh
-   nohup python3 -I tools/decode-performance/comparison_launcher.py /Users/per/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json \
-     </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
-   pilot_launcher_pid=$!
-   printf '%s\n' "$pilot_launcher_pid" > /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
-   printf 'launcher pid: %s\n' "$pilot_launcher_pid"
-   disown
-   nohup /usr/bin/caffeinate -is -w "$pilot_launcher_pid" \
-     </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
-   pilot_caffeinate_pid=$!
-   printf '%s\n' "$pilot_caffeinate_pid" > /Users/per/jmlx-evidence-archive/phase9-1/caffeinate-comparison-pilot-2027-01-01.pid
-   printf 'caffeinate pid: %s\n' "$pilot_caffeinate_pid"
-   disown
-   /usr/bin/pmset -g assertions
+   (
+     set -e
+     cd /Users/per/project/jmlx
+     nohup python3 -I tools/decode-performance/comparison_launcher.py /Users/per/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json \
+       </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
+     pilot_launcher_pid=$!
+     printf '%s\n' "$pilot_launcher_pid" > /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
+     printf 'launcher pid: %s\n' "$pilot_launcher_pid"
+     disown
+     nohup /usr/bin/caffeinate -is -w "$pilot_launcher_pid" \
+       </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
+     pilot_caffeinate_pid=$!
+     printf '%s\n' "$pilot_caffeinate_pid" > /Users/per/jmlx-evidence-archive/phase9-1/caffeinate-comparison-pilot-2027-01-01.pid
+     printf 'caffeinate pid: %s\n' "$pilot_caffeinate_pid"
+     disown
+     /usr/bin/pmset -g assertions
+   )
    ```
 
    Run this block in Bash or Zsh. `disown` removes the job from the shell's
@@ -286,8 +330,12 @@ snapshot review and the final cell boundary for up to eight hours.
 Use the saved PID and durable log from a monitoring Terminal:
 
 ```sh
-cat ~/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
-tail -n 50 ~/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log
+(
+  set -e
+  cd /Users/per/project/jmlx
+  cat ~/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
+  tail -n 50 ~/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log
+)
 ```
 
 Record the PID in the notes. Before signalling it, confirm that it still names
@@ -320,8 +368,12 @@ resume the agent for the offline summary and audit. Generate and verify a
 summary outside the evidence root:
 
 ```sh
-python3 -I tools/decode-performance/comparison_summarize.py session /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01 --output /Users/per/jmlx-evidence-archive/phase9-1/summary-comparison-pilot-2027-01-01.json
-python3 -I tools/decode-performance/comparison_summarize.py verify /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01 /Users/per/jmlx-evidence-archive/phase9-1/summary-comparison-pilot-2027-01-01.json
+(
+  set -e
+  cd /Users/per/project/jmlx
+  python3 -I tools/decode-performance/comparison_summarize.py session /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01 --output /Users/per/jmlx-evidence-archive/phase9-1/summary-comparison-pilot-2027-01-01.json
+  python3 -I tools/decode-performance/comparison_summarize.py verify /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01 /Users/per/jmlx-evidence-archive/phase9-1/summary-comparison-pilot-2027-01-01.json
+)
 ```
 
 Review duration, memory floor, host interference, `io_affected` markers,

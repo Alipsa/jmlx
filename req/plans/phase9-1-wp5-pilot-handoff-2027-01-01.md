@@ -60,6 +60,29 @@ three directory trees, one absent Gradle resources directory). The reference
 Python, staged native runtime, Java executable and checkpoint directories
 exist. This is input validation, not a completed memory or quiet-host gate.
 
+The fixed pilot source revision is **`410ba5192e063562a445150defbc3f150c826345`**,
+also validated on a clean checkout in `approved-pilot-preflight.json`.
+Its executable tooling and Java sources are byte-identical to `6e3869b9`:
+that commit changes only the plan, runbook and this handoff. Documentation
+fixes on this PR and its eventual merge commit do not move the pilot source
+pin. `main` is therefore not expected to match it. Use the updated
+operator-local `comparison-pilot-authorization-2027-01-01.md` as the handoff
+while running the deliberately detached source checkout, whose repository
+documentation predates these operator corrections.
+
+If executable changes require a new source revision before this one-shot
+pilot, review those changes first. On the clean replacement revision, rebuild
+with `--no-daemon`, stop remaining Gradle daemons, and rerun read-only
+`comparison_launcher.prepare`/`preflight_runtime`. Refresh
+`reviewed-checkout.txt`, `approved-pilot-preflight.json`, both reviewed
+classpath pin files (`pilot-preflight.json` and `pilot-classpath-pins.json`),
+the corresponding digests in this handoff, the operator-local authorization
+copy and the pre-launch notes together. Preserve previous records in a dated
+subdirectory. The historical `pilot-preflight.json` describes the original
+classpath preparation; its `checked_git_sha` is not the selected pilot revision.
+Do not silently re-pin to the PR head or to the merge commit. If the approved
+spec or budget/scope changes, obtain the applicable owner disposition too.
+
 The approved spec is:
 
 `~/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json`
@@ -98,9 +121,20 @@ launch/monitoring must not use this host's inference server. If another client
 is used, record its identity and how it avoids that server. Cover every worker
 snapshot review and the final cell boundary for up to eight hours.
 
-1. Complete repository work first. Use the clean handoff commit recorded in
-   the operator-local `reviewed-checkout.txt`; rebuilding and measurement must
-   use that checkout. Do not edit/build the checkout during the pilot.
+1. Complete repository work first, then explicitly select the fixed source
+   revision, even after merging and syncing `main`:
+
+   ```sh
+   cd /Users/per/project/jmlx
+   git fetch origin
+   git checkout --detach "$(cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt)"
+   ```
+
+   Require clean status and HEAD exactly
+   `410ba5192e063562a445150defbc3f150c826345`. Stop on any failed command or
+   mismatch in this procedure. Rebuilding and measurement must use that
+   checkout. Do not edit/build it during the pilot. After the pilot and worker
+   termination, `git switch main` returns to the merged branch.
 2. Shut down this operating agent session. Keep OpenCode and other inference
    clients inactive against this host's omlx server. If another project is
    serving, the owner must pause that activity and arrange sufficient memory
@@ -113,11 +147,53 @@ snapshot review and the final cell boundary for up to eight hours.
    git rev-parse HEAD
    cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt
    shasum -a 256 ~/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json
-   ./gradlew :jmlx-models:writeDecodePerformanceClasspath
-   python3 -I tools/decode-performance/reconcile.py inspect /Users/per/jmlx-evidence-archive/phase9-1/reservation-budget.json --expect-head d689773a96684950dd72589099ccb6400c8320b728fdc59489d060b7fabf1eca
+   ./gradlew --no-daemon :jmlx-models:writeDecodePerformanceClasspath
+   ./gradlew --stop
+   shasum -a 256 build/decode-performance/models-test-classpath.txt
    ```
 
-   Require clean status, matching checkout and the spec digest above. Record
+   Require clean status, matching checkout, the spec digest above and classpath
+   file SHA-256 `d9e1d8c4526700aad6581af747d9498307c372e197cf59e4820e8b48f7f4775f`.
+   Check every classpath entry against the reviewed contents too:
+
+   ```sh
+   python3 -I - <<'PY'
+   import hashlib, json, sys
+   from pathlib import Path
+   sys.path.insert(0, str(Path('tools/decode-performance').resolve()))
+   from comparison_launcher import classpath_entries
+   archive = Path.home() / 'jmlx-evidence-archive/phase9-1'
+   pins = (archive / 'comparison-pilot-handoff-2027-01-01/pilot-classpath-pins.json').read_bytes()
+   assert hashlib.sha256(pins).hexdigest() == 'b7de3023a2c424146de7ac5dd2acf05ecca407dfe22d28b15c6c9e01dd6761ba', 'reviewed pins changed'
+   raw = Path('build/decode-performance/models-test-classpath.txt').read_bytes()
+   assert hashlib.sha256(raw).hexdigest() == 'd9e1d8c4526700aad6581af747d9498307c372e197cf59e4820e8b48f7f4775f', 'classpath text changed'
+   assert classpath_entries(raw.decode('utf-8')) == json.loads(pins), 'compiled classpath contents changed'
+   print('VERIFIED reviewed classpath text and all entry contents')
+   PY
+   ```
+
+   Inspect the canonical ledger, print the number of open reservations and
+   require zero (this replays the journal and checks the reviewed history head):
+
+   ```sh
+   python3 -I - <<'PY'
+   import json, sys
+   from pathlib import Path
+   sys.path.insert(0, str(Path('tools/decode-performance').resolve()))
+   from protocol import load_protocol
+   from reconcile import inspect_source
+   protocol, _ = load_protocol()
+   ledger = Path.home() / 'jmlx-evidence-archive/phase9-1/reservation-budget.json'
+   audit = inspect_source(ledger.read_bytes(), protocol, 'd689773a96684950dd72589099ccb6400c8320b728fdc59489d060b7fabf1eca')
+   opened = [entry for entry in audit['entries'] if entry['state'] == 'reserved']
+   print('Open reservations:', len(opened))
+   print('Remaining seconds:', json.dumps(audit['remaining_seconds'], sort_keys=True))
+   assert not opened, 'unresolved reservation; do not launch'
+   assert min(audit['remaining_seconds']['shared_other'], audit['remaining_seconds']['total']) >= 28800, 'review pilot allocation again'
+   PY
+   ```
+
+   Record
    the operator/client, quiet-host checks and review coverage in
    `~/jmlx-evidence-archive/phase9-1/comparison-pilot-prelaunch-notes-2027-01-01.md`,
    outside the evidence output. Recheck the canonical ledger's balances and
@@ -128,13 +204,33 @@ snapshot review and the final cell boundary for up to eight hours.
    those notes. Require **at least 50%**; otherwise defer. Then launch once:
 
    ```sh
-   python3 -I tools/decode-performance/comparison_launcher.py /Users/per/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json
+   nohup python3 -I tools/decode-performance/comparison_launcher.py /Users/per/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json \
+     </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
+   pilot_launcher_pid=$!
+   printf '%s\n' "$pilot_launcher_pid" > /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
+   printf 'launcher pid: %s\n' "$pilot_launcher_pid"
+   disown
    ```
+
+   Run this block in Bash or Zsh. `disown` removes the job from the shell's
+   hangup handling; the launcher installs its own SIGHUP handler despite
+   `nohup`. Standard input is detached, output/errors are appended to the
+   durable log, and the saved PID identifies the launcher directly. Closing
+   the launch tab does not replace monitoring: keep the Mac logged in and
+   awake, and maintain the agreed review coverage throughout the pilot.
 
 ## Monitoring, stop and completion
 
-Use a second Terminal to identify the launcher PID with `ps -ax -o pid,command`
-and record it. Read `session-report.json` and each worker's `host-before.json`
+Use the saved PID and durable log from a monitoring Terminal:
+
+```sh
+cat ~/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
+tail -n 50 ~/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log
+```
+
+Record the PID in the notes. Before signalling it, confirm that it still names
+this launcher using `ps -p <launcher-pid> -o pid,command`; a stale PID file may
+outlive a failed launch. Read `session-report.json` and each worker's `host-before.json`
 and `host-after.json` under the output directory. Review every snapshot when
 available and record each reading/time/path outside the output; every reading
 must be **at least 40%**. Perform the final cell-boundary review even after the

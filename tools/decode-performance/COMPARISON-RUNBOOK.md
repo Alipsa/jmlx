@@ -17,7 +17,7 @@ Its command interface is documented below. The dated handoff limits the current
 authorization to the single pilot; historical proposals below are retained with
 their 2027-01-01 dispositions in the table.
 
-## Decisions and implementation still required
+## Readiness decisions and operator checks
 
 | Item | Disposition before execution |
 | --- | --- |
@@ -41,7 +41,7 @@ scope question by excluding that cell; the historical decision remains preserved
 
 Record dated owner dispositions in both the repository and the corresponding
 operator-local decision-of-record files named in the plan. Preserve historical
-wording and identify amendments separately. Merging this draft does not itself
+wording and identify amendments separately. Merging the runbook does not itself
 record scope re-confirmation or adoption of the quiet-host proposals; the
 2027-01-01 owner's explicit approval records those decisions separately.
 
@@ -155,16 +155,18 @@ already satisfied:
   `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Record current
   balances and open reservations; never copy/reset the ledger for more budget.
 - **Launch command (one pilot approved; full sessions await authorization):**
-  `python3 tools/decode-performance/comparison_launcher.py /absolute/path/to/launch-spec.json`
-  run from a clean checkout at the reviewed commit with `java_classpath_file` produced by
-  `./gradlew :jmlx-models:writeDecodePerformanceClasspath` (`build/decode-performance/models-test-classpath.txt`)
-  and `purpose: "comparison"` for comparison sessions (or `purpose: "pilot"` with
-  `pilot_cell` for the approved pilot). Fill in the concrete spec path, spec
-  SHA-256, `purpose`, session, precision, exact cells and checkout SHA here after owner
-  authorization. Do not substitute the baseline B/P `launcher.py` command.
+  use the [dated handoff](../../req/plans/phase9-1-wp5-pilot-handoff-2027-01-01.md)
+  for the approved spec path/digest, purpose, session, precision, cell and fixed
+  source revision. It explicitly checks out that revision detached, rebuilds
+  with `--no-daemon`, stops remaining Gradle daemons, verifies the reviewed
+  classpath contents and prints the open-reservation count before launch.
+  Its `nohup`/`disown` command saves the launcher PID and appends stdout/stderr
+  to a durable log outside the evidence root. Do not substitute the baseline
+  B/P `launcher.py` command or assume that merged `main` matches the source pin.
 - **Monitoring and stop commands:** monitor read-only via `session-report.json` (worker
   `status` fields and cell boundaries), per-worker `host-before.json` / `host-after.json`
-  snapshots for the ≥40% floor review, and `ps` for the launcher PID; never write into an
+  snapshots for the ≥40% floor review, and the handoff's saved PID/log (confirm
+  PID identity with `ps` before signalling); never write into an
   evidence root while a session runs (summary verification rejects changed/unknown files).
   On a <40% floor reading or other stop decision, send `kill -INT <launcher-pid>` (SIGINT, or
   SIGTERM/SIGHUP) to the **launcher** process only — never SIGKILL, never signal a worker

@@ -185,9 +185,11 @@ def runtime_identity(worker):
     if runtime == 'java':
         flags = identity['java'].get('flags')
         check(type(flags) is str, 'Java JVM flags required')
-        check(not any(flag.startswith(('-javaagent', '-agentlib', '-agentpath'))
-                      for flag in flags.split()), 'Java JVM agents forbidden')
-        versions['flags'] = flags
+        instrumentation_flags = ('-javaagent', '-agentlib', '-agentpath', '-Xrun',
+                                 '-XX:StartFlightRecording', '-XX:+FlightRecorder')
+        check(not any(flag.startswith(instrumentation_flags) for flag in flags.split()),
+              'Java JVM agents forbidden')
+        # Raw flags remain in worker evidence; per-worker paths are not runtime identity.
     device = identity['device']
     check(type(device) is dict and type(device['device_name']) is str and
           device['device_name'].strip(), f'invalid {runtime} device name')

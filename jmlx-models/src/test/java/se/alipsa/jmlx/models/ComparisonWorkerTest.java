@@ -141,10 +141,65 @@ class ComparisonWorkerTest {
     }
     ComparisonWorker.requireUninstrumented(List.of("-Xmx512m"));
     for (String flag :
-        List.of("-javaagent:counter.jar", "-agentlib:jdwp", "-agentpath:/profiler")) {
+        List.of(
+            "-javaagent:counter.jar",
+            "-agentlib:jdwp",
+            "-agentpath:/profiler",
+            "-Xrunjdwp:transport=dt_socket",
+            "-XX:StartFlightRecording=filename=profile.jfr",
+            "-XX:+FlightRecorder")) {
       assertThrows(
           IllegalArgumentException.class,
           () -> ComparisonWorker.requireUninstrumented(List.of(flag)));
+    }
+  }
+
+  @Test
+  void launcherAcceptsClasspathProducedByGradle(@TempDir Path temp) throws Exception {
+    Path repo = Path.of(System.getProperty("jmlx.repository.root"));
+    Path classpath = repo.resolve("build/decode-performance/models-test-classpath.txt");
+    assertTrue(Files.isRegularFile(classpath), "Gradle must write the real worker classpath");
+    String script =
+        """
+        import os, sys
+        from pathlib import Path
+        sys.path.insert(0, sys.argv[1])
+        from comparison_launcher import classpath_entries
+        text = Path(sys.argv[2]).read_text()
+        entries = classpath_entries(text)
+        paths = [Path(p).resolve() for p in text.strip().split(os.pathsep)]
+        assert len(entries) == len(paths)
+        assert any(p.name == 'main' and p.parent.name == 'resources' for p in paths)
+        for path, entry in zip(paths, entries):
+            assert entry['path'] == str(path)
+            if not path.exists():
+                assert entry == {'path': str(path), 'kind': 'absent'}
+            else:
+                assert entry['kind'] in ('file', 'directory') and len(entry['sha256']) == 64
+        assert entries == classpath_entries(text)
+        print('Gradle classpath OK')
+        """;
+    Path output = temp.resolve("classpath-check.txt");
+    Process process =
+        new ProcessBuilder(
+                "python3",
+                "-I",
+                "-c",
+                script,
+                repo.resolve("tools/decode-performance").toString(),
+                classpath.toString())
+            .redirectErrorStream(true)
+            .redirectOutput(output.toFile())
+            .start();
+    try {
+      assertTrue(process.waitFor(30, TimeUnit.SECONDS), "classpath check timed out");
+      String text = Files.readString(output);
+      assertEquals(0, process.exitValue(), text);
+      assertTrue(text.contains("Gradle classpath OK"));
+    } finally {
+      if (process.isAlive()) {
+        process.destroyForcibly();
+      }
     }
   }
 

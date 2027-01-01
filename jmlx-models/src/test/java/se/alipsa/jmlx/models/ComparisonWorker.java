@@ -825,8 +825,11 @@ public final class ComparisonWorker {
                 arg ->
                     arg.startsWith("-javaagent")
                         || arg.startsWith("-agentlib")
-                        || arg.startsWith("-agentpath")),
-        "comparison worker requires a JVM without agents");
+                        || arg.startsWith("-agentpath")
+                        || arg.startsWith("-Xrun")
+                        || arg.startsWith("-XX:StartFlightRecording")
+                        || arg.startsWith("-XX:+FlightRecorder")),
+        "comparison worker requires a JVM without agents or flight recording");
   }
 
   private static String hostSysctl(String key, String fallback) {

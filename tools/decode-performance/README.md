@@ -652,9 +652,11 @@ Timing and memory boundaries:
 - Native `active_bytes`, per-request `peak_active_bytes`, `cached_bytes` and RSS (`ps -o rss=`)
   are sampled **after** `return_s` is taken — outside every measured span, including the `ps`
   fork. Before reporting `instrumented: false`, the worker rejects an installed binding counter
-  agent and any JVM input argument beginning with `-javaagent`, `-agentlib` or `-agentpath`. JVM
-  flags are included in runtime identity comparisons. The unmeasured device working-set limit is
-  `null`. Errors (including native initialization failures) get a failed report before rethrow.
+  agent and any JVM input argument beginning with `-javaagent`, `-agentlib`, `-agentpath`,
+  `-Xrun`, `-XX:StartFlightRecording` or `-XX:+FlightRecorder`. Raw JVM flags remain in worker
+  reports for the instrumentation check; runtime identity compares Java version/vendor and device
+  facts, excluding flags because the native cache path differs for each worker. The unmeasured
+  device working-set limit is `null`. Errors (including native initialization failures) get a failed report before rethrow.
   `load_memory` snapshots native bytes after model load, before priming/resetPeak.
 - `prefill_s` is not in the comparison metric set: pipelined prefill is overlapped with the
   first decode steps and is not separately observable without instrumenting timers. `TTFT`
@@ -796,8 +798,10 @@ by the runbook. This implementation resolves it as follows:
   classpath file bytes once per worker and verifies their SHA-256 against
   `plan.java_classpath_file_sha256`. It also hashes each explicit classpath file (including jars)
   and each directory tree: sorted relative file names and file SHA-256 values are serialized as
-  compact ASCII JSON and hashed. Missing entries, wildcards and symlinks are refused. Added,
-  removed or changed build outputs fail the comparison against `plan.java_classpath_entries`.
+  compact ASCII JSON and hashed. Gradle can list nonexistent resource-output directories; these
+  are recorded as `{"path": "...", "kind": "absent"}` and rechecked for continued absence. Wildcards
+  and symlinks are refused. Appearing, removed or changed build outputs fail the comparison
+  against `plan.java_classpath_entries`.
   A mismatch raises `IntegrityError` (a `ValueError`
   subclass, distinguished by type before the generic worker-failure handler), marks that
   worker `'failed'`, and stops the session at once with `stop_reason: 'integrity-failure'`
@@ -900,7 +904,9 @@ Thresholds are an explicit input file — the evaluator never invents or default
 
 `by_precision` keys must equal the exact set of evaluated precisions, and every evaluated cell
 needs every one of the 9 timing+memory metric keys with a finite threshold **>= 0.05**.
-`wp0_summaries` pins the owner-selected baseline summary files by absolute path and file SHA-256;
+`wp0_summaries` pins the owner-selected baseline summary files by absolute path and file SHA-256.
+The schema is `jmlx-decode-performance-summary-1`; the frozen producer purposes `preparatory`
+and `acceptance` are accepted. Either purpose still requires the separate owner review;
 re-verify those archived summaries against WP0 roots with the baseline `verify` command before
 selecting them. Each pin's `cells` selects the cells governed by that summary, allowing the accepted
 rerun to replace a contaminated session for particular cells. Duplicate precision/cell/session
@@ -939,7 +945,7 @@ off-host runs and their four-arm report.
 
 ### Offline tests and CI
 
-- `scripts/tests/test_decode_performance_comparison.py` (35 tests, pure Python, in the
+- `scripts/tests/test_decode_performance_comparison.py` (36 tests, pure Python, in the
   Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
   runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
   `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,
@@ -954,7 +960,8 @@ off-host runs and their four-arm report.
   inventory/tamper/duplicate-key/symlink/missing-file rejection, execution-flag tamper rejection,
   envelope environment and contract-pin refusals, zero-baseline/zero-numerator memory rules, 5%
   threshold floor plus digest-pinned WP0 spreads and explicit missing-spread overrides,
-  reordered/implicit cell selections, classpath directory/jar content drift, precision-specific
+  frozen `summarize.summarize()` outputs from real preparatory/acceptance producer paths,
+  reordered/implicit cell selections, classpath directory/jar/absent-entry drift, precision-specific
   zero-memory reasons, JVM agent refusals, duplicate `(precision, session)` and cross-precision
   build/classpath/git identity rejection, and `evaluate` benefit/regression/TF32=0 gates plus `verify`/`verify-evaluate` round-trips.
   It also runs **real Java `ComparisonWorker` reports** (committed, SHA-256-pinned fixture
@@ -964,15 +971,18 @@ off-host runs and their four-arm report.
   and verifies strict event-time monotonicity, `return_s` boundary and memory invariants reject tampered
   copies.
 - `ComparisonWorkerTest` (`@EnabledIfNativeAvailable`, added to `native_suites.py` for `jmlx-models`
-  `test`, 6 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
+  `test`, 7 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
   `validateJob` and in-process `run`), checks failed reports before native-load/OOM Error rethrow
   and JVM-agent refusals, executes all four Java arms B/A/C/AC end-to-end on a tiny Llama
   model verifying exact cross-arm greedy token equality, observed effective flags, native memory/RSS
   blocks, sticky claims and clean exit codes, runs arms B/A/C/AC on the committed tiny Mixtral
   checkpoint verifying `effective_async` on A/AC (MoE pipelining qualification), `effective_compiled:
-  false` with non-null `compiled_fallback` on C/AC, and identical greedy tokens across all four arms, and
-  guards against fixture staleness (`freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics`):
-  on every native test run it produces **fresh** 26-request × 128-token Java reports (dense AC and MoE C),
+  false` with non-null `compiled_fallback` on C/AC, and identical greedy tokens across all four arms.
+  `launcherAcceptsClasspathProducedByGradle` consumes the classpath emitted by Gradle's
+  `writeDecodePerformanceClasspath` task (a `test` dependency), including its nonexistent
+  resource-output directories. The fixture drift guard
+  (`freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics`) produces **fresh**
+  26-request × 128-token Java reports (dense AC and MoE C) on every native test run,
   asserts top-level/`worker`/`requests[0]`/`memory` key sets equal the committed fixture's key sets, and
   invokes `python3` on `comparison_metrics.worker_metrics` against the fresh reports to prove they pass.
 

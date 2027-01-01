@@ -156,8 +156,11 @@ def classpath_entries(text):
         path = path.resolve()
         if path.is_file():
             result.append({'path': str(path), 'kind': 'file', 'sha256': digest(path)})
+        elif not path.exists():
+            # Gradle includes output directories even when their source set has no resources.
+            result.append({'path': str(path), 'kind': 'absent'})
         else:
-            check(path.is_dir(), f'classpath entry missing: {path}')
+            check(path.is_dir(), f'unsupported classpath entry: {path}')
             files = []
             for child in sorted(path.rglob('*')):
                 check(not child.is_symlink(), f'classpath tree symlink: {child}')

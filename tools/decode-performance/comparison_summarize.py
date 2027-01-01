@@ -528,7 +528,7 @@ def wp0_spreads(thresholds, cells, precisions):
         summary = read(path)
         check(digest(path) == pin['sha256'], 'WP0 summary changed while reading')
         check(summary['schema'] == 'jmlx-decode-performance-summary-1' and
-              summary['purpose'] == 'baseline', 'WP0 baseline summary required')
+              summary['purpose'] in ('preparatory', 'acceptance'), 'WP0 baseline summary required')
         precision, session = summary['precision'], summary['session']
         check(type(precision) is int and precision in precisions and
               type(session) is int and session in (1, 2), 'WP0 precision/session')

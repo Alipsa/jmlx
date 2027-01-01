@@ -137,7 +137,8 @@ class FakeWorkers:
                 'load_s': 0.4, 'load_state': 'materialized', 'identity': common_identity,
                 'requests': requests}}
         else:
-            common_identity['java'] = {'version': '25', 'vendor': 'fixture', 'flags': '--enable-native-access=ALL-UNNAMED'}
+            common_identity['java'] = {'version': '25', 'vendor': 'fixture',
+                                       'flags': ' '.join(argv[1:argv.index('-cp')])}
             report = {'schema': 'jmlx-decode-comparison-1', 'worker': {
                 'runtime': 'java', 'pid': pid, 'adapter': 'production-pipeline', 'mode': 'headline',
                 'arm': arm, 'execution_options': cm.ARM_OPTIONS[arm], 'instrumentation': 'none',
@@ -177,7 +178,8 @@ class ComparisonTestBase(unittest.TestCase):
         self.classes = self.root / 'classes'
         self.classes.mkdir()
         (self.classes / 'Worker.class').write_bytes(b'compiled fixture')
-        (self.root / 'classpath.txt').write_text(str(self.classes), encoding='utf-8')
+        (self.root / 'classpath.txt').write_text(
+            str(self.classes) + os.pathsep + str(self.root / 'resources/main'), encoding='utf-8')
         _, self.workloads = protocol.load_protocol()
         self.artifact_dirs = {case['name']: str(self.root)
                               for case in self.workloads['text_cases']}
@@ -201,7 +203,7 @@ class ComparisonTestBase(unittest.TestCase):
         for precision in precisions:
             for session in (1, 2):
                 path = self.root / f'wp0-{precision}-{session}.json'
-                summary = {'schema': 'jmlx-decode-performance-summary-1', 'purpose': 'baseline',
+                summary = {'schema': 'jmlx-decode-performance-summary-1', 'purpose': 'acceptance',
                            'precision': precision, 'session': session,
                            'cells': {cell: {'java_repeatability_spread':
                                            {metric: 0.02 for metric in cm.TIMING_METRICS}}
@@ -294,6 +296,11 @@ class LauncherAndSummaryTest(ComparisonTestBase):
         self.assertEqual(ledger['entries'][0]['state'], 'finished')
         self.assertEqual(ledger['entries'][0]['bucket'], 'shared_other')
 
+        java_flags = [cs.read(p)['worker']['identity']['java']['flags']
+                      for p in (self.root / 'pilot').glob('worker-*/raw/report.json')
+                      if cs.read(p)['worker']['runtime'] == 'java']
+        self.assertEqual(24, len(set(java_flags)))
+        self.assertTrue(all('-Djmlx.native.cache.path=' in flags for flags in java_flags))
         summary = cs.summarize(self.root / 'pilot')
         self.assertFalse(summary['full_scope'])
         self.assertEqual(summary['scope']['complete_cell_count'], 1)
@@ -703,7 +710,7 @@ class LauncherRobustnessTest(ComparisonTestBase):
         self.assertFalse(summary['cells']['qwen3-0.6b/32']['complete'])
 
     def test_classpath_contents_drift_stops_before_next_worker(self):
-        for mutation in ('edit', 'add', 'delete', 'jar'):
+        for mutation in ('edit', 'add', 'delete', 'jar', 'appear', 'disappear'):
             with self.subTest(mutation=mutation):
                 compiled = self.classes / 'Worker.class'
                 compiled.write_bytes(b'compiled fixture')
@@ -711,7 +718,13 @@ class LauncherRobustnessTest(ComparisonTestBase):
                 extra.unlink(missing_ok=True)
                 jar = self.root / 'dependency.jar'
                 jar.write_bytes(b'jar fixture')
-                (self.root / 'classpath.txt').write_text(str(self.classes) + os.pathsep + str(jar))
+                optional = self.root / 'optional-resources'
+                if optional.exists():
+                    optional.rmdir()
+                if mutation == 'disappear':
+                    optional.mkdir()
+                (self.root / 'classpath.txt').write_text(
+                    os.pathsep.join(map(str, (self.classes, jar, optional))))
                 calls = []
 
                 def starter(path, deadline):
@@ -723,8 +736,12 @@ class LauncherRobustnessTest(ComparisonTestBase):
                         extra.write_bytes(b'extra bytecode')
                     elif mutation == 'delete':
                         compiled.unlink()
-                    else:
+                    elif mutation == 'jar':
                         jar.write_bytes(b'changed dependency')
+                    elif mutation == 'appear':
+                        optional.mkdir()
+                    else:
+                        optional.rmdir()
                     return code
 
                 report = launcher.launch(self.spec('comparison', 'cp-' + mutation,
@@ -733,7 +750,9 @@ class LauncherRobustnessTest(ComparisonTestBase):
                 self.assertEqual(1, len(calls))
                 self.assertIn('classpath contents changed', report['workers'][1]['failure'])
                 summary = cs.summarize(self.root / ('cp-' + mutation))
-                self.assertEqual(2, len(summary['java_classpath_entries']))
+                self.assertEqual(3, len(summary['java_classpath_entries']))
+                self.assertEqual('directory' if mutation == 'disappear' else 'absent',
+                                 summary['java_classpath_entries'][2]['kind'])
 
     def test_single_failing_arm_triggers_per_arm_cap_despite_interleaved_successes(self):
         for target_arm in ('P', 'A'):
@@ -933,15 +952,22 @@ class MemoryAndThresholdTest(ComparisonTestBase):
         ev = cs.evaluate(roots, self.thresholds(cells))
         self.assertEqual(set(cells), set(ev['cells']))
 
-    def test_runtime_identity_records_flags_rejects_agents_and_allows_unknown_working_set(self):
+    def test_runtime_identity_ignores_worker_flags_rejects_agents_and_allows_unknown_working_set(self):
         fixture = json.loads((ROOT / 'scripts/tests/fixtures/comparison-worker-real-reports.json')
                              .read_text())
         worker = next(iter(fixture.values()))['raw']['worker']
         worker['identity']['device']['max_recommended_working_set_bytes'] = None
         self.assertIsNone(cm.runtime_identity(worker)['device']['max_recommended_working_set_bytes'])
-        worker['identity']['java']['flags'] = '-Xmx1g -javaagent:counter.jar'
-        with self.assertRaisesRegex(ValueError, 'agents forbidden'):
-            cm.runtime_identity(worker)
+        original = cm.runtime_identity(worker)
+        worker['identity']['java']['flags'] = '-Djmlx.native.cache.path=/worker-001/native-cache'
+        cs.same(original, cm.runtime_identity(worker), 'cache path must not alter runtime identity')
+        for flag in ('-javaagent:counter.jar', '-agentlib:jdwp', '-agentpath:/profiler',
+                     '-Xrunjdwp:transport=dt_socket', '-XX:StartFlightRecording=filename=profile.jfr',
+                     '-XX:+FlightRecorder'):
+            with self.subTest(flag=flag):
+                worker['identity']['java']['flags'] = '-Xmx1g ' + flag
+                with self.assertRaisesRegex(ValueError, 'agents forbidden'):
+                    cm.runtime_identity(worker)
         del worker['identity']['java']['flags']
         with self.assertRaisesRegex(ValueError, 'JVM flags required'):
             cm.runtime_identity(worker)
@@ -999,6 +1025,55 @@ class EvaluateIdentityTest(ComparisonTestBase):
         roots_g = [str(self.root / n) for n in ('g1a', 'g1b', 'g0a', 'g0b')]
         with self.assertRaises(ValueError):
             cs.evaluate(roots_g, self.thresholds([cell], (1, 0), 0.05))
+
+
+class RealWp0ProducerTest(unittest.TestCase):
+    def test_thresholds_consume_frozen_summary_output_for_both_producer_purposes(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import test_decode_performance_metrics as wp0_fixtures
+
+        producer = wp0_fixtures.SummaryTest()
+        producer.setUp()
+        self.addCleanup(producer.doCleanups)
+        cell = 'qwen3-0.6b/32'
+        for purpose in ('preparatory', 'acceptance'):
+            with self.subTest(purpose=purpose):
+                producer.spec['purpose'] = purpose
+                if purpose == 'acceptance':
+                    del producer.spec['pilot_cell']
+                    p, w = protocol.load_protocol()
+                    full = protocol.session_plan(p, w, 'baseline', 1, 1, check_environment=False)
+                    producer.spec['cells'] = sorted(
+                        {row['identity']['cell'] for row in full['workers']} -
+                        wp0_fixtures.summarize.ACCEPTANCE_EXCLUDED_CELLS)
+                pins, spreads = [], []
+                for session in (1, 2):
+                    root = producer.session(name=f'{purpose}-{session}', session=session)
+                    summary = wp0_fixtures.summarize.summarize(root)
+                    self.assertEqual(purpose, summary['purpose'])
+                    path = producer.root / f'{purpose}-{session}-summary.json'
+                    path.write_text(json.dumps(summary))
+                    pins.append({'path': str(path), 'sha256': digest(path), 'cells': [cell]})
+                    spreads.append(summary['cells'][cell]['java_repeatability_spread'])
+                thresholds = {
+                    'schema': cs.THRESHOLDS_SCHEMA, 'provenance': 'frozen WP0 producer output',
+                    'wp0_summaries': pins,
+                    'owner_overrides': {f'1/{cell}/{m}': 'fixture owner decision for unavailable memory'
+                                        for m in cm.MEMORY_METRICS},
+                    'by_precision': {'1': {cell: {
+                        **{m: max(0.05, *(spread[m] for spread in spreads))
+                           for m in cm.TIMING_METRICS},
+                        **{m: 0.05 for m in cm.MEMORY_METRICS}}}}}
+                cs.validate_thresholds(thresholds, [cell], [1])
+                self.assertGreater(thresholds['by_precision']['1'][cell]['streaming_decode_tps'], .05)
+                thresholds['by_precision']['1'][cell]['streaming_decode_tps'] = .05
+                with self.assertRaisesRegex(ValueError, 'threshold below WP0 spread'):
+                    cs.validate_thresholds(thresholds, [cell], [1])
+                summary['purpose'] = 'baseline'
+                path.write_text(json.dumps(summary))
+                pins[-1]['sha256'] = digest(path)
+                with self.assertRaisesRegex(ValueError, 'WP0 baseline summary required'):
+                    cs.validate_thresholds(thresholds, [cell], [1])
 
 
 class RealJavaReportFixtureTest(ComparisonTestBase):

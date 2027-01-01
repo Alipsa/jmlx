@@ -160,8 +160,15 @@ already satisfied:
   source revision. It explicitly checks out that revision detached, rebuilds
   with `--no-daemon`, stops remaining Gradle daemons, verifies the reviewed
   classpath contents and prints the open-reservation count before launch.
+  The handoff explains that `--stop` reaches other projects' daemons of the
+  same Gradle version and requires owner coordination. Before detaching, it
+  checks the local authorization's recorded digest and equality with the
+  handoff fetched from merged `origin/main`.
   Its `nohup`/`disown` command saves the launcher PID and appends stdout/stderr
-  to a durable log outside the evidence root. Do not substitute the baseline
+  to a durable log outside the evidence root. It requires recorded AC-power
+  checks and a verified `caffeinate -is -w` assertion tied to that PID; power
+  loss or a missing assertion requires stopping and preserving partial evidence.
+  Do not substitute the baseline
   B/P `launcher.py` command or assume that merged `main` matches the source pin.
 - **Monitoring and stop commands:** monitor read-only via `session-report.json` (worker
   `status` fields and cell boundaries), per-worker `host-before.json` / `host-after.json`

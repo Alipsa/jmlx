@@ -70,16 +70,27 @@ operator-local `comparison-pilot-authorization-2027-01-01.md` as the handoff
 while running the deliberately detached source checkout, whose repository
 documentation predates these operator corrections.
 
+After every documentation fix, refresh the operator-local authorization copy
+and its `handoff_document_revision` and `handoff_document_sha256` in
+`approved-pilot-preflight.json`, preserving previous versions. The pre-launch
+check below requires that copy to match both the recorded digest and the
+handoff fetched from merged `origin/main`. A mismatch stops the procedure;
+refresh from the reviewed final handoff before trying again. Documentation
+refreshes leave the fixed executable source pin unchanged.
+
 If executable changes require a new source revision before this one-shot
 pilot, review those changes first. On the clean replacement revision, rebuild
-with `--no-daemon`, stop remaining Gradle daemons, and rerun read-only
+with `--no-daemon`, coordinate any remaining Gradle daemon shutdown with the
+owner as described below, and rerun read-only
 `comparison_launcher.prepare`/`preflight_runtime`. Refresh
-`reviewed-checkout.txt`, `approved-pilot-preflight.json`, both reviewed
-classpath pin files (`pilot-preflight.json` and `pilot-classpath-pins.json`),
+`reviewed-checkout.txt`, `approved-pilot-preflight.json` (including the current
+classpath text digest) and `pilot-classpath-pins.json`,
 the corresponding digests in this handoff, the operator-local authorization
 copy and the pre-launch notes together. Preserve previous records in a dated
-subdirectory. The historical `pilot-preflight.json` describes the original
-classpath preparation; its `checked_git_sha` is not the selected pilot revision.
+subdirectory. Keep `pilot-preflight.json` unchanged as a historical record of
+the original classpath preparation; its `checked_git_sha` is not the selected
+pilot revision. Current checks use the approved preflight metadata and the
+digests in this handoff.
 Do not silently re-pin to the PR head or to the merge commit. If the approved
 spec or budget/scope changes, obtain the applicable owner disposition too.
 
@@ -121,12 +132,24 @@ launch/monitoring must not use this host's inference server. If another client
 is used, record its identity and how it avoids that server. Cover every worker
 snapshot review and the final cell boundary for up to eight hours.
 
-1. Complete repository work first, then explicitly select the fixed source
-   revision, even after merging and syncing `main`:
+1. Complete repository work and merge this reviewed handoff PR first. Fetch
+   the merged handoff and verify the operator-local copy before explicitly
+   selecting the fixed source revision:
 
    ```sh
    cd /Users/per/project/jmlx
    git fetch origin
+   python3 -I - <<'PY'
+   import hashlib, json, subprocess
+   from pathlib import Path
+   archive = Path.home() / 'jmlx-evidence-archive/phase9-1'
+   local = (archive / 'comparison-pilot-authorization-2027-01-01.md').read_bytes()
+   approved = json.loads((archive / 'comparison-pilot-handoff-2027-01-01/approved-pilot-preflight.json').read_bytes())
+   assert hashlib.sha256(local).hexdigest() == approved['handoff_document_sha256'], 'local authorization digest mismatch'
+   merged = subprocess.check_output(['git', 'show', 'origin/main:req/plans/phase9-1-wp5-pilot-handoff-2027-01-01.md'])
+   assert local == merged, 'local authorization differs from merged handoff; refresh records before launch'
+   print('VERIFIED local authorization digest and merged handoff')
+   PY
    git checkout --detach "$(cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt)"
    ```
 
@@ -140,6 +163,12 @@ snapshot review and the final cell boundary for up to eight hours.
    serving, the owner must pause that activity and arrange sufficient memory
    before proceeding. No host-quiescence check is claimed to have happened yet.
 3. In Terminal, verify the approved spec and checkout:
+
+   `./gradlew --stop` below stops **all daemons of this Gradle version on the
+   host**, including those started by other projects or an IDE. The owner
+   must coordinate those projects before running it; defer this step if their
+   daemons cannot be stopped. The jmlx rebuild uses `--no-daemon` so its own
+   single-use daemon exits when the build completes.
 
    ```sh
    cd /Users/per/project/jmlx
@@ -199,7 +228,26 @@ snapshot review and the final cell boundary for up to eight hours.
    outside the evidence output. Recheck the canonical ledger's balances and
    open reservations. Do not launch over an unresolved reservation. If the
    expected history head differs, review the changed allocation before launch.
-4. Immediately before launch run `/usr/bin/memory_pressure -Q`. Record the
+4. Require **AC power throughout the pilot**. Immediately before launch,
+   check `/usr/bin/pmset -g batt` and append its timestamped output to the
+   pre-launch notes. This command rejects battery power:
+
+   ```sh
+   python3 -I - <<'PY'
+   import subprocess
+   from datetime import datetime, timezone
+   from pathlib import Path
+   power = subprocess.check_output(['/usr/bin/pmset', '-g', 'batt'], text=True, timeout=10)
+   stamp = datetime.now(timezone.utc).isoformat()
+   notes = Path.home() / 'jmlx-evidence-archive/phase9-1/comparison-pilot-prelaunch-notes-2027-01-01.md'
+   with notes.open('a') as stream:
+       stream.write(f'\n## Pre-launch power — {stamp}\n\n```text\n{power}```\n')
+   print(power, end='')
+   assert power.splitlines()[0] == "Now drawing from 'AC Power'", 'AC power required; do not launch'
+   PY
+   ```
+
+   Then run `/usr/bin/memory_pressure -Q`. Record the
    timestamp, operator and exact **System-wide memory free percentage** in
    those notes. Require **at least 50%**; otherwise defer. Then launch once:
 
@@ -210,14 +258,28 @@ snapshot review and the final cell boundary for up to eight hours.
    printf '%s\n' "$pilot_launcher_pid" > /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
    printf 'launcher pid: %s\n' "$pilot_launcher_pid"
    disown
+   nohup /usr/bin/caffeinate -is -w "$pilot_launcher_pid" \
+     </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
+   pilot_caffeinate_pid=$!
+   printf '%s\n' "$pilot_caffeinate_pid" > /Users/per/jmlx-evidence-archive/phase9-1/caffeinate-comparison-pilot-2027-01-01.pid
+   printf 'caffeinate pid: %s\n' "$pilot_caffeinate_pid"
+   disown
+   /usr/bin/pmset -g assertions
    ```
 
    Run this block in Bash or Zsh. `disown` removes the job from the shell's
    hangup handling; the launcher installs its own SIGHUP handler despite
    `nohup`. Standard input is detached, output/errors are appended to the
-   durable log, and the saved PID identifies the launcher directly. Closing
-   the launch tab does not replace monitoring: keep the Mac logged in and
-   awake, and maintain the agreed review coverage throughout the pilot.
+   durable log, and the saved PID identifies the launcher directly.
+   `caffeinate -is -w` holds idle-sleep and AC system-sleep assertions until
+   that launcher exits. `-i` also inhibits idle sleep if the cable briefly
+   disconnects; `-s` alone applies only on AC. Verify the printed assertion
+   list contains this caffeinate PID with `PreventUserIdleSystemSleep` and
+   `PreventSystemSleep`, and record that confirmation in the notes. If the
+   assertion is missing, stop the launcher and retain the partial evidence.
+   Assertions do not replace the AC-power requirement or prevent lid closure
+   or forced sleep: keep the Mac logged in with its lid open. Closing the
+   launch tab does not replace monitoring or the agreed review coverage.
 
 ## Monitoring, stop and completion
 
@@ -236,6 +298,13 @@ available and record each reading/time/path outside the output; every reading
 must be **at least 40%**. Perform the final cell-boundary review even after the
 launcher exits. Audit omlx-server CPU/RSS and other high-load processes from
 the same snapshots after the session. Do not write notes into the evidence root.
+
+At each worker snapshot review, also run `/usr/bin/pmset -g batt`, record its
+output/time in the notes and require AC power. Check the saved caffeinate PID
+and `/usr/bin/pmset -g assertions` while the launcher is active. On power loss,
+missing assertions or suspected sleep, stop the launcher using the procedure
+below, preserve partial evidence and mark the condition breached. Do not rely
+on a timeout or the timing data to establish that no sleep occurred.
 
 On a floor breach or other stop decision, send `kill -INT <launcher-pid>` to
 the launcher (never SIGKILL or a signal to an individual worker). Record the

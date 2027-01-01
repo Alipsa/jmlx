@@ -818,6 +818,138 @@ defaults according to §7, and document opt-outs and unsupported combinations. A
 inventory notes and a completion record linking reviewed PRs and evidence. Update the roadmap
 only when the gate is met. Preserve negative results and deferred hypotheses.
 
+Dated tooling record (2026-12-31, on branch `phase9-1-wp5-comparison-tooling`; tooling slice only —
+no measurements, pilot or comparison session was run, and §7 completion checkboxes are unchanged):
+five-worker comparison tooling is implemented in separate modules so no frozen artifact or WP0
+baseline verifier source changes (`protocol.json` sha256 pin and `metrics.json` digest untouched;
+WP0 `summarize.py`/`metrics.py` source digests unchanged, so archived baseline `verify` still matches).
+New pieces: Java `ComparisonWorker` in `jmlx-models` test sources (adapter `production-pipeline`,
+public `DecoderModel.generate` with greedy 128 tokens, empty stop set and FULL retention on prompt-ID
+requests without tokenizer detokenization; arms B off/off, A on/off, C off/on, AC on/on; per-request
+primed safetensors, `event_s` host listener times, `ttft_s = event_s[0]`, `full_generation_s =
+event_s[127]`, join-inclusive `return_s`, native active/peak/cached bytes and post-timer `ps` RSS samples
+outside timed spans, `instrumented: false`, and `DecodeExecutionObserver` verification on every request
+so A/AC must actually run pipelined and C/AC compiled on non-MoE cases while MoE compiled fallback is
+explicitly verified with its reason); `v1/comparison-metrics.json` (separate metric contract pinned by
+SHA-256 in `comparison_metrics.CONTRACT_SHA256`; five timing metrics omitting `prefill_s` because
+pipelined prefill is not separately observable without instrumenting timers, plus four Java-only memory
+metrics with explicit median/max worker statistics and never fabricated P memory); `comparison_worker.py`
+envelope (arm P runs frozen Python `worker.py` with `adapter: controlled`); `comparison_launcher.py`
+(purposes `comparison` charging `comparison` up to 86,400 s and `pilot` with `pilot_cell` charging
+`shared_other` up to 28,800 s; clean-checkout/classpath/contract digests, canonical ledger outside
+checkout, predecessor chains and optional whole-cell `cells` on `comparison` marked `full_scope: false`);
+and `comparison_summarize.py` (`session`/`verify` with strict duplicate-key/nonfinite/JSON-symlink checks,
+exact per-status evidence inventory and pre/post digest snapshots; complete-cell X/B ratios via
+`metrics.paired_comparison`, Java-only memory pairing, interaction and AC/A/AC-C ratios, cross-runtime
+`X/P` only on matched tokens labeled cross-adapter descriptive context sharing one `P` per block; and
+`evaluate`/`verify-evaluate` descriptive §7 arithmetic taking an explicit `thresholds` JSON with provenance
+— never silently assigning 5% to `qwen3-8b-4bit/2048` or memory — gating TF32=1 throughput benefit, latency/
+memory regressions and TF32=0 slowdown guard, keeping `qualification_status: pending` and
+`default_enablement: false` constants).
+
+Two explicit design resolutions are recorded for review, not as frozen-protocol amendments:
+(1) **Timeout split:** frozen Python `worker.py` rejects `timeout_s` other than manifest
+`run_policy.worker_timeout_s` (1,800 s), so P's inner self-watchdog stays 1,800 s while the launcher's
+outer process-group per-worker deadline enforces the comparison limit (3,600 s + 60 s grace, capped by
+cell/session/reservation deadlines); Java inner jobs use 3,600 s. P's internal limit is strictly tighter,
+never looser, and no frozen file changed. (2) **Non-deadline failure containment:** per the runbook's open
+question, exhausted worker/cell/session/reservation deadlines (including supervisor `TimeoutExpired` and
+worker timeout exit 3) stop the session (`stop_reason: deadline` / `deadline-after-worker`), whereas
+non-deadline worker failures mark that worker `failed` and continue to the next scheduled worker while
+deadlines remain; the affected block/cell is labeled `complete: false` with `null` ratios and can never
+pass §7, while complete sibling cells remain verifiable. This differs from the B/P baseline launcher's
+stop-on-first-failure and is flagged in `COMPARISON-RUNBOOK.md` for reviewer confirmation before execution.
+
+Still open before WP5 evaluation can run or close: owner re-confirmation of nine-cell scope under the
+corrected session-2 cold-timeout consequence (or a revised scope/ordering decision recorded in both
+repository and operator-local files), owner disposition of quiet-host proposals, owner disposition of
+the comparison-envelope pilot vs baseline-coverage proposal and `shared_other` budget allocation, owner
+§7 threshold/memory-spread disposition for `qwen3-8b-4bit/2048` and memory metrics, and off-host operator
+execution with this agent shut down on the host. `ComparisonWorkerTest` is required in macOS CI (`test`),
+`scripts/tests/test_decode_performance_comparison.py` runs in Linux CI, and all baseline Python suites
+and root `check` pass unchanged.
+
+WP5 tooling PR review hardening (2026-12-31, same branch, still tooling only — no session or pilot run):
+review items 1–15 on the tooling slice were addressed without touching any frozen baseline file.
+Early failures are summarizable (`make_job` inside guarded `try`, status `'running'` persisted before
+directory creation, pre-created streams opened `'ab'`, failed-worker inventory optional for the 16
+known names plus bounded atomic/report temp remnants only); per-worker `make_job` verifies classpath
+file SHA-256 against `plan.java_classpath_file_sha256` and the summarizer checks identical
+`java_classpath` text. `evaluate` enforces the `0.05` `minimum_relative_threshold` floor on explicit
+thresholds, rejects duplicate `(precision, session)` pairs across distinct roots and requires build/
+classpath/git/runtime/non-TF32-env identity across precision modes. Memory fields accept zero in
+`memory_summary`; a zero baseline (B) memory field gets absolute reporting only (`ratio_available:
+false`) and blocks its memory ratio gate without aborting `summarize`. Java worker gates now require
+strictly increasing `event_s` at every step and `return_s >= event_s[127]` plus the same memory
+invariants as Python; watchdog-visible `Run` fields mutate only under `reportLock` and `model.close()`
+runs in `finally`. Java's inner 3,600 s deadline starts at worker entry before checkpoint hashing with
+10 s watchdog grace (inside the outer 3,600 + 60 s process-group deadline). Deadline failures use
+`DeadlineExhausted` directly; non-deadline continuation is capped at `MAX_CONSECUTIVE_FAILURES = 5`
+consecutive failures (`stop_reason: 'consecutive-failures'`). In-process `run` and `validateJob` reject
+blank `out_dir`. Coverage now includes real unmodified 26×128 Java worker reports (dense AC and MoE C)
+run through Python `worker_metrics`, Java MoE B/A/C/AC runs on the tiny Mixtral checkpoint confirming
+MoE async pipelining and compiled fallback with matching greedy tokens (verifying the worker Javadoc's
+qualification claim), and 27 offline Python tests (real fixture `scripts/tests/fixtures/
+comparison-worker-real-reports.json`).
+
+WP5 tooling review round 2 (2026-12-31, same branch, tooling only — no session or pilot run):
+addresses the open single-arm-failure issue and two suggestions on PR #173. (1) Per-arm consecutive
+failure tracking `arm_failures[arm]` (reset only when that arm completes) caps consecutive failures of
+one arm at `MAX_ARM_CONSECUTIVE_FAILURES = 3` (`stop_reason: 'consecutive-arm-failures'`), so an arm
+failing on every attempt while others interleave and succeed (e.g. broken P `.venv`) stops within the
+first three attempts of that arm (<20 workers) instead of running the whole schedule; global
+`MAX_CONSECUTIVE_FAILURES = 5` still covers mixed-arm runs. (2) Classpath file digest drift raises
+`IntegrityError` (subclass of `ValueError`, caught by type before generic worker failures) and stops
+immediately with `stop_reason: 'integrity-failure'`, attempting zero further workers. (3) Fresh-report
+drift guard: new `ComparisonWorkerTest.freshWorkerReportsMatchFixtureKeysAndPassPythonWorkerMetrics`
+generates fresh 26×128 reports (dense AC, MoE C) on every native test run, checks key sets against the
+committed fixture and runs them through Python `worker_metrics` via `python3`; README documents full
+fixture regeneration steps, and local `/Users/...` strings in the fixture were normalized to `/repo`.
+`ComparisonWorkerTest` now has 5 tests (0 skips) and `test_decode_performance_comparison.py` has 29 tests.
+
+WP5 tooling review round 3 (2027-01-01, PR #173, tooling only): comparison workers now record a
+failed report for `Throwable` and rethrow real Errors afterward, including native initialization
+and synthetic OOM regression cases. JVM agents are refused before reporting `instrumented: false`,
+JVM flags participate in runtime identity, and the unmeasured working-set limit is `null`. Git and
+sysctl subprocesses redirect output to files and have bounded waits; test subprocesses do likewise,
+with Python isolated via `-I`. Comparison plans pin the contents of every classpath directory tree
+and jar; `make_job` rehashes them and stops on drift. Evaluation binds thresholds to SHA-256-pinned,
+owner-selected WP0 summaries and enforces the larger available session spread plus the 5% floor.
+Missing spreads require per-precision/cell/metric owner decisions, explicitly marked in output;
+overrides cannot loosen known spreads. Actual selected cell sets and `full_scope` govern pairing,
+so reversed launch lists and implicit/explicit full scope pair correctly. Zero-memory flags and
+blocking reasons are scoped to precision/session; unused `complete_here` was removed. Regression
+coverage now comprises 6 Java worker tests and 35 offline Python tests. Frozen baseline sources and
+protocol inputs remain untouched.
+
+WP5 tooling producer-integration review (2027-01-01, PR #173, tooling only): fixes three mismatches
+missed by round 3's synthetic fixtures. Raw JVM flags are checked for instrumentation and retained
+in worker reports but excluded from the shared runtime identity because the envelope assigns a
+unique native-cache path to each worker. Classpath entries missing on disk (including Gradle's
+resource-output paths for empty source sets) are pinned as `kind: absent`; later appearance or
+disappearance is an integrity failure. WP0 threshold pins accept the frozen producer's actual
+`preparatory` and `acceptance` purposes. Both Java and Python reject legacy `-Xrun` agents and
+Flight Recorder enable/start flags in addition to the three modern agent flags. All fake Java
+reports now derive flags from the real envelope argv. A new Python regression consumes unmodified
+frozen `summarize.summarize()` output for both purposes, and a new Java/Python integration test
+hashes the exact classpath generated by Gradle (`test` depends on the classpath writer). Coverage
+is now 36 comparison Python tests and 7 Java worker tests. Frozen baseline code remains unchanged.
+
+WP5 tooling provenance review (2027-01-01, PR #173, tooling only): absent classpath entries are now
+limited to direct Gradle `build/resources/<source-set>` output directories without file suffixes.
+Missing jars, class files and other paths fail preparation before budget reservation; later resource
+output appearance/disappearance remains an integrity failure. Evaluations publish each WP0 pin's
+verified purpose, session and precision and flag `uses_preparatory_wp0`, keeping preparatory evidence
+visible for owner review. The metadata comes from the same digest-verified reads as the spreads.
+Regression coverage is now 38 comparison Python tests, including no-reservation checks for missing
+files, mixed-purpose evaluation provenance, digest tamper rejection and the frozen producer checks
+for both purposes. The 7 Java worker tests still include the generated-classpath integration check.
+
+WP5 provenance scope follow-up (2027-01-01, PR #173): WP0 pins covering no evaluated cell are
+rejected before provenance is recorded, so irrelevant preparatory summaries cannot set
+`uses_preparatory_wp0`. Pins that also contain outside cells remain valid when they cover an
+evaluated cell. The 39 comparison Python tests cover both irrelevant purposes and mixed scope.
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):

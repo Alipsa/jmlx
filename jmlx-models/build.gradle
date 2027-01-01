@@ -204,6 +204,14 @@ tasks.register('writeDecodePerformanceClasspath') {
     }
 }
 
+// The comparison producer integration test reads the exact classpath emitted by this task.
+tasks.named('test') {
+    dependsOn tasks.named('writeDecodePerformanceClasspath')
+    inputs.file(rootProject.layout.buildDirectory.file('decode-performance/models-test-classpath.txt'))
+    inputs.file(rootProject.file('tools/decode-performance/comparison_launcher.py'))
+    inputs.file(rootProject.file('tools/decode-performance/comparison_metrics.py'))
+}
+
 tasks.register('writePhase91ReloadClasspath') {
     group = 'build'
     description = 'Builds the WP1 model-reload probe and writes its classpath without running it.'

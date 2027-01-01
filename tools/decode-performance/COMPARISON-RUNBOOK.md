@@ -1,8 +1,11 @@
 # Phase 9.1 comparison operator runbook
 
-Draft prepared 2026-12-15. **Not ready for execution.** This document prepares
-the handoff; it records no new owner decision and authorizes no measurements,
-host reservation, server intervention or budget expenditure.
+Prepared 2026-12-15; updated by the **2027-01-01 owner approval**.
+The owner approved an eight-cell scope, the quiet-host handoff, and one
+`qwen3-8b-4bit/512` TF32=1 comparison-envelope pilot with a maximum 28,800 s
+`shared_other` reservation. See the [dated decision and executable handoff](../../req/plans/phase9-1-wp5-pilot-handoff-2027-01-01.md).
+The operator must complete the pre-launch checks with the operating agent shut
+down. Full comparison sessions remain unauthorized pending pilot review.
 
 The [plan](../../req/plans/phase9-1-plan.md) §§6–7 and its dated decisions
 govern. The [frozen protocol](v1/protocol.json) supplies schedules and limits.
@@ -10,19 +13,20 @@ The baseline B/P launcher (`launcher.py`) accepts only `preparatory` and
 `acceptance` and is unchanged. The five-worker B/A/C/AC/P comparison launcher
 (`comparison_launcher.py`) and its summary/verifier (`comparison_summarize.py`)
 are now implemented (see the [comparison tooling section](README.md#five-worker-comparison-tooling-phase-91-wp5-tooling-slice)).
-Its command interface is documented below; **it still has nothing authorized to
-execute** until the owner dispositions in the table below are recorded.
+Its command interface is documented below. The dated handoff limits the current
+authorization to the single pilot; historical proposals below are retained with
+their 2027-01-01 dispositions in the table.
 
 ## Decisions and implementation still required
 
 | Item | Disposition before execution |
 | --- | --- |
-| Comparison scope | Owner re-confirmation under the corrected consequence, or an explicit scope/ordering amendment, remains pending. |
-| Quiet-host proposals | Client locality, handoff steps, OpenCode inactivity and the proposed pre-launch runbook gate await owner approval. The steps below describe that proposal, not approved conditions. |
-| Comparison-envelope validation (proposal pending owner disposition) | Review a slowest-cell five-worker comparison pilot and its budget, charged to `shared_other`, or record a dated owner decision that baseline validation also covers comparisons. The baseline B/P pilot alone does not establish this coverage. |
-| Comparison implementation | Implemented on branch `phase9-1-wp5-comparison-tooling` (`comparison_launcher.py`, `comparison_worker.py`, `comparison_metrics.py`, `comparison_summarize.py`, `v1/comparison-metrics.json`, Java `ComparisonWorker` and offline/native tests). Review this integration and its non-deadline failure semantics before execution; summary/evaluator outputs remain `qualification_status: pending`, `default_enablement: false` and never replace the published four-arm report or owner default decision. |
+| Comparison scope | Approved 2027-01-01: use the eight qualified WP0 cells; exclude `qwen3-8b-4bit/2048`. Preserve frozen ordering within the selected cells. |
+| Quiet-host handoff | Approved 2027-01-01: document client locality and inference-server use, shut down the operating agent, keep OpenCode inactive against this host's omlx server, and record these checks before launch. The operator must complete the actual checks; approval is not evidence that the host is quiet. |
+| Comparison-envelope validation | Approved 2027-01-01: one five-worker `qwen3-8b-4bit/512` pilot in session 1, TF32=1, with up to 28,800 s charged to `shared_other`. Review results and remaining budget before authorizing sessions. |
+| Comparison implementation | Merged in PR #173 (`6e3869b9`), including reviewed failure containment and integrity checks. Summary/evaluator outputs remain `qualification_status: pending`, `default_enablement: false` and never replace the published four-arm report or owner default decision. |
 | Optimization readiness | WP1 findings, WP2 core foundations (`asyncEval`/`synchronize`/`MLXCompile`), WP3 bounded pipelined decode (`asyncDecode`) and WP4 compiled SiLU/SwiGLU (`compiledActivations`) are implemented and merged (WP4 merged as PR #172, merge commit `722c9aee`). Link the reviewed WP2/WP3 evidence before WP5 independent evaluation of the four Java arms against P. |
-| Executable handoff | Fill the session-sheet placeholders below with reviewed concrete commands and spec path for the selected scope only after the scope, quiet-host and envelope decisions above are recorded. |
+| Executable handoff | Concrete pilot spec and commands are in the dated handoff. The operator records client identity, current memory/budget checks and review coverage at launch. |
 
 The historical 2026-12-14 scope decision kept nine cells. Under the unchanged
 schedule, qwen3-8b-4bit/2048 runs first in session 2. Its expected cold timeout
@@ -32,19 +36,21 @@ unchanged retry repeats that expected failure. Another session alone cannot
 recover the pairs: recovery needs an owner scope/ordering decision and run
 authorization. See the plan's separate **Repository scope correction —
 2026-12-15**, including its cache-state caveat and the mismatch with the
-operator-local historical decision file.
+operator-local historical decision file. The 2027-01-01 amendment resolves this
+scope question by excluding that cell; the historical decision remains preserved.
 
 Record dated owner dispositions in both the repository and the corresponding
 operator-local decision-of-record files named in the plan. Preserve historical
 wording and identify amendments separately. Merging this draft does not itself
-record scope re-confirmation or adoption of the quiet-host proposals.
+record scope re-confirmation or adoption of the quiet-host proposals; the
+2027-01-01 owner's explicit approval records those decisions separately.
 
 The ≥40% floor was validated under the B/P baseline pilot; the comparison
 worker/cell/session limits began as linear five-worker versus two-worker
 planning estimates, before extra variability or trace cost. The plan does not
-explicitly require a comparison pilot. The comparison-envelope row above is
-therefore a new proposal for owner disposition, not a claim that the frozen
-protocol already requires one. For the pilot option, first resolve the scope
+explicitly require a comparison pilot. The comparison-envelope row began as
+a proposal, selected by the owner on 2027-01-01 rather than imposed by the
+frozen protocol. For the pilot option, first resolve the scope
 and cold-timeout problem above, integrate and review the comparison launcher,
 and complete the applicable WP2–WP4 implementations and correctness reviews
 for the actual A, C and AC arms. The pilot must exercise those optimized arms
@@ -53,14 +59,14 @@ validate optimization-arm memory and duration. The implemented `comparison_launc
 now runs five-worker B/A/C/AC/P pilot blocks with `purpose: "pilot"` and a required
 `pilot_cell` (one 30-worker cell), charged to `shared_other`; `launcher.py` remains
 unchanged and still builds baseline B/P plans only.
-Then obtain pilot authorization and reserve its time in the shared 57,600 s
+Use the dated pilot authorization and reserve its time in the shared 57,600 s
 pilot/probe allowance (`shared_other`), within the total ceiling.
 Review observed memory, elapsed time and remaining budget
 against five-worker blocks before authorizing full sessions. If the owner
 instead accepts baseline coverage, record the basis and residual uncertainty
 about optimization-arm memory and duration in that dated decision.
 
-Before pilot authorization, show the owner the current `shared_other` balance,
+The pilot authorization review must show the owner the current `shared_other` balance,
 open reservations, proposed maximum pilot reservation and resulting balance
 available for WP1 probes, controlled-adapter checks, diagnostics and VLM
 regressions. A single-cell comparison pilot using the frozen comparison cell
@@ -68,7 +74,8 @@ limit would reserve up to 28,800 s. The implemented `comparison_launcher.py` res
 up to 28,800 s for `purpose: "pilot"` on `shared_other` (minimum 3,660 s) and up to
 86,400 s for `purpose: "comparison"` on `comparison` (actual session deadline also
 capped by the reservation granted); reviewers must still review that reservation
-behavior and ledger availability before any launch authorization.
+behavior and ledger availability before launch. The 2027-01-01 handoff records
+the reviewed allocation; recheck current balances before execution.
 As a dated illustration, the operator-local ledger inspected on 2026-12-15
 has shared charges of 44.41 s, 1,833.20 s and 828.94 s (rounded), leaving
 54,893.46 s and no open reservations. A 28,800 s reservation would hold about
@@ -78,9 +85,9 @@ final charge. Record the owner's allocation trade-off, including anticipated
 other shared work; refresh the ledger figures before authorization and launch.
 This illustration neither reserves budget nor authorizes a pilot.
 
-## Proposed handoff for owner review
+## Approved handoff procedure (2027-01-01)
 
-This procedure defines the proposed handoff directly; it does not rely on the
+This procedure defines the handoff directly; it does not rely on the
 undefined historical “2026-12-13 operator-handoff pattern.” The approved
 requirement to keep the operating agent off this host remains as recorded in
 the plan. The committed evidence identifies OpenCode as the interfering client
@@ -93,15 +100,15 @@ without establishing that it was the operating agent's session.
 2. Record the launch/monitoring client's identity, whether it runs on this host
    or elsewhere, and whether it uses this host's omlx-server. A different client
    can still load a model through that server, regardless of its location.
-3. Under the proposal, keep OpenCode inactive against this host's omlx-server
+3. Keep OpenCode inactive against this host's omlx-server
    throughout measurement and document how the chosen monitoring client avoids
    that server. Keeping the operating agent off this host alone does not prove
    OpenCode or other clients inactive. No server stop or model unload is
-   authorized by this draft.
+   authorized by the handoff approval.
 4. Shut down the operating agent before measurement and keep it inactive through
    session end. The owner performs launches and monitoring using the prepared
-   commands. If approved, record completion of these proposed checks as the
-   pre-launch runbook gate; until then, their approval remains pending.
+   commands. Record completion of these checks as the approved pre-launch
+   runbook gate. Approval of the procedure does not establish host readiness.
 
 ## Session sheet to complete after readiness review
 
@@ -147,12 +154,12 @@ already satisfied:
 - New durable evidence directory and canonical budget ledger:
   `~/jmlx-evidence-archive/phase9-1/reservation-budget.json`. Record current
   balances and open reservations; never copy/reset the ledger for more budget.
-- **Launch command (interface implemented; execution not yet authorized):**
+- **Launch command (one pilot approved; full sessions await authorization):**
   `python3 tools/decode-performance/comparison_launcher.py /absolute/path/to/launch-spec.json`
   run from a clean checkout at the reviewed commit with `java_classpath_file` produced by
   `./gradlew :jmlx-models:writeDecodePerformanceClasspath` (`build/decode-performance/models-test-classpath.txt`)
   and `purpose: "comparison"` for comparison sessions (or `purpose: "pilot"` with
-  `pilot_cell` only if the owner authorizes a pilot). Fill in the concrete spec path, spec
+  `pilot_cell` for the approved pilot). Fill in the concrete spec path, spec
   SHA-256, `purpose`, session, precision, exact cells and checkout SHA here after owner
   authorization. Do not substitute the baseline B/P `launcher.py` command.
 - **Monitoring and stop commands:** monitor read-only via `session-report.json` (worker
@@ -229,8 +236,8 @@ labels such cells `complete: false` with `null` ratios and summarizes only compl
 cells into ratios, while still verifying all recorded file digests and rejecting
 other unknown files. Java's 3,600 s inner deadline starts at worker entry before
 checkpoint SHA-256 hashing, with a 10 s watchdog grace, strictly inside the outer
-3,600 s + 60 s grace process-group kill. Reviewers must confirm or change this
-choice before execution.
+3,600 s + 60 s grace process-group kill. This containment choice was reviewed
+in merged PR #173; the dated pilot authorization exercises it with real arms.
 Preserve interruption/termination evidence and
 outstanding reservations when termination is uncertain. Use the existing
 [reviewed recovery procedure](README.md#reservation-history-and-reviewed-recovery)

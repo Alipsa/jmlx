@@ -83,7 +83,13 @@
   default-on claims under §7; an unchanged retry repeats that expected failure.
   Recovery needs an owner scope/ordering decision as well as run authorization;
   the 2026-12-15 note below corrects the consequence recorded in PR #149 rounds 1–2).
-  Remaining pending:
+  **2027-01-01 update:** PR #173 comparison tooling is merged. The owner approved
+  eight comparison cells (excluding `qwen3-8b-4bit/2048`), the quiet-host handoff
+  proposals, and one TF32=1 `qwen3-8b-4bit/512` five-worker pilot with up to
+  28,800 s charged to `shared_other`. The [dated pilot handoff](phase9-1-wp5-pilot-handoff-2027-01-01.md)
+  records the amendment and operator checks. Earlier pending statements above
+  are historical; full sessions and default decisions remain pending pilot review.
+  Remaining pending (historical list, superseded in part by the update above):
   owner re-confirmation of the nine-cell scope under the corrected consequence,
   execution readiness of the [draft comparison runbook](../../tools/decode-performance/COMPARISON-RUNBOOK.md)
   and owner disposition of its proposed requirements,
@@ -860,7 +866,12 @@ deadlines remain; the affected block/cell is labeled `complete: false` with `nul
 pass §7, while complete sibling cells remain verifiable. This differs from the B/P baseline launcher's
 stop-on-first-failure and is flagged in `COMPARISON-RUNBOOK.md` for reviewer confirmation before execution.
 
-Still open before WP5 evaluation can run or close: owner re-confirmation of nine-cell scope under the
+Readiness update (2027-01-01): the owner approved the eight-cell scope, quiet-host handoff,
+and a single five-worker pilot, recorded in the [dated handoff](phase9-1-wp5-pilot-handoff-2027-01-01.md).
+This supersedes the corresponding pending items in the historical tooling record below.
+Pilot execution/review, full-session authorization, memory thresholds and §7 evaluation remain open.
+
+Historical readiness at tooling preparation: owner re-confirmation of nine-cell scope under the
 corrected session-2 cold-timeout consequence (or a revised scope/ordering decision recorded in both
 repository and operator-local files), owner disposition of quiet-host proposals, owner disposition of
 the comparison-envelope pilot vs baseline-coverage proposal and `shared_other` budget allocation, owner
@@ -1703,6 +1714,44 @@ re-confirmation, rather than a settled acceptance.
 [baseline]: ../phase8-2-benchmark.md
 [protocol]: ../../tools/decode-baseline/README.md
 [wp0-tools]: ../../tools/decode-performance/README.md
+
+## Comparison readiness amendment — 2027-01-01: eight cells and one pilot
+
+After the merge of PR #173, the owner replied "ok go a head" to the prepared
+readiness package's three requested decisions: use eight qualified baseline
+cells, approve the quiet-host operator handoff, and authorize one
+`qwen3-8b-4bit/512` pilot reserving up to eight hours. This is the dated
+repository-side record; the [pilot handoff](phase9-1-wp5-pilot-handoff-2027-01-01.md)
+records the scope, budget observation, executable inputs and operator checks.
+
+The eight-cell selection excludes `qwen3-8b-4bit/2048`, superseding the
+2026-12-14 nine-cell choice and resolving the 2026-12-15 corrected session-2
+timeout consequence. Frozen ordering, workload, protocol and budget ceilings
+stay unchanged; the comparison tool selects whole cells and labels reduced
+scope `full_scope: false`.
+
+The owner adopts the 2026-12-15 quiet-host proposals: document the operator's
+client/locality and inference-server use, shut down the operating agent before
+measurement, keep OpenCode inactive against this host's omlx server, and record
+the checks as a pre-launch gate. The approved post-session snapshot audit is
+retained. The owner performs the launch and monitoring with the agent inactive;
+this decision records no completed host check or permission to stop other
+projects' processes or unload their models.
+
+One session-1 TF32=1 `qwen3-8b-4bit/512` B/A/C/AC/P pilot (30 sequential
+workers) is authorized, charged to `shared_other`, reserving at most 28,800 s.
+The reviewed balance was 54,591.66 s with no open reservations; a full
+reservation leaves 25,791.66 s for further shared work. The owner accepts that
+allocation. Actual elapsed time determines the charge; the canonical ledger
+must be rechecked immediately before launch. No reservation or worker was
+started while recording this decision.
+
+Append this dated amendment to the operator-local scope and quiet-host records,
+preserving their historical text; the operator-local pilot authorization is
+`~/jmlx-evidence-archive/phase9-1/comparison-pilot-authorization-2027-01-01.md`.
+Full comparison sessions need separate authorization after pilot duration,
+memory, failures and remaining budget are reviewed. Memory thresholds remain
+undecided; no §7 result or default enablement is claimed.
 
 ## WP1 amendment — 2026-12-30: API and lifetime decisions before WP2
 

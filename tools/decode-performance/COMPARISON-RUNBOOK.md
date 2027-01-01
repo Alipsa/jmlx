@@ -170,7 +170,8 @@ already satisfied:
   It enforces a clean reviewed checkout and the approved spec digest before
   rebuilding. Its subshell `nohup` command saves the launcher PID and appends
   stdout/stderr to a durable log outside the evidence root. It requires recorded AC-power
-  checks and a verified `caffeinate -is -w` assertion tied to that PID; power
+  checks and automatically verifies both `caffeinate -is -w` sleep assertions
+  under the saved caffeinate PID on behalf of the launcher PID; power
   loss or a missing assertion requires stopping and preserving partial evidence.
   Do not substitute the baseline
   B/P `launcher.py` command or assume that merged `main` matches the source pin.

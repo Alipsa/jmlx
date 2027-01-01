@@ -315,7 +315,24 @@ PIDs, log and assertion list as described below.
      pilot_caffeinate_pid=$!
      printf '%s\n' "$pilot_caffeinate_pid" > /Users/per/jmlx-evidence-archive/phase9-1/caffeinate-comparison-pilot-2027-01-01.pid
      printf 'caffeinate pid: %s\n' "$pilot_caffeinate_pid"
-     /usr/bin/pmset -g assertions
+     python3 -I - "$pilot_launcher_pid" "$pilot_caffeinate_pid" <<'PY'
+   import re, subprocess, sys, time
+   launcher, caffeinate = map(int, sys.argv[1:])
+   required = {'PreventUserIdleSystemSleep', 'PreventSystemSleep'}
+   pattern = rf'^ *pid {caffeinate}\(caffeinate\):[^\n]*? (PreventUserIdleSystemSleep|PreventSystemSleep) named:[^\n]*\n[ \t]*Details: caffeinate asserting on behalf of Process ID {launcher}[ \t]*$'
+   deadline = time.monotonic() + 5
+   while True:
+       output = subprocess.check_output(['/usr/bin/pmset', '-g', 'assertions'], text=True, timeout=2)
+       found = set(re.findall(pattern, output, re.MULTILINE))
+       if found == required:
+           print(output, end='')
+           print(f'VERIFIED both sleep assertions for launcher {launcher}, caffeinate {caffeinate}')
+           break
+       if time.monotonic() >= deadline:
+           print(output, end='')
+           sys.exit(f'MISSING sleep assertions {sorted(required - found)}; confirm and stop launcher {launcher}; do not retry')
+       time.sleep(0.1)
+   PY
    )
    ```
 
@@ -325,10 +342,13 @@ PIDs, log and assertion list as described below.
    durable log, and the saved PID identifies the launcher directly.
    `caffeinate -is -w` holds idle-sleep and AC system-sleep assertions until
    that launcher exits. `-i` also inhibits idle sleep if the cable briefly
-   disconnects; `-s` alone applies only on AC. Verify the printed assertion
-   list contains this caffeinate PID with `PreventUserIdleSystemSleep` and
-   `PreventSystemSleep`, and record that confirmation in the notes. If the
-   assertion is missing, stop the launcher and retain the partial evidence.
+   disconnects; `-s` alone applies only on AC. The automatic check allows
+   five seconds for startup, then requires both `PreventUserIdleSystemSleep`
+   and `PreventSystemSleep` under the saved caffeinate PID, each on behalf
+   of the launcher PID. It prints the assertion list and a verification
+   message; record that confirmation in the notes. A missing assertion fails
+   the block after the launcher has started: stop the launcher and retain
+   the partial evidence.
    If this block fails after starting the launcher, use the saved PID to
    confirm its identity and stop it as described below; do not launch again.
    Assertions do not replace the AC-power requirement or prevent lid closure

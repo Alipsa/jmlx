@@ -157,7 +157,9 @@ def classpath_entries(text):
         if path.is_file():
             result.append({'path': str(path), 'kind': 'file', 'sha256': digest(path)})
         elif not path.exists():
-            # Gradle includes output directories even when their source set has no resources.
+            # Gradle lists direct build/resources/<source-set> outputs even without sources.
+            check(path.parent.name == 'resources' and path.parent.parent.name == 'build' and
+                  not path.suffix, f'classpath entry missing: {path}')
             result.append({'path': str(path), 'kind': 'absent'})
         else:
             check(path.is_dir(), f'unsupported classpath entry: {path}')

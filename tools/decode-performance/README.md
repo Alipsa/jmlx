@@ -798,10 +798,11 @@ by the runbook. This implementation resolves it as follows:
   classpath file bytes once per worker and verifies their SHA-256 against
   `plan.java_classpath_file_sha256`. It also hashes each explicit classpath file (including jars)
   and each directory tree: sorted relative file names and file SHA-256 values are serialized as
-  compact ASCII JSON and hashed. Gradle can list nonexistent resource-output directories; these
-  are recorded as `{"path": "...", "kind": "absent"}` and rechecked for continued absence. Wildcards
-  and symlinks are refused. Appearing, removed or changed build outputs fail the comparison
-  against `plan.java_classpath_entries`.
+  compact ASCII JSON and hashed. Only direct Gradle resource outputs at
+  `*/build/resources/<source-set>` (without a file suffix) may be absent; these are recorded as
+  `{"path": "...", "kind": "absent"}` and rechecked for continued absence. Missing jars and all
+  other missing paths fail `prepare` before budget reservation. Wildcards and symlinks are refused.
+  Appearing, removed or changed build outputs fail the comparison against `plan.java_classpath_entries`.
   A mismatch raises `IntegrityError` (a `ValueError`
   subclass, distinguished by type before the generic worker-failure handler), marks that
   worker `'failed'`, and stops the session at once with `stop_reason: 'integrity-failure'`
@@ -918,8 +919,11 @@ spread. If either spread is missing (notably memory and `qwen3-8b-4bit/2048`), a
 owner decision must appear in `owner_overrides` under `"<precision>/<cell>/<metric>"`; the threshold
 must still meet the floor and any available spread. Unused overrides are rejected. The example
 above is schematic: all missing metrics need their own override, and all values must be written
-explicitly. Evaluation records the pins, `owner_overrides`, `uses_owner_overrides`, and a nullable
-`owner_override` on each metric/precision row so undecided arithmetic is explicitly marked.
+explicitly. Evaluation enriches each `wp0_summaries` pin with the `purpose`, `session` and
+`precision` read from the digest-verified summary; `uses_preparatory_wp0` flags any referenced
+preparatory summary for owner review. It also records `owner_overrides`, `uses_owner_overrides`,
+and a nullable `owner_override` on each metric/precision row so undecided arithmetic is
+explicitly marked.
 Rule arithmetic per cell and arm (`A`, `C`, `AC`):
 
 - Warm throughput benefit (`improvement > threshold`, strictly) from the **TF32=1** session pair.
@@ -945,7 +949,7 @@ off-host runs and their four-arm report.
 
 ### Offline tests and CI
 
-- `scripts/tests/test_decode_performance_comparison.py` (36 tests, pure Python, in the
+- `scripts/tests/test_decode_performance_comparison.py` (38 tests, pure Python, in the
   Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
   runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
   `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,
@@ -961,7 +965,8 @@ off-host runs and their four-arm report.
   envelope environment and contract-pin refusals, zero-baseline/zero-numerator memory rules, 5%
   threshold floor plus digest-pinned WP0 spreads and explicit missing-spread overrides,
   frozen `summarize.summarize()` outputs from real preparatory/acceptance producer paths,
-  reordered/implicit cell selections, classpath directory/jar/absent-entry drift, precision-specific
+  preparatory threshold provenance, reordered/implicit cell selections, missing-file rejection
+  before budget reservation, classpath directory/jar/absent-entry drift, precision-specific
   zero-memory reasons, JVM agent refusals, duplicate `(precision, session)` and cross-precision
   build/classpath/git identity rejection, and `evaluate` benefit/regression/TF32=0 gates plus `verify`/`verify-evaluate` round-trips.
   It also runs **real Java `ComparisonWorker` reports** (committed, SHA-256-pinned fixture

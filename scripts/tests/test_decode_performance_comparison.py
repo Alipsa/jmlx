@@ -179,7 +179,7 @@ class ComparisonTestBase(unittest.TestCase):
         self.classes.mkdir()
         (self.classes / 'Worker.class').write_bytes(b'compiled fixture')
         (self.root / 'classpath.txt').write_text(
-            str(self.classes) + os.pathsep + str(self.root / 'resources/main'), encoding='utf-8')
+            str(self.classes) + os.pathsep + str(self.root / 'build/resources/main'), encoding='utf-8')
         _, self.workloads = protocol.load_protocol()
         self.artifact_dirs = {case['name']: str(self.root)
                               for case in self.workloads['text_cases']}
@@ -236,6 +236,27 @@ class ContractAndPlanTest(ComparisonTestBase):
         p, _ = protocol.load_protocol()
         self.assertEqual(p['metric_contract']['sha256'],
                          '028995b4cc5fe642edb0a03eb3b44ce9dfb893f8e927f1d2822c2931d00b6c99')
+
+    def test_missing_classpath_files_fail_before_budget_reservation(self):
+        missing_paths = [self.root / '.gradle/caches/jackson-databind-3.0.jar',
+                         self.root / 'dependency.JAR', self.root / 'Worker.class',
+                         self.root / 'missing-file', self.root / 'build/resources/library.jar',
+                         self.root / 'build/resources/main/missing.jar']
+        for missing in missing_paths:
+            with self.subTest(path=missing):
+                (self.root / 'classpath.txt').write_text(
+                    str(self.classes) + os.pathsep + str(missing))
+                spec = self.spec('comparison', 'missing-classpath', cells=['qwen3-0.6b/32'])
+                with patch.object(launcher, 'Budget') as reservation:
+                    with self.assertRaisesRegex(ValueError, 'classpath entry missing'):
+                        self.launch(spec)
+                    reservation.assert_not_called()
+                self.assertFalse(Path(spec['output']).exists())
+                self.assertFalse(Path(spec['budget_ledger']).exists())
+        # Only the direct Gradle resource output is allowed to be absent.
+        resources = self.root / 'build/resources/main'
+        self.assertEqual([{'path': str(resources.resolve()), 'kind': 'absent'}],
+                         launcher.classpath_entries(str(resources)))
 
     def test_comparison_orders_and_selection_restatements_agree(self):
         p, w = protocol.load_protocol()
@@ -718,7 +739,8 @@ class LauncherRobustnessTest(ComparisonTestBase):
                 extra.unlink(missing_ok=True)
                 jar = self.root / 'dependency.jar'
                 jar.write_bytes(b'jar fixture')
-                optional = self.root / 'optional-resources'
+                optional = self.root / 'optional/build/resources/main'
+                optional.parent.mkdir(parents=True, exist_ok=True)
                 if optional.exists():
                     optional.rmdir()
                 if mutation == 'disappear':
@@ -915,10 +937,36 @@ class MemoryAndThresholdTest(ComparisonTestBase):
         ev = cs.evaluate([s1, s2], thresholds)
         self.assertTrue(ev['uses_owner_overrides'])
         self.assertEqual(thresholds['owner_overrides'], ev['owner_overrides'])
-        self.assertEqual(thresholds['wp0_summaries'], ev['wp0_summaries'])
+        self.assertFalse(ev['uses_preparatory_wp0'])
+        self.assertEqual([{**pin, 'purpose': 'acceptance', 'session': index + 1, 'precision': 1}
+                          for index, pin in enumerate(thresholds['wp0_summaries'])],
+                         ev['wp0_summaries'])
         thresholds['wp0_summaries'] = []
         with self.assertRaisesRegex(ValueError, 'digest-pinned wp0_summaries required'):
             cs.validate_thresholds(thresholds, [cell], [1])
+
+    def test_evaluation_marks_preparatory_wp0_and_each_pins_verified_identity(self):
+        cell = 'qwen3-0.6b/32'
+        s1, s2, _ = self.run_two(cell)
+        thresholds = self.thresholds([cell])
+        pin = thresholds['wp0_summaries'][0]
+        path = Path(pin['path'])
+        summary = cs.read(path)
+        summary['purpose'] = 'preparatory'
+        path.write_text(json.dumps(summary))
+        pin['sha256'] = digest(path)
+        ev = cs.evaluate([s1, s2], thresholds)
+        self.assertTrue(ev['uses_preparatory_wp0'])
+        self.assertEqual([{**pin, 'purpose': 'preparatory', 'session': 1, 'precision': 1},
+                          {**thresholds['wp0_summaries'][1], 'purpose': 'acceptance',
+                           'session': 2, 'precision': 1}], ev['wp0_summaries'])
+        self.assertFalse(ev['default_enablement'])
+        self.assertEqual('pending', ev['qualification_status'])
+        # Verification must reject a purpose change in the pinned evidence.
+        summary['purpose'] = 'acceptance'
+        path.write_text(json.dumps(summary))
+        with self.assertRaisesRegex(ValueError, 'WP0 summary digest mismatch'):
+            cs.evaluate([s1, s2], thresholds)
 
     def test_zero_memory_reason_does_not_leak_between_precisions(self):
         cell = 'qwen3-0.6b/32'
@@ -1064,7 +1112,9 @@ class RealWp0ProducerTest(unittest.TestCase):
                         **{m: max(0.05, *(spread[m] for spread in spreads))
                            for m in cm.TIMING_METRICS},
                         **{m: 0.05 for m in cm.MEMORY_METRICS}}}}}
-                cs.validate_thresholds(thresholds, [cell], [1])
+                _, verified_pins = cs.validate_thresholds(thresholds, [cell], [1])
+                self.assertEqual([{**pin, 'purpose': purpose, 'session': i + 1, 'precision': 1}
+                                  for i, pin in enumerate(pins)], verified_pins)
                 self.assertGreater(thresholds['by_precision']['1'][cell]['streaming_decode_tps'], .05)
                 thresholds['by_precision']['1'][cell]['streaming_decode_tps'] = .05
                 with self.assertRaisesRegex(ValueError, 'threshold below WP0 spread'):

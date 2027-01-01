@@ -518,6 +518,7 @@ def wp0_spreads(thresholds, cells, precisions):
     pins = thresholds.get('wp0_summaries')
     check(type(pins) is list and pins, 'digest-pinned wp0_summaries required')
     selected = {}
+    verified_pins = []
     for pin in pins:
         check(type(pin) is dict and set(pin) == {'path', 'sha256', 'cells'},
               'WP0 pin requires path, sha256 and selected cells')
@@ -535,6 +536,8 @@ def wp0_spreads(thresholds, cells, precisions):
         check(type(pin['cells']) is list and pin['cells'] and
               len(set(pin['cells'])) == len(pin['cells']) and
               set(pin['cells']) <= set(summary['cells']), 'WP0 selected cell scope')
+        verified_pins.append({**pin, 'purpose': summary['purpose'],
+                              'session': session, 'precision': precision})
         for cell in pin['cells']:
             if cell not in cells:
                 continue
@@ -543,7 +546,7 @@ def wp0_spreads(thresholds, cells, precisions):
             values = summary['cells'][cell]['java_repeatability_spread']
             check(type(values) is dict, f'WP0 spread table must be an object: {key}')
             selected[key] = values
-    return selected
+    return selected, verified_pins
 
 
 def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
@@ -555,7 +558,7 @@ def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
     by_precision = thresholds.get('by_precision')
     check(type(by_precision) is dict and set(by_precision) == {str(p) for p in precisions},
           'thresholds by_precision keys must match evaluated precisions')
-    spreads = wp0_spreads(thresholds, cells, precisions)
+    spreads, verified_pins = wp0_spreads(thresholds, cells, precisions)
     overrides = thresholds.get('owner_overrides', {})
     check(type(overrides) is dict, 'owner_overrides must be an object')
     used_overrides = {}
@@ -586,7 +589,7 @@ def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
                           f'missing WP0 spread requires explicit owner override: {key}')
                     used_overrides[key] = reason
     check(set(overrides) == set(used_overrides), 'unused or inapplicable owner override')
-    return used_overrides
+    return used_overrides, verified_pins
 
 
 def evaluate(roots, thresholds):
@@ -638,7 +641,7 @@ def evaluate(roots, thresholds):
     cell_order = list(grouped[1][1]['cells'])
     for precision, sessions in grouped.items():
         check(set(sessions[1]['cells']) == set(cell_order), 'cell set differs across sessions')
-    owner_overrides = validate_thresholds(
+    owner_overrides, wp0_summaries = validate_thresholds(
         thresholds, cell_order, precisions, contract['minimum_relative_threshold'])
 
     full_scope_all = all(s['full_scope'] and s['scope']['all_cells_complete'] and
@@ -744,7 +747,8 @@ def evaluate(roots, thresholds):
             'memory-spread threshold provenance) governs actual defaults.'),
         'precisions_evaluated': precisions, 'tf32_0_cross_mode_guard_evaluated': 0 in grouped,
         'full_five_arm_nine_cell_scope': full_scope_all,
-        'wp0_summaries': thresholds['wp0_summaries'],
+        'wp0_summaries': wp0_summaries,
+        'uses_preparatory_wp0': any(pin['purpose'] == 'preparatory' for pin in wp0_summaries),
         'owner_overrides': owner_overrides,
         'uses_owner_overrides': bool(owner_overrides),
         'thresholds_sha256': thresholds_digest, 'thresholds_provenance': thresholds['provenance'],

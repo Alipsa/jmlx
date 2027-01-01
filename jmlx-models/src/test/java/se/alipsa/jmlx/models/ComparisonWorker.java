@@ -2,6 +2,7 @@ package se.alipsa.jmlx.models;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.management.ManagementFactory;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -27,6 +28,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import se.alipsa.jmlx.core.MLXMemory;
 import se.alipsa.jmlx.memory.MLXScope;
+import se.alipsa.jmlx.nn.BindingCounterAgent;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -210,12 +212,17 @@ public final class ComparisonWorker {
       System.exit(EXIT_FAILED);
     }
     Run run = new Run(outDir, Runtime.getRuntime()::exit);
-    int code = runWithAnchors(run, Path.of(args[0]), canonicalAnchors(), true, startedNanos);
+    int code =
+        runWithAnchors(run, Path.of(args[0]), canonicalAnchors(), true, startedNanos, () -> {});
     System.exit(code);
   }
 
   /** In-process entry for unit tests; never calls {@code System.exit} itself. */
   static int run(Path jobPath, Anchors anchors) throws IOException {
+    return run(jobPath, anchors, () -> {});
+  }
+
+  static int run(Path jobPath, Anchors anchors, Runnable beforeLoad) throws IOException {
     long startedNanos = System.nanoTime();
     JsonNode job = MAPPER.readTree(Files.readString(jobPath, StandardCharsets.UTF_8));
     String rawOutDir = job.path("out_dir").asText("");
@@ -223,11 +230,16 @@ public final class ComparisonWorker {
       return EXIT_FAILED;
     }
     Run run = new Run(Path.of(rawOutDir), code -> {});
-    return runWithAnchors(run, jobPath, anchors, false, startedNanos);
+    return runWithAnchors(run, jobPath, anchors, false, startedNanos, beforeLoad);
   }
 
   private static int runWithAnchors(
-      Run run, Path jobPath, Anchors anchors, boolean enforceGit, long startedNanos) {
+      Run run,
+      Path jobPath,
+      Anchors anchors,
+      boolean enforceGit,
+      long startedNanos,
+      Runnable beforeLoad) {
     if (run.outDir.toString().isBlank()) {
       return EXIT_FAILED;
     }
@@ -238,6 +250,7 @@ public final class ComparisonWorker {
       return EXIT_FAILED;
     }
 
+    Error fatal = null;
     Thread watchdog = null;
     try {
       JsonNode json = MAPPER.readTree(Files.readString(jobPath, StandardCharsets.UTF_8));
@@ -270,6 +283,7 @@ public final class ComparisonWorker {
       watchdog.start();
       checkDeadline(run, deadlineNanos, "after job validation and startup");
 
+      requireUninstrumented(ManagementFactory.getRuntimeMXBean().getInputArguments());
       Map<String, Object> identity =
           identity(v, anchors, json.path("git_sha").asText(""), enforceGit);
       synchronized (run.reportLock) {
@@ -285,6 +299,7 @@ public final class ComparisonWorker {
         run.identity = identity;
       }
 
+      beforeLoad.run();
       ExecutionCapture capture = new ExecutionCapture();
       try (MLXScope scope = new MLXScope()) {
         long loadStart = System.nanoTime();
@@ -334,7 +349,10 @@ public final class ComparisonWorker {
         run.status = "ok";
         run.failureReason = null;
       }
-    } catch (Exception e) {
+    } catch (Throwable e) {
+      if (e instanceof Error error) {
+        fatal = error;
+      }
       synchronized (run.reportLock) {
         run.status = run.timedOut.get() ? "timeout" : "failed";
         run.failureReason = e.getClass().getSimpleName() + ": " + e.getMessage();
@@ -344,6 +362,9 @@ public final class ComparisonWorker {
     }
 
     boolean written = writeReport(run);
+    if (fatal != null) {
+      throw fatal;
+    }
     if (run.status.equals("ok") && !written) {
       System.err.println("failure_reason: report write refused; results not recorded");
       return EXIT_FAILED;
@@ -787,7 +808,7 @@ public final class ComparisonWorker {
     Map<String, Object> device = new LinkedHashMap<>();
     device.put("device_name", hostSysctl("hw.model", "unknown"));
     device.put("memory_size_bytes", hostSysctlLong("hw.memsize", 0L));
-    device.put("max_recommended_working_set_bytes", 0L);
+    device.put("max_recommended_working_set_bytes", null);
     map.put("device", device);
     map.put("cache_regime", "primed-per-request");
     map.put("io_affected", v.ioAffected());
@@ -796,17 +817,21 @@ public final class ComparisonWorker {
     return map;
   }
 
+  static void requireUninstrumented(List<String> arguments) {
+    require(!BindingCounterAgent.isInstalled(), "binding counter agent is installed");
+    require(
+        arguments.stream()
+            .noneMatch(
+                arg ->
+                    arg.startsWith("-javaagent")
+                        || arg.startsWith("-agentlib")
+                        || arg.startsWith("-agentpath")),
+        "comparison worker requires a JVM without agents");
+  }
+
   private static String hostSysctl(String key, String fallback) {
-    try {
-      Process process = new ProcessBuilder("sysctl", "-n", key).redirectErrorStream(true).start();
-      String out =
-          new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
-      return process.waitFor(5, TimeUnit.SECONDS) && process.exitValue() == 0 && !out.isEmpty()
-          ? out
-          : fallback;
-    } catch (Exception e) {
-      return fallback;
-    }
+    String value = commandOutput(List.of("sysctl", "-n", key), 5);
+    return value == null || value.isEmpty() ? fallback : value;
   }
 
   private static long hostSysctlLong(String key, long fallback) {
@@ -818,14 +843,41 @@ public final class ComparisonWorker {
   }
 
   private static String git(Path dir, String... args) {
+    List<String> command = new ArrayList<>(List.of("git", "-C", dir.toString()));
+    command.addAll(Arrays.asList(args));
+    return commandOutput(command, 30);
+  }
+
+  private static String commandOutput(List<String> command, long timeoutSeconds) {
+    Path output = null;
+    Process process = null;
     try {
-      List<String> command = new ArrayList<>(List.of("git", "-C", dir.toString()));
-      command.addAll(Arrays.asList(args));
-      Process process = new ProcessBuilder(command).redirectErrorStream(false).start();
-      String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      return process.waitFor() == 0 ? out.strip() : null;
-    } catch (Exception e) {
+      output = Files.createTempFile("comparison-command-", ".txt");
+      process =
+          new ProcessBuilder(command)
+              .redirectError(ProcessBuilder.Redirect.DISCARD)
+              .redirectOutput(output.toFile())
+              .start();
+      if (!process.waitFor(timeoutSeconds, TimeUnit.SECONDS)) {
+        return null;
+      }
+      return process.exitValue() == 0 ? Files.readString(output).strip() : null;
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
       return null;
+    } catch (IOException e) {
+      return null;
+    } finally {
+      if (process != null && process.isAlive()) {
+        process.destroyForcibly();
+      }
+      if (output != null) {
+        try {
+          Files.deleteIfExists(output);
+        } catch (IOException ignored) {
+          // Best-effort cleanup of the subprocess output.
+        }
+      }
     }
   }
 

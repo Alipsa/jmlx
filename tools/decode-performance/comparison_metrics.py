@@ -182,10 +182,18 @@ def runtime_identity(worker):
     versions = {key: identity[runtime][key] for key in fields}
     check(all(type(value) is str and value.strip() for value in versions.values()),
           f'invalid {runtime} version identity')
+    if runtime == 'java':
+        flags = identity['java'].get('flags')
+        check(type(flags) is str, 'Java JVM flags required')
+        check(not any(flag.startswith(('-javaagent', '-agentlib', '-agentpath'))
+                      for flag in flags.split()), 'Java JVM agents forbidden')
+        versions['flags'] = flags
     device = identity['device']
     check(type(device) is dict and type(device['device_name']) is str and
           device['device_name'].strip(), f'invalid {runtime} device name')
     for key in ('memory_size_bytes', 'max_recommended_working_set_bytes'):
+        if runtime == 'java' and key == 'max_recommended_working_set_bytes' and device[key] is None:
+            continue
         check(type(device[key]) is int and device[key] >= 0, f'invalid device {key}')
     check(device['memory_size_bytes'] > 0, 'device memory size required')
     return {'runtime': runtime, 'versions': versions, 'device': device}

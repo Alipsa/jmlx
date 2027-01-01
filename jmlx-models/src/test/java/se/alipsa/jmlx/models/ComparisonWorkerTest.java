@@ -113,6 +113,42 @@ class ComparisonWorkerTest {
   }
 
   @Test
+  void errorsAreReportedBeforeRethrowAndAgentsAreRejected(@TempDir Path temp) throws Exception {
+    for (Error error :
+        List.of(
+            new ExceptionInInitializerError("native load"),
+            new NoClassDefFoundError("native holder"),
+            new OutOfMemoryError("synthetic OOM"))) {
+      Path directory = Files.createDirectory(temp.resolve(error.getClass().getSimpleName()));
+      Fixture fixture = fixture(directory, "dense-unquantized");
+      Path job = directory.resolve("job.json");
+      writeJson(job, fixture.job);
+      assertEquals(
+          error,
+          assertThrows(
+              Error.class,
+              () ->
+                  ComparisonWorker.run(
+                      job,
+                      fixture.anchors,
+                      () -> {
+                        throw error;
+                      })));
+      JsonNode worker =
+          MAPPER.readTree(Files.readString(fixture.outDir.resolve("report.json"))).path("worker");
+      assertEquals("failed", worker.path("status").asText());
+      assertTrue(worker.path("failure_reason").asText().contains(error.getClass().getSimpleName()));
+    }
+    ComparisonWorker.requireUninstrumented(List.of("-Xmx512m"));
+    for (String flag :
+        List.of("-javaagent:counter.jar", "-agentlib:jdwp", "-agentpath:/profiler")) {
+      assertThrows(
+          IllegalArgumentException.class,
+          () -> ComparisonWorker.requireUninstrumented(List.of(flag)));
+    }
+  }
+
+  @Test
   void allFourArmsRunEndToEndOnTinyLlamaWithIdenticalTokensAndObservedFlags(@TempDir Path temp)
       throws Exception {
     Path checkpoint = temp.resolve("checkpoint");
@@ -537,18 +573,27 @@ class ComparisonWorkerTest {
               'sampled_rss_max_bytes'}
           print('worker_metrics OK')
           """;
+      Path pythonOutput = outDir.resolve("python-check-output.txt");
       Process process =
           new ProcessBuilder(
                   "python3",
+                  "-I",
                   "-c",
                   script,
                   repoRoot.resolve("tools/decode-performance").toString(),
                   rawPath.toString(),
                   outerPath.toString())
               .redirectErrorStream(true)
+              .redirectOutput(pythonOutput.toFile())
               .start();
-      String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-      assertTrue(process.waitFor(120, TimeUnit.SECONDS), "python worker_metrics check timed out");
+      try {
+        assertTrue(process.waitFor(120, TimeUnit.SECONDS), "python worker_metrics check timed out");
+      } finally {
+        if (process.isAlive()) {
+          process.destroyForcibly();
+        }
+      }
+      String output = Files.readString(pythonOutput);
       assertEquals(
           0, process.exitValue(), "python worker_metrics rejected fresh report: " + output);
       assertTrue(output.contains("worker_metrics OK"));
@@ -560,11 +605,24 @@ class ComparisonWorkerTest {
     for (String arg : args) {
       command.add(arg);
     }
-    Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
-    String out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-    assertTrue(process.waitFor(30, TimeUnit.SECONDS), "git timed out");
-    assertEquals(0, process.exitValue(), "git failed: " + out);
-    return out;
+    Path output = Files.createTempFile("comparison-test-git-", ".txt");
+    Process process = null;
+    try {
+      process =
+          new ProcessBuilder(command)
+              .redirectErrorStream(true)
+              .redirectOutput(output.toFile())
+              .start();
+      assertTrue(process.waitFor(30, TimeUnit.SECONDS), "git timed out");
+      String out = Files.readString(output);
+      assertEquals(0, process.exitValue(), "git failed: " + out);
+      return out;
+    } finally {
+      if (process != null && process.isAlive()) {
+        process.destroyForcibly();
+      }
+      Files.deleteIfExists(output);
+    }
   }
 
   private static void assertRejected(Fixture fixture, String field, Object value) {

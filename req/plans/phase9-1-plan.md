@@ -907,6 +907,21 @@ committed fixture and runs them through Python `worker_metrics` via `python3`; R
 fixture regeneration steps, and local `/Users/...` strings in the fixture were normalized to `/repo`.
 `ComparisonWorkerTest` now has 5 tests (0 skips) and `test_decode_performance_comparison.py` has 29 tests.
 
+WP5 tooling review round 3 (2027-01-01, PR #173, tooling only): comparison workers now record a
+failed report for `Throwable` and rethrow real Errors afterward, including native initialization
+and synthetic OOM regression cases. JVM agents are refused before reporting `instrumented: false`,
+JVM flags participate in runtime identity, and the unmeasured working-set limit is `null`. Git and
+sysctl subprocesses redirect output to files and have bounded waits; test subprocesses do likewise,
+with Python isolated via `-I`. Comparison plans pin the contents of every classpath directory tree
+and jar; `make_job` rehashes them and stops on drift. Evaluation binds thresholds to SHA-256-pinned,
+owner-selected WP0 summaries and enforces the larger available session spread plus the 5% floor.
+Missing spreads require per-precision/cell/metric owner decisions, explicitly marked in output;
+overrides cannot loosen known spreads. Actual selected cell sets and `full_scope` govern pairing,
+so reversed launch lists and implicit/explicit full scope pair correctly. Zero-memory flags and
+blocking reasons are scoped to precision/session; unused `complete_here` was removed. Regression
+coverage now comprises 6 Java worker tests and 35 offline Python tests. Frozen baseline sources and
+protocol inputs remain untouched.
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):

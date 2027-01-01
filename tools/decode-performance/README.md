@@ -651,8 +651,11 @@ Timing and memory boundaries:
   (verified by the summarizer, which recomputes throughput).
 - Native `active_bytes`, per-request `peak_active_bytes`, `cached_bytes` and RSS (`ps -o rss=`)
   are sampled **after** `return_s` is taken — outside every measured span, including the `ps`
-  fork. There is no tracer, binding agent or profiler (`instrumented: false`). `load_memory`
-  snapshots native bytes after model load, before priming/resetPeak.
+  fork. Before reporting `instrumented: false`, the worker rejects an installed binding counter
+  agent and any JVM input argument beginning with `-javaagent`, `-agentlib` or `-agentpath`. JVM
+  flags are included in runtime identity comparisons. The unmeasured device working-set limit is
+  `null`. Errors (including native initialization failures) get a failed report before rethrow.
+  `load_memory` snapshots native bytes after model load, before priming/resetPeak.
 - `prefill_s` is not in the comparison metric set: pipelined prefill is overlapped with the
   first decode steps and is not separately observable without instrumenting timers. `TTFT`
   measures first-token latency on every arm. Python P's raw `prefill_s` remains in its raw
@@ -727,7 +730,8 @@ Rules enforced by `prepare` before any budget reservation:
   subset via optional `cells` (whole cells only; `pilot_cell` and `cells` are mutually
   exclusive). `full_scope` is true only for a full nine-cell `comparison` session.
 - Checkout must be clean at a real `git rev-parse HEAD` (`checkout_identity`), Java binary and
-  classpath file must exist, classpath digest is pinned into the plan and re-verified per job,
+  classpath file must exist; its text digest and ordered `java_classpath_entries` content digests
+  are pinned into the plan and re-verified per job,
   `artifact_dirs` must name all three manifest text cases and existing directories. `MLX_DISABLE_COMPILE`
   must be absent from launcher, envelope and workers (checked before native initialization and
   recorded as `{'present': False, 'value': None}`).
@@ -790,7 +794,11 @@ by the runbook. This implementation resolves it as follows:
   here and in `COMPARISON-RUNBOOK.md`.
 - **Integrity drift stops immediately, not as a worker failure.** `make_job` re-reads the
   classpath file bytes once per worker and verifies their SHA-256 against
-  `plan.java_classpath_file_sha256`. A mismatch raises `IntegrityError` (a `ValueError`
+  `plan.java_classpath_file_sha256`. It also hashes each explicit classpath file (including jars)
+  and each directory tree: sorted relative file names and file SHA-256 values are serialized as
+  compact ASCII JSON and hashed. Missing entries, wildcards and symlinks are refused. Added,
+  removed or changed build outputs fail the comparison against `plan.java_classpath_entries`.
+  A mismatch raises `IntegrityError` (a `ValueError`
   subclass, distinguished by type before the generic worker-failure handler), marks that
   worker `'failed'`, and stops the session at once with `stop_reason: 'integrity-failure'`
   and remaining workers `not-started` — matching baseline fail-fast behavior for integrity
@@ -865,17 +873,25 @@ restated and pinned together by tests, like `summarize.py`):
 `evaluate` consumes only freshly recomputed session summaries (`purpose: comparison`, 2 roots of
 precision 1 or 4 roots covering precision 1 and 0, each precision having sessions 1 and 2, distinct
 root paths and no duplicate `(precision, session)` pair across all roots). All evaluated summaries —
-including across precision modes — must match in `git_sha`, classpath file digest (`java_classpath`
-text is also verified identical across jobs within each session), protocol/contract digests,
+including across precision modes — must match in `git_sha`, classpath file/content digests
+(`java_classpath` text is also verified identical across jobs within each session), protocol/contract digests,
 runtime/device identities, `java_executable`, `artifact_dirs`, non-`MLX_ENABLE_TF32` environment
 entries and cell scope, so a TF32=0 pair from another build or environment cannot be combined with a
-TF32=1 pair.
+TF32=1 pair. Cell scope compares the actual selected cell sets and `full_scope`; raw launch-list
+order and implicit versus explicit selection of all nine cells do not affect pairing.
 Thresholds are an explicit input file — the evaluator never invents or defaults them:
 
 ```json
 {
   "schema": "jmlx-decode-performance-comparison-thresholds-1",
   "provenance": "owner-reviewed threshold record reference (path, digest or dated decision id)",
+  "wp0_summaries": [
+    {"path": "/evidence/wp0-s1-p1-summary.json", "sha256": "<file SHA-256>", "cells": ["<cell-name>"]},
+    {"path": "/evidence/wp0-s2-p1-summary.json", "sha256": "<file SHA-256>", "cells": ["<cell-name>"]}
+  ],
+  "owner_overrides": {
+    "1/<cell-name>/cached_bytes": "dated owner decision for unavailable WP0 memory spread"
+  },
   "by_precision": {
     "1": { "<cell-name>": { "streaming_decode_tps": 0.05, "...": 0.05 } }
   }
@@ -883,11 +899,21 @@ Thresholds are an explicit input file — the evaluator never invents or default
 ```
 
 `by_precision` keys must equal the exact set of evaluated precisions, and every evaluated cell
-needs every one of the 9 timing+memory metric keys with a finite threshold **>= 0.05**
-(`contract.minimum_relative_threshold`, enforcing §7's `threshold = max(0.05, spread)` floor).
-This never fills in a spread for `qwen3-8b-4bit/2048` (which has no qualified baseline spread) or
-memory metrics (which WP0 baseline workers did not record): the operator must still write every
-value explicitly into the file with its `provenance` (values below 5% are rejected outright).
+needs every one of the 9 timing+memory metric keys with a finite threshold **>= 0.05**.
+`wp0_summaries` pins the owner-selected baseline summary files by absolute path and file SHA-256;
+re-verify those archived summaries against WP0 roots with the baseline `verify` command before
+selecting them. Each pin's `cells` selects the cells governed by that summary, allowing the accepted
+rerun to replace a contaminated session for particular cells. Duplicate precision/cell/session
+selections, wrong summary schemas/purposes and digest drift are rejected. Selected baseline cells
+outside the evaluated comparison scope are allowed, for evaluating an undecided cell alone.
+For every metric/cell/precision with both WP0 session spreads, the evaluator requires
+`threshold >= max(0.05, session1_spread, session2_spread)`. An owner override cannot lower a known
+spread. If either spread is missing (notably memory and `qwen3-8b-4bit/2048`), a nonempty dated
+owner decision must appear in `owner_overrides` under `"<precision>/<cell>/<metric>"`; the threshold
+must still meet the floor and any available spread. Unused overrides are rejected. The example
+above is schematic: all missing metrics need their own override, and all values must be written
+explicitly. Evaluation records the pins, `owner_overrides`, `uses_owner_overrides`, and a nullable
+`owner_override` on each metric/precision row so undecided arithmetic is explicitly marked.
 Rule arithmetic per cell and arm (`A`, `C`, `AC`):
 
 - Warm throughput benefit (`improvement > threshold`, strictly) from the **TF32=1** session pair.
@@ -913,7 +939,7 @@ off-host runs and their four-arm report.
 
 ### Offline tests and CI
 
-- `scripts/tests/test_decode_performance_comparison.py` (29 tests, pure Python, in the
+- `scripts/tests/test_decode_performance_comparison.py` (35 tests, pure Python, in the
   Linux `java` job's `Verify Phase 9 evidence and verifier regressions` step in `.github/workflows/ci.yml`)
   runs real `comparison_launcher.launch` with fake inner subprocesses routed through the real
   `comparison_worker.py` envelope: 30-worker pilots, full 270-worker 9-cell sessions 1 and 2,
@@ -927,8 +953,10 @@ off-host runs and their four-arm report.
   typed `DeadlineExhausted` / timeout exit-3 / `TimeoutExpired` stops, strict
   inventory/tamper/duplicate-key/symlink/missing-file rejection, execution-flag tamper rejection,
   envelope environment and contract-pin refusals, zero-baseline/zero-numerator memory rules, 5%
-  threshold floor, duplicate `(precision, session)` and cross-precision build/classpath/git identity
-  rejection, and `evaluate` benefit/regression/TF32=0 gates plus `verify`/`verify-evaluate` round-trips.
+  threshold floor plus digest-pinned WP0 spreads and explicit missing-spread overrides,
+  reordered/implicit cell selections, classpath directory/jar content drift, precision-specific
+  zero-memory reasons, JVM agent refusals, duplicate `(precision, session)` and cross-precision
+  build/classpath/git identity rejection, and `evaluate` benefit/regression/TF32=0 gates plus `verify`/`verify-evaluate` round-trips.
   It also runs **real Java `ComparisonWorker` reports** (committed, SHA-256-pinned fixture
   `scripts/tests/fixtures/comparison-worker-real-reports.json`: two unmodified 26-request × 128-token
   reports from real runs — arm AC on tiny Llama and arm C on the tiny Mixtral golden checkpoint, with
@@ -936,8 +964,9 @@ off-host runs and their four-arm report.
   and verifies strict event-time monotonicity, `return_s` boundary and memory invariants reject tampered
   copies.
 - `ComparisonWorkerTest` (`@EnabledIfNativeAvailable`, added to `native_suites.py` for `jmlx-models`
-  `test`, 5 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
-  `validateJob` and in-process `run`), executes all four Java arms B/A/C/AC end-to-end on a tiny Llama
+  `test`, 6 tests) tests arm mapping, job validation and tamper cases (including blank `out_dir` on both
+  `validateJob` and in-process `run`), checks failed reports before native-load/OOM Error rethrow
+  and JVM-agent refusals, executes all four Java arms B/A/C/AC end-to-end on a tiny Llama
   model verifying exact cross-arm greedy token equality, observed effective flags, native memory/RSS
   blocks, sticky claims and clean exit codes, runs arms B/A/C/AC on the committed tiny Mixtral
   checkpoint verifying `effective_async` on A/AC (MoE pipelining qualification), `effective_compiled:

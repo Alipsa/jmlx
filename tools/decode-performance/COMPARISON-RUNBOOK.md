@@ -214,8 +214,8 @@ arm's counter resets only when that arm completes; `stop_reason` set to
 leaves later workers `not-started`, leaving the affected block and cell
 incomplete. The per-arm cap catches a single broken arm (such as a missing
 Python `.venv` failing every P while Java arms interleave and succeed). A changed
-classpath file digest raises `IntegrityError` (evidence integrity failure, not
-a worker failure): it stops the session immediately at that worker with
+classpath file digest or changed compiled classpath contents raises `IntegrityError`
+(evidence integrity failure, not a worker failure): it stops the session immediately at that worker with
 `stop_reason` set to `'integrity-failure'` and attempts no further workers.
 
 

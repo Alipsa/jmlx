@@ -23,8 +23,8 @@ Failure semantics (explicitly resolved for comparison tooling, not inherited sil
   containment differs from the B/P baseline launcher's stop-on-first-failure and is never
   treated as session acceptance: a session report is 'transport-complete' only when every
   scheduled worker is transport-complete.
-- Evidence integrity failures (currently a classpath file whose SHA-256 differs from
-  plan.java_classpath_file_sha256 at worker preparation) raise IntegrityError and STOP the
+- Evidence integrity failures (a changed classpath file or changed compiled classpath
+  directory/jar contents at worker preparation) raise IntegrityError and STOP the
   session immediately with stop_reason 'integrity-failure' (matching the baseline
   launcher's fail-fast behavior for integrity violations, never treated as a worker failure).
 
@@ -35,6 +35,7 @@ agent rules are unchanged and are not replaced by this code.
 
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import platform
@@ -143,6 +144,33 @@ def select_workers(full_workers, spec):
     return selected, full_scope
 
 
+def classpath_entries(text):
+    """Pin the ordered classpath's actual files, including directory contents."""
+    result = []
+    for entry in text.strip().split(os.pathsep):
+        check(entry and '*' not in entry, 'classpath entries must be explicit paths')
+        path = Path(entry).expanduser()
+        if not path.is_absolute():
+            path = ROOT / path
+        check(not path.is_symlink(), f'classpath symlink: {path}')
+        path = path.resolve()
+        if path.is_file():
+            result.append({'path': str(path), 'kind': 'file', 'sha256': digest(path)})
+        else:
+            check(path.is_dir(), f'classpath entry missing: {path}')
+            files = []
+            for child in sorted(path.rglob('*')):
+                check(not child.is_symlink(), f'classpath tree symlink: {child}')
+                if child.is_file():
+                    files.append([child.relative_to(path).as_posix(), digest(child)])
+                else:
+                    check(child.is_dir(), f'unsupported classpath entry: {child}')
+            result.append({'path': str(path), 'kind': 'directory', 'file_count': len(files),
+                           'sha256': hashlib.sha256(json.dumps(
+                               files, separators=(',', ':'), ensure_ascii=True).encode()).hexdigest()})
+    return result
+
+
 def prepare(spec):
     check('MLX_DISABLE_COMPILE' not in os.environ, 'MLX_DISABLE_COMPILE is present (even empty)')
     check(type(spec) is dict and spec.get('schema') == LAUNCH_SCHEMA, 'comparison launch schema')
@@ -182,15 +210,25 @@ def prepare(spec):
     plan['default_enablement'] = False
     plan['git_sha'] = checkout_identity()
     plan['java_classpath_file_sha256'] = digest(classpath)
+    plan['java_classpath_entries'] = classpath_entries(classpath.read_text(encoding='utf-8'))
     plan['comparison_metric_contract_sha256'] = CONTRACT_SHA256
     return protocol, plan, output, ledger
 
 
 def make_job(spec, plan, scheduled, directory, index, metric_contract_sha256=CONTRACT_SHA256):
     classpath_path = Path(spec['java_classpath_file']).expanduser().resolve()
-    classpath_bytes = classpath_path.read_bytes()
+    try:
+        classpath_bytes = classpath_path.read_bytes()
+    except OSError as exc:
+        raise IntegrityError(f'classpath file unavailable: {exc}') from exc
     if hashlib.sha256(classpath_bytes).hexdigest() != plan['java_classpath_file_sha256']:
         raise IntegrityError('classpath file changed since preparation')
+    try:
+        entries = classpath_entries(classpath_bytes.decode('utf-8'))
+    except (ValueError, OSError) as exc:
+        raise IntegrityError(f'classpath contents unavailable: {exc}') from exc
+    if entries != plan['java_classpath_entries']:
+        raise IntegrityError('classpath contents changed since preparation')
     case, length = scheduled['identity']['cell'].split('/')
     arm = scheduled['identity']['arm']
     timeout = plan['limits_seconds']['worker']
@@ -219,6 +257,7 @@ def make_job(spec, plan, scheduled, directory, index, metric_contract_sha256=CON
     return {'schema': 'jmlx-decode-performance-comparison-worker-job-1',
             'git_sha': plan['git_sha'],
             'java_classpath_file_sha256': plan['java_classpath_file_sha256'],
+            'java_classpath_entries': plan['java_classpath_entries'],
             **scheduled, 'options': ARM_OPTIONS.get(arm),
             'precision_env': plan['precision_env'],
             'session': plan['session'], 'worker_index': index,

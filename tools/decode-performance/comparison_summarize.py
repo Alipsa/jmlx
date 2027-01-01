@@ -244,7 +244,7 @@ def summarize(root):
             same(plan.get(key), value, f'plan {key}')
     check(plan['full_scope'] == full_scope and set(plan) == set(expected) | {
         'purpose', 'full_scope', 'qualification_status', 'default_enablement', 'git_sha',
-        'java_classpath_file_sha256', 'comparison_metric_contract_sha256'},
+        'java_classpath_file_sha256', 'java_classpath_entries', 'comparison_metric_contract_sha256'},
         'plan key set / full_scope')
     check(plan['comparison_metric_contract_sha256'] == CONTRACT_SHA256 and
           plan['metric_contract_sha256'] == protocol['metric_contract']['sha256'],
@@ -309,6 +309,7 @@ def summarize(root):
               job['protocol_sha256'] == plan['protocol_sha256'] and
               job['git_sha'] == plan['git_sha'] and
               job['java_classpath_file_sha256'] == plan['java_classpath_file_sha256'] and
+              job['java_classpath_entries'] == plan['java_classpath_entries'] and
               job['metric_contract_sha256'] == CONTRACT_SHA256 and
               job['envelope_source_sha256'] ==
               digest(HERE / 'comparison_worker.py'), 'worker job source/plan pins')
@@ -483,6 +484,7 @@ def summarize(root):
         'full_scope': full_scope, 'qualification_status': 'pending', 'default_enablement': False,
         'session': plan['session'], 'precision': launch['precision'], 'git_sha': plan['git_sha'],
         'java_classpath_file_sha256': plan['java_classpath_file_sha256'],
+        'java_classpath_entries': plan['java_classpath_entries'],
         'environment': {**report['inherited_environment'], **plan['precision_env']},
         'runtime_identities': runtime_identities, 'java_executable': java_executable,
         'artifact_dirs': artifact_dirs,
@@ -511,6 +513,39 @@ def metric_higher_is_better(key, contract):
     return contract['metrics'][key]['higher_is_better']
 
 
+def wp0_spreads(thresholds, cells, precisions):
+    """Use owner-selected, digest-pinned WP0 summaries; never infer missing spreads."""
+    pins = thresholds.get('wp0_summaries')
+    check(type(pins) is list and pins, 'digest-pinned wp0_summaries required')
+    selected = {}
+    for pin in pins:
+        check(type(pin) is dict and set(pin) == {'path', 'sha256', 'cells'},
+              'WP0 pin requires path, sha256 and selected cells')
+        path = Path(pin['path'])
+        check(path.is_absolute() and not path.is_symlink(), 'WP0 summary needs absolute plain path')
+        content = path.read_bytes()
+        check(hashlib.sha256(content).hexdigest() == pin['sha256'], 'WP0 summary digest mismatch')
+        summary = read(path)
+        check(digest(path) == pin['sha256'], 'WP0 summary changed while reading')
+        check(summary['schema'] == 'jmlx-decode-performance-summary-1' and
+              summary['purpose'] == 'baseline', 'WP0 baseline summary required')
+        precision, session = summary['precision'], summary['session']
+        check(type(precision) is int and precision in precisions and
+              type(session) is int and session in (1, 2), 'WP0 precision/session')
+        check(type(pin['cells']) is list and pin['cells'] and
+              len(set(pin['cells'])) == len(pin['cells']) and
+              set(pin['cells']) <= set(summary['cells']), 'WP0 selected cell scope')
+        for cell in pin['cells']:
+            if cell not in cells:
+                continue
+            key = (precision, cell, session)
+            check(key not in selected, f'duplicate WP0 precision/cell/session: {key}')
+            values = summary['cells'][cell]['java_repeatability_spread']
+            check(type(values) is dict, f'WP0 spread table must be an object: {key}')
+            selected[key] = values
+    return selected
+
+
 def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
     check(type(minimum) in (int, float) and math.isfinite(minimum) and minimum > 0,
           'minimum relative threshold must be positive')
@@ -520,6 +555,10 @@ def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
     by_precision = thresholds.get('by_precision')
     check(type(by_precision) is dict and set(by_precision) == {str(p) for p in precisions},
           'thresholds by_precision keys must match evaluated precisions')
+    spreads = wp0_spreads(thresholds, cells, precisions)
+    overrides = thresholds.get('owner_overrides', {})
+    check(type(overrides) is dict, 'owner_overrides must be an object')
+    used_overrides = {}
     required_metrics = set(TIMING_METRICS) | set(MEMORY_METRICS)
     for precision in precisions:
         table = by_precision[str(precision)]
@@ -532,6 +571,22 @@ def validate_thresholds(thresholds, cells, precisions, minimum=0.05):
                 value = entry[metric]
                 check(type(value) in (int, float) and math.isfinite(value) and value >= minimum,
                       f'threshold must be finite and >= {minimum} floor: {cell}/{metric}')
+                values = [spreads.get((precision, cell, session), {}).get(metric)
+                          for session in (1, 2)]
+                key = f'{precision}/{cell}/{metric}'
+                available = [v for v in values if v is not None]
+                check(all(type(v) in (int, float) and math.isfinite(v) and v >= 0
+                          for v in available), f'invalid WP0 spread: {key}')
+                required = max([minimum] + available)
+                check(value >= required,
+                      f'threshold below WP0 spread {required}: {key}')
+                if len(available) != 2:
+                    reason = overrides.get(key)
+                    check(type(reason) is str and reason.strip(),
+                          f'missing WP0 spread requires explicit owner override: {key}')
+                    used_overrides[key] = reason
+    check(set(overrides) == set(used_overrides), 'unused or inapplicable owner override')
+    return used_overrides
 
 
 def evaluate(roots, thresholds):
@@ -555,12 +610,12 @@ def evaluate(roots, thresholds):
         first, second = sessions[1], sessions[2]
         check(first['purpose'] == 'comparison' and second['purpose'] == 'comparison',
               'default evaluation requires comparison purpose, not pilots')
-        for key in ('git_sha', 'java_classpath_file_sha256', 'protocol_sha256',
+        for key in ('git_sha', 'java_classpath_file_sha256', 'java_classpath_entries', 'protocol_sha256',
                     'comparison_metric_contract_sha256', 'runtime_identities',
                     'java_executable', 'artifact_dirs'):
             check(first[key] == second[key], f'session pair differs in {key}')
         check(first['environment'] == second['environment'] and
-              first['scope']['cells'] == second['scope']['cells'] and
+              first['full_scope'] == second['full_scope'] and
               set(first['cells']) == set(second['cells']), 'session pair environment/cell scope')
     check(1 in grouped, 'TF32=1 pair required for default benefit arithmetic')
     reference = summaries[0]
@@ -569,21 +624,22 @@ def evaluate(roots, thresholds):
         return {key: value for key, value in env.items() if key != 'MLX_ENABLE_TF32'}
 
     for summary in summaries[1:]:
-        for key in ('git_sha', 'java_classpath_file_sha256', 'protocol_sha256',
+        for key in ('git_sha', 'java_classpath_file_sha256', 'java_classpath_entries', 'protocol_sha256',
                     'comparison_metric_contract_sha256', 'runtime_identities',
                     'java_executable', 'artifact_dirs'):
             check(summary[key] == reference[key],
                   f'evaluated sessions differ across precisions in {key}')
         check(without_tf32(summary['environment']) == without_tf32(reference['environment']) and
-              summary['scope']['cells'] == reference['scope']['cells'],
+              summary['full_scope'] == reference['full_scope'] and
+              set(summary['cells']) == set(reference['cells']),
               'evaluated sessions differ in non-TF32 environment or cell selection')
     precisions = sorted(grouped)
 
     cell_order = list(grouped[1][1]['cells'])
     for precision, sessions in grouped.items():
         check(set(sessions[1]['cells']) == set(cell_order), 'cell set differs across sessions')
-    validate_thresholds(thresholds, cell_order, precisions,
-                        contract['minimum_relative_threshold'])
+    owner_overrides = validate_thresholds(
+        thresholds, cell_order, precisions, contract['minimum_relative_threshold'])
 
     full_scope_all = all(s['full_scope'] and s['scope']['all_cells_complete'] and
                          s['scope']['cell_count'] == 9 for s in summaries)
@@ -600,33 +656,33 @@ def evaluate(roots, thresholds):
                 higher = (metric_higher_is_better(metric, contract) if metric in TIMING_METRICS
                           else MEMORY_DEFINITIONS[metric][1])
                 rows_by_precision = {}
-                zero_baseline_memory = False
                 for precision in precisions:
+                    zero_baseline_memory = False
                     sessions = grouped[precision]
                     threshold = thresholds['by_precision'][str(precision)][cell][metric]
                     ratios, improvements, regressions = [], [], []
-                    complete_here = True
                     for session_no in (1, 2):
                         summary = sessions[session_no]
                         cell_data = summary['cells'][cell]
-                        complete_here = complete_here and cell_data['complete']
                         if cell_data['complete'] and (metric in cell_data['metrics'] or
                                       metric in cell_data['memory']):
                             pairing = (cell_data['metrics'][metric] if metric in cell_data['metrics']
                                        else cell_data['memory'][metric])
                             if metric in MEMORY_METRICS and not pairing['ratio_available']:
                                 zero_baseline_memory = True
-                                complete_here = False
+                                reasons.append(
+                                    f'{metric} has a zero baseline memory field at precision '
+                                    f'{precision} session {session_no}: absolute reporting only, '
+                                    'memory ratio gate not satisfied')
                                 continue
                             row = pairing['direct'][arm]
                             ratios.append(row['median_ratio'])
                             improvements.append(row['improvement'])
                             regressions.append(row['regression'])
-                        else:
-                            complete_here = False
                     if len(ratios) != 2:
                         rows_by_precision[str(precision)] = {
                             'complete': False, 'threshold': threshold,
+                            'owner_override': owner_overrides.get(f'{precision}/{cell}/{metric}'),
                             'ratio_available': not zero_baseline_memory,
                             'ratios': None, 'improvements': None, 'regressions': None,
                             'benefit_exceeds_threshold_both': False,
@@ -634,6 +690,7 @@ def evaluate(roots, thresholds):
                     else:
                         rows_by_precision[str(precision)] = {
                             'complete': True, 'threshold': threshold, 'ratio_available': True,
+                            'owner_override': owner_overrides.get(f'{precision}/{cell}/{metric}'),
                             'ratios': ratios,
                             'improvements': improvements, 'regressions': regressions,
                             'benefit_exceeds_threshold_both': all(i > threshold for i in improvements),
@@ -641,10 +698,6 @@ def evaluate(roots, thresholds):
                                 r > threshold for r in regressions)}
                 metric_rows[metric] = {'higher_is_better': higher,
                                        'by_precision': rows_by_precision}
-                if zero_baseline_memory:
-                    reasons.append(
-                        f'{metric} has a zero baseline memory field: absolute reporting only, '
-                        'memory ratio gate not satisfied')
 
             # Cell eligibility from all evaluated sessions.
             for precision in precisions:
@@ -691,6 +744,9 @@ def evaluate(roots, thresholds):
             'memory-spread threshold provenance) governs actual defaults.'),
         'precisions_evaluated': precisions, 'tf32_0_cross_mode_guard_evaluated': 0 in grouped,
         'full_five_arm_nine_cell_scope': full_scope_all,
+        'wp0_summaries': thresholds['wp0_summaries'],
+        'owner_overrides': owner_overrides,
+        'uses_owner_overrides': bool(owner_overrides),
         'thresholds_sha256': thresholds_digest, 'thresholds_provenance': thresholds['provenance'],
         'sessions': [{'session': s['session'], 'precision': s['precision']}
                      for s in summaries],

@@ -137,7 +137,7 @@ class FakeWorkers:
                 'load_s': 0.4, 'load_state': 'materialized', 'identity': common_identity,
                 'requests': requests}}
         else:
-            common_identity['java'] = {'version': '25', 'vendor': 'fixture'}
+            common_identity['java'] = {'version': '25', 'vendor': 'fixture', 'flags': '--enable-native-access=ALL-UNNAMED'}
             report = {'schema': 'jmlx-decode-comparison-1', 'worker': {
                 'runtime': 'java', 'pid': pid, 'adapter': 'production-pipeline', 'mode': 'headline',
                 'arm': arm, 'execution_options': cm.ARM_OPTIONS[arm], 'instrumentation': 'none',
@@ -174,7 +174,10 @@ class ComparisonTestBase(unittest.TestCase):
         observations = patch.object(launcher, 'observe', return_value=[{'fixture': True}])
         observations.start()
         self.addCleanup(observations.stop)
-        (self.root / 'classpath.txt').write_text('fixture-classpath', encoding='utf-8')
+        self.classes = self.root / 'classes'
+        self.classes.mkdir()
+        (self.classes / 'Worker.class').write_bytes(b'compiled fixture')
+        (self.root / 'classpath.txt').write_text(str(self.classes), encoding='utf-8')
         _, self.workloads = protocol.load_protocol()
         self.artifact_dirs = {case['name']: str(self.root)
                               for case in self.workloads['text_cases']}
@@ -193,7 +196,23 @@ class ComparisonTestBase(unittest.TestCase):
         return launcher.launch(spec, starter=self.fake.starter)
 
     def thresholds(self, cells, precisions=(1,), value=0.05):
+        pins = []
+        overrides = {}
+        for precision in precisions:
+            for session in (1, 2):
+                path = self.root / f'wp0-{precision}-{session}.json'
+                summary = {'schema': 'jmlx-decode-performance-summary-1', 'purpose': 'baseline',
+                           'precision': precision, 'session': session,
+                           'cells': {cell: {'java_repeatability_spread':
+                                           {metric: 0.02 for metric in cm.TIMING_METRICS}}
+                                     for cell in cells}}
+                path.write_text(json.dumps(summary))
+                pins.append({'path': str(path), 'sha256': digest(path), 'cells': list(cells)})
+            for cell in cells:
+                for metric in cm.MEMORY_METRICS:
+                    overrides[f'{precision}/{cell}/{metric}'] = 'fixture owner decision: no WP0 memory'
         return {'schema': cs.THRESHOLDS_SCHEMA, 'provenance': 'unit-test explicit fixture thresholds',
+                'wp0_summaries': pins, 'owner_overrides': overrides,
                 'by_precision': {str(p): {cell: {m: value for m in
                                                 cm.TIMING_METRICS + cm.MEMORY_METRICS}
                                           for cell in cells} for p in precisions}}
@@ -435,7 +454,9 @@ class LauncherAndSummaryTest(ComparisonTestBase):
 
     def test_full_nine_cell_sessions_270_workers_and_full_scope_summary(self):
         s1_spec = self.spec('comparison', 'full-s1', session=1, precision=1)
-        s2_spec = self.spec('comparison', 'full-s2', session=2, precision=1)
+        _, full_plan, _, _ = launcher.prepare(s1_spec)
+        reverse_cells = list(dict.fromkeys(w['identity']['cell'] for w in full_plan['workers']))[::-1]
+        s2_spec = self.spec('comparison', 'full-s2', session=2, precision=1, cells=reverse_cells)
         r1 = self.launch(s1_spec)
         r2 = self.launch(s2_spec)
         self.assertEqual(r1['status'], 'transport-complete')
@@ -681,6 +702,39 @@ class LauncherRobustnessTest(ComparisonTestBase):
         summary = cs.summarize(self.root / 'cpswap')
         self.assertFalse(summary['cells']['qwen3-0.6b/32']['complete'])
 
+    def test_classpath_contents_drift_stops_before_next_worker(self):
+        for mutation in ('edit', 'add', 'delete', 'jar'):
+            with self.subTest(mutation=mutation):
+                compiled = self.classes / 'Worker.class'
+                compiled.write_bytes(b'compiled fixture')
+                extra = self.classes / 'Extra.class'
+                extra.unlink(missing_ok=True)
+                jar = self.root / 'dependency.jar'
+                jar.write_bytes(b'jar fixture')
+                (self.root / 'classpath.txt').write_text(str(self.classes) + os.pathsep + str(jar))
+                calls = []
+
+                def starter(path, deadline):
+                    calls.append(path)
+                    code = self.fake.starter(path, deadline)
+                    if mutation == 'edit':
+                        compiled.write_bytes(b'stale different bytecode')
+                    elif mutation == 'add':
+                        extra.write_bytes(b'extra bytecode')
+                    elif mutation == 'delete':
+                        compiled.unlink()
+                    else:
+                        jar.write_bytes(b'changed dependency')
+                    return code
+
+                report = launcher.launch(self.spec('comparison', 'cp-' + mutation,
+                                                   cells=['qwen3-0.6b/32']), starter=starter)
+                self.assertEqual('integrity-failure', report['stop_reason'])
+                self.assertEqual(1, len(calls))
+                self.assertIn('classpath contents changed', report['workers'][1]['failure'])
+                summary = cs.summarize(self.root / ('cp-' + mutation))
+                self.assertEqual(2, len(summary['java_classpath_entries']))
+
     def test_single_failing_arm_triggers_per_arm_cap_despite_interleaved_successes(self):
         for target_arm in ('P', 'A'):
             with self.subTest(arm=target_arm):
@@ -796,6 +850,102 @@ class MemoryAndThresholdTest(ComparisonTestBase):
             cm.memory_summary(
                 {'active_bytes': 10, 'peak_active_bytes': 5, 'cached_bytes': 0, 'rss_bytes': 99})
 
+    def test_wp0_pins_enforce_larger_spread_per_precision_cell_and_metric(self):
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512']
+        thresholds = self.thresholds(cells, (0, 1))
+        pin = thresholds['wp0_summaries'][3]  # TF32=1 session 2
+        path = Path(pin['path'])
+        summary = json.loads(path.read_text())
+        summary['cells'][cells[0]]['java_repeatability_spread']['ttft_s'] = 0.18
+        path.write_text(json.dumps(summary))
+        with self.assertRaisesRegex(ValueError, 'WP0 summary digest mismatch'):
+            cs.validate_thresholds(thresholds, cells, [0, 1])
+        pin['sha256'] = digest(path)
+        with self.assertRaisesRegex(ValueError, 'threshold below WP0 spread 0.18'):
+            cs.validate_thresholds(thresholds, cells, [0, 1])
+        thresholds['by_precision']['1'][cells[0]]['ttft_s'] = 0.18
+        cs.validate_thresholds(thresholds, cells, [0, 1])
+        # Session 1 can supply the larger spread too, and overrides cannot loosen it.
+        pin0 = thresholds['wp0_summaries'][0]
+        path0 = Path(pin0['path'])
+        summary0 = json.loads(path0.read_text())
+        summary0['cells'][cells[1]]['java_repeatability_spread']['streaming_decode_tps'] = 0.27
+        path0.write_text(json.dumps(summary0))
+        pin0['sha256'] = digest(path0)
+        thresholds['owner_overrides'][f'0/{cells[1]}/streaming_decode_tps'] = 'attempted override'
+        with self.assertRaisesRegex(ValueError, 'threshold below WP0 spread 0.27'):
+            cs.validate_thresholds(thresholds, cells, [0, 1])
+
+        # An absent second session needs an override, but cannot lower a known session's spread.
+        thresholds['wp0_summaries'] = thresholds['wp0_summaries'][:1] + thresholds['wp0_summaries'][2:]
+        for c in cells:
+            for metric in cm.TIMING_METRICS:
+                thresholds['owner_overrides'][f'0/{c}/{metric}'] = 'missing session decision'
+        with self.assertRaisesRegex(ValueError, 'threshold below WP0 spread 0.27'):
+            cs.validate_thresholds(thresholds, cells, [0, 1])
+
+    def test_missing_wp0_spreads_require_explicit_marked_owner_override(self):
+        cell = 'qwen3-0.6b/32'
+        thresholds = self.thresholds([cell])
+        key = f'1/{cell}/cached_bytes'
+        del thresholds['owner_overrides'][key]
+        with self.assertRaisesRegex(ValueError, 'requires explicit owner override'):
+            cs.validate_thresholds(thresholds, [cell], [1])
+        thresholds['owner_overrides'][key] = 'owner decision reference: unavailable memory spread'
+        s1, s2, _ = self.run_two(cell)
+        ev = cs.evaluate([s1, s2], thresholds)
+        self.assertTrue(ev['uses_owner_overrides'])
+        self.assertEqual(thresholds['owner_overrides'], ev['owner_overrides'])
+        self.assertEqual(thresholds['wp0_summaries'], ev['wp0_summaries'])
+        thresholds['wp0_summaries'] = []
+        with self.assertRaisesRegex(ValueError, 'digest-pinned wp0_summaries required'):
+            cs.validate_thresholds(thresholds, [cell], [1])
+
+    def test_zero_memory_reason_does_not_leak_between_precisions(self):
+        cell = 'qwen3-0.6b/32'
+        s1, s2, _ = self.run_two(cell)
+        first, second = cs.summarize(s1), cs.summarize(s2)
+        summaries = [copy.deepcopy(first), copy.deepcopy(second), first, second]
+        for summary in summaries[:2]:
+            summary['precision'] = 0
+            summary['cells'][cell]['memory']['cached_bytes']['ratio_available'] = False
+        first['cells'][cell]['complete'] = False
+        with patch.object(cs, 'summarize', side_effect=summaries):
+            ev = cs.evaluate([self.root / f'root-{i}' for i in range(4)],
+                             self.thresholds([cell], (0, 1)))
+        row = ev['cells'][cell]['AC']
+        modes = row['metrics']['cached_bytes']['by_precision']
+        self.assertFalse(modes['0']['ratio_available'])
+        self.assertTrue(modes['1']['ratio_available'])
+        self.assertFalse(modes['1']['complete'])
+        zero_reasons = [r for r in row['blocking_reasons'] if 'zero baseline' in r]
+        self.assertEqual(2, len(zero_reasons))
+        self.assertTrue(all('precision 0 session' in reason for reason in zero_reasons))
+
+    def test_reversed_selected_cell_lists_pair_successfully(self):
+        cells = ['qwen3-0.6b/32', 'qwen3-0.6b/512']
+        roots = []
+        for session in (1, 2):
+            spec = self.spec('comparison', f'order-{session}', session=session,
+                             cells=cells if session == 1 else cells[::-1])
+            self.launch(spec)
+            roots.append(self.root / f'order-{session}')
+        ev = cs.evaluate(roots, self.thresholds(cells))
+        self.assertEqual(set(cells), set(ev['cells']))
+
+    def test_runtime_identity_records_flags_rejects_agents_and_allows_unknown_working_set(self):
+        fixture = json.loads((ROOT / 'scripts/tests/fixtures/comparison-worker-real-reports.json')
+                             .read_text())
+        worker = next(iter(fixture.values()))['raw']['worker']
+        worker['identity']['device']['max_recommended_working_set_bytes'] = None
+        self.assertIsNone(cm.runtime_identity(worker)['device']['max_recommended_working_set_bytes'])
+        worker['identity']['java']['flags'] = '-Xmx1g -javaagent:counter.jar'
+        with self.assertRaisesRegex(ValueError, 'agents forbidden'):
+            cm.runtime_identity(worker)
+        del worker['identity']['java']['flags']
+        with self.assertRaisesRegex(ValueError, 'JVM flags required'):
+            cm.runtime_identity(worker)
+
     def test_thresholds_enforce_contract_minimum_floor(self):
         cell = 'qwen3-0.6b/32'
         for bad_value in (0.0, -0.05, 0.001, 0.049999):
@@ -829,7 +979,7 @@ class EvaluateIdentityTest(ComparisonTestBase):
         for name, sess, prec in (('p1a', 1, 1), ('p1b', 2, 1)):
             self.launch(self.spec('comparison', name, session=sess, precision=prec, cells=[cell]))
         other_cp = self.root / 'classpath-other.txt'
-        other_cp.write_text('other-classpath', encoding='utf-8')
+        other_cp.write_text(str(self.classes) + os.pathsep + str(self.classes), encoding='utf-8')
         for name, sess in (('p0a', 1), ('p0b', 2)):
             self.launch(self.spec('comparison', name, session=sess, precision=0, cells=[cell],
                                   java_classpath_file=str(other_cp)))

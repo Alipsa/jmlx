@@ -167,8 +167,9 @@ already satisfied:
   Before detaching, it
   checks the local authorization's recorded digest and equality with the
   handoff fetched from merged `origin/main`.
-  Its `nohup`/`disown` command saves the launcher PID and appends stdout/stderr
-  to a durable log outside the evidence root. It requires recorded AC-power
+  It enforces a clean reviewed checkout and the approved spec digest before
+  rebuilding. Its subshell `nohup` command saves the launcher PID and appends
+  stdout/stderr to a durable log outside the evidence root. It requires recorded AC-power
   checks and a verified `caffeinate -is -w` assertion tied to that PID; power
   loss or a missing assertion requires stopping and preserving partial evidence.
   Do not substitute the baseline

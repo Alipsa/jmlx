@@ -199,17 +199,27 @@ PIDs, log and assertion list as described below.
    (
      set -e
      cd /Users/per/project/jmlx
-     git status --short
-     git rev-parse HEAD
-     cat ~/jmlx-evidence-archive/phase9-1/comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt
-     shasum -a 256 ~/jmlx-evidence-archive/phase9-1/launch-spec-comparison-pilot-2027-01-01.json
+     python3 -I - <<'PY'
+   import hashlib, subprocess
+   from pathlib import Path
+   archive = Path.home() / 'jmlx-evidence-archive/phase9-1'
+   def git(*args):
+       return subprocess.check_output(['git', *args], text=True, timeout=30).strip()
+   assert not git('status', '--porcelain'), 'checkout must be clean'
+   expected = (archive / 'comparison-pilot-handoff-2027-01-01/reviewed-checkout.txt').read_text().strip()
+   assert git('rev-parse', 'HEAD') == expected, 'checkout differs from reviewed source'
+   spec = (archive / 'launch-spec-comparison-pilot-2027-01-01.json').read_bytes()
+   assert hashlib.sha256(spec).hexdigest() == '3b5ccfcb5b762ff6cfc21c1ad47c3d9ccfe5fd36146cc10996438a1a0bfdf523', 'approved spec changed'
+   print('VERIFIED clean reviewed checkout and approved spec digest')
+   PY
      ./gradlew --no-daemon :jmlx-models:writeDecodePerformanceClasspath
      ./gradlew --stop
      shasum -a 256 build/decode-performance/models-test-classpath.txt
    )
    ```
 
-   Require clean status, matching checkout, the spec digest above and classpath
+   The Python check enforces clean status, the reviewed checkout and approved
+   spec digest before the build. Require classpath
    file SHA-256 `d9e1d8c4526700aad6581af747d9498307c372e197cf59e4820e8b48f7f4775f`.
    Check every classpath entry against the reviewed contents too:
 
@@ -300,20 +310,18 @@ PIDs, log and assertion list as described below.
      pilot_launcher_pid=$!
      printf '%s\n' "$pilot_launcher_pid" > /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.pid
      printf 'launcher pid: %s\n' "$pilot_launcher_pid"
-     disown
      nohup /usr/bin/caffeinate -is -w "$pilot_launcher_pid" \
        </dev/null >> /Users/per/jmlx-evidence-archive/phase9-1/launcher-comparison-pilot-2027-01-01.log 2>&1 &
      pilot_caffeinate_pid=$!
      printf '%s\n' "$pilot_caffeinate_pid" > /Users/per/jmlx-evidence-archive/phase9-1/caffeinate-comparison-pilot-2027-01-01.pid
      printf 'caffeinate pid: %s\n' "$pilot_caffeinate_pid"
-     disown
      /usr/bin/pmset -g assertions
    )
    ```
 
-   Run this block in Bash or Zsh. `disown` removes the job from the shell's
-   hangup handling; the launcher installs its own SIGHUP handler despite
-   `nohup`. Standard input is detached, output/errors are appended to the
+   Run this block in Bash or Zsh. The background processes belong to the
+   subshell and are not jobs of the interactive shell after it exits.
+   Standard input is detached, output/errors are appended to the
    durable log, and the saved PID identifies the launcher directly.
    `caffeinate -is -w` holds idle-sleep and AC system-sleep assertions until
    that launcher exits. `-i` also inhibits idle sleep if the cable briefly
@@ -321,6 +329,8 @@ PIDs, log and assertion list as described below.
    list contains this caffeinate PID with `PreventUserIdleSystemSleep` and
    `PreventSystemSleep`, and record that confirmation in the notes. If the
    assertion is missing, stop the launcher and retain the partial evidence.
+   If this block fails after starting the launcher, use the saved PID to
+   confirm its identity and stop it as described below; do not launch again.
    Assertions do not replace the AC-power requirement or prevent lid closure
    or forced sleep: keep the Mac logged in with its lid open. Closing the
    launch tab does not replace monitoring or the agreed review coverage.

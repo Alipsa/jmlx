@@ -968,7 +968,12 @@ launch/monitor without local oMLX inference, confirming other clients idle.
 All 30 workers passed in 1,600.76 seconds; all 780 requests match tokens,
 all 60 host snapshots show 95–96% memory free, and the budget is finalized
 with no open reservations. Timing changes were small and async arms retained
-more allocator cache. This is one TF32=1 pilot cell, with qualification pending
+more allocator cache. The reviewed host audit tracks the active Codex client,
+launcher and monitor at every CPU level, identifies its other-process 25% cutoff
+as a retrospective reporting choice, and maps observations to blocks/arms.
+It also states the omitted exact authorization check and the absence of a retained
+process list for the historical termination observation. This is one TF32=1 pilot
+cell, with qualification pending
 and defaults off. Full sessions/retries remain subject to owner authorization
 after pilot review; memory thresholds and the other acceptance gates remain open.
 

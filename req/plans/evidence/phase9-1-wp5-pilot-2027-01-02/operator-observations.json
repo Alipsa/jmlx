@@ -1,0 +1,20 @@
+{
+  "schema": "jmlx-comparison-pilot-operator-observations-1",
+  "source": "Codex session tool transcript; recorded retrospectively during PR #175 review",
+  "termination": {
+    "check": "ps -axo pid=,ppid=,comm= filtered by the recorded envelope, inner worker, launcher, caffeinate and monitor PIDs",
+    "reported_stdout": "Recorded process IDs checked: 63\nStill present: []\n",
+    "recorded_pids_checked": 63,
+    "still_present": [],
+    "raw_process_list_retained": false,
+    "independently_reproducible": false,
+    "limitation": "The audit can reconstruct the 63 target PIDs, but cannot re-derive their historical absence. A new live process check cannot verify past termination."
+  },
+  "authorization": {
+    "reported_stdout": "Local authorization matches merged handoff: True\nLocal authorization digest matches preflight: True\nPilot output exists: False\n",
+    "actual_comparison": "Local authorization bytes versus the working-tree handoff on main, and versus approved-pilot-preflight.json's recorded digest, before pilot launch",
+    "dedicated_receipt_retained": false,
+    "exact_fetch_and_origin_main_check_performed": false,
+    "limitation": "The session transcript records the local comparisons. The exact handoff step 1 git fetch and git show origin/main check was not performed for this launch; no dedicated authorization-check receipt was retained."
+  }
+}

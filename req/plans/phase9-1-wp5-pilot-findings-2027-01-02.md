@@ -18,8 +18,16 @@ agent and launch/monitor manually from Terminal **for this pilot**. Codex used
 no local oMLX inference, launched the pilot and monitored it automatically.
 The source pin, scope, budget, memory floor, power and stop requirements were
 retained. No other project's process was stopped or model memory cleared.
-The amendment and checks were appended to the operator-local prelaunch notes;
-the original authorization and its digest were preserved.
+The amendment and checks were appended to the operator-local prelaunch notes.
+Before launch, a Codex tool call compared the local authorization bytes with
+the working-tree handoff on `main` and the digest in
+`approved-pilot-preflight.json`; its session output reported both matches.
+This was not the exact handoff step 1: the `git fetch` and comparison with
+`git show origin/main:...` were not performed for this launch, and no dedicated
+authorization-check receipt was retained. Preserving the authorization file
+and its digest does not establish that this omitted step ran.
+`operator-observations.json` records that distinction and the transcript output
+retrospectively; it is not a contemporaneous receipt or independent verification.
 
 Execution used clean detached source
 `410ba5192e063562a445150defbc3f150c826345`, as approved. The single-use Gradle
@@ -42,8 +50,9 @@ Repository work resumed only after the workers and monitor terminated.
 | Qualification/defaults | `pending` / `false` |
 
 The [committed evidence receipt](evidence/phase9-1-wp5-pilot-2027-01-02/README.md)
-contains the unchanged summary, session report, host audit, monitor source/log,
-and final budget snapshot. Raw evidence remains at
+contains the unchanged summary, session report, reproducible host audit and its
+script, historical operator observations, monitor source/log, and final budget
+snapshot. Raw evidence remains at
 `~/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01`;
 the historical `2027-01-01` path name was retained from the approved spec.
 
@@ -59,16 +68,60 @@ verified both caffeinate sleep assertions, reached the final review and
 reported no stop condition. Polling does not prove that no shorter interruption
 occurred.
 
-All 60 process snapshots show omlx-server PID 7622 with constant RSS
-289,904 KiB and 0.0–0.1% CPU; OpenCode was absent from those snapshots.
-Seven observations show other processes at or above 25% CPU: Apple XProtect
-remediators, `hybridsearchd`, and the Spotlight knowledge updater. These are
-retained in `host-audit.json`. They limit timing interpretation; this is not
-evidence of an entirely idle host or of activity between snapshots.
+The amended procedure kept the Codex client active, and that activity must be
+included in timing interpretation. The following CPU/RSS ranges are from all
+60 process snapshots; each listed PID appears in every snapshot. CPU readings
+are the values reported by `ps`, not per-request utilization measurements.
 
-The termination audit checked the exact 63 recorded PIDs (30 envelopes,
-30 inner workers, launcher, caffeinate and monitor): none remained present.
-The budget journal replay passed and the reservation was finished:
+| Process | PID | CPU range (%) | RSS range (KiB) |
+| --- | ---: | ---: | ---: |
+| Codex client | 7801 | 1.0–3.4 | 110,512–114,384 |
+| Codex app-server daemon | 7803 | 0.0–23.2 | 319,312–428,976 |
+| Additional Codex process | 7822 | 0.0 | 48,720–48,736 |
+| Launcher Python | 8800 | 0.0–8.2 | 26,000–26,640 |
+| Monitor Python | 8795 | 0.0–7.7 | 19,696–20,288 |
+| omlx-server | 7622 | 0.0–0.1 | 289,872–289,904 |
+
+Codex PID 7803 reached 23.2% before worker 0 (block 1, B), 19.2% after worker
+13 and before worker 14 (block 3, B/A), and 21.8% before worker 15 (block 4,
+AC). Launcher CPU peaked before worker 11 (block 3, AC), and monitor CPU
+peaked before worker 0. oMLX RSS was 289,904 KiB in 49 snapshots and 289,872
+KiB in 11. OpenCode was absent from the process snapshots. Absence of local
+oMLX inference does not establish absence of interference from Codex or its
+supervision processes.
+
+The **25% CPU cutoff was a retrospective audit-time reporting choice**, not a
+runbook, handoff or frozen-protocol criterion, validity threshold or stop gate.
+The revised audit retains Codex, launcher, monitor and oMLX observations at
+every CPU level. For other processes, it lists readings at or above the
+chosen cutoff, excluding recorded benchmark-worker PIDs. Lower readings from
+other processes remain in the pinned raw snapshots.
+
+The seven other-process observations map to these positions (worker numbers
+are zero-based; block numbers are one-based):
+
+| Process | CPU (%) | Snapshot positions |
+| --- | ---: | --- |
+| Spotlight knowledge updater | 91.0 | worker 2 after (block 1, C); worker 3 before (block 1, AC) |
+| XProtect Pirrit remediator | 68.1 / 73.9 | worker 10 after (block 3, C); worker 11 before (block 3, AC) |
+| XProtect SnowDrift remediator | 98.5 | worker 11 after (block 3, AC); worker 12 before (block 3, P) |
+| `hybridsearchd` | 31.7 | worker 14 after (block 3, A) |
+
+The six compiled/B time-to-first-token ratios are 0.995070, 0.964744,
+**0.888350**, 0.970381, 0.962712 and 0.976027 in block order. The block-3
+outlier coincides with the XProtect observations at that block's boundaries.
+This does not establish causation, the activity's duration, or its effect on
+the measured intervals. All observations and positions are retained in
+`host-audit.json`; no blocks or timings were removed. The active Codex client
+and system activity limit timing interpretation across the pilot.
+
+The session transcript records a live check of 63 target PIDs (30 envelopes,
+30 inner workers, launcher, caffeinate and monitor), reporting none present.
+The process-list output itself was not retained. `audit.py` reconstructs the
+target PIDs from the pinned reports and monitor log, but cannot re-derive their
+historical absence; `operator-observations.json` explicitly labels that result
+as an unverified historical observation. The budget journal replay passed and
+the reservation was finished:
 
 | Accounting | Seconds |
 | --- | ---: |

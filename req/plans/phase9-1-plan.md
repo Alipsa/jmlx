@@ -971,7 +971,8 @@ with no open reservations. Timing changes were small and async arms retained
 more allocator cache. The reviewed host audit tracks the active Codex client,
 launcher and monitor at every CPU level, identifies its other-process 25% cutoff
 as a retrospective reporting choice, and maps observations to blocks/arms.
-It also states the omitted exact authorization check and the absence of a retained
+It also states the omitted prelaunch authorization check, the matching post-run
+comparison, and the absence of a retained
 process list for the historical termination observation. This is one TF32=1 pilot
 cell, with qualification pending
 and defaults off. Full sessions/retries remain subject to owner authorization

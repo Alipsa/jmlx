@@ -73,6 +73,7 @@ def derive(root, receipt=HERE):
     # Verify all pinned raw files, including those not consumed below.
     for name in inventory:
         raw(name)
+    launch = json.loads(raw('launch.json'))
     report_bytes = raw('session-report.json')
     require(report_bytes == (receipt / 'session-report.json').read_bytes(),
             'receipt session report differs from raw evidence')
@@ -137,7 +138,7 @@ def derive(root, receipt=HERE):
             for proc in process_rows(ps):
                 name = Path(proc['command']).name
                 role = tracked_roles.get(proc['pid'])
-                if name == 'codex':
+                if name == 'codex' or name.startswith('codex-'):
                     role = 'codex'
                 elif name == 'omlx-server':
                     role = 'omlx'
@@ -155,6 +156,7 @@ def derive(root, receipt=HERE):
 
     recorded_pids.update(worker_pids)
     historical = json.loads((receipt / 'operator-observations.json').read_bytes())
+    postrun_authorization = json.loads((receipt / 'authorization-postrun-check.json').read_bytes())
     require(len(recorded_pids) == historical['termination']['recorded_pids_checked'],
             'reconstructed PID count differs from historical observation')
     budget = json.loads((receipt / 'budget-after.json').read_bytes())
@@ -170,10 +172,13 @@ def derive(root, receipt=HERE):
     ratios = summary['cells']['qwen3-8b-4bit/512']['metrics']['ttft_s']['direct']['C']['block_ratios']
     return {
         'schema': 'jmlx-comparison-pilot-host-audit-2',
-        'raw_root': str(root), 'source_git_sha': report['git_sha'],
+        # Preserve launch provenance without making verification depend on the
+        # current location of an identical restored/copied raw archive.
+        'original_raw_root': launch['output'], 'source_git_sha': report['git_sha'],
         'input_sha256': {name: sha256((receipt / name).read_bytes()) for name in (
             'audit.py', 'operator-observations.json', 'summary.json', 'session-report.json',
-            'monitor.py', 'monitor-log.txt', 'budget-after.json')},
+            'monitor.py', 'monitor-log.txt', 'budget-after.json',
+            'authorization-postrun-check.json')},
         'workers': dict(arms), 'requests': len(requests),
         'measured_requests': sum(r['kind'] == 'measured' for r in requests),
         'tokens_per_request': 128, 'all_requests_tokens_match_first_baseline': True,
@@ -184,6 +189,7 @@ def derive(root, receipt=HERE):
         'opencode_observations': opencode, 'other_process_cpu_ge_25_percent': other_cpu,
         'cpu_reporting_policy': {
             'tracked_roles': ['codex', 'launcher', 'monitor', 'omlx'],
+            'codex_basename_match': "name == 'codex' or name.startswith('codex-')",
             'tracked_roles_cutoff': None, 'other_process_cutoff_percent': OTHER_CPU_CUTOFF,
             'source': 'Retrospective audit-time reporting choice; not specified by the runbook, handoff or frozen protocol; not a validity or stop gate.',
             'other_process_exclusions': 'Recorded benchmark worker PIDs and separately tracked roles.',
@@ -197,6 +203,7 @@ def derive(root, receipt=HERE):
             'historical_observation': historical['termination'],
         },
         'authorization_check': historical['authorization'],
+        'authorization_postrun_check': postrun_authorization,
         'budget': {'entry': reservation, 'history_head': budget['history_head'],
                    'open_reservations': sum(e['state'] == 'reserved' for e in budget['entries']),
                    'verification': 'Run reconcile.py inspect on budget-after.json to replay the journal.'},

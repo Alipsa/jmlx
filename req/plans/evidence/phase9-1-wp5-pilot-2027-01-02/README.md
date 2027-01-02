@@ -9,7 +9,8 @@ owner amendment, observations, limitations and remaining decisions.
 - `audit.py` and `host-audit.json`: deterministic offline memory/process snapshot
   audit, all-request token and effective-option checks, reconstructed target PIDs
   and budget receipt. The script re-derives the audit from the pinned raw files
-  and committed receipt inputs. It tracks Codex, launcher, monitor and oMLX
+  and committed receipt inputs. It tracks executables named `codex` or starting
+  with `codex-` (including `codex-code-mode-host`), launcher, monitor and oMLX
   regardless of CPU level; the other-process 25% cutoff is an audit-time
   reporting choice, not a protocol criterion. Observations include worker,
   block, arm and boundary positions.
@@ -18,8 +19,15 @@ owner amendment, observations, limitations and remaining decisions.
   absence of 63 PIDs cannot be independently re-derived. The script reconstructs
   only the target PID set/count. The local authorization/digest comparison was
   recorded in the session transcript, but the exact handoff step 1 fetch and
-  `origin/main` comparison was not performed. These limits are explicit inputs
-  to the audit, not facts it verifies.
+  `origin/main` comparison was omitted before launch. The comparison was
+  subsequently performed and matched; see the separately dated post-run receipt.
+  These limits are explicit inputs to the audit, not facts it verifies.
+- `authorization-postrun-check.json`: comparison made at 2027-01-02 15:20:55 UTC
+  after fetching origin. It records equality of the local authorization bytes,
+  the preflight metadata's handoff digest, and the merged handoff at the recorded
+  `origin/main` SHA. This is post-run evidence and does not establish a prelaunch
+  check. It is incorporated as a declared receipt input, not a live check
+  re-executed by `audit.py`.
 - `monitor.py` and `monitor-log.txt`: preserved one-shot operational monitor and its
   durable log. This is the executed pilot monitor, not a supported replacement
   for the reviewed launcher. Its error handling signals only its own launcher
@@ -45,6 +53,11 @@ The summary verifier reconstructs absolute worker commands from its own checkout
 root, so it fails from a second checkout/worktree even when the evidence is
 unchanged. The checksum, audit and saved-budget checks have no such checkout-root
 restriction (the raw archive is still required for the audit).
+The audit also accepts a byte-identical copy or restoration of the raw archive
+at any path. It records `original_raw_root` from the pinned launch spec for
+provenance, rather than serializing the current archive location into the
+compared output. This portability applies to `audit.py`; the original summary
+verifier's checkout restriction remains.
 
 ```sh
 (cd req/plans/evidence/phase9-1-wp5-pilot-2027-01-02 && shasum -a 256 -c SHA256SUMS)
@@ -66,7 +79,34 @@ snapshot CPU/RSS ranges, arm/block mapping, token comparisons and execution
 counts. It does not re-run the historical PID/authorization checks. To generate
 an audit for comparison, use `audit.py generate <raw-root> --output /tmp/host-audit.json`;
 never write into the raw evidence directory. `operator-observations.json` is a
-declared historical input, not contemporaneous machine evidence.
+declared historical input, not contemporaneous machine evidence. The separately
+dated authorization post-run receipt records a later check, not a repaired
+prelaunch record.
 The snapshot audit does not establish the absence of all brief host activity or
 power/sleep interruptions. This pilot is not acceptance evidence and authorizes
 no further runs.
+
+To recheck the post-run authorization receipt against the current local files
+and the recorded merged commit, run this from a repository checkout containing
+that commit. This does not re-create the original check time or prove a prelaunch
+comparison. It requires the operator-local authorization and preflight files:
+
+```sh
+python3 -I - <<'PY'
+import hashlib, json, subprocess
+from pathlib import Path
+receipt = Path('req/plans/evidence/phase9-1-wp5-pilot-2027-01-02')
+check = json.loads((receipt / 'authorization-postrun-check.json').read_bytes())
+local = Path(check['local_authorization_path']).read_bytes()
+preflight = Path(check['approved_preflight_path']).read_bytes()
+merged = subprocess.check_output([
+    'git', 'show', check['origin_main_commit'] + ':' + check['handoff_repository_path']])
+digest = lambda data: hashlib.sha256(data).hexdigest()
+assert digest(preflight) == check['approved_preflight_file_sha256']
+assert local == merged
+assert digest(local) == check['local_authorization_sha256']
+assert digest(merged) == check['merged_handoff_sha256']
+assert json.loads(preflight)['handoff_document_sha256'] == check['approved_handoff_document_sha256'] == digest(local)
+print('VERIFIED saved post-run authorization outcome; no prelaunch check implied')
+PY
+```

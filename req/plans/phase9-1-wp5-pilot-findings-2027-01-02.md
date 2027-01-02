@@ -29,6 +29,16 @@ and its digest does not establish that this omitted step ran.
 `operator-observations.json` records that distinction and the transcript output
 retrospectively; it is not a contemporaneous receipt or independent verification.
 
+A post-run check was performed at **2027-01-02 15:20:55 UTC**, after fetching
+`origin`. The local authorization bytes match the handoff in fetched
+`origin/main` commit `7d80d1442961377002e76b6c36e69d92f7ff7ae9`, and both match
+`approved-pilot-preflight.json`'s `handoff_document_sha256`:
+`7f80082644f3beaaf0ccb98f87b775a6f8d4188ba73b5a3be9754859730ad4e2`.
+The handoff's last change is `a93a31f842ad9dfba674521d4c9445d4499ee4bb`, merged
+in PR #174. `authorization-postrun-check.json` records the time, file paths,
+digests and Git revisions. The comparison therefore matches **after the run**;
+it does not establish that the omitted prelaunch step happened.
+
 Execution used clean detached source
 `410ba5192e063562a445150defbc3f150c826345`, as approved. The single-use Gradle
 build passed, the classpath text and every entry matched the reviewed pins,
@@ -78,6 +88,7 @@ are the values reported by `ps`, not per-request utilization measurements.
 | Codex client | 7801 | 1.0–3.4 | 110,512–114,384 |
 | Codex app-server daemon | 7803 | 0.0–23.2 | 319,312–428,976 |
 | Additional Codex process | 7822 | 0.0 | 48,720–48,736 |
+| Codex code-mode host | 8130 | 0.0 | 34,496–36,032 |
 | Launcher Python | 8800 | 0.0–8.2 | 26,000–26,640 |
 | Monitor Python | 8795 | 0.0–7.7 | 19,696–20,288 |
 | omlx-server | 7622 | 0.0–0.1 | 289,872–289,904 |

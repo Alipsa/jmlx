@@ -14,7 +14,8 @@
     "reported_stdout": "Local authorization matches merged handoff: True\nLocal authorization digest matches preflight: True\nPilot output exists: False\n",
     "actual_comparison": "Local authorization bytes versus the working-tree handoff on main, and versus approved-pilot-preflight.json's recorded digest, before pilot launch",
     "dedicated_receipt_retained": false,
-    "exact_fetch_and_origin_main_check_performed": false,
-    "limitation": "The session transcript records the local comparisons. The exact handoff step 1 git fetch and git show origin/main check was not performed for this launch; no dedicated authorization-check receipt was retained."
+    "prelaunch_fetch_and_origin_main_check_performed": false,
+    "postrun_check_receipt": "authorization-postrun-check.json",
+    "limitation": "The session transcript records the local comparisons. The exact handoff step 1 git fetch and git show origin/main check was omitted before launch; no dedicated prelaunch authorization-check receipt was retained. The comparison was performed after the run and matched, as recorded separately in authorization-postrun-check.json. That later result does not establish a prelaunch check."
   }
 }

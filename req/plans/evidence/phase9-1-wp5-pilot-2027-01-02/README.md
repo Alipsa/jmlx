@@ -88,8 +88,10 @@ no further runs.
 
 To recheck the post-run authorization receipt against the current local files
 and the recorded merged commit, run this from a repository checkout containing
-that commit. This does not re-create the original check time or prove a prelaunch
-comparison. It requires the operator-local authorization and preflight files:
+that commit and the `origin/main` ref. The check requires the recorded commit
+to be an ancestor of `origin/main`. This does not re-create the original check
+time or prove a prelaunch comparison. It requires the operator-local authorization
+and preflight files:
 
 ```sh
 python3 -I - <<'PY'
@@ -101,6 +103,7 @@ local = Path(check['local_authorization_path']).read_bytes()
 preflight = Path(check['approved_preflight_path']).read_bytes()
 merged = subprocess.check_output([
     'git', 'show', check['origin_main_commit'] + ':' + check['handoff_repository_path']])
+subprocess.check_call(['git', 'merge-base', '--is-ancestor', check['origin_main_commit'], 'origin/main'])
 digest = lambda data: hashlib.sha256(data).hexdigest()
 assert digest(preflight) == check['approved_preflight_file_sha256']
 assert local == merged

@@ -1,0 +1,211 @@
+2027-01-02T13:47:17.425643+00:00 Codex: Owner amendment 2027-01-02: Codex uses no local oMLX inference; owner overrides operating-agent shutdown/manual Terminal launch and confirms other clients idle. Codex launches and monitors. Original pilot scope, one-shot authorization, source pin, budget and stop gates retained. No server intervention authorized or performed.
+2027-01-02T13:47:17.432911+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:47:17.435176+00:00 Codex: Prelaunch memory: The system has 137438953472 (8388608 pages with a page size of 16384). | System-wide memory free percentage: 96%
+2027-01-02T13:47:17.435364+00:00 Codex: Verified build/classpath pins, prepare/runtime preflight, no Gradle daemons; reviewed ledger history d689773a96684950dd72589099ccb6400c8320b728fdc59489d060b7fabf1eca, zero open reservations, shared_other=54591.65798679699 seconds, max reservation=28800 seconds. Continuous monitor polls every 5 seconds and reviews all worker snapshots plus final boundary. Operator: Codex API session on owner Mac, no local inference server use.
+2027-01-02T13:47:17.439106+00:00 Codex: Launched once: launcher=8800, caffeinate=8801, monitor=8795
+2027-01-02T13:47:17.453420+00:00 Codex: VERIFIED both sleep assertions for launcher and caffeinate PIDs
+2027-01-02T13:47:22.459510+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-000/host-before.json; observed_unix=1798897637.538954; free=96%
+2027-01-02T13:47:22.468766+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:47:22.485933+00:00 Codex: Progress complete=0/30 failed=0 running=[0]
+2027-01-02T13:47:47.520172+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:48:12.554950+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-000/host-after.json; observed_unix=1798897691.1178958; free=96%
+2027-01-02T13:48:12.562619+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:48:12.576755+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-001/host-before.json; observed_unix=1798897691.176411; free=96%
+2027-01-02T13:48:12.583797+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:48:12.597271+00:00 Codex: Progress complete=1/30 failed=0 running=[1]
+2027-01-02T13:48:17.606630+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:48:47.659562+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:49:07.697176+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-001/host-after.json; observed_unix=1798897746.542357; free=95%
+2027-01-02T13:49:07.704928+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:49:07.722526+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-002/host-before.json; observed_unix=1798897746.602162; free=95%
+2027-01-02T13:49:07.730150+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:49:07.744376+00:00 Codex: Progress complete=2/30 failed=0 running=[2]
+2027-01-02T13:49:17.764145+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:49:47.822153+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:02.856183+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-002/host-after.json; observed_unix=1798897800.489066; free=96%
+2027-01-02T13:50:02.864984+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:02.880518+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-003/host-before.json; observed_unix=1798897800.545984; free=96%
+2027-01-02T13:50:02.888149+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:02.903368+00:00 Codex: Progress complete=3/30 failed=0 running=[3]
+2027-01-02T13:50:17.927233+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:47.984816+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:58.010986+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-003/host-after.json; observed_unix=1798897856.0874822; free=96%
+2027-01-02T13:50:58.018834+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:58.033319+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-004/host-before.json; observed_unix=1798897856.146566; free=96%
+2027-01-02T13:50:58.040258+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:50:58.053213+00:00 Codex: Progress complete=4/30 failed=0 running=[4]
+2027-01-02T13:51:18.083590+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:51:43.127156+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-004/host-after.json; observed_unix=1798897902.727287; free=96%
+2027-01-02T13:51:43.135010+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:51:43.149670+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-005/host-before.json; observed_unix=1798897902.787113; free=96%
+2027-01-02T13:51:43.156799+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:51:43.170776+00:00 Codex: Progress complete=5/30 failed=0 running=[5]
+2027-01-02T13:51:48.185423+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:52:18.241900+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:52:43.286286+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-005/host-after.json; observed_unix=1798897958.484246; free=96%
+2027-01-02T13:52:43.294761+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:52:43.311731+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-006/host-before.json; observed_unix=1798897958.542784; free=96%
+2027-01-02T13:52:43.320607+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:52:43.338921+00:00 Codex: Progress complete=6/30 failed=0 running=[6]
+2027-01-02T13:52:48.353639+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:53:18.406971+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:53:33.438192+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-006/host-after.json; observed_unix=1798898012.314859; free=96%
+2027-01-02T13:53:33.445977+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:53:33.460333+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-007/host-before.json; observed_unix=1798898012.37109; free=96%
+2027-01-02T13:53:33.466853+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:53:33.480248+00:00 Codex: Progress complete=7/30 failed=0 running=[7]
+2027-01-02T13:53:48.505781+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:54:18.563944+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:54:28.592459+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-007/host-after.json; observed_unix=1798898067.866702; free=96%
+2027-01-02T13:54:28.600568+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:54:28.615176+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-008/host-before.json; observed_unix=1798898067.9251; free=96%
+2027-01-02T13:54:28.622279+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:54:28.636553+00:00 Codex: Progress complete=8/30 failed=0 running=[8]
+2027-01-02T13:54:48.664925+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:55:13.707532+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-008/host-after.json; observed_unix=1798898111.994133; free=96%
+2027-01-02T13:55:13.715337+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:55:13.729536+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-009/host-before.json; observed_unix=1798898112.053168; free=96%
+2027-01-02T13:55:13.736605+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:55:13.750358+00:00 Codex: Progress complete=9/30 failed=0 running=[9]
+2027-01-02T13:55:18.763865+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:55:48.822573+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:56:08.853943+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-009/host-after.json; observed_unix=1798898165.9183512; free=96%
+2027-01-02T13:56:08.863534+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:56:08.880862+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-010/host-before.json; observed_unix=1798898165.978406; free=96%
+2027-01-02T13:56:08.889866+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:56:08.907013+00:00 Codex: Progress complete=10/30 failed=0 running=[10]
+2027-01-02T13:56:18.932240+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:56:49.021719+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:04.070271+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-010/host-after.json; observed_unix=1798898219.9636748; free=96%
+2027-01-02T13:57:04.080462+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:04.098121+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-011/host-before.json; observed_unix=1798898220.028009; free=96%
+2027-01-02T13:57:04.108664+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:04.125885+00:00 Codex: Progress complete=11/30 failed=0 running=[11]
+2027-01-02T13:57:19.155538+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:49.238399+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:59.276061+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-011/host-after.json; observed_unix=1798898275.5689769; free=96%
+2027-01-02T13:57:59.285092+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:59.301104+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-012/host-before.json; observed_unix=1798898275.6279109; free=96%
+2027-01-02T13:57:59.309566+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:57:59.325735+00:00 Codex: Progress complete=12/30 failed=0 running=[12]
+2027-01-02T13:58:19.371074+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:58:44.424476+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-012/host-after.json; observed_unix=1798898320.16832; free=96%
+2027-01-02T13:58:44.433692+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:58:44.451546+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-013/host-before.json; observed_unix=1798898320.229845; free=96%
+2027-01-02T13:58:44.460596+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:58:44.478004+00:00 Codex: Progress complete=13/30 failed=0 running=[13]
+2027-01-02T13:58:49.496517+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:59:19.577839+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:59:39.638945+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-013/host-after.json; observed_unix=1798898375.174141; free=96%
+2027-01-02T13:59:39.648288+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:59:39.666067+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-014/host-before.json; observed_unix=1798898375.2336729; free=96%
+2027-01-02T13:59:39.674882+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T13:59:39.692629+00:00 Codex: Progress complete=14/30 failed=0 running=[14]
+2027-01-02T13:59:49.723247+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:00:19.797628+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:00:34.847842+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-014/host-after.json; observed_unix=1798898431.579746; free=95%
+2027-01-02T14:00:34.857670+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:00:34.875215+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-015/host-before.json; observed_unix=1798898431.641424; free=95%
+2027-01-02T14:00:34.884469+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:00:34.901824+00:00 Codex: Progress complete=15/30 failed=0 running=[15]
+2027-01-02T14:00:49.933648+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:01:20.018108+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:01:30.056846+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-015/host-after.json; observed_unix=1798898487.287307; free=95%
+2027-01-02T14:01:30.065091+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:01:30.080479+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-016/host-before.json; observed_unix=1798898487.346575; free=95%
+2027-01-02T14:01:30.087414+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:01:30.100791+00:00 Codex: Progress complete=16/30 failed=0 running=[16]
+2027-01-02T14:01:50.146922+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:02:15.217829+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-016/host-after.json; observed_unix=1798898533.2001421; free=95%
+2027-01-02T14:02:15.226134+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:02:15.239932+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-017/host-before.json; observed_unix=1798898533.261552; free=95%
+2027-01-02T14:02:15.246772+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:02:15.260253+00:00 Codex: Progress complete=17/30 failed=0 running=[17]
+2027-01-02T14:02:20.274305+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:02:50.361549+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:03:10.412163+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-017/host-after.json; observed_unix=1798898588.892276; free=95%
+2027-01-02T14:03:10.419699+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:03:10.433706+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-018/host-before.json; observed_unix=1798898588.952796; free=95%
+2027-01-02T14:03:10.440234+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:03:10.453212+00:00 Codex: Progress complete=18/30 failed=0 running=[18]
+2027-01-02T14:03:20.483766+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:03:50.566253+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:04:10.627187+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-018/host-after.json; observed_unix=1798898645.8790421; free=95%
+2027-01-02T14:04:10.635635+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:04:10.650668+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-019/host-before.json; observed_unix=1798898645.938514; free=95%
+2027-01-02T14:04:10.658445+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:04:10.673220+00:00 Codex: Progress complete=19/30 failed=0 running=[19]
+2027-01-02T14:04:20.703599+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:04:50.785439+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:00.822205+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-019/host-after.json; observed_unix=1798898700.7813241; free=95%
+2027-01-02T14:05:00.828819+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:00.842972+00:00 Codex: Progress complete=20/30 failed=0 running=[20]
+2027-01-02T14:05:05.853917+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-020/host-before.json; observed_unix=1798898700.8396358; free=95%
+2027-01-02T14:05:05.862632+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:20.916197+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:50.998260+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-020/host-after.json; observed_unix=1798898746.958843; free=95%
+2027-01-02T14:05:51.008356+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:51.025739+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-021/host-before.json; observed_unix=1798898747.019694; free=95%
+2027-01-02T14:05:51.035096+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:51.060478+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:05:51.077820+00:00 Codex: Progress complete=21/30 failed=0 running=[21]
+2027-01-02T14:06:21.151510+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:06:46.231771+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-021/host-after.json; observed_unix=1798898802.639501; free=96%
+2027-01-02T14:06:46.241730+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:06:46.259557+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-022/host-before.json; observed_unix=1798898802.714658; free=96%
+2027-01-02T14:06:46.268864+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:06:46.286412+00:00 Codex: Progress complete=22/30 failed=0 running=[22]
+2027-01-02T14:06:51.307244+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:07:21.388858+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:07:41.449199+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-022/host-after.json; observed_unix=1798898859.307786; free=95%
+2027-01-02T14:07:41.457660+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:07:41.471809+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-023/host-before.json; observed_unix=1798898859.367022; free=95%
+2027-01-02T14:07:41.478749+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:07:41.494300+00:00 Codex: Progress complete=23/30 failed=0 running=[23]
+2027-01-02T14:07:51.525320+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:08:21.602865+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:08:36.644413+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-023/host-after.json; observed_unix=1798898914.143042; free=96%
+2027-01-02T14:08:36.656979+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:08:36.678197+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-024/host-before.json; observed_unix=1798898914.2043679; free=96%
+2027-01-02T14:08:36.688140+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:08:36.706478+00:00 Codex: Progress complete=24/30 failed=0 running=[24]
+2027-01-02T14:08:51.737437+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:09:21.825214+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:09:31.856933+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-024/host-after.json; observed_unix=1798898970.289196; free=96%
+2027-01-02T14:09:31.864830+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:09:31.879275+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-025/host-before.json; observed_unix=1798898970.348088; free=96%
+2027-01-02T14:09:31.886968+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:09:31.900940+00:00 Codex: Progress complete=25/30 failed=0 running=[25]
+2027-01-02T14:09:51.945100+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:10:17.006892+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-025/host-after.json; observed_unix=1798899016.257202; free=96%
+2027-01-02T14:10:17.014717+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:10:17.028631+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-026/host-before.json; observed_unix=1798899016.318481; free=96%
+2027-01-02T14:10:17.035400+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:10:17.048803+00:00 Codex: Progress complete=26/30 failed=0 running=[26]
+2027-01-02T14:10:22.070664+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:10:52.157001+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:11:17.221256+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-026/host-after.json; observed_unix=1798899072.379169; free=96%
+2027-01-02T14:11:17.230649+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:11:17.247611+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-027/host-before.json; observed_unix=1798899072.438455; free=96%
+2027-01-02T14:11:17.256608+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:11:17.274164+00:00 Codex: Progress complete=27/30 failed=0 running=[27]
+2027-01-02T14:11:22.294378+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:11:52.387442+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:12:07.437971+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-027/host-after.json; observed_unix=1798899127.2006102; free=96%
+2027-01-02T14:12:07.447153+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:12:07.461862+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-028/host-before.json; observed_unix=1798899127.2598348; free=96%
+2027-01-02T14:12:07.468747+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:12:07.482284+00:00 Codex: Progress complete=28/30 failed=0 running=[28]
+2027-01-02T14:12:22.522054+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:12:52.613698+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:13:07.663567+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-028/host-after.json; observed_unix=1798899183.412093; free=96%
+2027-01-02T14:13:07.673029+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:13:07.690327+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-029/host-before.json; observed_unix=1798899183.471215; free=96%
+2027-01-02T14:13:07.698905+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:13:07.715816+00:00 Codex: Progress complete=29/30 failed=0 running=[29]
+2027-01-02T14:13:22.750245+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:13:52.842666+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:14:02.884022+00:00 Codex: Snapshot review /Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01/worker-029/host-after.json; observed_unix=1798899238.241477; free=96%
+2027-01-02T14:14:02.901473+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:14:02.913246+00:00 Codex: Power: Now drawing from 'AC Power' |  -InternalBattery-0 (id=24772707)	80%; AC attached; not charging present: true
+2027-01-02T14:14:02.913446+00:00 Codex: Final cell-boundary review complete: 60 snapshots; launcher exit=0. Offline termination/accounting audit required before resuming other work.

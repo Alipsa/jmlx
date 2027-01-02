@@ -1,0 +1,957 @@
+{
+  "all_requests_tokens_match_first_baseline": true,
+  "audited_utc": "2027-01-02T14:15:33.316260+00:00",
+  "budget": {
+    "entry": {
+      "bucket": "shared_other",
+      "charged_seconds": 1600.7618099999997,
+      "finished_unix": 1798899238.277076,
+      "id": "e7fe36b8eaea4c17989126a39f02b836",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01",
+      "reserved_seconds": 28800,
+      "started_unix": 1798897637.511171,
+      "state": "finished"
+    },
+    "history_head": "d4f3f9cafa63fd723ca8e974000aa12af338f157b8bf80bb1d70160df4da18cd",
+    "ledger_sha256": "08c1487cde1ad3bf15128c4bf876369872a4f0f911903e71bc3b9a0b37a149e5",
+    "open_reservations": 0,
+    "remaining_seconds": {
+      "baseline": 159434.22274712598,
+      "comparison": 345600,
+      "shared_other": 52990.896176796996,
+      "total": 558025.118923923
+    }
+  },
+  "default_enablement": false,
+  "effective_execution_requests_without_fallback": {
+    "A": 156,
+    "AC": 156,
+    "B": 156,
+    "C": 156
+  },
+  "io_affected_requests": 0,
+  "limitations": [
+    "One pilot cell, session 1, TF32=1; not acceptance or two-session evidence.",
+    "Snapshot process CPU is observational; Apple security/indexing activity is retained, not excluded.",
+    "Power/assertion polling and host snapshots do not prove absence of all brief activity or sleep.",
+    "Missing memory thresholds and other acceptance gates remain owner decisions."
+  ],
+  "measured_requests": 600,
+  "memory_free_percent_max": 96,
+  "memory_free_percent_min": 95,
+  "monitor_completed_without_stop": true,
+  "monitor_log_sha256": "e2f718e88cfc1e34f9c275f5dcc61c630e6ef3a9d8274d09762243b127b0da34",
+  "other_process_cpu_ge_25_percent": [
+    {
+      "command": "/usr/libexec/spotlightknowledged.updater",
+      "cpu_percent": 91.0,
+      "pid": 810,
+      "rss_kib": 75184,
+      "snapshot": "worker-002/host-after.json"
+    },
+    {
+      "command": "/usr/libexec/spotlightknowledged.updater",
+      "cpu_percent": 91.0,
+      "pid": 810,
+      "rss_kib": 75248,
+      "snapshot": "worker-003/host-before.json"
+    },
+    {
+      "command": "/Library/Apple/System/Library/CoreServices/XProtect.app/Contents/MacOS/XProtectRemediatorPirrit",
+      "cpu_percent": 68.1,
+      "pid": 9561,
+      "rss_kib": 100080,
+      "snapshot": "worker-010/host-after.json"
+    },
+    {
+      "command": "/Library/Apple/System/Library/CoreServices/XProtect.app/Contents/MacOS/XProtectRemediatorSnowDrift",
+      "cpu_percent": 98.5,
+      "pid": 9640,
+      "rss_kib": 49712,
+      "snapshot": "worker-011/host-after.json"
+    },
+    {
+      "command": "/Library/Apple/System/Library/CoreServices/XProtect.app/Contents/MacOS/XProtectRemediatorPirrit",
+      "cpu_percent": 73.9,
+      "pid": 9561,
+      "rss_kib": 100912,
+      "snapshot": "worker-011/host-before.json"
+    },
+    {
+      "command": "/Library/Apple/System/Library/CoreServices/XProtect.app/Contents/MacOS/XProtectRemediatorSnowDrift",
+      "cpu_percent": 98.5,
+      "pid": 9640,
+      "rss_kib": 35504,
+      "snapshot": "worker-012/host-before.json"
+    },
+    {
+      "command": "/usr/libexec/hybridsearchd",
+      "cpu_percent": 31.7,
+      "pid": 868,
+      "rss_kib": 48864,
+      "snapshot": "worker-014/host-after.json"
+    }
+  ],
+  "power_check_count": 115,
+  "qualification_status": "pending",
+  "raw_root": "/Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01",
+  "requests": 780,
+  "schema": "jmlx-comparison-pilot-host-audit-1",
+  "session_report_sha256": "345a3ab210fdbbdb0401667d395da0c3d1ebfbea2a887c51c3f5aae0b9b6576a",
+  "snapshots": [
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897691.1178958,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-000/host-after.json",
+      "sha256": "9403502c244d6f9e31d20ffb733c91dca97207a922c7af80d5114dc1b50a171c"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897637.538954,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-000/host-before.json",
+      "sha256": "9e61c9df8a1b871ad4f0f967696e1cace8e7fb960d5680d1bba8a7648c85ea22"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798897746.542357,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-001/host-after.json",
+      "sha256": "167983f4c5bae4035a9e3caf98f1ebd2e2b21508f7795af3da59f8b504824678"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897691.176411,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-001/host-before.json",
+      "sha256": "0aefeee653d2ad9ddc877f4c6b386f13e513906f4678118a6126a8c92fa23222"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897800.489066,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-002/host-after.json",
+      "sha256": "269dcfb979af26f1c2396095e0795419a3a91953d763a5b957d8f15bbe7f7b9a"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798897746.602162,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-002/host-before.json",
+      "sha256": "9accd8b3d49185bf1bdfbb8baa2eb8a86a1ac095485fa42e5d96f74624abc6ea"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897856.0874822,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-003/host-after.json",
+      "sha256": "fadf2945d355ad4518c8eb88f3987916b791545330d2f024f2ebe92ed8886509"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897800.545984,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-003/host-before.json",
+      "sha256": "d30ae9089a9e6afcebf2655706955d0ef7e7fcc305dcd3237046e572d0e523d9"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897902.727287,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-004/host-after.json",
+      "sha256": "9389b34f25cf6362734d46262004837df7771cd79dc632d6b8a20e5abdd3d9f3"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897856.146566,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-004/host-before.json",
+      "sha256": "76b144c2c7edfa5bb4b642eb93f6061cdd0d38760f6d95e8d738b4f9629efb60"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897958.484246,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-005/host-after.json",
+      "sha256": "1acd3ab0804d1f2f2b1e226cc84c0a6f5d99ec8881a8591fc32870ec34bbcc93"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897902.787113,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-005/host-before.json",
+      "sha256": "9637b257613a66172d8a2ed8c5f7b2fa1d76ce138dead343abfebedd5018ea11"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898012.314859,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-006/host-after.json",
+      "sha256": "525d9523374a0f3523799cd25926dedcf0b5aff7f9a50becb91c05ad0b2f0c6d"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798897958.542784,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-006/host-before.json",
+      "sha256": "8c22b018a1a37f805f29f709343b8a3c21781163d61e7b9c6d6fe55a26d23c4b"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898067.866702,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-007/host-after.json",
+      "sha256": "d69679a3fd8fce9ed53c53b7cf6150926206d6494354f0b424e972b6cac72b27"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898012.37109,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-007/host-before.json",
+      "sha256": "11eeffd670b7f02455cdcde4a509348e3b187c12159fc1a3ad7109a010d36a59"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898111.994133,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-008/host-after.json",
+      "sha256": "efa743ade7773540714d1cd465f5cfb2ea3b3aa04e65db7c9d15ea598f001dcc"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898067.9251,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-008/host-before.json",
+      "sha256": "640ee07229c37a577eda93f4250d5f647d19dfc7cc20942c59288942a2f5a131"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898165.9183512,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-009/host-after.json",
+      "sha256": "6add3f5e04cd4c78ff5457d2e926fce5dd6f309bdf8f6f88c3c0592e534ea9e7"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898112.053168,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-009/host-before.json",
+      "sha256": "10a42c193c22a245147a0cf37a9eb17213fa303bb17ce7d6710868d7deb2932b"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898219.9636748,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-010/host-after.json",
+      "sha256": "4cd1c9a83cfa85bc8c328ead85df8f927deb799fe149f33bb343b1f5bda85353"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898165.978406,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-010/host-before.json",
+      "sha256": "1c2b6e2b7fd7b3a7918e54d905dec03e44ebd4cd6e7278c809939fcc2c882940"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898275.5689769,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-011/host-after.json",
+      "sha256": "200b49b13bede36440bd284dcdbae314b09fd1807dc8ff3c59450b286bbf831e"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898220.028009,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-011/host-before.json",
+      "sha256": "e599cca7939b5f83fc775019a0fd052cb8eb382ae69d56fff159d35814ed9d9a"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898320.16832,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-012/host-after.json",
+      "sha256": "1d65a87387a8adf524ba699447a178c27eb5de5d2f8006edd96db554ea96fa68"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898275.6279109,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-012/host-before.json",
+      "sha256": "53cf69a2ee98b6bb8d97ec150b696c1c463fe46706269b31507bdfa4218b75ee"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898375.174141,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-013/host-after.json",
+      "sha256": "b8902accaaf8ca3856ac0ff1bd6ba6caa6f7aaa494107cca04cf3401dc7bb8ba"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898320.229845,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-013/host-before.json",
+      "sha256": "5b66761242708e0375fc045d9c96645c77c10ffc292c012ad4064676a01696a4"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898431.579746,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-014/host-after.json",
+      "sha256": "b41c7e7150f53ceb4e9370514cbe94a34f814dc0eff635fbadc4f2558c6f4e9a"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898375.2336729,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-014/host-before.json",
+      "sha256": "dda800e1b26a8c9a9f53479be1267f0093559d97aec7b7893495a1773343871d"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898487.287307,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-015/host-after.json",
+      "sha256": "4d3c06a4223c25bbc50b2aeb834d369f642f1887208844cd6af59d106ce21f14"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898431.641424,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-015/host-before.json",
+      "sha256": "491e2afcbb6579f78e4206c88413aa2f5ffe2a9cc4640a44a5ad610bb4385b11"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898533.2001421,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-016/host-after.json",
+      "sha256": "1e84e663d3f8dd896258295e01455a8c20baee7da5044e4214a4bfe8f669d36a"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898487.346575,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-016/host-before.json",
+      "sha256": "6c8c3b280ba0a094336965917572278322e3825d3309e221da64e91e4b4b09fa"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898588.892276,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-017/host-after.json",
+      "sha256": "59643b82284e2e7e59b5f82b95db430605dad48a8c22afffd9450f72f15cc53c"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898533.261552,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-017/host-before.json",
+      "sha256": "c300312d236137ae55166729ca09277f3eda15d64471015768d94f108ca8c7cc"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898645.8790421,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-018/host-after.json",
+      "sha256": "7f6a70aceddf368cec1bea5479e88fe3c632de5e9adf04cc22a73d0dfb5ba2b6"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898588.952796,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-018/host-before.json",
+      "sha256": "1cd55c93b0af5c90b6dba50b7278e97c80237a1ab98dc66c8ed232eb6d2d6120"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898700.7813241,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-019/host-after.json",
+      "sha256": "70eea6614ec6cc334729750dc14c978233e639ba025f8d71bdd3aa755bbfc537"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898645.938514,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-019/host-before.json",
+      "sha256": "94872a9b33fdc24fa9f2677c558577ddabf0252aa16aa3dc123fc39d35d671bc"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898746.958843,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-020/host-after.json",
+      "sha256": "b22a7b780c52a31865eeb74833b6002e870066b253411ac551a6895b634561b2"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898700.8396358,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-020/host-before.json",
+      "sha256": "90f7fec9264cffa0cb8805a71e26cefe853a4270c29ac77f1ef91eba5e7feca7"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898802.639501,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-021/host-after.json",
+      "sha256": "a0b1e7dcb034edbcd52fde0059fb042f9562f5c445ffea889c0bac251e44a261"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898747.019694,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-021/host-before.json",
+      "sha256": "951ab9e862ca359d5b074579556911a574554573714d4bde4a399552cf637c33"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898859.307786,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-022/host-after.json",
+      "sha256": "abd3d6ab35894018f65ffddf697318029059ef11d418fc16f58072d08613f0ec"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898802.714658,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-022/host-before.json",
+      "sha256": "7a60ba87e0c1674c05e05a85eb944ee7afe497513015e9adbdaa441128bb5c7e"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898914.143042,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-023/host-after.json",
+      "sha256": "12300a29c0f5effa3e4b3f02372a8bc0d470efa8adfcb8c1040a774d690265d5"
+    },
+    {
+      "memory_free_percent": 95,
+      "observed_unix": 1798898859.367022,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-023/host-before.json",
+      "sha256": "10c4e469c361530e5466f47bbe244182b84456412ce9e50110375f7a22001f82"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898970.289196,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-024/host-after.json",
+      "sha256": "35575936db15c71e1ebad821a5ab3bc985e263d7efa012927f259adf7205f148"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898914.2043679,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289904
+        }
+      ],
+      "path": "worker-024/host-before.json",
+      "sha256": "55f6bf989055cc28440e29ebcd979a5398678412fa442a1e7b0b187550adbf27"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899016.257202,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-025/host-after.json",
+      "sha256": "adaaa32bbf65cbb77a8a4f50d842756b5c27bfe7c9845ca50d05ea974c8fab68"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798898970.348088,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-025/host-before.json",
+      "sha256": "313db293e19b56f55c1df9d903dd68eede793037093d1b50939693769ef5df83"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899072.379169,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-026/host-after.json",
+      "sha256": "338dfe6a1156e9f41962a2b7008ecffa8c4f77f2558febf68afc27b938009aaa"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899016.318481,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-026/host-before.json",
+      "sha256": "371577971776a5e544c1a966291e2e1704afc5b3b6dd321a74bcdf6d031d3429"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899127.2006102,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-027/host-after.json",
+      "sha256": "ed5e202e21cfcb86eb4cdb860cfea62112f05691e68a1d70310aa50003cc54c5"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899072.438455,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-027/host-before.json",
+      "sha256": "2216d98483a09ac3c47b6f90141eb93d8193cb4b5a6feff208c2b64fda9c8f05"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899183.412093,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-028/host-after.json",
+      "sha256": "6c82073ea684303a711fcfecab269db22cbdb54c0da813896bf578a215c265e6"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899127.2598348,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-028/host-before.json",
+      "sha256": "e5248aacd22aa43fb26d4a3bb6f9990080aa1cf5cc7c3b76fa605d47232f808d"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899238.241477,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.0,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-029/host-after.json",
+      "sha256": "57d9dcb599135c8b954fd10de563f4bf0aa310592333ef7a381326bc43d8c0d1"
+    },
+    {
+      "memory_free_percent": 96,
+      "observed_unix": 1798899183.471215,
+      "omlx": [
+        {
+          "command": "omlx-server",
+          "cpu_percent": 0.1,
+          "pid": 7622,
+          "rss_kib": 289872
+        }
+      ],
+      "path": "worker-029/host-before.json",
+      "sha256": "edb332d70d0f446bf00f197feafc58630eb50f6d7a50ea3b0490b3f0abadd218"
+    }
+  ],
+  "source_git_sha": "410ba5192e063562a445150defbc3f150c826345",
+  "summary_sha256": "28142b34172685a47bbf7d00e72046e31522b08402bcc7301d19b4bc9ecfc550",
+  "termination_audit": {
+    "recorded_pids_checked": 63,
+    "still_present": []
+  },
+  "tokens_per_request": 128,
+  "workers": {
+    "A": 6,
+    "AC": 6,
+    "B": 6,
+    "C": 6,
+    "P": 6
+  }
+}

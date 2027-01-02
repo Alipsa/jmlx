@@ -1,0 +1,2383 @@
+{
+  "schema": "jmlx-decode-performance-budget-2",
+  "experiment_id": "jmlx-phase9-1-budget-1",
+  "limits_seconds": {
+    "baseline": 172800,
+    "comparison": 345600,
+    "shared_other": 57600,
+    "total": 576000
+  },
+  "entries": [
+    {
+      "id": "3b634cede6aa4c119a302fb746b31bcf",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/pilot-qwen3-8b-4bit-2048-session1-precision1",
+      "started_unix": 1796851049.4235442,
+      "state": "finished",
+      "reserved_seconds": 14400,
+      "charged_seconds": 44.40640470800281,
+      "finished_unix": 1796851093.829893
+    },
+    {
+      "id": "06c1a75344df4784bbbba9672245129d",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/pilot-qwen3-8b-4bit-2048-session1-precision1-attempt2",
+      "started_unix": 1796852132.815739,
+      "state": "finished",
+      "reserved_seconds": 14400,
+      "charged_seconds": 1833.1990195830003,
+      "finished_unix": 1796853966.0138361
+    },
+    {
+      "id": "8986753db0344ef89ab99b3d9b47f54f",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/pilot-qwen3-8b-4bit-512-session1-precision1",
+      "started_unix": 1797104464.913795,
+      "state": "finished",
+      "reserved_seconds": 14400,
+      "charged_seconds": 828.9365810829986,
+      "finished_unix": 1797105293.848073
+    },
+    {
+      "id": "16c5e9c76cc24781bd3f51b5a2575d99",
+      "bucket": "baseline",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session1-precision1-2026-12-13",
+      "started_unix": 1797249744.01526,
+      "state": "finished",
+      "reserved_seconds": 43200,
+      "charged_seconds": 2584.853698166,
+      "finished_unix": 1797252328.865153
+    },
+    {
+      "id": "aa2e055071c3446abe876d33a629af3f",
+      "bucket": "baseline",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-2026-12-14",
+      "started_unix": 1797258383.398921,
+      "state": "finished",
+      "reserved_seconds": 43200,
+      "charged_seconds": 2705.4404408749997,
+      "finished_unix": 1797261088.836451
+    },
+    {
+      "id": "d6d906f1e5a143aeb8421b5cb0024487",
+      "bucket": "baseline",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session1-precision0-2026-12-14",
+      "started_unix": 1797261118.325739,
+      "state": "finished",
+      "reserved_seconds": 43200,
+      "charged_seconds": 2699.833963250001,
+      "finished_unix": 1797263818.1655529
+    },
+    {
+      "id": "ce8af1cd75de4c3794e4bb3659a0365e",
+      "bucket": "baseline",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session2-precision0-2026-12-14",
+      "started_unix": 1797263821.656736,
+      "state": "finished",
+      "reserved_seconds": 43200,
+      "charged_seconds": 2706.9974706660014,
+      "finished_unix": 1797266528.665494
+    },
+    {
+      "id": "421b267e1deb40edab1d7b8cf9d3de70",
+      "bucket": "baseline",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-rerun1-2026-12-14",
+      "started_unix": 1797267917.884112,
+      "state": "finished",
+      "reserved_seconds": 43200,
+      "charged_seconds": 2668.651679917002,
+      "finished_unix": 1797270586.534349
+    },
+    {
+      "id": "408f910af0cc4385ab06c9a8dc7a8a79",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-ownership-2026-12-15",
+      "started_unix": 1797370682.075613,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.6759653749977588,
+      "finished_unix": 1797370683.751555
+    },
+    {
+      "id": "e80aa542f30148e0aef38b0c83c366a0",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-ownership-rerun1-2026-12-15",
+      "started_unix": 1797371689.9218419,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.5443856670026435,
+      "finished_unix": 1797371691.466208
+    },
+    {
+      "id": "3238be6418c84b6c957f4c3dfdaa4c3e",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-overlap-2026-12-16",
+      "started_unix": 1797424017.997966,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.342147125000338,
+      "finished_unix": 1797424020.3400981
+    },
+    {
+      "id": "3e33989ebda3417a9ce3f7756bee289b",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-matmul_128",
+      "started_unix": 1797451331.530616,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.5489705830004823,
+      "finished_unix": 1797451334.079666
+    },
+    {
+      "id": "dcf866cd9ba3486c8bb9065e78ad8977",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-matmul_16",
+      "started_unix": 1797451334.2456572,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.787937957997201,
+      "finished_unix": 1797451337.034219
+    },
+    {
+      "id": "5cf04c6addc74859beccbe733a72c4ec",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-matmul_512",
+      "started_unix": 1797451337.197182,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.7335906670014083,
+      "finished_unix": 1797451339.931272
+    },
+    {
+      "id": "f5ddd3c1dd304390915dc90f15948d45",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128",
+      "started_unix": 1797451340.090435,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.5516943750008068,
+      "finished_unix": 1797451342.642517
+    },
+    {
+      "id": "3ef3b0afeda149b48c32c159fce08771",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-fanout_128",
+      "started_unix": 1797451342.802557,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.4195060830024886,
+      "finished_unix": 1797451345.222368
+    },
+    {
+      "id": "b124bc6eb3b6454da05ad70446e66e60",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-2026-12-16-cleaner",
+      "started_unix": 1797453212.0243251,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.90942725000059,
+      "finished_unix": 1797453214.9337258
+    },
+    {
+      "id": "a2546d1f5f1747339b4fb2e68bab097c",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-2026-12-16-ownership",
+      "started_unix": 1797453215.09466,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.231386790997931,
+      "finished_unix": 1797453217.326025
+    },
+    {
+      "id": "5501ccbbda1d4829a8ec6756f4001a17",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-cleaner",
+      "started_unix": 1797460883.926774,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.9909045829990646,
+      "finished_unix": 1797460886.917656
+    },
+    {
+      "id": "9fa66e7d513244a69a4721c57679eb5d",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-control",
+      "started_unix": 1797460903.4981718,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.206231250005658,
+      "finished_unix": 1797460905.704386
+    },
+    {
+      "id": "d3db8314e2e0423fb379a1fa0bc20930",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-2026-12-17",
+      "started_unix": 1797508577.1539042,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 6.2667638750001515,
+      "finished_unix": 1797508583.420612
+    },
+    {
+      "id": "d1f6e5ef75164c21bc861a5ec5abc134",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-control-2026-12-17",
+      "started_unix": 1797508595.055159,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.2244868749999114,
+      "finished_unix": 1797508597.279619
+    },
+    {
+      "id": "6be29248feef4eb9a27650082c1a5c9c",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-root-control-2026-12-17",
+      "started_unix": 1797508605.970834,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.945173625000052,
+      "finished_unix": 1797508608.915977
+    },
+    {
+      "id": "69c5d49bbc8f46c98bffff26077ef20c",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-2026-12-17",
+      "started_unix": 1797509870.391055,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 6.080572083000334,
+      "finished_unix": 1797509876.471599
+    },
+    {
+      "id": "259e543d8eb74f20829e430045573210",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-control-2026-12-17",
+      "started_unix": 1797509889.545732,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.2898902910001198,
+      "finished_unix": 1797509891.835604
+    },
+    {
+      "id": "13d4f2c5ad104124b0e6d5b77f181b69",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-root-control-2026-12-17",
+      "started_unix": 1797509902.33147,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.9022389159999875,
+      "finished_unix": 1797509905.233689
+    },
+    {
+      "id": "f902b26783c549418c1121289de0e243",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-2026-12-17",
+      "started_unix": 1797547154.018581,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.8080462079960853,
+      "finished_unix": 1797547156.826602
+    },
+    {
+      "id": "02a8a943ada6437786c8b9ba2e7aaacc",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-scopes-control-2026-12-17",
+      "started_unix": 1797547156.991283,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 5.637719708000077,
+      "finished_unix": 1797547162.628969
+    },
+    {
+      "id": "b96e3f0125ce42ee9664052882f16e24",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-ownership-control-2026-12-17",
+      "started_unix": 1797547162.794122,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.2033093749996624,
+      "finished_unix": 1797547164.997407
+    },
+    {
+      "id": "206e51e4f78d42c0bcb7fcabacccb722",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-root-control-2026-12-17",
+      "started_unix": 1797547165.150572,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.72123845799797,
+      "finished_unix": 1797547167.8717859
+    },
+    {
+      "id": "7b7025aaf44547039484cdd686d07cbe",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-final-2026-12-17",
+      "started_unix": 1797547461.870136,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 3.1123332909992314,
+      "finished_unix": 1797547464.9824462
+    },
+    {
+      "id": "d986974934f3477db7df417394963e1b",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-merged-2026-12-18",
+      "started_unix": 1797602747.981853,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 3.116066332999708,
+      "finished_unix": 1797602751.097889
+    },
+    {
+      "id": "3829741a2c8a46bd908632273b9fd038",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-streams-2026-12-18",
+      "started_unix": 1797605530.862567,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.157535958000153,
+      "finished_unix": 1797605533.0200891
+    },
+    {
+      "id": "07bed3da42fa4dd0a56b1a2610091379",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-streams-ownership-control-2026-12-18",
+      "started_unix": 1797605565.151801,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.226882332999594,
+      "finished_unix": 1797605567.378669
+    },
+    {
+      "id": "f6ffd0f5afae45fa836210edc516d45c",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-2026-12-18",
+      "started_unix": 1797608066.822378,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 0.35487695800020447,
+      "finished_unix": 1797608067.1772401
+    },
+    {
+      "id": "541c0b9a421842249d8625e472320769",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-rerun1-2026-12-18",
+      "started_unix": 1797608136.374623,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.0969486249996407,
+      "finished_unix": 1797608137.4715579
+    },
+    {
+      "id": "9ef9f091fb81487298a006b19e65e186",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-2026-12-28",
+      "started_unix": 1798484670.9302242,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 0.28140512499885517,
+      "finished_unix": 1798484671.211615
+    },
+    {
+      "id": "a1fa7f6f0e2e4845abb858857c58aa23",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-2026-12-28",
+      "started_unix": 1798484997.3750231,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.1543971250030154,
+      "finished_unix": 1798484998.5294101
+    },
+    {
+      "id": "c6f187ffb01c47b38a49fdf26c934b32",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun1-2026-12-28",
+      "started_unix": 1798487558.092284,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.1616336250008317,
+      "finished_unix": 1798487559.2539039
+    },
+    {
+      "id": "035d890e6e5941f7833343d789dbcbfc",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun1-2026-12-28",
+      "started_unix": 1798487734.064521,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.1900503330034553,
+      "finished_unix": 1798487735.25456
+    },
+    {
+      "id": "f1b9c7c9eca24100b6fe8fd4af09a508",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun2-2026-12-28",
+      "started_unix": 1798489992.206358,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.3056571249981062,
+      "finished_unix": 1798489993.511999
+    },
+    {
+      "id": "fcad3b7da320443f8b4bb1b0b97616ba",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun3-2026-12-28",
+      "started_unix": 1798491094.330109,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 1.237291165998613,
+      "finished_unix": 1798491095.5673869
+    },
+    {
+      "id": "d97eb013e44d44ec972b26e836875959",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-2026-12-28",
+      "started_unix": 1798496555.0979068,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 0.20542216600006213,
+      "finished_unix": 1798496555.303317
+    },
+    {
+      "id": "dffbd85f35da4c358fad4d49837715cb",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun1-2026-12-28",
+      "started_unix": 1798496604.263981,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.1945825000002515,
+      "finished_unix": 1798496606.4585521
+    },
+    {
+      "id": "deb1486f7aae48e9b9b509ada969b2b3",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28",
+      "started_unix": 1798496778.914547,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.2882898340030806,
+      "finished_unix": 1798496781.202823
+    },
+    {
+      "id": "65488f53258b4e709ac90510a6188305",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-review-2026-12-29",
+      "started_unix": 1798551897.447928,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.229601541999955,
+      "finished_unix": 1798551899.677514
+    },
+    {
+      "id": "7aa84f3423eb42e39237074b63736501",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-lazy-verifier-2026-12-29",
+      "started_unix": 1798552878.18897,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 3.0507903329998953,
+      "finished_unix": 1798552881.239706
+    },
+    {
+      "id": "068ba4491eda4d6e8332ecc431046750",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-verified-bytes-2026-12-29",
+      "started_unix": 1798553465.839296,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.4505760839997492,
+      "finished_unix": 1798553468.2898428
+    },
+    {
+      "id": "c58a958aabba4cc3bfc8accfe5f1ae3f",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-2026-12-29",
+      "started_unix": 1798557993.6170309,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.5944526250004856,
+      "finished_unix": 1798557996.211465
+    },
+    {
+      "id": "4a379176c5704ee5b5c254590d21f5b4",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-lifecycle-control-2026-12-29",
+      "started_unix": 1798558178.950188,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.4785877080003047,
+      "finished_unix": 1798558181.428757
+    },
+    {
+      "id": "1b0269970ace4e74a0356c3dcbdf7d42",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-strides-2026-12-29",
+      "started_unix": 1798570479.9406788,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 2.026383459000499,
+      "finished_unix": 1798570481.967045
+    },
+    {
+      "id": "97962af1f53c4f058ef3521ff775f20c",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-cleanup-2026-12-29",
+      "started_unix": 1798573947.7497358,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 13.157887291999941,
+      "finished_unix": 1798573960.907608
+    },
+    {
+      "id": "f71d68d881474e7993e7596e1c3ba60e",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-cleanup-final-2026-12-29",
+      "started_unix": 1798574103.6985831,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 10.473833000000013,
+      "finished_unix": 1798574114.1724029
+    },
+    {
+      "id": "4168a27503e2430da586b550802a03b7",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-modes-2026-12-30",
+      "started_unix": 1798629547.005007,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 4.671484834000012,
+      "finished_unix": 1798629551.676437
+    },
+    {
+      "id": "f829ac37a6ee48d08c85eb614f03cfd3",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-modes-pr165-review-2026-12-30",
+      "started_unix": 1798631416.9148228,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 4.842800083999919,
+      "finished_unix": 1798631421.7575748
+    },
+    {
+      "id": "8e4f9861d0b44e1bb1bc4fee2fae6216",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-2026-12-30",
+      "started_unix": 1798636537.072154,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 0.27942841700041754,
+      "finished_unix": 1798636537.351569
+    },
+    {
+      "id": "d7f6f24a8ea44666b60fb05717dcc37b",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-rerun1-2026-12-30",
+      "started_unix": 1798636591.639518,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 15.779607457999191,
+      "finished_unix": 1798636607.4191182
+    },
+    {
+      "id": "68a094719160403c82109514f965f840",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-final-2026-12-30",
+      "started_unix": 1798636684.163127,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 15.15877166700011,
+      "finished_unix": 1798636699.321892
+    },
+    {
+      "id": "f72658d6a98149c2a33e5a2d596b2447",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-pr166-review-2026-12-30",
+      "started_unix": 1798639009.9355679,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 30.626375874999212,
+      "finished_unix": 1798639040.561831
+    },
+    {
+      "id": "cf8721f974ec4833861144cc017a891a",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-reload-2026-12-30",
+      "started_unix": 1798643362.796729,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 24.760847290999664,
+      "finished_unix": 1798643387.557552
+    },
+    {
+      "id": "a9ab1b916a2a4a5d8099a96ba8a2d394",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-reload-pr167-review-2026-12-30",
+      "started_unix": 1798644756.464724,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 25.9796478749995,
+      "finished_unix": 1798644782.44432
+    },
+    {
+      "id": "871011c302044d1babe90ef5722e2c65",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-pipeline-2026-12-30",
+      "started_unix": 1798650179.2830431,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 27.463930375000928,
+      "finished_unix": 1798650206.7469199
+    },
+    {
+      "id": "a50cf151b67c472e98d6daf1dc9e1add",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-pipeline-overlap-2026-12-30",
+      "started_unix": 1798659665.323158,
+      "state": "finished",
+      "reserved_seconds": 300,
+      "charged_seconds": 25.67004229200029,
+      "finished_unix": 1798659690.9930828
+    },
+    {
+      "id": "e7fe36b8eaea4c17989126a39f02b836",
+      "bucket": "shared_other",
+      "output": "/Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01",
+      "started_unix": 1798897637.511171,
+      "state": "finished",
+      "reserved_seconds": 28800,
+      "charged_seconds": 1600.7618099999997,
+      "finished_unix": 1798899238.277076
+    }
+  ],
+  "history": [
+    {
+      "index": 1,
+      "kind": "reserve",
+      "unix": 1796851049.4235442,
+      "payload": {
+        "id": "3b634cede6aa4c119a302fb746b31bcf",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/pilot-qwen3-8b-4bit-2048-session1-precision1",
+        "started_unix": 1796851049.4235442,
+        "state": "reserved",
+        "reserved_seconds": 14400,
+        "charged_seconds": 14400
+      },
+      "previous_sha256": "34809a870ab4025a7a586f77ce7ee051483e44080fc7344680fc6f18b2cf01bb",
+      "sha256": "bed4ae1cae116a33c71c4441158ee1735e1081f48bedcb3b59e3adf73be6ef6e"
+    },
+    {
+      "index": 2,
+      "kind": "finish",
+      "unix": 1796851093.829893,
+      "payload": {
+        "reservation_id": "3b634cede6aa4c119a302fb746b31bcf",
+        "charged_seconds": 44.40640470800281
+      },
+      "previous_sha256": "bed4ae1cae116a33c71c4441158ee1735e1081f48bedcb3b59e3adf73be6ef6e",
+      "sha256": "a5a205efbf117c8b83b043503e59478b0ea07711ace41ffb5575d4bd95699ec7"
+    },
+    {
+      "index": 3,
+      "kind": "reserve",
+      "unix": 1796852132.815739,
+      "payload": {
+        "id": "06c1a75344df4784bbbba9672245129d",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/pilot-qwen3-8b-4bit-2048-session1-precision1-attempt2",
+        "started_unix": 1796852132.815739,
+        "state": "reserved",
+        "reserved_seconds": 14400,
+        "charged_seconds": 14400
+      },
+      "previous_sha256": "a5a205efbf117c8b83b043503e59478b0ea07711ace41ffb5575d4bd95699ec7",
+      "sha256": "aa6008eba0642064c01b65f7534892167a05157fd278e1437482162163384a85"
+    },
+    {
+      "index": 4,
+      "kind": "finish",
+      "unix": 1796853966.0138361,
+      "payload": {
+        "reservation_id": "06c1a75344df4784bbbba9672245129d",
+        "charged_seconds": 1833.1990195830003
+      },
+      "previous_sha256": "aa6008eba0642064c01b65f7534892167a05157fd278e1437482162163384a85",
+      "sha256": "50bfa8c1d30131b125432b446f685bb5904b662a70aa848b288a44950eaba5a5"
+    },
+    {
+      "index": 5,
+      "kind": "reserve",
+      "unix": 1797104464.913795,
+      "payload": {
+        "id": "8986753db0344ef89ab99b3d9b47f54f",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/pilot-qwen3-8b-4bit-512-session1-precision1",
+        "started_unix": 1797104464.913795,
+        "state": "reserved",
+        "reserved_seconds": 14400,
+        "charged_seconds": 14400
+      },
+      "previous_sha256": "50bfa8c1d30131b125432b446f685bb5904b662a70aa848b288a44950eaba5a5",
+      "sha256": "d6d0c2e5c0564b0a28661b680b7f455fb34012f7dfe0e6fccfe411baaa960407"
+    },
+    {
+      "index": 6,
+      "kind": "finish",
+      "unix": 1797105293.848073,
+      "payload": {
+        "reservation_id": "8986753db0344ef89ab99b3d9b47f54f",
+        "charged_seconds": 828.9365810829986
+      },
+      "previous_sha256": "d6d0c2e5c0564b0a28661b680b7f455fb34012f7dfe0e6fccfe411baaa960407",
+      "sha256": "7ef9f752506c91087880cbd33446e817552a6ac2eae1839d2fde0129522032b8"
+    },
+    {
+      "index": 7,
+      "kind": "reserve",
+      "unix": 1797249744.01526,
+      "payload": {
+        "id": "16c5e9c76cc24781bd3f51b5a2575d99",
+        "bucket": "baseline",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session1-precision1-2026-12-13",
+        "started_unix": 1797249744.01526,
+        "state": "reserved",
+        "reserved_seconds": 43200,
+        "charged_seconds": 43200
+      },
+      "previous_sha256": "7ef9f752506c91087880cbd33446e817552a6ac2eae1839d2fde0129522032b8",
+      "sha256": "0b56d62861ffb1868fb2057246033aae49997e5b1b3c83d838fca382cd8c21c9"
+    },
+    {
+      "index": 8,
+      "kind": "finish",
+      "unix": 1797252328.865153,
+      "payload": {
+        "reservation_id": "16c5e9c76cc24781bd3f51b5a2575d99",
+        "charged_seconds": 2584.853698166
+      },
+      "previous_sha256": "0b56d62861ffb1868fb2057246033aae49997e5b1b3c83d838fca382cd8c21c9",
+      "sha256": "1cece7de2bb157519e90b1e381b99ae91a3dd32cbc67472d6a1a1a75ec63bf4e"
+    },
+    {
+      "index": 9,
+      "kind": "reserve",
+      "unix": 1797258383.398921,
+      "payload": {
+        "id": "aa2e055071c3446abe876d33a629af3f",
+        "bucket": "baseline",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-2026-12-14",
+        "started_unix": 1797258383.398921,
+        "state": "reserved",
+        "reserved_seconds": 43200,
+        "charged_seconds": 43200
+      },
+      "previous_sha256": "1cece7de2bb157519e90b1e381b99ae91a3dd32cbc67472d6a1a1a75ec63bf4e",
+      "sha256": "6097655f9b2ace71a0ee09e9537d1fc34a5ec416da963ada8f759b75c2bc3655"
+    },
+    {
+      "index": 10,
+      "kind": "finish",
+      "unix": 1797261088.836451,
+      "payload": {
+        "reservation_id": "aa2e055071c3446abe876d33a629af3f",
+        "charged_seconds": 2705.4404408749997
+      },
+      "previous_sha256": "6097655f9b2ace71a0ee09e9537d1fc34a5ec416da963ada8f759b75c2bc3655",
+      "sha256": "ebecad5973c76c69e3b82d1746b7a88dcb80576bba9b3df73e429717996d0148"
+    },
+    {
+      "index": 11,
+      "kind": "reserve",
+      "unix": 1797261118.325739,
+      "payload": {
+        "id": "d6d906f1e5a143aeb8421b5cb0024487",
+        "bucket": "baseline",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session1-precision0-2026-12-14",
+        "started_unix": 1797261118.325739,
+        "state": "reserved",
+        "reserved_seconds": 43200,
+        "charged_seconds": 43200
+      },
+      "previous_sha256": "ebecad5973c76c69e3b82d1746b7a88dcb80576bba9b3df73e429717996d0148",
+      "sha256": "6359b0d2d8fc6b52ac163c9ae2f398cf650919e4f3d85d39ddaab2caf7391735"
+    },
+    {
+      "index": 12,
+      "kind": "finish",
+      "unix": 1797263818.1655529,
+      "payload": {
+        "reservation_id": "d6d906f1e5a143aeb8421b5cb0024487",
+        "charged_seconds": 2699.833963250001
+      },
+      "previous_sha256": "6359b0d2d8fc6b52ac163c9ae2f398cf650919e4f3d85d39ddaab2caf7391735",
+      "sha256": "14ebe7c750a4b56a61bbb63db60d0bd93fcbfcfc7bc6c2b4d7677eb527f0b315"
+    },
+    {
+      "index": 13,
+      "kind": "reserve",
+      "unix": 1797263821.656736,
+      "payload": {
+        "id": "ce8af1cd75de4c3794e4bb3659a0365e",
+        "bucket": "baseline",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session2-precision0-2026-12-14",
+        "started_unix": 1797263821.656736,
+        "state": "reserved",
+        "reserved_seconds": 43200,
+        "charged_seconds": 43200
+      },
+      "previous_sha256": "14ebe7c750a4b56a61bbb63db60d0bd93fcbfcfc7bc6c2b4d7677eb527f0b315",
+      "sha256": "50e666a0c4c228c9dd2dc0420e1e6a55e4834c318cff3b279af75354629394c1"
+    },
+    {
+      "index": 14,
+      "kind": "finish",
+      "unix": 1797266528.665494,
+      "payload": {
+        "reservation_id": "ce8af1cd75de4c3794e4bb3659a0365e",
+        "charged_seconds": 2706.9974706660014
+      },
+      "previous_sha256": "50e666a0c4c228c9dd2dc0420e1e6a55e4834c318cff3b279af75354629394c1",
+      "sha256": "e116dfc3071345847c88926738977aeb01110ac67f1ae4523ec5f853a61db665"
+    },
+    {
+      "index": 15,
+      "kind": "reserve",
+      "unix": 1797267917.884112,
+      "payload": {
+        "id": "421b267e1deb40edab1d7b8cf9d3de70",
+        "bucket": "baseline",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/baseline-session2-precision1-rerun1-2026-12-14",
+        "started_unix": 1797267917.884112,
+        "state": "reserved",
+        "reserved_seconds": 43200,
+        "charged_seconds": 43200
+      },
+      "previous_sha256": "e116dfc3071345847c88926738977aeb01110ac67f1ae4523ec5f853a61db665",
+      "sha256": "7704371e1fd48b7e79886969605191fb4da378a81a17b91600816fe1ac33e66b"
+    },
+    {
+      "index": 16,
+      "kind": "finish",
+      "unix": 1797270586.534349,
+      "payload": {
+        "reservation_id": "421b267e1deb40edab1d7b8cf9d3de70",
+        "charged_seconds": 2668.651679917002
+      },
+      "previous_sha256": "7704371e1fd48b7e79886969605191fb4da378a81a17b91600816fe1ac33e66b",
+      "sha256": "4be3ab2b9cbd18a1c34f74fc10036c4a9839092fc0d03316aa4c1f40cbc82662"
+    },
+    {
+      "index": 17,
+      "kind": "reserve",
+      "unix": 1797370682.075613,
+      "payload": {
+        "id": "408f910af0cc4385ab06c9a8dc7a8a79",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-ownership-2026-12-15",
+        "started_unix": 1797370682.075613,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "4be3ab2b9cbd18a1c34f74fc10036c4a9839092fc0d03316aa4c1f40cbc82662",
+      "sha256": "8633b56fe4134731b92457089b0af26ac3abd0eaf3c4ce358bf567a08df373c5"
+    },
+    {
+      "index": 18,
+      "kind": "finish",
+      "unix": 1797370683.751555,
+      "payload": {
+        "reservation_id": "408f910af0cc4385ab06c9a8dc7a8a79",
+        "charged_seconds": 1.6759653749977588
+      },
+      "previous_sha256": "8633b56fe4134731b92457089b0af26ac3abd0eaf3c4ce358bf567a08df373c5",
+      "sha256": "8f92849ff9fe22c723d66cfb6b3e70437e6b7bdcc13f0c05deb3fd4d849a876b"
+    },
+    {
+      "index": 19,
+      "kind": "reserve",
+      "unix": 1797371689.9218419,
+      "payload": {
+        "id": "e80aa542f30148e0aef38b0c83c366a0",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-ownership-rerun1-2026-12-15",
+        "started_unix": 1797371689.9218419,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "8f92849ff9fe22c723d66cfb6b3e70437e6b7bdcc13f0c05deb3fd4d849a876b",
+      "sha256": "26391d9ff638ead64b82bdd8b998eea25beafa889b5678ace05f14eeec0cc10a"
+    },
+    {
+      "index": 20,
+      "kind": "finish",
+      "unix": 1797371691.466208,
+      "payload": {
+        "reservation_id": "e80aa542f30148e0aef38b0c83c366a0",
+        "charged_seconds": 1.5443856670026435
+      },
+      "previous_sha256": "26391d9ff638ead64b82bdd8b998eea25beafa889b5678ace05f14eeec0cc10a",
+      "sha256": "7d4a2719b7bc71b95dd49341c227bf3f8471df8c75a5b5ec72ea1213cec48308"
+    },
+    {
+      "index": 21,
+      "kind": "reserve",
+      "unix": 1797424017.997966,
+      "payload": {
+        "id": "3238be6418c84b6c957f4c3dfdaa4c3e",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-overlap-2026-12-16",
+        "started_unix": 1797424017.997966,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "7d4a2719b7bc71b95dd49341c227bf3f8471df8c75a5b5ec72ea1213cec48308",
+      "sha256": "ca61cd3ad27d75537d6d3103a07172a1aa7cc1961cb406c97be7a69efa372ebd"
+    },
+    {
+      "index": 22,
+      "kind": "finish",
+      "unix": 1797424020.3400981,
+      "payload": {
+        "reservation_id": "3238be6418c84b6c957f4c3dfdaa4c3e",
+        "charged_seconds": 2.342147125000338
+      },
+      "previous_sha256": "ca61cd3ad27d75537d6d3103a07172a1aa7cc1961cb406c97be7a69efa372ebd",
+      "sha256": "95cea8efe3e71ddca245469c459a17b35af9115d9a5c502f3fef16869475f2ad"
+    },
+    {
+      "index": 23,
+      "kind": "reserve",
+      "unix": 1797451331.530616,
+      "payload": {
+        "id": "3e33989ebda3417a9ce3f7756bee289b",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-matmul_128",
+        "started_unix": 1797451331.530616,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "95cea8efe3e71ddca245469c459a17b35af9115d9a5c502f3fef16869475f2ad",
+      "sha256": "873b5b2c549f2aedf0cdb7e30e62a6d35ea11d43a58578350f65d9d2de5aac89"
+    },
+    {
+      "index": 24,
+      "kind": "finish",
+      "unix": 1797451334.079666,
+      "payload": {
+        "reservation_id": "3e33989ebda3417a9ce3f7756bee289b",
+        "charged_seconds": 2.5489705830004823
+      },
+      "previous_sha256": "873b5b2c549f2aedf0cdb7e30e62a6d35ea11d43a58578350f65d9d2de5aac89",
+      "sha256": "8c773ca2e58103c43d8e7c9bc9be1694b47c4c3524b7c2370c60e062122138f6"
+    },
+    {
+      "index": 25,
+      "kind": "reserve",
+      "unix": 1797451334.2456572,
+      "payload": {
+        "id": "dcf866cd9ba3486c8bb9065e78ad8977",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-matmul_16",
+        "started_unix": 1797451334.2456572,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "8c773ca2e58103c43d8e7c9bc9be1694b47c4c3524b7c2370c60e062122138f6",
+      "sha256": "4f85d96b65b8e9ea103efc53c55f1e6afc9c4acbe6f0d98d3f96110046bb1936"
+    },
+    {
+      "index": 26,
+      "kind": "finish",
+      "unix": 1797451337.034219,
+      "payload": {
+        "reservation_id": "dcf866cd9ba3486c8bb9065e78ad8977",
+        "charged_seconds": 2.787937957997201
+      },
+      "previous_sha256": "4f85d96b65b8e9ea103efc53c55f1e6afc9c4acbe6f0d98d3f96110046bb1936",
+      "sha256": "b0af4b52c0b2094c7e897f4b98ae8dee797429dba99bb23ad1d59ba71c787a8c"
+    },
+    {
+      "index": 27,
+      "kind": "reserve",
+      "unix": 1797451337.197182,
+      "payload": {
+        "id": "5cf04c6addc74859beccbe733a72c4ec",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-matmul_512",
+        "started_unix": 1797451337.197182,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "b0af4b52c0b2094c7e897f4b98ae8dee797429dba99bb23ad1d59ba71c787a8c",
+      "sha256": "e03653db13689b593f9f5a301d5fe46f0095451876d3067ba046737161b89be5"
+    },
+    {
+      "index": 28,
+      "kind": "finish",
+      "unix": 1797451339.931272,
+      "payload": {
+        "reservation_id": "5cf04c6addc74859beccbe733a72c4ec",
+        "charged_seconds": 2.7335906670014083
+      },
+      "previous_sha256": "e03653db13689b593f9f5a301d5fe46f0095451876d3067ba046737161b89be5",
+      "sha256": "55e57a5f47f3fb5c302e6b1f858e53d6b514ecd08c0a8496b90032aaa22238fe"
+    },
+    {
+      "index": 29,
+      "kind": "reserve",
+      "unix": 1797451340.090435,
+      "payload": {
+        "id": "f5ddd3c1dd304390915dc90f15948d45",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-transposed_128",
+        "started_unix": 1797451340.090435,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "55e57a5f47f3fb5c302e6b1f858e53d6b514ecd08c0a8496b90032aaa22238fe",
+      "sha256": "906c0ee06bc785ffc03c0eebdcbe873ffc55d7e783d7547cad9e06453783280d"
+    },
+    {
+      "index": 30,
+      "kind": "finish",
+      "unix": 1797451342.642517,
+      "payload": {
+        "reservation_id": "f5ddd3c1dd304390915dc90f15948d45",
+        "charged_seconds": 2.5516943750008068
+      },
+      "previous_sha256": "906c0ee06bc785ffc03c0eebdcbe873ffc55d7e783d7547cad9e06453783280d",
+      "sha256": "0dbe81ca0129e77e7e7e6243c65c0d378432147433d9e7939c37fd578f10eb4d"
+    },
+    {
+      "index": 31,
+      "kind": "reserve",
+      "unix": 1797451342.802557,
+      "payload": {
+        "id": "3ef3b0afeda149b48c32c159fce08771",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-varied-2026-12-16-fanout_128",
+        "started_unix": 1797451342.802557,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "0dbe81ca0129e77e7e7e6243c65c0d378432147433d9e7939c37fd578f10eb4d",
+      "sha256": "6c50a4c96d75188923bfa1f1695a2f21bda30fbc6549751c657589e4fe6ff2b0"
+    },
+    {
+      "index": 32,
+      "kind": "finish",
+      "unix": 1797451345.222368,
+      "payload": {
+        "reservation_id": "3ef3b0afeda149b48c32c159fce08771",
+        "charged_seconds": 2.4195060830024886
+      },
+      "previous_sha256": "6c50a4c96d75188923bfa1f1695a2f21bda30fbc6549751c657589e4fe6ff2b0",
+      "sha256": "74c7e0ba3179e95ed2440c92e94f5884cdb17c377d843f16dc4f0cc7d6ed9deb"
+    },
+    {
+      "index": 33,
+      "kind": "reserve",
+      "unix": 1797453212.0243251,
+      "payload": {
+        "id": "b124bc6eb3b6454da05ad70446e66e60",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-2026-12-16-cleaner",
+        "started_unix": 1797453212.0243251,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "74c7e0ba3179e95ed2440c92e94f5884cdb17c377d843f16dc4f0cc7d6ed9deb",
+      "sha256": "1eaf21ceb39c6febab5a9c1b400345cee39708877a136de562ee7e1d04b07677"
+    },
+    {
+      "index": 34,
+      "kind": "finish",
+      "unix": 1797453214.9337258,
+      "payload": {
+        "reservation_id": "b124bc6eb3b6454da05ad70446e66e60",
+        "charged_seconds": 2.90942725000059
+      },
+      "previous_sha256": "1eaf21ceb39c6febab5a9c1b400345cee39708877a136de562ee7e1d04b07677",
+      "sha256": "c8944a3413df013b8669d6809afcec4bf2e6316eaadcf78526152837a2ac6bcf"
+    },
+    {
+      "index": 35,
+      "kind": "reserve",
+      "unix": 1797453215.09466,
+      "payload": {
+        "id": "a2546d1f5f1747339b4fb2e68bab097c",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-2026-12-16-ownership",
+        "started_unix": 1797453215.09466,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "c8944a3413df013b8669d6809afcec4bf2e6316eaadcf78526152837a2ac6bcf",
+      "sha256": "b2551bdf4075f8f26c08d3c8301ab6fba3fdb878b5759e73d0354e7ef93d5418"
+    },
+    {
+      "index": 36,
+      "kind": "finish",
+      "unix": 1797453217.326025,
+      "payload": {
+        "reservation_id": "a2546d1f5f1747339b4fb2e68bab097c",
+        "charged_seconds": 2.231386790997931
+      },
+      "previous_sha256": "b2551bdf4075f8f26c08d3c8301ab6fba3fdb878b5759e73d0354e7ef93d5418",
+      "sha256": "62157f4556f113e730e3ff3eb7b6753ea92395a947996dc55b97acd32c5f1ccf"
+    },
+    {
+      "index": 37,
+      "kind": "reserve",
+      "unix": 1797460883.926774,
+      "payload": {
+        "id": "5501ccbbda1d4829a8ec6756f4001a17",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-cleaner",
+        "started_unix": 1797460883.926774,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "62157f4556f113e730e3ff3eb7b6753ea92395a947996dc55b97acd32c5f1ccf",
+      "sha256": "a9cdc7bb38813e3b74d61d4d4cba19c055c07915a19ae19a7edbcc74f31e91d6"
+    },
+    {
+      "index": 38,
+      "kind": "finish",
+      "unix": 1797460886.917656,
+      "payload": {
+        "reservation_id": "5501ccbbda1d4829a8ec6756f4001a17",
+        "charged_seconds": 2.9909045829990646
+      },
+      "previous_sha256": "a9cdc7bb38813e3b74d61d4d4cba19c055c07915a19ae19a7edbcc74f31e91d6",
+      "sha256": "eddb2684c9a01d5b7c31bed63062120f4961b6542f7cd510de77c3ba9dac1d03"
+    },
+    {
+      "index": 39,
+      "kind": "reserve",
+      "unix": 1797460903.4981718,
+      "payload": {
+        "id": "9fa66e7d513244a69a4721c57679eb5d",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-timing-2026-12-16-control",
+        "started_unix": 1797460903.4981718,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "eddb2684c9a01d5b7c31bed63062120f4961b6542f7cd510de77c3ba9dac1d03",
+      "sha256": "3fe922e026f502f0fc9b2eecacc46aacb33b45b3366f2cbaad49c68fb8e581ab"
+    },
+    {
+      "index": 40,
+      "kind": "finish",
+      "unix": 1797460905.704386,
+      "payload": {
+        "reservation_id": "9fa66e7d513244a69a4721c57679eb5d",
+        "charged_seconds": 2.206231250005658
+      },
+      "previous_sha256": "3fe922e026f502f0fc9b2eecacc46aacb33b45b3366f2cbaad49c68fb8e581ab",
+      "sha256": "8c26c3d2a2d271c96fd0f294c26cd2e53e3c08a4eb5d2fc27ac13757d4621f4a"
+    },
+    {
+      "index": 41,
+      "kind": "reserve",
+      "unix": 1797508577.1539042,
+      "payload": {
+        "id": "d3db8314e2e0423fb379a1fa0bc20930",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-2026-12-17",
+        "started_unix": 1797508577.1539042,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "8c26c3d2a2d271c96fd0f294c26cd2e53e3c08a4eb5d2fc27ac13757d4621f4a",
+      "sha256": "c2d928795d53d10226578098ac767794424d5c9522a1a317198bf088ac9b5541"
+    },
+    {
+      "index": 42,
+      "kind": "finish",
+      "unix": 1797508583.420612,
+      "payload": {
+        "reservation_id": "d3db8314e2e0423fb379a1fa0bc20930",
+        "charged_seconds": 6.2667638750001515
+      },
+      "previous_sha256": "c2d928795d53d10226578098ac767794424d5c9522a1a317198bf088ac9b5541",
+      "sha256": "d2ec3f4f8a81ef358ed769580b30e8b4a4c8094749f862c3aebc0855ce021376"
+    },
+    {
+      "index": 43,
+      "kind": "reserve",
+      "unix": 1797508595.055159,
+      "payload": {
+        "id": "d1f6e5ef75164c21bc861a5ec5abc134",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-control-2026-12-17",
+        "started_unix": 1797508595.055159,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "d2ec3f4f8a81ef358ed769580b30e8b4a4c8094749f862c3aebc0855ce021376",
+      "sha256": "6b8c45c6e716464406673d3de69a2bbd8df24339bf5a9c432d3258e1dcf55dbc"
+    },
+    {
+      "index": 44,
+      "kind": "finish",
+      "unix": 1797508597.279619,
+      "payload": {
+        "reservation_id": "d1f6e5ef75164c21bc861a5ec5abc134",
+        "charged_seconds": 2.2244868749999114
+      },
+      "previous_sha256": "6b8c45c6e716464406673d3de69a2bbd8df24339bf5a9c432d3258e1dcf55dbc",
+      "sha256": "ba3da5e7544e7177be7e3ff6a97d44add3702f5d9780e97c6105aa55ced6fd71"
+    },
+    {
+      "index": 45,
+      "kind": "reserve",
+      "unix": 1797508605.970834,
+      "payload": {
+        "id": "6be29248feef4eb9a27650082c1a5c9c",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-scopes-root-control-2026-12-17",
+        "started_unix": 1797508605.970834,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "ba3da5e7544e7177be7e3ff6a97d44add3702f5d9780e97c6105aa55ced6fd71",
+      "sha256": "6a6f3d7e0b2666f4a45f2594dfd8a0be6d63c6f8ede84747df5a46fb56eee2af"
+    },
+    {
+      "index": 46,
+      "kind": "finish",
+      "unix": 1797508608.915977,
+      "payload": {
+        "reservation_id": "6be29248feef4eb9a27650082c1a5c9c",
+        "charged_seconds": 2.945173625000052
+      },
+      "previous_sha256": "6a6f3d7e0b2666f4a45f2594dfd8a0be6d63c6f8ede84747df5a46fb56eee2af",
+      "sha256": "5b95120c3873f845f4073ca75499a145a57aca9dc8a075abf89f448a4c521b7c"
+    },
+    {
+      "index": 47,
+      "kind": "reserve",
+      "unix": 1797509870.391055,
+      "payload": {
+        "id": "69c5d49bbc8f46c98bffff26077ef20c",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-2026-12-17",
+        "started_unix": 1797509870.391055,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "5b95120c3873f845f4073ca75499a145a57aca9dc8a075abf89f448a4c521b7c",
+      "sha256": "003026b3ac08bfc7620678ac1f35064355d292e8d281827f4cb50d7a686fc596"
+    },
+    {
+      "index": 48,
+      "kind": "finish",
+      "unix": 1797509876.471599,
+      "payload": {
+        "reservation_id": "69c5d49bbc8f46c98bffff26077ef20c",
+        "charged_seconds": 6.080572083000334
+      },
+      "previous_sha256": "003026b3ac08bfc7620678ac1f35064355d292e8d281827f4cb50d7a686fc596",
+      "sha256": "ef18da2156aafa67249369bf9d0e1f0eaa4beae43eb5980b7fe898a13a712edd"
+    },
+    {
+      "index": 49,
+      "kind": "reserve",
+      "unix": 1797509889.545732,
+      "payload": {
+        "id": "259e543d8eb74f20829e430045573210",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-control-2026-12-17",
+        "started_unix": 1797509889.545732,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "ef18da2156aafa67249369bf9d0e1f0eaa4beae43eb5980b7fe898a13a712edd",
+      "sha256": "b333c2272147b09098ac1fb9f0fc97551d8456ad846bc18ea139a07b349b56ce"
+    },
+    {
+      "index": 50,
+      "kind": "finish",
+      "unix": 1797509891.835604,
+      "payload": {
+        "reservation_id": "259e543d8eb74f20829e430045573210",
+        "charged_seconds": 2.2898902910001198
+      },
+      "previous_sha256": "b333c2272147b09098ac1fb9f0fc97551d8456ad846bc18ea139a07b349b56ce",
+      "sha256": "50b79e78de18189d41d871cdd51ab62e891b701421c28e16bf34b2b04f12012b"
+    },
+    {
+      "index": 51,
+      "kind": "reserve",
+      "unix": 1797509902.33147,
+      "payload": {
+        "id": "13d4f2c5ad104124b0e6d5b77f181b69",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-parent-delta-root-control-2026-12-17",
+        "started_unix": 1797509902.33147,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "50b79e78de18189d41d871cdd51ab62e891b701421c28e16bf34b2b04f12012b",
+      "sha256": "37d50749655dad3b4e61f3e7d6bf90866e3b403b90ad156220daa4cd03cb5fba"
+    },
+    {
+      "index": 52,
+      "kind": "finish",
+      "unix": 1797509905.233689,
+      "payload": {
+        "reservation_id": "13d4f2c5ad104124b0e6d5b77f181b69",
+        "charged_seconds": 2.9022389159999875
+      },
+      "previous_sha256": "37d50749655dad3b4e61f3e7d6bf90866e3b403b90ad156220daa4cd03cb5fba",
+      "sha256": "bd7bf29ceb67cf0661039d5ec38a4916b36c9d9c30c4c622bc11bcd7b7e127d9"
+    },
+    {
+      "index": 53,
+      "kind": "reserve",
+      "unix": 1797547154.018581,
+      "payload": {
+        "id": "f902b26783c549418c1121289de0e243",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-2026-12-17",
+        "started_unix": 1797547154.018581,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "bd7bf29ceb67cf0661039d5ec38a4916b36c9d9c30c4c622bc11bcd7b7e127d9",
+      "sha256": "25fce3d89fb71482257e0f75f753248f61bd8248adb5f357bddbfcdff1a42b62"
+    },
+    {
+      "index": 54,
+      "kind": "finish",
+      "unix": 1797547156.826602,
+      "payload": {
+        "reservation_id": "f902b26783c549418c1121289de0e243",
+        "charged_seconds": 2.8080462079960853
+      },
+      "previous_sha256": "25fce3d89fb71482257e0f75f753248f61bd8248adb5f357bddbfcdff1a42b62",
+      "sha256": "c010cc49bab5f8e336a88d474228d381b78a01f0029808bc52c617e2765a24f0"
+    },
+    {
+      "index": 55,
+      "kind": "reserve",
+      "unix": 1797547156.991283,
+      "payload": {
+        "id": "02a8a943ada6437786c8b9ba2e7aaacc",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-scopes-control-2026-12-17",
+        "started_unix": 1797547156.991283,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "c010cc49bab5f8e336a88d474228d381b78a01f0029808bc52c617e2765a24f0",
+      "sha256": "f8c557d674af14a5dfa7838fe01ee61ca882cfd45f7ceaae091e77f0eb7701b6"
+    },
+    {
+      "index": 56,
+      "kind": "finish",
+      "unix": 1797547162.628969,
+      "payload": {
+        "reservation_id": "02a8a943ada6437786c8b9ba2e7aaacc",
+        "charged_seconds": 5.637719708000077
+      },
+      "previous_sha256": "f8c557d674af14a5dfa7838fe01ee61ca882cfd45f7ceaae091e77f0eb7701b6",
+      "sha256": "95ecc5aae412c3d1f6bb12afa52a8d6bc56daf259af92fb6be0c65301229f374"
+    },
+    {
+      "index": 57,
+      "kind": "reserve",
+      "unix": 1797547162.794122,
+      "payload": {
+        "id": "b96e3f0125ce42ee9664052882f16e24",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-ownership-control-2026-12-17",
+        "started_unix": 1797547162.794122,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "95ecc5aae412c3d1f6bb12afa52a8d6bc56daf259af92fb6be0c65301229f374",
+      "sha256": "6137c0bfda5dd70c9a6247088a086b8143cfb1166a3f5e8e46ea6e9b720f03c9"
+    },
+    {
+      "index": 58,
+      "kind": "finish",
+      "unix": 1797547164.997407,
+      "payload": {
+        "reservation_id": "b96e3f0125ce42ee9664052882f16e24",
+        "charged_seconds": 2.2033093749996624
+      },
+      "previous_sha256": "6137c0bfda5dd70c9a6247088a086b8143cfb1166a3f5e8e46ea6e9b720f03c9",
+      "sha256": "bc7a432aca7081835677f5a553c8f740f03e64b6bbf85d4b1d747398d32c7c5f"
+    },
+    {
+      "index": 59,
+      "kind": "reserve",
+      "unix": 1797547165.150572,
+      "payload": {
+        "id": "206e51e4f78d42c0bcb7fcabacccb722",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-root-control-2026-12-17",
+        "started_unix": 1797547165.150572,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "bc7a432aca7081835677f5a553c8f740f03e64b6bbf85d4b1d747398d32c7c5f",
+      "sha256": "d8649f607152841f7a85ee1a8d880d58f2b6e13fea4fb1573ed61553e3fa2a7a"
+    },
+    {
+      "index": 60,
+      "kind": "finish",
+      "unix": 1797547167.8717859,
+      "payload": {
+        "reservation_id": "206e51e4f78d42c0bcb7fcabacccb722",
+        "charged_seconds": 2.72123845799797
+      },
+      "previous_sha256": "d8649f607152841f7a85ee1a8d880d58f2b6e13fea4fb1573ed61553e3fa2a7a",
+      "sha256": "17882d97d8086e0eb0a34faa5b9681eacf19e0d7510afe40d79b25881cc2c16c"
+    },
+    {
+      "index": 61,
+      "kind": "reserve",
+      "unix": 1797547461.870136,
+      "payload": {
+        "id": "7b7025aaf44547039484cdd686d07cbe",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-final-2026-12-17",
+        "started_unix": 1797547461.870136,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "17882d97d8086e0eb0a34faa5b9681eacf19e0d7510afe40d79b25881cc2c16c",
+      "sha256": "a2c1c09661ffd579bad696fa15ee73a2065de26a3e1a5070f9cc63f52af68ce1"
+    },
+    {
+      "index": 62,
+      "kind": "finish",
+      "unix": 1797547464.9824462,
+      "payload": {
+        "reservation_id": "7b7025aaf44547039484cdd686d07cbe",
+        "charged_seconds": 3.1123332909992314
+      },
+      "previous_sha256": "a2c1c09661ffd579bad696fa15ee73a2065de26a3e1a5070f9cc63f52af68ce1",
+      "sha256": "15860df341d488c94ccf1e42ded73e7335bf6b4a3ceea8acfb057ab31748b284"
+    },
+    {
+      "index": 63,
+      "kind": "reserve",
+      "unix": 1797602747.981853,
+      "payload": {
+        "id": "d986974934f3477db7df417394963e1b",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-cleaner-retention-merged-2026-12-18",
+        "started_unix": 1797602747.981853,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "15860df341d488c94ccf1e42ded73e7335bf6b4a3ceea8acfb057ab31748b284",
+      "sha256": "0ea187a70548c7af68de10362394cfa5d21f3d371179324e0e853a130b045517"
+    },
+    {
+      "index": 64,
+      "kind": "finish",
+      "unix": 1797602751.097889,
+      "payload": {
+        "reservation_id": "d986974934f3477db7df417394963e1b",
+        "charged_seconds": 3.116066332999708
+      },
+      "previous_sha256": "0ea187a70548c7af68de10362394cfa5d21f3d371179324e0e853a130b045517",
+      "sha256": "a1abc0db079e05db83832eb29530cecbc32d7e8174273490716847e25f5f093e"
+    },
+    {
+      "index": 65,
+      "kind": "reserve",
+      "unix": 1797605530.862567,
+      "payload": {
+        "id": "3829741a2c8a46bd908632273b9fd038",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-streams-2026-12-18",
+        "started_unix": 1797605530.862567,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "a1abc0db079e05db83832eb29530cecbc32d7e8174273490716847e25f5f093e",
+      "sha256": "cb81b56c78e1242fcc9ffc23779a36e4b4130dacea9d3ce6f7e7d939ed88a3b1"
+    },
+    {
+      "index": 66,
+      "kind": "finish",
+      "unix": 1797605533.0200891,
+      "payload": {
+        "reservation_id": "3829741a2c8a46bd908632273b9fd038",
+        "charged_seconds": 2.157535958000153
+      },
+      "previous_sha256": "cb81b56c78e1242fcc9ffc23779a36e4b4130dacea9d3ce6f7e7d939ed88a3b1",
+      "sha256": "ae78cb268b46f1a59e859c7c9cf589ffeb77042d354477635676dbcb95a5c00d"
+    },
+    {
+      "index": 67,
+      "kind": "reserve",
+      "unix": 1797605565.151801,
+      "payload": {
+        "id": "07bed3da42fa4dd0a56b1a2610091379",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-streams-ownership-control-2026-12-18",
+        "started_unix": 1797605565.151801,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "ae78cb268b46f1a59e859c7c9cf589ffeb77042d354477635676dbcb95a5c00d",
+      "sha256": "b6bca94c1a5ff29f3ac6210e272a686974a8db4d31087d1ac556477a31daf30c"
+    },
+    {
+      "index": 68,
+      "kind": "finish",
+      "unix": 1797605567.378669,
+      "payload": {
+        "reservation_id": "07bed3da42fa4dd0a56b1a2610091379",
+        "charged_seconds": 2.226882332999594
+      },
+      "previous_sha256": "b6bca94c1a5ff29f3ac6210e272a686974a8db4d31087d1ac556477a31daf30c",
+      "sha256": "cda5fb94628e723acf24af27320d40439c94005ed43eb5bb6a110b4b24d13230"
+    },
+    {
+      "index": 69,
+      "kind": "reserve",
+      "unix": 1797608066.822378,
+      "payload": {
+        "id": "f6ffd0f5afae45fa836210edc516d45c",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-2026-12-18",
+        "started_unix": 1797608066.822378,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "cda5fb94628e723acf24af27320d40439c94005ed43eb5bb6a110b4b24d13230",
+      "sha256": "9b11d412c1935cfdc894f19ff624afefa9ea47d3a4c9961953b917cdee467c25"
+    },
+    {
+      "index": 70,
+      "kind": "finish",
+      "unix": 1797608067.1772401,
+      "payload": {
+        "reservation_id": "f6ffd0f5afae45fa836210edc516d45c",
+        "charged_seconds": 0.35487695800020447
+      },
+      "previous_sha256": "9b11d412c1935cfdc894f19ff624afefa9ea47d3a4c9961953b917cdee467c25",
+      "sha256": "175c10684a5ce0874584e93e4dd7ec48a39fd5b0dab98b0a6257af748e3e1a36"
+    },
+    {
+      "index": 71,
+      "kind": "reserve",
+      "unix": 1797608136.374623,
+      "payload": {
+        "id": "541c0b9a421842249d8625e472320769",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-completion-failure-rerun1-2026-12-18",
+        "started_unix": 1797608136.374623,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "175c10684a5ce0874584e93e4dd7ec48a39fd5b0dab98b0a6257af748e3e1a36",
+      "sha256": "c7c62de9ffc722a9a52477b5b5960f998fa4661b0d06b352fe75e18a598ae5ad"
+    },
+    {
+      "index": 72,
+      "kind": "finish",
+      "unix": 1797608137.4715579,
+      "payload": {
+        "reservation_id": "541c0b9a421842249d8625e472320769",
+        "charged_seconds": 1.0969486249996407
+      },
+      "previous_sha256": "c7c62de9ffc722a9a52477b5b5960f998fa4661b0d06b352fe75e18a598ae5ad",
+      "sha256": "289d316a5e1a4a5c7d1b335d8ff78698958f8f770ac1accda47e5ee80ea9fda5"
+    },
+    {
+      "index": 73,
+      "kind": "reserve",
+      "unix": 1798484670.9302242,
+      "payload": {
+        "id": "9ef9f091fb81487298a006b19e65e186",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-2026-12-28",
+        "started_unix": 1798484670.9302242,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "289d316a5e1a4a5c7d1b335d8ff78698958f8f770ac1accda47e5ee80ea9fda5",
+      "sha256": "3f9d2b64cb4cbe9aa8dbc4dabfc2abb10cb02a7a16fc2da0a7e741f5de9faa68"
+    },
+    {
+      "index": 74,
+      "kind": "finish",
+      "unix": 1798484671.211615,
+      "payload": {
+        "reservation_id": "9ef9f091fb81487298a006b19e65e186",
+        "charged_seconds": 0.28140512499885517
+      },
+      "previous_sha256": "3f9d2b64cb4cbe9aa8dbc4dabfc2abb10cb02a7a16fc2da0a7e741f5de9faa68",
+      "sha256": "10be57825d362273734d39de23157d5c5aecb449179ec8f79f8b3f6a14390929"
+    },
+    {
+      "index": 75,
+      "kind": "reserve",
+      "unix": 1798484997.3750231,
+      "payload": {
+        "id": "a1fa7f6f0e2e4845abb858857c58aa23",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-2026-12-28",
+        "started_unix": 1798484997.3750231,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "10be57825d362273734d39de23157d5c5aecb449179ec8f79f8b3f6a14390929",
+      "sha256": "decba689bdf4180c4c61e8fb61f46dc08596cc1b55ae9551c3dc887e02946211"
+    },
+    {
+      "index": 76,
+      "kind": "finish",
+      "unix": 1798484998.5294101,
+      "payload": {
+        "reservation_id": "a1fa7f6f0e2e4845abb858857c58aa23",
+        "charged_seconds": 1.1543971250030154
+      },
+      "previous_sha256": "decba689bdf4180c4c61e8fb61f46dc08596cc1b55ae9551c3dc887e02946211",
+      "sha256": "a6cf2dcae490c7e8837b09416ef00b585c61992a63d7893589da2575cf4ac854"
+    },
+    {
+      "index": 77,
+      "kind": "reserve",
+      "unix": 1798487558.092284,
+      "payload": {
+        "id": "c6f187ffb01c47b38a49fdf26c934b32",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun1-2026-12-28",
+        "started_unix": 1798487558.092284,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "a6cf2dcae490c7e8837b09416ef00b585c61992a63d7893589da2575cf4ac854",
+      "sha256": "b15ad55614030ecaaf736c55db12b0fad3d8acbc12a9facf6af32f033d421825"
+    },
+    {
+      "index": 78,
+      "kind": "finish",
+      "unix": 1798487559.2539039,
+      "payload": {
+        "reservation_id": "c6f187ffb01c47b38a49fdf26c934b32",
+        "charged_seconds": 1.1616336250008317
+      },
+      "previous_sha256": "b15ad55614030ecaaf736c55db12b0fad3d8acbc12a9facf6af32f033d421825",
+      "sha256": "bbf420d4d722032d5e0c605f63a229b03c024e18e049e06c876a5638b7c6445a"
+    },
+    {
+      "index": 79,
+      "kind": "reserve",
+      "unix": 1798487734.064521,
+      "payload": {
+        "id": "035d890e6e5941f7833343d789dbcbfc",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun1-2026-12-28",
+        "started_unix": 1798487734.064521,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "bbf420d4d722032d5e0c605f63a229b03c024e18e049e06c876a5638b7c6445a",
+      "sha256": "5870a85cd50228631d218629d814d00dbd015058ac8a3749661614db646976de"
+    },
+    {
+      "index": 80,
+      "kind": "finish",
+      "unix": 1798487735.25456,
+      "payload": {
+        "reservation_id": "035d890e6e5941f7833343d789dbcbfc",
+        "charged_seconds": 1.1900503330034553
+      },
+      "previous_sha256": "5870a85cd50228631d218629d814d00dbd015058ac8a3749661614db646976de",
+      "sha256": "404cd38902e78e64c63a5cf8668545cd7c3e97df889a38dde8fb47f19578ba8b"
+    },
+    {
+      "index": 81,
+      "kind": "reserve",
+      "unix": 1798489992.206358,
+      "payload": {
+        "id": "f1b9c7c9eca24100b6fe8fd4af09a508",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun2-2026-12-28",
+        "started_unix": 1798489992.206358,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "404cd38902e78e64c63a5cf8668545cd7c3e97df889a38dde8fb47f19578ba8b",
+      "sha256": "0547571ee22a0b4c70c73e2a30196b9be1ee6083a02f34466faa758a85a7aa55"
+    },
+    {
+      "index": 82,
+      "kind": "finish",
+      "unix": 1798489993.511999,
+      "payload": {
+        "reservation_id": "f1b9c7c9eca24100b6fe8fd4af09a508",
+        "charged_seconds": 1.3056571249981062
+      },
+      "previous_sha256": "0547571ee22a0b4c70c73e2a30196b9be1ee6083a02f34466faa758a85a7aa55",
+      "sha256": "c01584c370d7e3a54267d5e057b99c0c39aae46c31d7fd94855176418b9a19c8"
+    },
+    {
+      "index": 83,
+      "kind": "reserve",
+      "unix": 1798491094.330109,
+      "payload": {
+        "id": "fcad3b7da320443f8b4bb1b0b97616ba",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-async-metal-failure-rerun3-2026-12-28",
+        "started_unix": 1798491094.330109,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "c01584c370d7e3a54267d5e057b99c0c39aae46c31d7fd94855176418b9a19c8",
+      "sha256": "a36bdd02f0afdff88bda698c21e58c5df96ab1a070af8d674e4ce069a74680ae"
+    },
+    {
+      "index": 84,
+      "kind": "finish",
+      "unix": 1798491095.5673869,
+      "payload": {
+        "reservation_id": "fcad3b7da320443f8b4bb1b0b97616ba",
+        "charged_seconds": 1.237291165998613
+      },
+      "previous_sha256": "a36bdd02f0afdff88bda698c21e58c5df96ab1a070af8d674e4ce069a74680ae",
+      "sha256": "5913275015713083e67df511f1c9f2dff516eea6a06a91c980a077d7ea038274"
+    },
+    {
+      "index": 85,
+      "kind": "reserve",
+      "unix": 1798496555.0979068,
+      "payload": {
+        "id": "d97eb013e44d44ec972b26e836875959",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-2026-12-28",
+        "started_unix": 1798496555.0979068,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "5913275015713083e67df511f1c9f2dff516eea6a06a91c980a077d7ea038274",
+      "sha256": "2f7f2eebe2631b11bff30d5b2514756e5fbf3cdcb1422ce8eda8db356096d9c9"
+    },
+    {
+      "index": 86,
+      "kind": "finish",
+      "unix": 1798496555.303317,
+      "payload": {
+        "reservation_id": "d97eb013e44d44ec972b26e836875959",
+        "charged_seconds": 0.20542216600006213
+      },
+      "previous_sha256": "2f7f2eebe2631b11bff30d5b2514756e5fbf3cdcb1422ce8eda8db356096d9c9",
+      "sha256": "84a7396149ee085dd3b01efef50d50b7983767ddd37b68292e267af6274d038e"
+    },
+    {
+      "index": 87,
+      "kind": "reserve",
+      "unix": 1798496604.263981,
+      "payload": {
+        "id": "dffbd85f35da4c358fad4d49837715cb",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun1-2026-12-28",
+        "started_unix": 1798496604.263981,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "84a7396149ee085dd3b01efef50d50b7983767ddd37b68292e267af6274d038e",
+      "sha256": "410777c17113caa7a2346b74f73d36db2063d8fc814c39103dde27748d96d35d"
+    },
+    {
+      "index": 88,
+      "kind": "finish",
+      "unix": 1798496606.4585521,
+      "payload": {
+        "reservation_id": "dffbd85f35da4c358fad4d49837715cb",
+        "charged_seconds": 2.1945825000002515
+      },
+      "previous_sha256": "410777c17113caa7a2346b74f73d36db2063d8fc814c39103dde27748d96d35d",
+      "sha256": "4fd19372923980b9fa5fa345b9729aeb097e60d12f7647f7dc29ebffc038962e"
+    },
+    {
+      "index": 89,
+      "kind": "reserve",
+      "unix": 1798496778.914547,
+      "payload": {
+        "id": "deb1486f7aae48e9b9b509ada969b2b3",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-lifecycle-rerun2-2026-12-28",
+        "started_unix": 1798496778.914547,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "4fd19372923980b9fa5fa345b9729aeb097e60d12f7647f7dc29ebffc038962e",
+      "sha256": "98abd07197c8ca43e9a618a08dfee4c5a03b084127a9d73643f7a85eeb22027f"
+    },
+    {
+      "index": 90,
+      "kind": "finish",
+      "unix": 1798496781.202823,
+      "payload": {
+        "reservation_id": "deb1486f7aae48e9b9b509ada969b2b3",
+        "charged_seconds": 2.2882898340030806
+      },
+      "previous_sha256": "98abd07197c8ca43e9a618a08dfee4c5a03b084127a9d73643f7a85eeb22027f",
+      "sha256": "13f8ab0a60df2bbd78b315beac31df51fae1d12638319b7868fb127e9ffb321c"
+    },
+    {
+      "index": 91,
+      "kind": "reserve",
+      "unix": 1798551897.447928,
+      "payload": {
+        "id": "65488f53258b4e709ac90510a6188305",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-review-2026-12-29",
+        "started_unix": 1798551897.447928,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "13f8ab0a60df2bbd78b315beac31df51fae1d12638319b7868fb127e9ffb321c",
+      "sha256": "44fc6bf0d8862753be5c761b05483e28f653a019c5f3646002f59a66a1e093c1"
+    },
+    {
+      "index": 92,
+      "kind": "finish",
+      "unix": 1798551899.677514,
+      "payload": {
+        "reservation_id": "65488f53258b4e709ac90510a6188305",
+        "charged_seconds": 2.229601541999955
+      },
+      "previous_sha256": "44fc6bf0d8862753be5c761b05483e28f653a019c5f3646002f59a66a1e093c1",
+      "sha256": "fcfd68c4d4ccaf12090cdfe4af4152c3b0cbd316311d260c6e8f86c843215285"
+    },
+    {
+      "index": 93,
+      "kind": "reserve",
+      "unix": 1798552878.18897,
+      "payload": {
+        "id": "7aa84f3423eb42e39237074b63736501",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-lazy-verifier-2026-12-29",
+        "started_unix": 1798552878.18897,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "fcfd68c4d4ccaf12090cdfe4af4152c3b0cbd316311d260c6e8f86c843215285",
+      "sha256": "cc98fd894e0cec5e5497d582f672ac643e3d5a8650fea4793e1bd9e9861844a3"
+    },
+    {
+      "index": 94,
+      "kind": "finish",
+      "unix": 1798552881.239706,
+      "payload": {
+        "reservation_id": "7aa84f3423eb42e39237074b63736501",
+        "charged_seconds": 3.0507903329998953
+      },
+      "previous_sha256": "cc98fd894e0cec5e5497d582f672ac643e3d5a8650fea4793e1bd9e9861844a3",
+      "sha256": "f8c8ade96b34ecc8380dec280ddb5cd28d670d76a111346ea24df216b2447348"
+    },
+    {
+      "index": 95,
+      "kind": "reserve",
+      "unix": 1798553465.839296,
+      "payload": {
+        "id": "068ba4491eda4d6e8332ecc431046750",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-pr162-verified-bytes-2026-12-29",
+        "started_unix": 1798553465.839296,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "f8c8ade96b34ecc8380dec280ddb5cd28d670d76a111346ea24df216b2447348",
+      "sha256": "9ffc90045bb2180218d0519014dd639a695b5540214a96af53df6a0fabede05d"
+    },
+    {
+      "index": 96,
+      "kind": "finish",
+      "unix": 1798553468.2898428,
+      "payload": {
+        "reservation_id": "068ba4491eda4d6e8332ecc431046750",
+        "charged_seconds": 2.4505760839997492
+      },
+      "previous_sha256": "9ffc90045bb2180218d0519014dd639a695b5540214a96af53df6a0fabede05d",
+      "sha256": "93cf4af434d915f54db8b56135c031e0b1ce34014342b84c699ff6e153287a2e"
+    },
+    {
+      "index": 97,
+      "kind": "reserve",
+      "unix": 1798557993.6170309,
+      "payload": {
+        "id": "c58a958aabba4cc3bfc8accfe5f1ae3f",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-2026-12-29",
+        "started_unix": 1798557993.6170309,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "93cf4af434d915f54db8b56135c031e0b1ce34014342b84c699ff6e153287a2e",
+      "sha256": "7e74b9c42b72657ce422511e4c045b4046ce8e747bc221b9b5a152f276fa1adc"
+    },
+    {
+      "index": 98,
+      "kind": "finish",
+      "unix": 1798557996.211465,
+      "payload": {
+        "reservation_id": "c58a958aabba4cc3bfc8accfe5f1ae3f",
+        "charged_seconds": 2.5944526250004856
+      },
+      "previous_sha256": "7e74b9c42b72657ce422511e4c045b4046ce8e747bc221b9b5a152f276fa1adc",
+      "sha256": "2119c8c08fa691dbab2cbfc1c2bd49ec4e7151bc1abef55ff1a131f839d7411e"
+    },
+    {
+      "index": 99,
+      "kind": "reserve",
+      "unix": 1798558178.950188,
+      "payload": {
+        "id": "4a379176c5704ee5b5c254590d21f5b4",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-lifecycle-control-2026-12-29",
+        "started_unix": 1798558178.950188,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "2119c8c08fa691dbab2cbfc1c2bd49ec4e7151bc1abef55ff1a131f839d7411e",
+      "sha256": "6f987a7d64e9edd00fe8ada5c7c661013b30ad3a672f97df27e1f339f17c5a1c"
+    },
+    {
+      "index": 100,
+      "kind": "finish",
+      "unix": 1798558181.428757,
+      "payload": {
+        "reservation_id": "4a379176c5704ee5b5c254590d21f5b4",
+        "charged_seconds": 2.4785877080003047
+      },
+      "previous_sha256": "6f987a7d64e9edd00fe8ada5c7c661013b30ad3a672f97df27e1f339f17c5a1c",
+      "sha256": "5c2c0d59b56f487d6a10422a87c997f0c7a172288461b56297213c00cd3ceda9"
+    },
+    {
+      "index": 101,
+      "kind": "reserve",
+      "unix": 1798570479.9406788,
+      "payload": {
+        "id": "1b0269970ace4e74a0356c3dcbdf7d42",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-specialization-strides-2026-12-29",
+        "started_unix": 1798570479.9406788,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "5c2c0d59b56f487d6a10422a87c997f0c7a172288461b56297213c00cd3ceda9",
+      "sha256": "61b518d7236d42fdfe0bd648ebcfcfe7308b97440eab37f862f99e4c0f86e083"
+    },
+    {
+      "index": 102,
+      "kind": "finish",
+      "unix": 1798570481.967045,
+      "payload": {
+        "reservation_id": "1b0269970ace4e74a0356c3dcbdf7d42",
+        "charged_seconds": 2.026383459000499
+      },
+      "previous_sha256": "61b518d7236d42fdfe0bd648ebcfcfe7308b97440eab37f862f99e4c0f86e083",
+      "sha256": "23e950e5135f596a9cc4e43cc26d262f742b42c1450ce348340d3ca063616ca5"
+    },
+    {
+      "index": 103,
+      "kind": "reserve",
+      "unix": 1798573947.7497358,
+      "payload": {
+        "id": "97962af1f53c4f058ef3521ff775f20c",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-cleanup-2026-12-29",
+        "started_unix": 1798573947.7497358,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "23e950e5135f596a9cc4e43cc26d262f742b42c1450ce348340d3ca063616ca5",
+      "sha256": "3149103dd94706b56d5dd74ede69d42773b0334bbd9dcbdcd50225074a2f505a"
+    },
+    {
+      "index": 104,
+      "kind": "finish",
+      "unix": 1798573960.907608,
+      "payload": {
+        "reservation_id": "97962af1f53c4f058ef3521ff775f20c",
+        "charged_seconds": 13.157887291999941
+      },
+      "previous_sha256": "3149103dd94706b56d5dd74ede69d42773b0334bbd9dcbdcd50225074a2f505a",
+      "sha256": "16a32c2b1b7c763f59699597f5bbffa544e8e4cd4d45bffbcbeb378deef79035"
+    },
+    {
+      "index": 105,
+      "kind": "reserve",
+      "unix": 1798574103.6985831,
+      "payload": {
+        "id": "f71d68d881474e7993e7596e1c3ba60e",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-cleanup-final-2026-12-29",
+        "started_unix": 1798574103.6985831,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "16a32c2b1b7c763f59699597f5bbffa544e8e4cd4d45bffbcbeb378deef79035",
+      "sha256": "dc8b5444c84d91855a91d15abd37983b6b4853a956644a7ae45fd633730eec46"
+    },
+    {
+      "index": 106,
+      "kind": "finish",
+      "unix": 1798574114.1724029,
+      "payload": {
+        "reservation_id": "f71d68d881474e7993e7596e1c3ba60e",
+        "charged_seconds": 10.473833000000013
+      },
+      "previous_sha256": "dc8b5444c84d91855a91d15abd37983b6b4853a956644a7ae45fd633730eec46",
+      "sha256": "73f33609b4181fca47c7df288e37d6a3ccd81666947359b225f37c71be67c24e"
+    },
+    {
+      "index": 107,
+      "kind": "reserve",
+      "unix": 1798629547.005007,
+      "payload": {
+        "id": "4168a27503e2430da586b550802a03b7",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-modes-2026-12-30",
+        "started_unix": 1798629547.005007,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "73f33609b4181fca47c7df288e37d6a3ccd81666947359b225f37c71be67c24e",
+      "sha256": "34fc108ee19ed4755b2ac7503fd60e664f738ba43e2b6ca2e2bf3c3beb0d4798"
+    },
+    {
+      "index": 108,
+      "kind": "finish",
+      "unix": 1798629551.676437,
+      "payload": {
+        "reservation_id": "4168a27503e2430da586b550802a03b7",
+        "charged_seconds": 4.671484834000012
+      },
+      "previous_sha256": "34fc108ee19ed4755b2ac7503fd60e664f738ba43e2b6ca2e2bf3c3beb0d4798",
+      "sha256": "3c2c8f6c7e33fda7c617e04488e040f91c08809e7947d199668eaeefbd163860"
+    },
+    {
+      "index": 109,
+      "kind": "reserve",
+      "unix": 1798631416.9148228,
+      "payload": {
+        "id": "f829ac37a6ee48d08c85eb614f03cfd3",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-modes-pr165-review-2026-12-30",
+        "started_unix": 1798631416.9148228,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "3c2c8f6c7e33fda7c617e04488e040f91c08809e7947d199668eaeefbd163860",
+      "sha256": "97a7581ad59b9859ba824d7c4ff5dc7de7e510e2f170fca0e022d902bc030dfd"
+    },
+    {
+      "index": 110,
+      "kind": "finish",
+      "unix": 1798631421.7575748,
+      "payload": {
+        "reservation_id": "f829ac37a6ee48d08c85eb614f03cfd3",
+        "charged_seconds": 4.842800083999919
+      },
+      "previous_sha256": "97a7581ad59b9859ba824d7c4ff5dc7de7e510e2f170fca0e022d902bc030dfd",
+      "sha256": "7794e94222d2c2ab814b1e4a32be08a37d39613702433c5ca0b8ec1d32be61a5"
+    },
+    {
+      "index": 111,
+      "kind": "reserve",
+      "unix": 1798636537.072154,
+      "payload": {
+        "id": "8e4f9861d0b44e1bb1bc4fee2fae6216",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-2026-12-30",
+        "started_unix": 1798636537.072154,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "7794e94222d2c2ab814b1e4a32be08a37d39613702433c5ca0b8ec1d32be61a5",
+      "sha256": "5450cca88fe97230af3a0c96895d52b1768049178a1c84585f6f7b6214801be5"
+    },
+    {
+      "index": 112,
+      "kind": "finish",
+      "unix": 1798636537.351569,
+      "payload": {
+        "reservation_id": "8e4f9861d0b44e1bb1bc4fee2fae6216",
+        "charged_seconds": 0.27942841700041754
+      },
+      "previous_sha256": "5450cca88fe97230af3a0c96895d52b1768049178a1c84585f6f7b6214801be5",
+      "sha256": "34c6e3e7c01813323d41134327eb68ed1544b781c2bb5452c4f90dcd7bbeef87"
+    },
+    {
+      "index": 113,
+      "kind": "reserve",
+      "unix": 1798636591.639518,
+      "payload": {
+        "id": "d7f6f24a8ea44666b60fb05717dcc37b",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-rerun1-2026-12-30",
+        "started_unix": 1798636591.639518,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "34c6e3e7c01813323d41134327eb68ed1544b781c2bb5452c4f90dcd7bbeef87",
+      "sha256": "a49d472564ec92e3e4f42d7120e482d0d4b633dcaba811447e8ef28e005320f9"
+    },
+    {
+      "index": 114,
+      "kind": "finish",
+      "unix": 1798636607.4191182,
+      "payload": {
+        "reservation_id": "d7f6f24a8ea44666b60fb05717dcc37b",
+        "charged_seconds": 15.779607457999191
+      },
+      "previous_sha256": "a49d472564ec92e3e4f42d7120e482d0d4b633dcaba811447e8ef28e005320f9",
+      "sha256": "327518893d3c6a666983798eec10b31e84021f3af585fa05850e0185667c9dd7"
+    },
+    {
+      "index": 115,
+      "kind": "reserve",
+      "unix": 1798636684.163127,
+      "payload": {
+        "id": "68a094719160403c82109514f965f840",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-final-2026-12-30",
+        "started_unix": 1798636684.163127,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "327518893d3c6a666983798eec10b31e84021f3af585fa05850e0185667c9dd7",
+      "sha256": "d9a386cb2e4ec40fea14cb166eb86c96ee45e751ac3ca7ae61da496f1da43de2"
+    },
+    {
+      "index": 116,
+      "kind": "finish",
+      "unix": 1798636699.321892,
+      "payload": {
+        "reservation_id": "68a094719160403c82109514f965f840",
+        "charged_seconds": 15.15877166700011
+      },
+      "previous_sha256": "d9a386cb2e4ec40fea14cb166eb86c96ee45e751ac3ca7ae61da496f1da43de2",
+      "sha256": "3a96f570e6b1e917071e5c1f4e4be1ce1061e67e76cbab96f0891366bc5a78fc"
+    },
+    {
+      "index": 117,
+      "kind": "reserve",
+      "unix": 1798639009.9355679,
+      "payload": {
+        "id": "f72658d6a98149c2a33e5a2d596b2447",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-memory-pr166-review-2026-12-30",
+        "started_unix": 1798639009.9355679,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "3a96f570e6b1e917071e5c1f4e4be1ce1061e67e76cbab96f0891366bc5a78fc",
+      "sha256": "3a39ea2378b4272dda57ceb98b571a57432a62954f8456612b36f60f9289d25f"
+    },
+    {
+      "index": 118,
+      "kind": "finish",
+      "unix": 1798639040.561831,
+      "payload": {
+        "reservation_id": "f72658d6a98149c2a33e5a2d596b2447",
+        "charged_seconds": 30.626375874999212
+      },
+      "previous_sha256": "3a39ea2378b4272dda57ceb98b571a57432a62954f8456612b36f60f9289d25f",
+      "sha256": "3a0c06fe0d940c5926abb09e2786d7209e22a3f6022dfcaaf3d6cd58de2120cc"
+    },
+    {
+      "index": 119,
+      "kind": "reserve",
+      "unix": 1798643362.796729,
+      "payload": {
+        "id": "cf8721f974ec4833861144cc017a891a",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-reload-2026-12-30",
+        "started_unix": 1798643362.796729,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "3a0c06fe0d940c5926abb09e2786d7209e22a3f6022dfcaaf3d6cd58de2120cc",
+      "sha256": "bc430d6efa9ffe7f825da585c3070938ad42c7729903d299a749de38dd603b0b"
+    },
+    {
+      "index": 120,
+      "kind": "finish",
+      "unix": 1798643387.557552,
+      "payload": {
+        "reservation_id": "cf8721f974ec4833861144cc017a891a",
+        "charged_seconds": 24.760847290999664
+      },
+      "previous_sha256": "bc430d6efa9ffe7f825da585c3070938ad42c7729903d299a749de38dd603b0b",
+      "sha256": "e468790eed27861c0eea527b413225feededf6f6ab4d4ae267b113b2e11b568d"
+    },
+    {
+      "index": 121,
+      "kind": "reserve",
+      "unix": 1798644756.464724,
+      "payload": {
+        "id": "a9ab1b916a2a4a5d8099a96ba8a2d394",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-compile-reload-pr167-review-2026-12-30",
+        "started_unix": 1798644756.464724,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "e468790eed27861c0eea527b413225feededf6f6ab4d4ae267b113b2e11b568d",
+      "sha256": "01c523b663bea9a7b03340ad92f1f2f6b2919c3968668f8ad3b9eb48a2d7675e"
+    },
+    {
+      "index": 122,
+      "kind": "finish",
+      "unix": 1798644782.44432,
+      "payload": {
+        "reservation_id": "a9ab1b916a2a4a5d8099a96ba8a2d394",
+        "charged_seconds": 25.9796478749995
+      },
+      "previous_sha256": "01c523b663bea9a7b03340ad92f1f2f6b2919c3968668f8ad3b9eb48a2d7675e",
+      "sha256": "8dc4486afb1f8fef5e45161fd477055d09844d1208d4235df42e70f4fb73b7cb"
+    },
+    {
+      "index": 123,
+      "kind": "reserve",
+      "unix": 1798650179.2830431,
+      "payload": {
+        "id": "871011c302044d1babe90ef5722e2c65",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-pipeline-2026-12-30",
+        "started_unix": 1798650179.2830431,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "8dc4486afb1f8fef5e45161fd477055d09844d1208d4235df42e70f4fb73b7cb",
+      "sha256": "3f626873ecd7a130029ce2469970f7439a09d0a4534108bbaf4b811f87f8470f"
+    },
+    {
+      "index": 124,
+      "kind": "finish",
+      "unix": 1798650206.7469199,
+      "payload": {
+        "reservation_id": "871011c302044d1babe90ef5722e2c65",
+        "charged_seconds": 27.463930375000928
+      },
+      "previous_sha256": "3f626873ecd7a130029ce2469970f7439a09d0a4534108bbaf4b811f87f8470f",
+      "sha256": "ed921859f875a196afb500032895231bc6ad541ab04b6cc22c0fda3b02c86b63"
+    },
+    {
+      "index": 125,
+      "kind": "reserve",
+      "unix": 1798659665.323158,
+      "payload": {
+        "id": "a50cf151b67c472e98d6daf1dc9e1add",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/wp1-pipeline-overlap-2026-12-30",
+        "started_unix": 1798659665.323158,
+        "state": "reserved",
+        "reserved_seconds": 300,
+        "charged_seconds": 300
+      },
+      "previous_sha256": "ed921859f875a196afb500032895231bc6ad541ab04b6cc22c0fda3b02c86b63",
+      "sha256": "d9c657dd255a605531dc825a33badcb04751bedcdf1d99ecf18bc7e3539f37ff"
+    },
+    {
+      "index": 126,
+      "kind": "finish",
+      "unix": 1798659690.9930828,
+      "payload": {
+        "reservation_id": "a50cf151b67c472e98d6daf1dc9e1add",
+        "charged_seconds": 25.67004229200029
+      },
+      "previous_sha256": "d9c657dd255a605531dc825a33badcb04751bedcdf1d99ecf18bc7e3539f37ff",
+      "sha256": "d689773a96684950dd72589099ccb6400c8320b728fdc59489d060b7fabf1eca"
+    },
+    {
+      "index": 127,
+      "kind": "reserve",
+      "unix": 1798897637.511171,
+      "payload": {
+        "id": "e7fe36b8eaea4c17989126a39f02b836",
+        "bucket": "shared_other",
+        "output": "/Users/per/jmlx-evidence-archive/phase9-1/comparison-pilot-qwen3-8b-4bit-512-2027-01-01",
+        "started_unix": 1798897637.511171,
+        "state": "reserved",
+        "reserved_seconds": 28800,
+        "charged_seconds": 28800
+      },
+      "previous_sha256": "d689773a96684950dd72589099ccb6400c8320b728fdc59489d060b7fabf1eca",
+      "sha256": "2c4cace470b02caadfa82685ee0112ba5410705d7c16a85668fc1caa615a3aae"
+    },
+    {
+      "index": 128,
+      "kind": "finish",
+      "unix": 1798899238.277076,
+      "payload": {
+        "reservation_id": "e7fe36b8eaea4c17989126a39f02b836",
+        "charged_seconds": 1600.7618099999997
+      },
+      "previous_sha256": "2c4cace470b02caadfa82685ee0112ba5410705d7c16a85668fc1caa615a3aae",
+      "sha256": "d4f3f9cafa63fd723ca8e974000aa12af338f157b8bf80bb1d70160df4da18cd"
+    }
+  ],
+  "history_head": "d4f3f9cafa63fd723ca8e974000aa12af338f157b8bf80bb1d70160df4da18cd"
+}

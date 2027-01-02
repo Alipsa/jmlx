@@ -1,0 +1,843 @@
+{
+  "schema": "jmlx-decode-performance-comparison-session-report-1",
+  "purpose": "pilot",
+  "full_scope": false,
+  "qualification_status": "pending",
+  "default_enablement": false,
+  "status": "transport-complete",
+  "reservation_id": "e7fe36b8eaea4c17989126a39f02b836",
+  "budget_ledger": "/Users/per/jmlx-evidence-archive/phase9-1/reservation-budget.json",
+  "budget_ledger_id": "jmlx-phase9-1-budget-1",
+  "budget_reservation_sha256": "70b40f110ebda0d05c0df0c46b15423bf3c6c9c5e543ed4240a1e80c951b0eb1",
+  "budget_reservation_history_head": "2c4cace470b02caadfa82685ee0112ba5410705d7c16a85668fc1caa615a3aae",
+  "budget_bucket": "shared_other",
+  "budget_reserved_seconds": 28800,
+  "git_sha": "410ba5192e063562a445150defbc3f150c826345",
+  "java_classpath_file_sha256": "d9e1d8c4526700aad6581af747d9498307c372e197cf59e4820e8b48f7f4775f",
+  "inherited_environment": {
+    "JAVA_HOME": "/Users/per/.sdkman/candidates/java/current"
+  },
+  "supervisor_sources": {
+    "comparison_launcher.py": "cfe0dc246fd44d8999830cdf278fa3d4816be47a93d8c218822605b0a3e3c872",
+    "comparison_worker.py": "d65020bec85f98acf7a033e4c9a92de110e295a1ee61dd96b8b93899cf89e4cf",
+    "comparison_metrics.py": "274e0d138589c793d27cca33eee206fa41407df2e3611e7da1dbe8cafd0f9bb9",
+    "budget.py": "f1bff27ab0d992bf05507db6f7686909d04cdde52b1e11ff0e68dd69efde40c0",
+    "journal.py": "6947bc913d289353825229c856511df1335a0b8ca1893423b1c0b0583421729f",
+    "protocol.py": "5b1eebe0e9cf48e65e4ff1027cb4ce69425c27629e21c2da89c2d1caa98dd91b"
+  },
+  "plan_sha256": "205c61c304c8f4c1bc278be2c19fc2177e7936be3e9649539d6b80bb5d203f1f",
+  "started_unix": 1798897637.5181088,
+  "stop_reason": "completed",
+  "workers": [
+    {
+      "identity": {
+        "arm": "B",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": null,
+      "worker_order": [
+        "B",
+        "A",
+        "C",
+        "AC",
+        "P"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897637.518114,
+      "job_sha256": "c6aa9283673d925498382f381a4254ab85479c4d0d0880934ef13cd32ff477a9",
+      "host_before_sha256": "9e61c9df8a1b871ad4f0f967696e1cace8e7fb960d5680d1bba8a7648c85ea22",
+      "host_after_sha256": "9403502c244d6f9e31d20ffb733c91dca97207a922c7af80d5114dc1b50a171c",
+      "worker_report_sha256": "f518ce7c9a61951aa50bc9130ee6c62dc03734e292b032045e6effbae540fcf0",
+      "finished_unix": 1798897691.1519182
+    },
+    {
+      "identity": {
+        "arm": "A",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "B",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "B",
+        "A",
+        "C",
+        "AC",
+        "P"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897691.152457,
+      "job_sha256": "d1c207d12d7ebf06a5d71f805672d40bc268652ae9ce0ac8c344383d8a981e56",
+      "host_before_sha256": "0aefeee653d2ad9ddc877f4c6b386f13e513906f4678118a6126a8c92fa23222",
+      "host_after_sha256": "167983f4c5bae4035a9e3caf98f1ebd2e2b21508f7795af3da59f8b504824678",
+      "worker_report_sha256": "5e937ffd9bb1e03cac5f4385439d6d598366215c331944b4a3cd71b848122d06",
+      "finished_unix": 1798897746.577218
+    },
+    {
+      "identity": {
+        "arm": "C",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "A",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "B",
+        "A",
+        "C",
+        "AC",
+        "P"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897746.577745,
+      "job_sha256": "76e50c3d157fe20003a81838bede34e1d4d79382425343df8ecf75f24feadb31",
+      "host_before_sha256": "9accd8b3d49185bf1bdfbb8baa2eb8a86a1ac095485fa42e5d96f74624abc6ea",
+      "host_after_sha256": "269dcfb979af26f1c2396095e0795419a3a91953d763a5b957d8f15bbe7f7b9a",
+      "worker_report_sha256": "186d00e52d7a44a404c6416ea1072941044320545c1393e6909a406e897dd31c",
+      "finished_unix": 1798897800.5219939
+    },
+    {
+      "identity": {
+        "arm": "AC",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "C",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "B",
+        "A",
+        "C",
+        "AC",
+        "P"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897800.522516,
+      "job_sha256": "3ab0c011c356e22a84cb4679584fd8f8c10b3edd6d38414e796aaf03107f031e",
+      "host_before_sha256": "d30ae9089a9e6afcebf2655706955d0ef7e7fcc305dcd3237046e572d0e523d9",
+      "host_after_sha256": "fadf2945d355ad4518c8eb88f3987916b791545330d2f024f2ebe92ed8886509",
+      "worker_report_sha256": "0d2dc39c49cb9f3f9d951f41ad31e0108f885344355cd74879da3b304faba6d9",
+      "finished_unix": 1798897856.121723
+    },
+    {
+      "identity": {
+        "arm": "P",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "AC",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "B",
+        "A",
+        "C",
+        "AC",
+        "P"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897856.1222231,
+      "job_sha256": "117f2e169c67954c0d8443a097bf253c032de1cc31286bd0b37c692a3311915f",
+      "host_before_sha256": "76b144c2c7edfa5bb4b642eb93f6061cdd0d38760f6d95e8d738b4f9629efb60",
+      "host_after_sha256": "9389b34f25cf6362734d46262004837df7771cd79dc632d6b8a20e5abdd3d9f3",
+      "worker_report_sha256": "b011cac43e8cbbc8e38607b02e76867c12aab29c8d2310be2841dce8811f79bc",
+      "finished_unix": 1798897902.762293
+    },
+    {
+      "identity": {
+        "arm": "A",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "P",
+        "block": 1,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "A",
+        "C",
+        "AC",
+        "P",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897902.762829,
+      "job_sha256": "90151e9d5fe0f85fe8416e4f9a8d3f376163be6ac6c10fb9246c274718fc2c10",
+      "host_before_sha256": "9637b257613a66172d8a2ed8c5f7b2fa1d76ce138dead343abfebedd5018ea11",
+      "host_after_sha256": "1acd3ab0804d1f2f2b1e226cc84c0a6f5d99ec8881a8591fc32870ec34bbcc93",
+      "worker_report_sha256": "ffac7004635cc673daae6aa219dce5a6ad8901773edff445fc29f564a7163d5b",
+      "finished_unix": 1798897958.518406
+    },
+    {
+      "identity": {
+        "arm": "C",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "A",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "A",
+        "C",
+        "AC",
+        "P",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798897958.51892,
+      "job_sha256": "d7070fd7ae4131cf7f60fda9f8130ff40bccd9f9019354eb053fac9edc578dab",
+      "host_before_sha256": "8c22b018a1a37f805f29f709343b8a3c21781163d61e7b9c6d6fe55a26d23c4b",
+      "host_after_sha256": "525d9523374a0f3523799cd25926dedcf0b5aff7f9a50becb91c05ad0b2f0c6d",
+      "worker_report_sha256": "084d94cfd402735e36d0d1315066f90aa096316c9e457f93528375758a56f268",
+      "finished_unix": 1798898012.3482292
+    },
+    {
+      "identity": {
+        "arm": "AC",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "C",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "A",
+        "C",
+        "AC",
+        "P",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898012.3487191,
+      "job_sha256": "3965e39f711c3b3690e5fcf5339298c62a475a71568c8e1f32cb53eec1931b0c",
+      "host_before_sha256": "11eeffd670b7f02455cdcde4a509348e3b187c12159fc1a3ad7109a010d36a59",
+      "host_after_sha256": "d69679a3fd8fce9ed53c53b7cf6150926206d6494354f0b424e972b6cac72b27",
+      "worker_report_sha256": "fb00196526e9c217b5d13135e5ba6f13dd1d1253ecd4595daae8740a541b8c24",
+      "finished_unix": 1798898067.900222
+    },
+    {
+      "identity": {
+        "arm": "P",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "AC",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "A",
+        "C",
+        "AC",
+        "P",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898067.900747,
+      "job_sha256": "88b61acc1bf99b969147b83e1447eee08b79445aa1f43789125aebedb6893ed2",
+      "host_before_sha256": "640ee07229c37a577eda93f4250d5f647d19dfc7cc20942c59288942a2f5a131",
+      "host_after_sha256": "efa743ade7773540714d1cd465f5cfb2ea3b3aa04e65db7c9d15ea598f001dcc",
+      "worker_report_sha256": "5c3ac7e66fab2fa26216f00e0f79034a0ea1d4e1f8309be351d7ae6085a4c973",
+      "finished_unix": 1798898112.028934
+    },
+    {
+      "identity": {
+        "arm": "B",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "P",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "A",
+        "C",
+        "AC",
+        "P",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898112.029453,
+      "job_sha256": "8996db3e9933aa06c212261555bcf50117c5fe6bcf62dac93448a234acba88f2",
+      "host_before_sha256": "10a42c193c22a245147a0cf37a9eb17213fa303bb17ce7d6710868d7deb2932b",
+      "host_after_sha256": "6add3f5e04cd4c78ff5457d2e926fce5dd6f309bdf8f6f88c3c0592e534ea9e7",
+      "worker_report_sha256": "bcb4caea0c9a95483ffc17a4e8227b6d1a68431eff2b774fa97b2f7675e23bd7",
+      "finished_unix": 1798898165.952917
+    },
+    {
+      "identity": {
+        "arm": "C",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "B",
+        "block": 2,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "C",
+        "AC",
+        "P",
+        "B",
+        "A"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898165.953418,
+      "job_sha256": "ee1a8f3fd0e5aa0373c3a926ec0d92da7e5de8b61cef21b97d205d62319b73ca",
+      "host_before_sha256": "1c2b6e2b7fd7b3a7918e54d905dec03e44ebd4cd6e7278c809939fcc2c882940",
+      "host_after_sha256": "4cd1c9a83cfa85bc8c328ead85df8f927deb799fe149f33bb343b1f5bda85353",
+      "worker_report_sha256": "7f7b4016465576022214c63b39ddfc73fbcf4eb962693b61ed082c0219cf39c5",
+      "finished_unix": 1798898220.000413
+    },
+    {
+      "identity": {
+        "arm": "AC",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "C",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "C",
+        "AC",
+        "P",
+        "B",
+        "A"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898220.000939,
+      "job_sha256": "8b392b6ee5346f97e87aae65cb6b77ab97353c6eaf46192049fd19fd038b1ab9",
+      "host_before_sha256": "e599cca7939b5f83fc775019a0fd052cb8eb382ae69d56fff159d35814ed9d9a",
+      "host_after_sha256": "200b49b13bede36440bd284dcdbae314b09fd1807dc8ff3c59450b286bbf831e",
+      "worker_report_sha256": "2738630f70360b1ac90cb09953c4bd76ddf95043ccb563aef51075aca1f1802f",
+      "finished_unix": 1798898275.603435
+    },
+    {
+      "identity": {
+        "arm": "P",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "AC",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "C",
+        "AC",
+        "P",
+        "B",
+        "A"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898275.6039271,
+      "job_sha256": "6d9430a025afc41d80a0a78457482a38a9d0173f3c8b4d602cf4ae7b68a0d472",
+      "host_before_sha256": "53cf69a2ee98b6bb8d97ec150b696c1c463fe46706269b31507bdfa4218b75ee",
+      "host_after_sha256": "1d65a87387a8adf524ba699447a178c27eb5de5d2f8006edd96db554ea96fa68",
+      "worker_report_sha256": "e466da77c6951f3c096dc2e44f03ba451d0fea17b27e5a2a0c8e2d378837e2b7",
+      "finished_unix": 1798898320.2049742
+    },
+    {
+      "identity": {
+        "arm": "B",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "P",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "C",
+        "AC",
+        "P",
+        "B",
+        "A"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898320.205515,
+      "job_sha256": "cfc406d935dc99eb8585aab52146fefb90e44f294648fa7c0c181314620cc01c",
+      "host_before_sha256": "5b66761242708e0375fc045d9c96645c77c10ffc292c012ad4064676a01696a4",
+      "host_after_sha256": "b8902accaaf8ca3856ac0ff1bd6ba6caa6f7aaa494107cca04cf3401dc7bb8ba",
+      "worker_report_sha256": "fa7d4703ed1161e36a4af2a212729ffefc9f483ed83fef3e9bff209ecf43920a",
+      "finished_unix": 1798898375.208904
+    },
+    {
+      "identity": {
+        "arm": "A",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "B",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "C",
+        "AC",
+        "P",
+        "B",
+        "A"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898375.209462,
+      "job_sha256": "d80fcf4f171df82253466e22675011e21f162ce0587eee8e9f2e5f64229948df",
+      "host_before_sha256": "dda800e1b26a8c9a9f53479be1267f0093559d97aec7b7893495a1773343871d",
+      "host_after_sha256": "b41c7e7150f53ceb4e9370514cbe94a34f814dc0eff635fbadc4f2558c6f4e9a",
+      "worker_report_sha256": "ebad39c4fbcb548b3f9d421b54c5ce4a908536073ebe8918832d7ccf1d37ff89",
+      "finished_unix": 1798898431.616281
+    },
+    {
+      "identity": {
+        "arm": "AC",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "A",
+        "block": 3,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "AC",
+        "P",
+        "B",
+        "A",
+        "C"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898431.616818,
+      "job_sha256": "17612d9392744c4cea812b517e06705b4921bd1242ea624d6b2e3c60d30617af",
+      "host_before_sha256": "491e2afcbb6579f78e4206c88413aa2f5ffe2a9cc4640a44a5ad610bb4385b11",
+      "host_after_sha256": "4d3c06a4223c25bbc50b2aeb834d369f642f1887208844cd6af59d106ce21f14",
+      "worker_report_sha256": "4c39ce52ca8027dae251065cc232196fe3d415096fb07c222d4f675c3d5deade",
+      "finished_unix": 1798898487.321858
+    },
+    {
+      "identity": {
+        "arm": "P",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "AC",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "AC",
+        "P",
+        "B",
+        "A",
+        "C"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898487.3223932,
+      "job_sha256": "ece43af7c3fad8cd151c6f7a93705a6169cdd293110a862f9f709dc7ad9a9c0f",
+      "host_before_sha256": "6c8c3b280ba0a094336965917572278322e3825d3309e221da64e91e4b4b09fa",
+      "host_after_sha256": "1e84e663d3f8dd896258295e01455a8c20baee7da5044e4214a4bfe8f669d36a",
+      "worker_report_sha256": "fbe559f9292d4bba61c83382083bfc709119d6efe257c20318c8391927104cbc",
+      "finished_unix": 1798898533.237366
+    },
+    {
+      "identity": {
+        "arm": "B",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "P",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "AC",
+        "P",
+        "B",
+        "A",
+        "C"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898533.2379122,
+      "job_sha256": "dced69f5eff7984bfd1f8bd6f2851a91a7c766b941a9bdf75e58dacab41c2c76",
+      "host_before_sha256": "c300312d236137ae55166729ca09277f3eda15d64471015768d94f108ca8c7cc",
+      "host_after_sha256": "59643b82284e2e7e59b5f82b95db430605dad48a8c22afffd9450f72f15cc53c",
+      "worker_report_sha256": "8f9244f02c8345c9e186ebd70162ee4144ff7ef40f7d93002ba6cc48473bf2f5",
+      "finished_unix": 1798898588.929806
+    },
+    {
+      "identity": {
+        "arm": "A",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "B",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "AC",
+        "P",
+        "B",
+        "A",
+        "C"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898588.930348,
+      "job_sha256": "675a23a9dc5fcef0bd2d7413a5468927ad13ab89ae04b7140d91e7c017843ebc",
+      "host_before_sha256": "1cd55c93b0af5c90b6dba50b7278e97c80237a1ab98dc66c8ed232eb6d2d6120",
+      "host_after_sha256": "7f6a70aceddf368cec1bea5479e88fe3c632de5e9adf04cc22a73d0dfb5ba2b6",
+      "worker_report_sha256": "fa6f981997ad8c1b2fbc64007b9b2df5f6578a06548e4e32ff571a64454d4dc8",
+      "finished_unix": 1798898645.914231
+    },
+    {
+      "identity": {
+        "arm": "C",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "A",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "AC",
+        "P",
+        "B",
+        "A",
+        "C"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898645.9147542,
+      "job_sha256": "b9cf3b47caa226e3e410fd739bb0e8e4dbf3c937a25c56a1a88bf6f6f6382a64",
+      "host_before_sha256": "94872a9b33fdc24fa9f2677c558577ddabf0252aa16aa3dc123fc39d35d671bc",
+      "host_after_sha256": "70eea6614ec6cc334729750dc14c978233e639ba025f8d71bdd3aa755bbfc537",
+      "worker_report_sha256": "7dec70bb508fdb2f2f2eb211ce5953b27345f2b002c7fa10df76440f9a4a7ce8",
+      "finished_unix": 1798898700.816823
+    },
+    {
+      "identity": {
+        "arm": "P",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "C",
+        "block": 4,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "B",
+        "A",
+        "C",
+        "AC"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898700.8174021,
+      "job_sha256": "c1821862acb295b098f33c1191eb13efe3b912ac7ba6c8fdc308c42b87940c1f",
+      "host_before_sha256": "90f7fec9264cffa0cb8805a71e26cefe853a4270c29ac77f1ef91eba5e7feca7",
+      "host_after_sha256": "b22a7b780c52a31865eeb74833b6002e870066b253411ac551a6895b634561b2",
+      "worker_report_sha256": "328a2186ea140f64a88fe9736fbde978d3029c79b0d333a24cbdaf4ca05d1348",
+      "finished_unix": 1798898746.995212
+    },
+    {
+      "identity": {
+        "arm": "B",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "P",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "B",
+        "A",
+        "C",
+        "AC"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898746.9957812,
+      "job_sha256": "c22049d9972f02221cab1f7b38c549186edd1df7c864ed10ff229b2e2869329e",
+      "host_before_sha256": "951ab9e862ca359d5b074579556911a574554573714d4bde4a399552cf637c33",
+      "host_after_sha256": "a0b1e7dcb034edbcd52fde0059fb042f9562f5c445ffea889c0bac251e44a261",
+      "worker_report_sha256": "4604dbe23a6393e23009ee2aa08947cb9ddc469ce065a3301dd1c6facd2a793b",
+      "finished_unix": 1798898802.683688
+    },
+    {
+      "identity": {
+        "arm": "A",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "B",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "B",
+        "A",
+        "C",
+        "AC"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898802.684354,
+      "job_sha256": "dd359895451af8cec22b9869732a313942e45cd1c0e697e5af5e48566a1295b8",
+      "host_before_sha256": "7a60ba87e0c1674c05e05a85eb944ee7afe497513015e9adbdaa441128bb5c7e",
+      "host_after_sha256": "abd3d6ab35894018f65ffddf697318029059ef11d418fc16f58072d08613f0ec",
+      "worker_report_sha256": "66579c68bbd383083135059109e8ec8b61f581f6dca451758825cc996408f050",
+      "finished_unix": 1798898859.342779
+    },
+    {
+      "identity": {
+        "arm": "C",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "A",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "B",
+        "A",
+        "C",
+        "AC"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898859.3433359,
+      "job_sha256": "bc27500d9ee519dd09e54ec1349b51ff1528a1434bee1b20a4dfb26c53acfb91",
+      "host_before_sha256": "10c4e469c361530e5466f47bbe244182b84456412ce9e50110375f7a22001f82",
+      "host_after_sha256": "12300a29c0f5effa3e4b3f02372a8bc0d470efa8adfcb8c1040a774d690265d5",
+      "worker_report_sha256": "07e5efbd8f99c925abe02120c44130c9d314c8be87fbba3625284648ff130ae0",
+      "finished_unix": 1798898914.1785212
+    },
+    {
+      "identity": {
+        "arm": "AC",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "C",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "B",
+        "A",
+        "C",
+        "AC"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898914.179158,
+      "job_sha256": "ee982cbe35e5667cddbbd8f1479bfe5e4d0edd28e7f54605179330507fb0f7ed",
+      "host_before_sha256": "55f6bf989055cc28440e29ebcd979a5398678412fa442a1e7b0b187550adbf27",
+      "host_after_sha256": "35575936db15c71e1ebad821a5ab3bc985e263d7efa012927f259adf7205f148",
+      "worker_report_sha256": "dae7c86ea7e621c5440c2ac75ffcc02fb1ebda0b3514a1efe1633c2be995ad12",
+      "finished_unix": 1798898970.323054
+    },
+    {
+      "identity": {
+        "arm": "P",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "AC",
+        "block": 5,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "AC",
+        "C",
+        "A",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798898970.323658,
+      "job_sha256": "d7c9986a5cbd329fd2dfb7441f76bcade16b9ac8ee998575c6c8b83b2ae69a7e",
+      "host_before_sha256": "313db293e19b56f55c1df9d903dd68eede793037093d1b50939693769ef5df83",
+      "host_after_sha256": "adaaa32bbf65cbb77a8a4f50d842756b5c27bfe7c9845ca50d05ea974c8fab68",
+      "worker_report_sha256": "0ab562cb6786ddd9dfa10b200b1e50bd15206b42ab457f1fc6575cf72a0b9f4b",
+      "finished_unix": 1798899016.2930932
+    },
+    {
+      "identity": {
+        "arm": "AC",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "P",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "AC",
+        "C",
+        "A",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798899016.293628,
+      "job_sha256": "ccf54d0c938ceb4bdb1fd3af655660413c8b93c83d4d9dde28adfd04c8a38ed3",
+      "host_before_sha256": "371577971776a5e544c1a966291e2e1704afc5b3b6dd321a74bcdf6d031d3429",
+      "host_after_sha256": "338dfe6a1156e9f41962a2b7008ecffa8c4f77f2558febf68afc27b938009aaa",
+      "worker_report_sha256": "f6875772636673aa94f01f980e940c85ac018535da47084dc5c42ad31f0f165c",
+      "finished_unix": 1798899072.413866
+    },
+    {
+      "identity": {
+        "arm": "C",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "AC",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "AC",
+        "C",
+        "A",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798899072.4144378,
+      "job_sha256": "12ff74c9329c9497a1c1f2f11626277a659593f4b994b4c3b168b67c6c58ac40",
+      "host_before_sha256": "2216d98483a09ac3c47b6f90141eb93d8193cb4b5a6feff208c2b64fda9c8f05",
+      "host_after_sha256": "ed5e202e21cfcb86eb4cdb860cfea62112f05691e68a1d70310aa50003cc54c5",
+      "worker_report_sha256": "cae5f14e674483a69bd1a443866920929921ec9c0ddf0b6c71a5a6c2ac9603ca",
+      "finished_unix": 1798899127.2352488
+    },
+    {
+      "identity": {
+        "arm": "A",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "C",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "AC",
+        "C",
+        "A",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798899127.235822,
+      "job_sha256": "48b525b0b582c150ae592a0e38ea73bd332e1d305045e24d36acad178d05dd46",
+      "host_before_sha256": "e5248aacd22aa43fb26d4a3bb6f9990080aa1cf5cc7c3b76fa605d47232f808d",
+      "host_after_sha256": "6c82073ea684303a711fcfecab269db22cbdb54c0da813896bf578a215c265e6",
+      "worker_report_sha256": "5021b76d6985b92e315fd7492436d877269f3ad16dc213558c116bbf0e48f115",
+      "finished_unix": 1798899183.44671
+    },
+    {
+      "identity": {
+        "arm": "B",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "predecessor": {
+        "arm": "A",
+        "block": 6,
+        "cell": "qwen3-8b-4bit/512"
+      },
+      "worker_order": [
+        "P",
+        "AC",
+        "C",
+        "A",
+        "B"
+      ],
+      "prompt_sha256": "bdd4faec7593f1906483864a39b1b25d038b4507fec00beccb6523f7f6f3a452",
+      "status": "transport-complete",
+      "started_unix": 1798899183.447285,
+      "job_sha256": "a4b87f17f19d0d612a8238e9a6d8a58a3a87b13f5389f4194a2b99b3e6bc4756",
+      "host_before_sha256": "edb332d70d0f446bf00f197feafc58630eb50f6d7a50ea3b0490b3f0abadd218",
+      "host_after_sha256": "57d9dcb599135c8b954fd10de563f4bf0aa310592333ef7a381326bc43d8c0d1",
+      "worker_report_sha256": "28e8532b419fda70397e01e727c31537ec98548aa9e43488acb9489ff19e33c3",
+      "finished_unix": 1798899238.2760131
+    }
+  ],
+  "elapsed_seconds": 1600.761334208,
+  "finished_unix": 1798899238.27659,
+  "budget_ledger_sha256": "08c1487cde1ad3bf15128c4bf876369872a4f0f911903e71bc3b9a0b37a149e5",
+  "budget_history_head": "d4f3f9cafa63fd723ca8e974000aa12af338f157b8bf80bb1d70160df4da18cd"
+}

@@ -961,6 +961,17 @@ rejected before provenance is recorded, so irrelevant preparatory summaries cann
 `uses_preparatory_wp0`. Pins that also contain outside cells remain valid when they cover an
 evaluated cell. The 39 comparison Python tests cover both irrelevant purposes and mixed scope.
 
+WP5 comparison pilot completed on 2027-01-02: see the
+[findings and evidence receipt](phase9-1-wp5-pilot-findings-2027-01-02.md).
+The owner corrected the operating-client assumption and authorized Codex to
+launch/monitor without local oMLX inference, confirming other clients idle.
+All 30 workers passed in 1,600.76 seconds; all 780 requests match tokens,
+all 60 host snapshots show 95–96% memory free, and the budget is finalized
+with no open reservations. Timing changes were small and async arms retained
+more allocator cache. This is one TF32=1 pilot cell, with qualification pending
+and defaults off. Full sessions/retries remain subject to owner authorization
+after pilot review; memory thresholds and the other acceptance gates remain open.
+
 ## 5. Affected code, tests and CI
 
 Expected files (implementation is in later PRs):
